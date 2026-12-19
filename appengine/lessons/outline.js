@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Ten-week term. Only week 1 has a player. Add a later week by setting
- * ready: true and pointing player at a scene module.
+ * Ten-week term. Only week 1 has a player. Add a later week by dropping
+ * lessons/<slug>.js that registers ThinkaModules['<slug>'], setting
+ * ready: true, and pointing player at that slug.
  *
  * ThinkaLessons is the shared band and exercise-link helper. The explainer
  * player, the lessons page, and the hub all use it so a later week inherits

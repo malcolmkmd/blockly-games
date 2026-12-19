@@ -85,7 +85,14 @@ async function play(browser, band, shots) {
   const base = browser._origin;
   await cdp.go(browser, base + '/lesson-play.html?week=1&band=' + band + '&fast=1&stay=1');
   await cdp.waitFor(browser,
-      `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='meet' && document.getElementById('xpRobot') && document.getElementById('xpRobot').getAttribute('class').indexOf('face-asleep')!==-1`);
+      `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='meet' && document.getElementById('xpRobot') && document.getElementById('xpRobot').getAttribute('class').indexOf('face-asleep')!==-1 && document.getElementById('xpHelp')`);
+  const helpVisible = await cdp.evaluate(browser, `(function(){
+    var btn = document.getElementById('xpHelp');
+    var box = btn.getBoundingClientRect();
+    return {text: btn.textContent, shown: box.width > 0 && box.height > 0};
+  })()`);
+  assert.match(helpVisible.text, /Need help/);
+  assert.strictEqual(helpVisible.shown, true);
   const overflow = await cdp.evaluate(browser,
       'document.documentElement.scrollWidth <= window.innerWidth + 2');
   assert.strictEqual(overflow, true, band + ' page is wider than the window');
@@ -156,6 +163,8 @@ async function play(browser, band, shots) {
     var link = document.getElementById('xpMaze');
     return {
       flag: localStorage.getItem('thinkaLesson_w1_explainer'),
+      metric: localStorage.getItem('thinkaMetric_w1_explainer'),
+      live: localStorage.getItem('thinkaLive'),
       href: link.getAttribute('href'),
       mazeHidden: link.hidden,
       words: (card.textContent || '').replace(/\\s+/g, ' ').trim(),
@@ -163,6 +172,12 @@ async function play(browser, band, shots) {
     };
   })()`);
   assert.strictEqual(done.flag, '1');
+  const metric = JSON.parse(done.metric);
+  const live = JSON.parse(done.live);
+  assert.ok(metric.stars >= 1 && metric.stars <= 3);
+  assert.ok(metric.attempts >= 1);
+  assert.strictEqual(live.status, 'done');
+  assert.strictEqual(live.needsHelp, false);
   assert.strictEqual(done.href,
       'maze.html?stage=1&unit=sequence&level=1&lesson=1&band=' + band + '&lessonLevels=' + levels);
   assert.strictEqual(done.mazeHidden, true);

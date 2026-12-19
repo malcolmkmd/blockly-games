@@ -131,6 +131,14 @@ function initPlay(mode) {
   if (hint) {
     hint.textContent = level.hint;
   }
+  if (window['ThinkaMetrics']) {
+    window['ThinkaMetrics']['exerciseOpen']({
+      'week': window['ThinkaMetrics']['lessonWeek']() || 1,
+      'scene': 'Keys ' + BlocklyGames.LEVEL,
+      'sceneIndex': BlocklyGames.LEVEL,
+      'sceneTotal': mode.levels.length
+    });
+  }
 
   const chip = BlocklyGames.getElementById('keysCodeChip');
   if (chip && mode.id === 'code' && level.token) {
@@ -580,11 +588,49 @@ function finishLevel() {
 }
 
 /**
+ * Record Keys wpm, accuracy, and stars for the class dashboard.
+ * @param {!Object} stats Run stats.
+ * @param {number} stars Stars 1-3.
+ */
+function noteKeysMetric_(stats, stars) {
+  if (!window['ThinkaMetrics'] || !stats) {
+    return;
+  }
+  const week = window['ThinkaMetrics']['lessonWeek']() || 1;
+  const accuracy = Math.round(stats.accuracy);
+  const wpm = Math.round(stats.wpm * 10) / 10;
+  window['ThinkaMetrics']['saveKeys']({
+    'wpm': wpm,
+    'accuracyPct': accuracy,
+    'errorCount': stats.errors || 0,
+    'timeSec': Math.round((stats.elapsedMs || 0) / 1000),
+    'stars': stars
+  });
+  window['ThinkaMetrics']['exerciseDone']({
+    'week': week,
+    'attempts': (stats.errors || 0) + 1,
+    'wpm': wpm,
+    'accuracyPct': accuracy,
+    'accuracy': accuracy,
+    'errorCount': stats.errors || 0,
+    'timeSec': Math.round((stats.elapsedMs || 0) / 1000),
+    'stars': stars,
+    'game': 'keys',
+    'level': 'Keys ' + BlocklyGames.LEVEL,
+    'scene': 'Keys ' + BlocklyGames.LEVEL,
+    'sceneIndex': BlocklyGames.LEVEL,
+    'sceneTotal': Keys.mode ? Keys.mode.levels.length : 0,
+    'finishedLesson': true
+  });
+}
+
+/**
  * Write localStorage progress + best stars.
  * @param {!Object} stats Run stats.
  * @param {number} stars Stars 1-3.
  */
 function saveProgress(stats, stars) {
+  noteKeysMetric_(stats, stars);
   if (!window.localStorage) {
     return;
   }

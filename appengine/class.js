@@ -15,6 +15,8 @@
   var classes = [];
   var selected = null;
   var students = [];
+  var liveTimer = null;
+  var livePaused = false;
 
   function esc(text) {
     return String(text == null ? '' : text)
@@ -94,13 +96,19 @@
         paintClasses();
         loadStudents();
         loadReport();
+        startLive();
       });
       host.appendChild(button);
     });
+    document.getElementById('liveCard').hidden = !selected;
     document.getElementById('rosterCard').hidden = !selected;
     document.getElementById('progressCard').hidden = !selected;
+    if (!selected) {
+      stopLive();
+    }
     if (selected) {
       document.getElementById('rosterTitle').textContent = selected.name;
+      startLive();
     }
   }
 
@@ -177,10 +185,60 @@
     });
   }
 
+  function starText(count) {
+    var n = Number(count) || 0;
+    var out = '';
+    var i;
+    for (i = 1; i <= 3; i++) {
+      out += i <= n ? '★' : '☆';
+    }
+    return out;
+  }
+
+  function paintLive(data) {
+    var summary = document.getElementById('liveSummary');
+    var grid = document.getElementById('liveGrid');
+    var counts = (data && data.liveSummary) || {done: 0, working: 0, needsHelp: 0, away: 0};
+    var rows = ((data && data.students) || []).slice();
+    var rank = {needs_help: 0, working: 1, done: 2, away: 3};
+    rows.sort(function(a, b) {
+      var sa = rank[(a.live && a.live.status) || 'away'];
+      var sb = rank[(b.live && b.live.status) || 'away'];
+      if (sa !== sb) return sa - sb;
+      return String(a.displayName || '').localeCompare(String(b.displayName || ''));
+    });
+    summary.innerHTML =
+        '<span class="live-count is-done">Done ' + (counts.done || 0) + '</span>' +
+        '<span class="live-count is-working">Working ' + (counts.working || 0) + '</span>' +
+        '<span class="live-count is-help">Needs help ' + (counts.needsHelp || 0) + '</span>' +
+        '<span class="live-count is-away">Not signed in ' + (counts.away || 0) + '</span>';
+    grid.innerHTML = '';
+    rows.forEach(function(student) {
+      var live = student.live || {};
+      var status = live.status || 'away';
+      var card = document.createElement('article');
+      var metric = student.metrics && student.metrics.w1 ? student.metrics.w1 : {};
+      var stars = live.stars || metric.stars || 0;
+      card.className = 'live-card is-' + status.replace('_', '-');
+      card.setAttribute('data-live-status', status);
+      card.innerHTML =
+          '<strong></strong>' +
+          '<span class="live-label"></span>' +
+          '<span class="live-where"></span>' +
+          '<span class="live-stars"></span>';
+      card.children[0].textContent = student.displayName;
+      card.children[1].textContent = live.label || 'Not signed in';
+      card.children[2].textContent = live.location || '';
+      card.children[3].textContent = status === 'done' || stars ? starText(stars) : '';
+      grid.appendChild(card);
+    });
+  }
+
   function loadReport() {
     if (!selected) return;
     request('GET', '/class/api/classes/' + encodeURIComponent(selected.id) + '/report', null, function(status, data) {
       var table = document.getElementById('progressTable');
+      paintLive(data);
       if (!data || !data.games) {
         table.innerHTML = '';
         return;
@@ -203,6 +261,26 @@
       html += '</tbody>';
       table.innerHTML = html;
     });
+  }
+
+  function stopLive() {
+    if (liveTimer) {
+      clearInterval(liveTimer);
+      liveTimer = null;
+    }
+  }
+
+  function startLive() {
+    stopLive();
+    if (!selected || livePaused) {
+      return;
+    }
+    liveTimer = setInterval(function() {
+      if (!selected || livePaused) {
+        return;
+      }
+      loadReport();
+    }, 5000);
   }
 
   function saveBlob(filename, text, type) {
@@ -276,6 +354,7 @@
       document.getElementById('surnameInitial').value = '';
       loadStudents();
       loadClasses();
+      loadReport();
     });
   });
 
@@ -344,6 +423,17 @@
       });
     };
     reader.readAsText(file);
+  });
+
+  document.getElementById('livePause').addEventListener('click', function() {
+    livePaused = !livePaused;
+    this.textContent = livePaused ? 'Resume refresh' : 'Pause refresh';
+    if (livePaused) {
+      stopLive();
+    } else {
+      loadReport();
+      startLive();
+    }
   });
 
   if (ThinkaConfig.isTeacherPasswordOn()) {

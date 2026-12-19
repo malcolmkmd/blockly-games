@@ -339,12 +339,18 @@
     });
   }
 
+  root.ThinkaModules = root.ThinkaModules || {};
+  root.ThinkaModules.sequence = {
+    id: 'sequence',
+    scenes: scenes
+  };
+
   root.ThinkaSequence = {
     plans: PLANS,
     scenes: scenes
   };
 
-  if (root.document) {
+  if (root.document && !root.ThinkaLessonLoad) {
     if (root.document.readyState === 'loading') {
       root.document.addEventListener('DOMContentLoaded', boot);
     } else {

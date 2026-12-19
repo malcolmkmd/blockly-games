@@ -5,11 +5,14 @@
  */
 /**
  * Reusable explainer shell. Scenes draw into #xpRoot and call
- * ctx.done(), ctx.hint(), or ctx.finish(). No audio.
+ * ctx.done(), ctx.hint(), ctx.recordAttempt(), or ctx.finish(). No audio.
  *
  * ctx.finish() marks the explainer done and plays a short hand-off straight
  * into the week's exercise. Later weeks pass week, exerciseHref and
  * lessonLevels to ThinkaPlayer.start and inherit the same path.
+ *
+ * Telemetry lands in thinkaMetric_wN_explainer and thinkaLive so the
+ * facilitator Live Class view can see who is stuck.
  */
 (function(root) {
   var DIRS = {
@@ -481,11 +484,124 @@
     }
   }
 
+  function metrics() {
+    return root.ThinkaMetrics || null;
+  }
+
+  function nowSec() {
+    if (metrics()) {
+      return ThinkaMetrics.nowSec();
+    }
+    return Math.floor(Date.now() / 1000);
+  }
+
+  function elapsedSec() {
+    if (!state || !state.startedAt) {
+      return 0;
+    }
+    return Math.max(0, nowSec() - state.startedAt);
+  }
+
+  function explainerStars() {
+    if (metrics()) {
+      return ThinkaMetrics.explainerStars(state.wrongAttempts, state.hintsUsed);
+    }
+    if (state.wrongAttempts <= 1 && state.hintsUsed <= 1) {
+      return 3;
+    }
+    if (state.wrongAttempts <= 4) {
+      return 2;
+    }
+    return 1;
+  }
+
+  function persistExplainer(done) {
+    var api = metrics();
+    var stars = done ? explainerStars() : 0;
+    if (!api || !state) {
+      return;
+    }
+    api.saveExplainer(state.week, {
+      attempts: state.attempts,
+      wrongAttempts: state.wrongAttempts,
+      hintsUsed: state.hintsUsed,
+      replays: state.replays,
+      sceneIndex: state.index + 1,
+      sceneTotal: state.scenes.length,
+      timeSec: elapsedSec(),
+      stars: stars,
+      needsHelp: !!state.needsHelp,
+      completedAt: done ? nowSec() : 0,
+      meta: state.meta || {}
+    });
+  }
+
+  function persistLive(status) {
+    var api = metrics();
+    var scene;
+    if (!api || !state) {
+      return;
+    }
+    scene = state.scenes[state.index] || {};
+    api.saveLive({
+      week: state.week,
+      part: 'explainer',
+      scene: scene.id || '',
+      sceneIndex: state.index + 1,
+      sceneTotal: state.scenes.length,
+      stuckCount: state.stuckCount,
+      needsHelp: !!state.needsHelp || state.stuckCount >= 3,
+      status: status || 'working',
+      stars: status === 'done' ? explainerStars() : 0
+    });
+  }
+
+  function paintHelp() {
+    var button = $('xpHelp');
+    if (!button || !state) {
+      return;
+    }
+    button.setAttribute('aria-pressed', state.needsHelp ? 'true' : 'false');
+    button.classList.toggle('is-on', !!state.needsHelp);
+  }
+
+  function setNeedsHelp(on) {
+    if (!state) {
+      return;
+    }
+    state.needsHelp = !!on;
+    paintHelp();
+    persistExplainer(false);
+    persistLive(state.finished ? 'done' : 'working');
+  }
+
+  function runCleanups() {
+    var list;
+    var i;
+    if (!state) {
+      return;
+    }
+    list = state.cleanups || [];
+    state.cleanups = [];
+    for (i = 0; i < list.length; i++) {
+      try {
+        list[i]();
+      } catch (err) {
+        // A scene cleanup must not block Replay or the next scene.
+      }
+    }
+  }
+
   function runScene() {
+    runCleanups();
     if (state.api) {
       state.api.dead = true;
     }
     state.api = null;
+    state.stuckCount = 0;
+    if (state.needsHelp) {
+      state.needsHelp = false;
+    }
     var scene = state.scenes[state.index];
     var scope = $('xpRoot');
     scope._xpOnSlots = null;
@@ -496,6 +612,9 @@
     $('xpCelebrate').hidden = true;
     $('xpCaption').textContent = scene.caption || '';
     renderDots();
+    paintHelp();
+    persistExplainer(false);
+    persistLive('working');
     scene.setup(makeCtx(scope));
   }
 
@@ -532,6 +651,51 @@
       },
       hint: function(text) {
         $('xpHint').textContent = text || 'Try again';
+        if (!state) {
+          return;
+        }
+        state.attempts++;
+        state.hintsUsed++;
+        state.wrongAttempts++;
+        state.stuckCount++;
+        if (state.stuckCount >= 3) {
+          state.needsHelp = true;
+          paintHelp();
+        }
+        persistExplainer(false);
+        persistLive('working');
+      },
+      recordAttempt: function(ok, meta) {
+        if (!state) {
+          return;
+        }
+        state.attempts++;
+        if (meta) {
+          state.meta = metrics() ? ThinkaMetrics.mergeMeta(state.meta, meta) : state.meta;
+          if (!metrics()) {
+            var name;
+            for (name in meta) {
+              if (Object.prototype.hasOwnProperty.call(meta, name)) {
+                state.meta[name] = meta[name];
+              }
+            }
+          }
+        }
+        if (!ok) {
+          state.wrongAttempts++;
+          state.stuckCount++;
+          if (state.stuckCount >= 3) {
+            state.needsHelp = true;
+            paintHelp();
+          }
+        }
+        persistExplainer(false);
+        persistLive('working');
+      },
+      onCleanup: function(fn) {
+        if (state && typeof fn === 'function') {
+          state.cleanups.push(fn);
+        }
       },
       finish: function() {
         var celebrate;
@@ -541,6 +705,11 @@
         } catch (err) {
           // Private mode can throw. The hand-off still plays.
         }
+        state.finished = true;
+        state.needsHelp = false;
+        paintHelp();
+        persistExplainer(true);
+        persistLive('done');
         $('xpHint').textContent = '';
         $('xpNext').hidden = true;
         celebrate = $('xpCelebrate');
@@ -583,7 +752,17 @@
           ('thinkaLesson_w' + week + '_explainer'),
       exerciseHref: '',
       index: 0,
-      api: null
+      api: null,
+      attempts: 0,
+      wrongAttempts: 0,
+      hintsUsed: 0,
+      replays: 0,
+      stuckCount: 0,
+      needsHelp: false,
+      finished: false,
+      startedAt: nowSec(),
+      meta: {},
+      cleanups: []
     };
     if (root.ThinkaLessons && !opts.progressKey) {
       state.progressKey = ThinkaLessons.progressKey(state.week, 'explainer');
@@ -621,6 +800,9 @@
     }
     installInput($('xpRoot'));
     $('xpReplay').addEventListener('click', function() {
+      if (state) {
+        state.replays++;
+      }
       runScene();
     });
     $('xpNext').addEventListener('click', function() {
@@ -630,6 +812,16 @@
       state.index++;
       runScene();
     });
+    var help = $('xpHelp');
+    if (help && !help._xpBound) {
+      help._xpBound = true;
+      help.addEventListener('click', function() {
+        if (!state || state.finished) {
+          return;
+        }
+        setNeedsHelp(!state.needsHelp);
+      });
+    }
     renderDots();
     runScene();
   }
@@ -637,6 +829,18 @@
   root.ThinkaPlayer = {
     start: start,
     SYMBOL: SYMBOL,
-    stepMs: stepMs
+    stepMs: stepMs,
+    explainerStars: function(wrongAttempts, hintsUsed) {
+      if (root.ThinkaMetrics) {
+        return ThinkaMetrics.explainerStars(wrongAttempts, hintsUsed);
+      }
+      if ((Number(wrongAttempts) || 0) <= 1 && (Number(hintsUsed) || 0) <= 1) {
+        return 3;
+      }
+      if ((Number(wrongAttempts) || 0) <= 4) {
+        return 2;
+      }
+      return 1;
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

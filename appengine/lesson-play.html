@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sequencing — Thinka Lessons</title>
+  <title>Thinka Lessons</title>
   <link rel="stylesheet" href="common/common.css">
   <link rel="stylesheet" href="lessons/player.css">
 </head>
@@ -11,6 +11,10 @@
   <header class="xp-bar">
     <a class="xp-back" href="lessons.html">Lessons</a>
     <div id="xpDots" class="xp-dots"></div>
+    <button type="button" id="xpHelp" class="xp-help" aria-pressed="false" title="Need help">
+      <span class="xp-help-hand" aria-hidden="true">✋</span>
+      <span class="xp-help-label">Need help</span>
+    </button>
     <label class="xp-band"><select id="xpBand" aria-label="Age band"></select></label>
     <button type="button" id="xpReplay" class="xp-replay">Replay</button>
   </header>
@@ -26,8 +30,9 @@
   <a id="xpMaze" class="xp-maze" hidden href="maze.html?stage=1&unit=sequence&level=1">Maze</a>
   <script src="common/class_sync_core.js?v=thinka-class"></script>
   <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka_metrics.js?v=thinka-lessons"></script>
   <script src="lessons/outline.js?v=thinka-lessons"></script>
   <script src="lessons/player.js?v=thinka-lessons"></script>
-  <script src="lessons/sequence.js?v=thinka-lessons"></script>
+  <script src="lessons/load.js?v=thinka-lessons"></script>
 </body>
 </html>

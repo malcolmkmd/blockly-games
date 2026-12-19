@@ -246,6 +246,164 @@ def lesson_flags(progress, lesson, grade):
   return parts
 
 
+def parse_metric(raw):
+  """Parse a compact telemetry JSON blob. Broken values are ignored."""
+  if not raw or not isinstance(raw, str):
+    return None
+  try:
+    data = json.loads(raw)
+  except (TypeError, ValueError):
+    return None
+  if not isinstance(data, dict):
+    return None
+  return data
+
+
+def metric_number(data, *names):
+  if not data:
+    return ''
+  for name in names:
+    if name in data and data[name] not in (None, ''):
+      return data[name]
+  return ''
+
+
+def lesson_metrics(progress, lesson):
+  """Stars, accuracy, attempts, time, and help flag for one lesson."""
+  progress = progress or {}
+  lesson_id = lesson.get('id') or ''
+  week = 1
+  if lesson_id.startswith('w'):
+    try:
+      week = int(lesson_id[1:])
+    except ValueError:
+      week = 1
+  explainer = parse_metric(progress.get('thinkaMetric_w%d_explainer' % week))
+  exercise = parse_metric(progress.get('thinkaMetric_w%d_exercise' % week))
+  live = parse_metric(progress.get('thinkaLive'))
+  stars = metric_number(exercise, 'stars')
+  if stars == '':
+    stars = metric_number(explainer, 'stars')
+  accuracy = metric_number(exercise, 'accuracyPct', 'accuracy')
+  if accuracy == '':
+    attempts = metric_number(explainer, 'attempts')
+    wrong = metric_number(explainer, 'wrongAttempts')
+    if attempts not in ('', 0, '0') and wrong != '':
+      try:
+        total = float(attempts)
+        missed = float(wrong)
+        if total > 0:
+          accuracy = int(round(max(0.0, (total - missed) / total) * 100))
+      except (TypeError, ValueError):
+        accuracy = ''
+  attempts = metric_number(exercise, 'attempts')
+  if attempts == '':
+    attempts = metric_number(explainer, 'attempts')
+  time_sec = 0
+  for blob in (explainer, exercise):
+    try:
+      time_sec += int(float(metric_number(blob, 'timeSec') or 0))
+    except (TypeError, ValueError):
+      pass
+  needs_help = False
+  if explainer and explainer.get('needsHelp'):
+    needs_help = True
+  if exercise and exercise.get('needsHelp'):
+    needs_help = True
+  if live and live.get('needsHelp') and int(live.get('week') or 0) in (0, week):
+    needs_help = True
+  return {
+      'stars': stars if stars != '' else 0,
+      'accuracy': accuracy,
+      'attempts': attempts if attempts != '' else 0,
+      'timeSec': time_sec,
+      'needsHelp': bool(needs_help),
+      'explainer': explainer or {},
+      'exercise': exercise or {},
+  }
+
+
+def live_status(progress, now=None):
+  """Facilitator colour for one student: done, working, needs_help, away."""
+  now = int(now if now is not None else time.time())
+  live = parse_metric((progress or {}).get('thinkaLive'))
+  empty = {
+      'status': 'away',
+      'label': 'Not signed in',
+      'location': '',
+      'stars': 0,
+      'needsHelp': False,
+      'stuckCount': 0,
+      'week': 0,
+      'part': '',
+      'scene': '',
+      'updatedAt': 0,
+  }
+  if not live:
+    return empty
+  updated = int(live.get('updatedAt') or 0)
+  age = now - updated if updated else 10 ** 9
+  stuck = int(live.get('stuckCount') or 0)
+  needs = bool(live.get('needsHelp')) or stuck >= 3
+  working = str(live.get('status') or '') == 'working'
+  if working and age > 90:
+    needs = True
+  stars = int(live.get('stars') or 0)
+  week = int(live.get('week') or 0)
+  part = str(live.get('part') or '')
+  scene = str(live.get('scene') or '')
+  scene_index = int(live.get('sceneIndex') or 0)
+  scene_total = int(live.get('sceneTotal') or 0)
+  location = ''
+  if week:
+    location = 'W%d' % week
+  if part == 'explainer' and scene_total:
+    location = (location + ' · ' if location else '') + 'Scene %d/%d' % (
+        scene_index or 1, scene_total)
+  elif scene:
+    location = (location + ' · ' if location else '') + scene
+  if str(live.get('status') or '') == 'done' and age <= 300:
+    return {
+        'status': 'done',
+        'label': 'Done',
+        'location': location,
+        'stars': stars,
+        'needsHelp': False,
+        'stuckCount': stuck,
+        'week': week,
+        'part': part,
+        'scene': scene,
+        'updatedAt': updated,
+    }
+  if needs and age <= 300:
+    return {
+        'status': 'needs_help',
+        'label': 'Needs help',
+        'location': location,
+        'stars': stars,
+        'needsHelp': True,
+        'stuckCount': stuck,
+        'week': week,
+        'part': part,
+        'scene': scene,
+        'updatedAt': updated,
+    }
+  if age <= 300:
+    return {
+        'status': 'working',
+        'label': 'Working',
+        'location': location,
+        'stars': stars,
+        'needsHelp': False,
+        'stuckCount': stuck,
+        'week': week,
+        'part': part,
+        'scene': scene,
+        'updatedAt': updated,
+    }
+  return empty
+
+
 def csv_cell(value):
   text = '' if value is None else str(value)
   if text[:1] in ('=', '+', '-', '@'):
@@ -648,10 +806,14 @@ class ClassStore(object):
           done, _total = game_done(progress, game)
           game_cells[game['id']] = done
         lesson_cells = {}
+        metrics = {}
         for lesson in catalog.get('lessons') or []:
           flags = lesson_flags(progress, lesson, record['grade'])
           for part_id, flag in flags.items():
             lesson_cells[lesson['id'] + '_' + part_id] = bool(flag)
+          metrics[lesson['id']] = lesson_metrics(progress, lesson)
+        live = live_status(progress)
+        keys = parse_metric(progress.get('thinkaMetric_keys')) or {}
         students.append({
             'id': student['id'],
             'firstName': student['firstName'],
@@ -659,13 +821,33 @@ class ClassStore(object):
             'displayName': display_name(student),
             'games': game_cells,
             'lessons': lesson_cells,
+            'metrics': metrics,
+            'live': live,
+            'keys': {
+                'wpm': keys.get('wpm') or '',
+                'accuracy': keys.get('accuracyPct') or keys.get('accuracy') or '',
+            },
         })
-      students.sort(key=lambda row: (row['firstName'].lower(), row['id']))
+      rank = {'needs_help': 0, 'working': 1, 'done': 2, 'away': 3}
+      students.sort(key=lambda row: (
+          rank.get((row.get('live') or {}).get('status'), 9),
+          row['firstName'].lower(),
+          row['id']))
+      summary = {'done': 0, 'working': 0, 'needsHelp': 0, 'away': 0}
+      for row in students:
+        status = (row.get('live') or {}).get('status') or 'away'
+        if status == 'needs_help':
+          summary['needsHelp'] += 1
+        elif status in summary:
+          summary[status] += 1
+        else:
+          summary['away'] += 1
       return {
           'class': self._public_class(record, len(students)),
           'games': games,
           'lessons': lessons,
           'students': students,
+          'liveSummary': summary,
       }
     return self._view(read)
 
@@ -685,6 +867,16 @@ class ClassStore(object):
       for lesson in lessons:
         for part in lesson.get('parts') or []:
           header.append(lesson['id'] + '_' + part['id'])
+      for lesson in lessons:
+        prefix = lesson['id']
+        header.extend([
+            prefix + '_stars',
+            prefix + '_accuracy',
+            prefix + '_attempts',
+            prefix + '_timeSec',
+            prefix + '_needsHelp',
+        ])
+      header.extend(['keys_wpm', 'keys_accuracy'])
       lines = [','.join(header)]
       for record in classes:
         students = [student for student in data['students'].values()
@@ -709,6 +901,19 @@ class ClassStore(object):
           for lesson in lessons:
             for part in lesson.get('parts') or []:
               cells.append(flags.get(lesson['id'] + '_' + part['id'], ''))
+          for lesson in lessons:
+            metric = lesson_metrics(progress, lesson)
+            cells.append(metric['stars'] if metric['stars'] else '')
+            cells.append(metric['accuracy'] if metric['accuracy'] != '' else '')
+            cells.append(metric['attempts'] if metric['attempts'] else '')
+            cells.append(metric['timeSec'] if metric['timeSec'] else '')
+            cells.append('yes' if metric['needsHelp'] else '')
+          keys = parse_metric(progress.get('thinkaMetric_keys')) or {}
+          cells.append(keys.get('wpm') if keys.get('wpm') not in (None, '') else '')
+          accuracy = keys.get('accuracyPct')
+          if accuracy in (None, ''):
+            accuracy = keys.get('accuracy')
+          cells.append(accuracy if accuracy not in (None, '') else '')
           lines.append(','.join(csv_cell(cell) for cell in cells))
       return '\ufeff' + '\n'.join(lines) + '\n'
     return self._view(read)

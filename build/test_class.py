@@ -157,6 +157,58 @@ def test_store(path):
         by_name['Amahle K']['games']['maze'] >= 1)
   csv_text = store.export_csv(catalog, created['id'])
   check('csv export names Amahle', 'Amahle' in csv_text and 'w1_explainer' in csv_text.split('\n')[0])
+  header = csv_text.split('\n')[0]
+  check('csv export adds lesson performance columns',
+        'w1_stars' in header and 'w1_accuracy' in header and
+        'w1_attempts' in header and 'w1_timeSec' in header and
+        'w1_needsHelp' in header and 'keys_wpm' in header and
+        'keys_accuracy' in header)
+  now = int(__import__('time').time())
+  store.put_progress(changed['token'], {
+      'thinkaMetric_w1_explainer': json.dumps({
+          'attempts': 6, 'wrongAttempts': 1, 'hintsUsed': 1, 'replays': 0,
+          'sceneIndex': 5, 'sceneTotal': 5, 'timeSec': 40, 'stars': 3,
+          'needsHelp': False, 'completedAt': now, 'meta': {},
+      }),
+      'thinkaMetric_w1_exercise': json.dumps({
+          'attempts': 2, 'timeSec': 55, 'stars': 2, 'accuracy': 100,
+          'game': 'maze', 'level': 'Maze 1',
+      }),
+      'thinkaMetric_keys': json.dumps({
+          'wpm': 18, 'accuracyPct': 94, 'errorCount': 2, 'timeSec': 30, 'stars': 2,
+      }),
+      'thinkaLive': json.dumps({
+          'week': 1, 'part': 'exercise', 'scene': 'Maze 1', 'sceneIndex': 1,
+          'sceneTotal': 1, 'stuckCount': 0, 'needsHelp': False,
+          'status': 'done', 'stars': 3, 'updatedAt': now,
+      }),
+  })
+  report = store.report(created['id'], catalog)
+  amahle_row = {row['displayName']: row for row in report['students']}['Amahle K']
+  check('report parses lesson stars and live done status',
+        amahle_row['metrics']['w1']['stars'] == 2 and
+        amahle_row['live']['status'] == 'done' and
+        amahle_row['keys']['wpm'] == 18)
+  csv_text = store.export_csv(catalog, created['id'])
+  check('csv export writes Amahle stars and keys wpm',
+        ',2,' in csv_text and '18' in csv_text)
+  lerato = None
+  for row in store.list_students(created['id']):
+    if row['firstName'] == 'Lerato':
+      lerato = row
+  lerato_in = store.sign_in(created['id'], lerato['id'], picture=['owl', 'bee'])
+  store.put_progress(lerato_in['token'], {
+      'thinkaLive': json.dumps({
+          'week': 1, 'part': 'explainer', 'scene': 'order', 'sceneIndex': 3,
+          'sceneTotal': 5, 'stuckCount': 3, 'needsHelp': True,
+          'status': 'working', 'stars': 0, 'updatedAt': now,
+      }),
+  })
+  report = store.report(created['id'], catalog)
+  check('needs help students sort to the top of the report',
+        report['students'][0]['displayName'].startswith('Lerato') and
+        report['students'][0]['live']['status'] == 'needs_help' and
+        report['liveSummary']['needsHelp'] >= 1)
   backup = store.backup_bytes()
   check('backup is the data file without live tokens',
         b'"students"' in backup and b'"tokens"' not in backup)

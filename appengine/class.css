@@ -176,3 +176,62 @@ table.class-table {
   border-radius: var(--thinka-radius);
   background: var(--thinka-panel);
 }
+
+.live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.live-head h2 { margin: 0; }
+
+.live-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0.9rem;
+}
+
+.live-count {
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-weight: 700;
+  background: var(--thinka-panel);
+}
+
+.live-count.is-done { background: #14532d; color: #bbf7d0; }
+.live-count.is-working { background: #1e3a8a; color: #bfdbfe; }
+.live-count.is-help { background: #9a3412; color: #ffedd5; }
+.live-count.is-away { background: #334155; color: #e2e8f0; }
+
+.live-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.7rem;
+}
+
+.live-card {
+  border-radius: 1rem;
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 6.2rem;
+}
+
+.live-card strong {
+  font-family: var(--thinka-display);
+  font-size: 1.15rem;
+}
+
+.live-card.is-done { background: #166534; color: #f0fdf4; }
+.live-card.is-working { background: #1d4ed8; color: #eff6ff; }
+.live-card.is-needs-help { background: #c2410c; color: #fff7ed; }
+.live-card.is-away { background: #3f4b5a; color: #e2e8f0; }
+
+.live-label, .live-where, .live-stars {
+  font-size: 0.92rem;
+}
+
+.live-stars { letter-spacing: 0.08em; }

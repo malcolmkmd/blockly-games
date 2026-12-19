@@ -26,7 +26,8 @@
 }
 
 .xp-back,
-.xp-replay {
+.xp-replay,
+.xp-help {
   font-family: "Thinka Fredoka", "Fredoka", sans-serif;
   font-weight: 700;
   text-decoration: none;
@@ -38,6 +39,23 @@
   color: #111827;
   font-size: 1.15rem;
   cursor: pointer;
+}
+
+.xp-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff7ed;
+}
+
+.xp-help-hand {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.xp-help.is-on {
+  background: #FF4500;
+  color: #fff;
 }
 
 .xp-dots {
@@ -254,7 +272,8 @@
 .xp-choice:focus-visible,
 .xp-run:focus-visible,
 .xp-next:focus-visible,
-.xp-replay:focus-visible {
+.xp-replay:focus-visible,
+.xp-help:focus-visible {
   outline: 4px solid #FF4500;
   outline-offset: 3px;
 }

@@ -492,6 +492,7 @@ function init() {
 
   BlocklyInterface.init(BlocklyGames.getMsg('Games.maze', false));
   decorateLevelLinks_();
+  noteMazeOpen_(lesson);
 
   // Setup the Pegman menu.
   const pegmanImg = document.querySelector('#pegmanButton>img');
@@ -717,6 +718,71 @@ function noteLessonExercise_(lesson) {
   } catch (e) {
     // Private mode. The maze level keys still count on the class server.
   }
+}
+
+/** Attempts and start time for the lesson exercise metric. */
+let mazeAttempts_ = 0;
+let mazeStartedAt_ = 0;
+let mazeLastStars_ = 0;
+
+/**
+ * Live class heartbeat for a Maze visit that belongs to a lesson.
+ * @param {?Object} lesson Lesson context.
+ * @private
+ */
+function noteMazeOpen_(lesson) {
+  mazeAttempts_ = 0;
+  mazeStartedAt_ = Date.now();
+  mazeLastStars_ = 0;
+  if (!window['ThinkaMetrics']) {
+    return;
+  }
+  window['ThinkaMetrics']['exerciseOpen']({
+    'week': lesson ? lesson.week : 1,
+    'scene': 'Maze ' + BlocklyGames.LEVEL,
+    'sceneIndex': BlocklyGames.LEVEL,
+    'sceneTotal': lesson ? lesson.levels : BlocklyGames.MAX_LEVEL
+  });
+}
+
+/**
+ * Record a Maze run for the class dashboard.
+ * @param {boolean} ok True when Pegman reached the finish.
+ * @param {number} stars Stars from 1 to 3, or 0 on a miss.
+ * @private
+ */
+function noteMazeRun_(ok, stars) {
+  const lesson = lessonQuery_();
+  mazeAttempts_++;
+  mazeLastStars_ = stars || mazeLastStars_;
+  if (!window['ThinkaMetrics']) {
+    return;
+  }
+  const timeSec = mazeStartedAt_ ?
+      Math.max(0, Math.round((Date.now() - mazeStartedAt_) / 1000)) : 0;
+  if (!ok) {
+    window['ThinkaMetrics']['exerciseWrong']({
+      'week': lesson ? lesson.week : 1,
+      'scene': 'Maze ' + BlocklyGames.LEVEL,
+      'sceneIndex': BlocklyGames.LEVEL,
+      'sceneTotal': lesson ? lesson.levels : BlocklyGames.MAX_LEVEL
+    });
+    return;
+  }
+  const finished = !!(lesson && BlocklyGames.LEVEL >= lesson.levels);
+  window['ThinkaMetrics']['exerciseDone']({
+    'week': lesson ? lesson.week : 1,
+    'attempts': mazeAttempts_,
+    'timeSec': timeSec,
+    'stars': stars || 1,
+    'game': 'maze',
+    'level': 'Maze ' + BlocklyGames.LEVEL,
+    'scene': 'Maze ' + BlocklyGames.LEVEL,
+    'sceneIndex': BlocklyGames.LEVEL,
+    'sceneTotal': lesson ? lesson.levels : BlocklyGames.MAX_LEVEL,
+    'finishedLesson': finished,
+    'accuracy': 100
+  });
 }
 
 /**
@@ -1261,6 +1327,7 @@ function execute() {
     log.push(['finish', null, stars]);
   } else {
     stepSpeed = 150;
+    noteMazeRun_(false, 0);
   }
 
   // log now contains a transcript of all the user's actions.
@@ -1368,6 +1435,7 @@ function animate() {
       BlocklyInterface.saveToLocalStorage();
       BlocklyGames.saveStars(BlocklyGames.storageName, BlocklyGames.LEVEL,
           action[2]);
+      noteMazeRun_(true, action[2]);
       if (lessonQuery_()) {
         noteLessonExercise_(lessonQuery_());
         setTimeout(leaveLessonLevel_, 1400);

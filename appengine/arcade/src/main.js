@@ -167,6 +167,14 @@ function initPlay(zone) {
   text('arcadeHint', level.hint);
   text('arcadeFoot', zone.input === 'mouse' ? 'Mouse game' :
       (zone.input === 'keys' ? 'Keyboard game' : 'Mouse and keyboard game'));
+  if (window['ThinkaMetrics']) {
+    window['ThinkaMetrics']['exerciseOpen']({
+      'week': window['ThinkaMetrics']['lessonWeek']() || 1,
+      'scene': zone.title + ' ' + BlocklyGames.LEVEL,
+      'sceneIndex': BlocklyGames.LEVEL,
+      'sceneTotal': zone.levels.length
+    });
+  }
 
   const top = Arcade.Board.top(Arcade.Board.load(storage()), levelId());
   text('arcadeBest', top.length ? String(top[0]['score']) : '-');
@@ -770,11 +778,52 @@ function endRound() {
 }
 
 /**
+ * Record Arcade hits, misses, and stars for the class dashboard.
+ * @param {!Object} stats Final stats.
+ */
+function noteArcadeMetric_(stats) {
+  if (!window['ThinkaMetrics'] || !stats) {
+    return;
+  }
+  const week = window['ThinkaMetrics']['lessonWeek']() || 1;
+  const accuracy = Math.round(stats.accuracy || 0);
+  const timeSec = stats.budgetMs ?
+      Math.max(0, Math.round(((stats.budgetMs - (stats.msLeft || 0)) / 1000))) : 0;
+  const scene = (Arcade.zone && Arcade.zone.title ? Arcade.zone.title : 'Arcade') +
+      ' ' + BlocklyGames.LEVEL;
+  if (!stats.stars) {
+    window['ThinkaMetrics']['exerciseWrong']({
+      'week': week,
+      'scene': scene,
+      'sceneIndex': BlocklyGames.LEVEL,
+      'sceneTotal': Arcade.zone ? Arcade.zone.levels.length : 0
+    });
+  }
+  window['ThinkaMetrics']['exerciseDone']({
+    'week': week,
+    'attempts': (stats.hits || 0) + (stats.misses || 0),
+    'hits': stats.hits || 0,
+    'misses': stats.misses || 0,
+    'accuracyPct': accuracy,
+    'accuracy': accuracy,
+    'timeSec': timeSec,
+    'stars': stats.stars || 0,
+    'game': 'arcade',
+    'level': scene,
+    'scene': scene,
+    'sceneIndex': BlocklyGames.LEVEL,
+    'sceneTotal': Arcade.zone ? Arcade.zone.levels.length : 0,
+    'finishedLesson': !!stats.stars
+  });
+}
+
+/**
  * Mark the level complete and bank the stars.  A round worth no stars
  * leaves the level open, so the hub keeps showing it as unfinished.
  * @param {!Object} stats Final stats.
  */
 function saveProgress(stats) {
+  noteArcadeMetric_(stats);
   if (!stats.stars) {
     return;
   }

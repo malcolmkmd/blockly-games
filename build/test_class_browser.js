@@ -265,6 +265,69 @@ async function main() {
     assert.ok(table.indexOf('Amahle') !== -1);
     assert.ok(table.indexOf('Yes') !== -1);
     test('teacher dashboard shows Amahle after the password');
+
+    const now = Math.floor(Date.now() / 1000);
+    const roster = readRoster(dataDir);
+    const byFirst = {};
+    Object.values(roster.students).forEach((student) => {
+      byFirst[student.firstName] = student;
+    });
+    byFirst.Amahle.progress = Object.assign({}, byFirst.Amahle.progress, {
+      thinkaLesson_w1_explainer: '1',
+      thinkaLesson_w1_exercise: '1',
+      thinkaLive: JSON.stringify({
+        week: 1, part: 'exercise', scene: 'Maze 1', sceneIndex: 1, sceneTotal: 1,
+        stuckCount: 0, needsHelp: false, status: 'done', stars: 3, updatedAt: now,
+      }),
+      thinkaMetric_w1_explainer: JSON.stringify({
+        attempts: 5, wrongAttempts: 1, hintsUsed: 1, replays: 0, sceneIndex: 5,
+        sceneTotal: 5, timeSec: 48, stars: 3, needsHelp: false, completedAt: now, meta: {},
+      }),
+    });
+    byFirst.Thabo.progress = Object.assign({}, byFirst.Thabo.progress, {
+      thinkaLive: JSON.stringify({
+        week: 1, part: 'explainer', scene: 'program', sceneIndex: 4, sceneTotal: 5,
+        stuckCount: 1, needsHelp: false, status: 'working', stars: 0, updatedAt: now,
+      }),
+    });
+    await request(port, 'POST', '/class/api/classes/' + classId + '/students', {firstName: 'Lerato', surnameInitial: 'M'});
+    await request(port, 'POST', '/class/api/classes/' + classId + '/students', {firstName: 'Pieter', surnameInitial: ''});
+    const seeded = readRoster(dataDir);
+    Object.values(seeded.students).forEach((student) => {
+      if (student.firstName === 'Amahle') student.progress = byFirst.Amahle.progress;
+      if (student.firstName === 'Thabo') student.progress = byFirst.Thabo.progress;
+      if (student.firstName === 'Lerato') {
+        student.progress = {
+          thinkaLive: JSON.stringify({
+            week: 1, part: 'explainer', scene: 'order', sceneIndex: 3, sceneTotal: 5,
+            stuckCount: 3, needsHelp: true, status: 'working', stars: 0, updatedAt: now,
+          }),
+        };
+      }
+    });
+    fs.writeFileSync(path.join(dataDir, 'thinka-class.json'), JSON.stringify(seeded, null, 1));
+    await chrome.clickText(cdp, '.class-pick', 'Friday');
+    await chrome.clickText(cdp, '.class-pick', 'Tuesday');
+    await chrome.waitFor(cdp, "document.getElementById('liveGrid') && document.getElementById('liveGrid').children.length >= 4");
+    const live = await chrome.evaluate(cdp, `(function(){
+      var cards = Array.prototype.map.call(document.querySelectorAll('.live-card'), function(card){
+        return {name: card.querySelector('strong').textContent, status: card.getAttribute('data-live-status'), text: card.innerText};
+      });
+      return {
+        summary: document.getElementById('liveSummary').innerText,
+        first: cards[0],
+        cards: cards,
+        pause: document.getElementById('livePause').textContent
+      };
+    })()`);
+    assert.match(live.summary, /Needs help/);
+    assert.strictEqual(live.first.status, 'needs_help');
+    assert.match(live.first.name, /Lerato/);
+    assert.ok(live.cards.some((card) => card.status === 'done' && /Amahle/.test(card.name) && /★/.test(card.text)));
+    assert.ok(live.cards.some((card) => card.status === 'working' && /Thabo/.test(card.name)));
+    assert.ok(live.cards.some((card) => card.status === 'away' && /Pieter/.test(card.name)));
+    await chrome.screenshot(cdp, path.join(SHOTS, 'live-class-dashboard.png'), true);
+    test('live class dashboard sorts Needs help first and colours each status');
   } finally {
     await browser.close();
     server.kill('SIGKILL');

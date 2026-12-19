@@ -25,8 +25,11 @@ function read(rel) {
 function loadLessons() {
   const sandbox = {};
   vm.createContext(sandbox);
+  vm.runInContext(read('appengine/common/thinka_metrics.js'), sandbox);
   vm.runInContext(read('appengine/lessons/outline.js'), sandbox);
   vm.runInContext(read('appengine/lessons/sequence.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/load.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/player.js'), sandbox);
   return sandbox;
 }
 
@@ -100,10 +103,80 @@ test('sequencing scenes and foundation uses fewer steps', () => {
   assert.deepStrictEqual(local(plans.foundation.predict.bad), ['up', 'right']);
 });
 
+test('sequence registers on ThinkaModules and keeps ThinkaSequence', () => {
+  assert.ok(world.ThinkaModules);
+  assert.strictEqual(world.ThinkaModules.sequence.id, 'sequence');
+  assert.strictEqual(typeof world.ThinkaModules.sequence.scenes, 'function');
+  assert.deepStrictEqual(
+      local(world.ThinkaModules.sequence.scenes('foundation').map((scene) => scene.id)),
+      ['meet', 'arrows', 'order', 'program', 'bug']);
+  assert.strictEqual(world.ThinkaSequence.scenes, world.ThinkaModules.sequence.scenes);
+  const play = read('appengine/lesson-play.html');
+  assert.match(play, /lessons\/load\.js/);
+  assert.match(play, /id="xpHelp"/);
+  assert.match(play, /Need help/);
+  assert.doesNotMatch(play, /lessons\/sequence\.js/);
+  const loader = read('appengine/lessons/load.js');
+  assert.match(loader, /ThinkaModules/);
+  assert.match(loader, /lessons\/' \+ slug \+ '\.js/);
+  assert.strictEqual(typeof world.ThinkaLessonLoader.resolveSlug, 'function');
+  world.location = {search: '?week=1'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'sequence');
+  world.location = {search: '?week=2&module=loops'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'loops');
+});
+
+test('explainer stars follow the 1-3 mastery rubric', () => {
+  assert.strictEqual(world.ThinkaMetrics.explainerStars(0, 0), 3);
+  assert.strictEqual(world.ThinkaMetrics.explainerStars(1, 1), 3);
+  assert.strictEqual(world.ThinkaMetrics.explainerStars(2, 0), 2);
+  assert.strictEqual(world.ThinkaMetrics.explainerStars(4, 3), 2);
+  assert.strictEqual(world.ThinkaMetrics.explainerStars(5, 0), 1);
+  assert.strictEqual(world.ThinkaPlayer.explainerStars(1, 2), 2);
+});
+
+test('explainer telemetry keys stay compact JSON', () => {
+  const store = memoryStore({});
+  const sandbox = loadLessons();
+  sandbox.localStorage = store;
+  vm.runInContext(read('appengine/common/thinka_metrics.js'), sandbox);
+  sandbox.ThinkaMetrics.saveExplainer(1, {
+    attempts: 4,
+    wrongAttempts: 1,
+    hintsUsed: 1,
+    replays: 0,
+    sceneIndex: 5,
+    sceneTotal: 5,
+    timeSec: 42,
+    stars: 3,
+    needsHelp: false,
+    completedAt: 1700000000,
+    meta: {accuracy: 75},
+  });
+  const saved = JSON.parse(store.data.thinkaMetric_w1_explainer);
+  assert.strictEqual(saved.stars, 3);
+  assert.strictEqual(saved.wrongAttempts, 1);
+  sandbox.ThinkaMetrics.saveLive({
+    week: 1,
+    part: 'explainer',
+    scene: 'order',
+    sceneIndex: 3,
+    sceneTotal: 5,
+    stuckCount: 3,
+    needsHelp: false,
+    status: 'working',
+    stars: 0,
+  });
+  const live = JSON.parse(store.data.thinkaLive);
+  assert.strictEqual(live.needsHelp, true);
+  assert.strictEqual(live.stuckCount, 3);
+});
+
 test('explainer has no narration and the hub links it', () => {
   const files = [
     'appengine/lessons/player.js',
     'appengine/lessons/sequence.js',
+    'appengine/lessons/load.js',
     'appengine/lessons/player.css',
     'appengine/lesson-play.html',
     'appengine/lessons.html',
@@ -136,6 +209,15 @@ test('explainer has no narration and the hub links it', () => {
   const player = read('appengine/lessons/player.js');
   assert.match(player, /exerciseHref/);
   assert.match(player, /location\.href = state\.exerciseHref/);
+  assert.match(player, /recordAttempt/);
+  assert.match(player, /onCleanup/);
+  assert.match(player, /thinkaMetric_w/);
+  const mazePage = read('appengine/maze.html');
+  assert.match(mazePage, /thinka_metrics\.js/);
+  const arcadeHtml = read('appengine/arcade.html');
+  assert.match(arcadeHtml, /thinka_metrics\.js/);
+  const keysHtml = read('appengine/keys.html');
+  assert.match(keysHtml, /thinka_metrics\.js/);
   assert.doesNotMatch(player, /You did it/);
   const mazeMain = read('appengine/maze/src/main.js');
   assert.match(mazeMain, /function lessonQuery_/);

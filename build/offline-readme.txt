@@ -36,17 +36,16 @@ right-click Start Class (Mac).command, choose Open, then Open.
 Windows, the first time: if a blue box appears, choose More info,
 then Run anyway.
 
-Start Class needs Python 3, which is free. Solo games do not.
+On Windows, Start Class uses the Python that comes inside this pack.
+A school laptop does not need Python installed. If Windows blocks
+that Python, the Start Class window says so. Ask a grown-up to allow
+python.exe in the server\python folder, then double-click Start Class
+again.
+
+On Mac, Start Class needs Python 3, which is free. Solo games do not.
 If Python is missing, the window tells you where to get it:
 
     https://www.python.org/downloads/
-
-On Windows, tick "Add python.exe to PATH" in the installer.
-Then double-click Start Class again.
-
-A program that hosts the class with no Python at all is not in this
-pack. That kind of program has to be built on a Mac and on a Windows
-PC. Python 3 from the link above is the way to host.
 
 Arcade (mouse and keyboard skills)
 ----------------------------------
@@ -116,5 +115,6 @@ What you need
 -------------
 
 - Chrome, Edge, or Firefox
-- For a class Race: Python 3, and the same Wi-Fi for the students
+- For a class on Windows: the Python inside this pack, and the same Wi-Fi
+- For a class on Mac: Python 3, and the same Wi-Fi for the students
 - No internet during class

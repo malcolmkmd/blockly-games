@@ -59,6 +59,9 @@ cp build/serve.py build/race_hub.py build/race_ws.py build/race_rules.py \
    build/class_store.py build/class_api.py "$PACK/server/"
 cp build/start_class_mac.command "$PACK/Start Class (Mac).command"
 cp build/start_class_windows.bat "$PACK/Start Class (Windows).bat"
+PYDIR="$(bash build/fetch_windows_python.sh | tail -n 1)"
+mkdir -p "$PACK/server/python"
+cp -R "$PYDIR"/. "$PACK/server/python/"
 chmod +x "$PACK/Start Class (Mac).command" build/start_class_mac.command
 cp build/start_here.html "$PACK/START HERE - Thinka Games.html"
 cp build/offline-readme.txt "$PACK/README.txt"

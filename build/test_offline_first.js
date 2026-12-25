@@ -140,11 +140,16 @@ test('offline pack is the facilitator layout', () => {
   assert.match(readme, /thinka/);
   assert.match(readme, /Teacher/);
   assert.match(readme, /Python 3/);
+  assert.match(readme, /server\\python|server\/python/);
   assert.match(mac, /right-click/);
   assert.match(mac, /python3/);
   assert.match(mac, /py -3/);
+  assert.match(bat, /server\\python\\python\.exe/);
+  assert.match(bat, /Windows blocked the Python/);
   assert.match(bat, /py -3/);
   assert.match(bat, /Close this window to end the class/);
+  assert.match(pack, /fetch_windows_python\.sh/);
+  assert.match(pack, /server\/python/);
 });
 
 console.log('\n' + passed + ' tests passed');

@@ -1,0 +1,250 @@
+/**
+ * Signal & Paper design tokens.
+ * Hex values live only in this file. Other CSS uses var(--token).
+ * Offline: fonts are bundled next to this file.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Andika";
+  src: url("fonts/andika-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Andika";
+  src: url("fonts/andika-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --paper-0: #FBF6EC;
+  --paper-1: #FFFFFF;
+  --paper-2: #F2EADB;
+  --paper-3: #E6DBC6;
+  --ink: #241C35;
+  --ink-2: #5B5170;
+  --ink-3: #8E86A0;
+
+  --ember: #FF5A1F;
+  --ember-deep: #D9400B;
+  --ember-tint: #FFE3D6;
+  --ember-belly: #FF8A5A;
+
+  --sky: #3FA9F5;
+  --sky-tint: #DDF0FE;
+  --sky-deep: #1E7FCB;
+  --jac: #8B6CF6;
+  --jac-tint: #ECE6FF;
+  --jac-deep: #6E4FE0;
+  --fyn: #1FA463;
+  --fyn-tint: #DAF5E6;
+  --sun: #FFC233;
+  --sun-tint: #FFF3CC;
+  --pro: #FF6FA3;
+  --pro-tint: #FFE3EE;
+  --tide: #14B8A6;
+  --tide-tint: #D5F6F1;
+  --tide-deep: #0E8A7D;
+  --ochre: #C9772B;
+  --ochre-tint: #F6E4D0;
+  --brick: #D93F4C;
+  --brick-tint: #FDE2E4;
+
+  --night-0: #1B1530;
+  --night-1: #2A2147;
+  --night-2: #3A2F5E;
+  --firefly: #FFE066;
+
+  --w-bg: var(--paper-0);
+  --w-1: var(--ember);
+  --w-2: var(--sky);
+  --w-3: var(--sun);
+  --w-ground: var(--paper-2);
+
+  --f-display: "Bricolage Grotesque", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  --f-text: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+
+  --t-tap: 90ms;
+  --t-quick: 160ms;
+  --t-move: 240ms;
+  --t-scene: 360ms;
+  --t-wipe: 600ms;
+  --ease-snap: cubic-bezier(.2, .9, .3, 1.35);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-linear: linear;
+
+  --dots: radial-gradient(var(--paper-3) 1.5px, transparent 1.6px) 0 0 / 24px 24px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+}
+
+body,
+.adult {
+  --stroke: 2.5px;
+  --lift: 4px;
+  --r-card: 16px;
+  --r-pill: 999px;
+  --r-chip: 10px;
+  --t-hero: 38px;
+  --t-h1: 30px;
+  --t-h2: 24px;
+  --t-body: 19px;
+  --t-label: 19px;
+  --t-small: 16px;
+  --t-num: 44px;
+  --t-code: 16px;
+  --tap: 52px;
+  --trace: 4px;
+}
+
+body[data-band="foundation"] {
+  --stroke: 3px;
+  --lift: 5px;
+  --r-card: 22px;
+  --r-chip: 12px;
+  --t-hero: 44px;
+  --t-h1: 34px;
+  --t-h2: 26px;
+  --t-body: 22px;
+  --t-label: 22px;
+  --t-small: 18px;
+  --t-num: 48px;
+  --tap: 64px;
+  --trace: 6px;
+}
+
+body[data-band="intermediate"] {
+  --stroke: 2.5px;
+  --lift: 4px;
+  --r-card: 16px;
+  --r-chip: 10px;
+  --t-hero: 38px;
+  --t-h1: 30px;
+  --t-h2: 24px;
+  --t-body: 19px;
+  --t-label: 19px;
+  --t-small: 16px;
+  --t-num: 44px;
+  --t-code: 16px;
+  --tap: 52px;
+  --trace: 4px;
+}
+
+body[data-band="senior"],
+body.adult,
+.adult {
+  --stroke: 2px;
+  --lift: 3px;
+  --r-card: 12px;
+  --r-chip: 8px;
+  --t-hero: 34px;
+  --t-h1: 28px;
+  --t-h2: 22px;
+  --t-body: 17px;
+  --t-label: 17px;
+  --t-small: 14px;
+  --t-num: 40px;
+  --t-code: 15px;
+  --tap: 44px;
+  --trace: 4px;
+}
+
+body[data-world="workshop"] {
+  --w-bg: #FBF6EC;
+  --w-1: #FF5A1F;
+  --w-2: #3FA9F5;
+  --w-3: #FFC233;
+  --w-ground: #F2EADB;
+}
+
+body[data-world="veld"] {
+  --w-bg: #1B1530;
+  --w-1: #8B6CF6;
+  --w-2: #FFE066;
+  --w-3: #FF6FA3;
+  --w-ground: #2A2147;
+}
+
+body[data-world="market"] {
+  --w-bg: #FFF3CC;
+  --w-1: #14B8A6;
+  --w-2: #FF6FA3;
+  --w-3: #FF5A1F;
+  --w-ground: #F6E4D0;
+}
+
+body[data-world="karoo"] {
+  --w-bg: #F6E4D0;
+  --w-1: #C9772B;
+  --w-2: #3FA9F5;
+  --w-3: #1FA463;
+  --w-ground: #E6DBC6;
+}
+
+body[data-world="garden"] {
+  --w-bg: #DAF5E6;
+  --w-1: #1FA463;
+  --w-2: #FF6FA3;
+  --w-3: #FFC233;
+  --w-ground: #F2EADB;
+}
+
+body[data-world="coast"] {
+  --w-bg: #D5F6F1;
+  --w-1: #14B8A6;
+  --w-2: #8B6CF6;
+  --w-3: #3FA9F5;
+  --w-ground: #DDF0FE;
+}
+
+body[data-world="depot"] {
+  --w-bg: #2A2147;
+  --w-1: #FF5A1F;
+  --w-2: #FFC233;
+  --w-3: #1FA463;
+  --w-ground: #3A2F5E;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-tap: 1ms;
+    --t-quick: 1ms;
+    --t-move: 120ms;
+    --t-scene: 120ms;
+    --t-wipe: 200ms;
+  }
+}

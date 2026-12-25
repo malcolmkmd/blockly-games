@@ -1,0 +1,158 @@
+.tb {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.tb-eyes,
+.tb-mouth,
+.tb-dots,
+.tb-zzz,
+.tb-card,
+.tb-bulb,
+.tb-sparks {
+  display: none;
+}
+
+.tb--idle .tb-eyes-normal,
+.tb--idle .tb-mouth-smile,
+.tb--wave .tb-eyes-happy,
+.tb--wave .tb-mouth-smile,
+.tb--point .tb-eyes-look,
+.tb--point .tb-mouth-smile,
+.tb--think .tb-eyes-up,
+.tb--think .tb-mouth-o,
+.tb--think .tb-dots,
+.tb--hint .tb-eyes-wide,
+.tb--hint .tb-mouth-o,
+.tb--hint .tb-card,
+.tb--hint .tb-bulb,
+.tb--hint .tb-spark,
+.tb--bump .tb-eyes-squish,
+.tb--bump .tb-mouth-wobble,
+.tb--encourage .tb-eyes-happy,
+.tb--encourage .tb-mouth-smile,
+.tb--cheer .tb-eyes-happy,
+.tb--cheer .tb-mouth-open,
+.tb--cheer .tb-sparks,
+.tb--proud .tb-eyes-star,
+.tb--proud .tb-mouth-open,
+.tb--proud .tb-sparks,
+.tb--asleep .tb-eyes-shut,
+.tb--asleep .tb-mouth-line,
+.tb--asleep .tb-zzz {
+  display: inline;
+}
+
+.tb--hint .tb-spark {
+  display: none;
+}
+
+.tb--asleep .tb-spark path {
+  fill: var(--paper-3);
+}
+
+.tb-move {
+  transform-origin: 50% 100%;
+}
+
+.tb--idle .tb-move,
+.tb--wave .tb-move,
+.tb--think .tb-move {
+  animation: tb-bob 2.4s ease-in-out infinite;
+}
+
+.tb--cheer .tb-move,
+.tb--proud .tb-move {
+  animation: tb-hop 0.9s var(--ease-snap, cubic-bezier(.2,.9,.3,1.35)) 1;
+}
+
+.tb--bump .tb-move {
+  animation: tb-bump 200ms var(--ease-out, cubic-bezier(.2,.8,.2,1));
+}
+
+.tb--wave .tb-arm-r,
+.tb--wave .tb-arm-r-fill {
+  transform-origin: 89px 100px;
+  animation: tb-wave 0.9s ease-in-out infinite;
+}
+
+.tb--point .tb-arm-r,
+.tb--point .tb-arm-r-fill,
+.tb--proud .tb-arm-r,
+.tb--proud .tb-arm-r-fill {
+  d: path("M89 100 Q104 97 117 95");
+}
+
+.tb--think .tb-arm-r,
+.tb--think .tb-arm-r-fill {
+  d: path("M89 104 Q104 100 95 86");
+}
+
+.tb--hint .tb-arm-r,
+.tb--hint .tb-arm-r-fill {
+  d: path("M89 98 Q103 90 104 76");
+}
+
+.tb--encourage .tb-arm-r,
+.tb--encourage .tb-arm-r-fill {
+  d: path("M89 100 Q104 98 104 84");
+}
+
+.tb--cheer .tb-arm-l,
+.tb--cheer .tb-arm-l-fill {
+  d: path("M31 98 Q15 88 13 72");
+}
+
+.tb--cheer .tb-arm-r,
+.tb--cheer .tb-arm-r-fill {
+  d: path("M89 98 Q105 88 107 72");
+}
+
+.tb--bump .tb-arm-l,
+.tb--bump .tb-arm-l-fill {
+  d: path("M31 100 Q18 98 11 90");
+}
+
+.tb--bump .tb-arm-r,
+.tb--bump .tb-arm-r-fill {
+  d: path("M89 100 Q102 98 109 90");
+}
+
+@keyframes tb-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes tb-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-12px); }
+}
+
+@keyframes tb-bump {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(-8px) scale(1.04, 0.94); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes tb-wave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-18deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-move,
+  .tb-arm,
+  .tb-arm-l,
+  .tb-arm-r,
+  .tb-arm-l-fill,
+  .tb-arm-r-fill {
+    animation: none !important;
+  }
+}
+
+body[data-motion="reduced"] .tb-move,
+body[data-lite="1"] .tb-move {
+  animation: none !important;
+}

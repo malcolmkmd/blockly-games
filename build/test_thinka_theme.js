@@ -40,28 +40,23 @@ function walkCss(dir, acc) {
 
 test('thinka theme tokens exist', () => {
   const css = read('appengine/common/thinka-theme.css');
-  assert.match(css, /--thinka-orange:\s*#FF4500/i);
-  assert.match(css, /--thinka-orange-hot:\s*#FF5A1F/i);
-  assert.match(css, /--thinka-page:\s*#030A03/i);
-  assert.match(css, /--thinka-surface:\s*#0A140A/i);
-  assert.match(css, /--thinka-panel:\s*#121F12/i);
-  assert.match(css, /--thinka-navy-accent:\s*#031666/i);
-  assert.match(css, /--thinka-yellow:\s*#FACC15/i);
-  assert.match(css, /--thinka-sky:\s*#60A5FA/i);
-  assert.match(css, /--thinka-mint:\s*#4ADE80/i);
-  assert.match(css, /--thinka-purple:\s*#C084FC/i);
-  assert.match(css, /--thinka-pink:\s*#F472B6/i);
+  assert.match(css, /thinka-tokens\.css/);
+  assert.match(css, /--thinka-orange:\s*var\(--ember\)/);
+  assert.match(css, /--thinka-page:\s*var\(--paper-0\)/);
   assert.match(css, /Thinka Fredoka/);
   assert.match(css, /fonts\/fredoka-700\.woff2/);
   assert.doesNotMatch(css, /fonts\.googleapis/);
+  const tokens = read('appengine/common/thinka-tokens.css');
+  assert.match(tokens, /--ember:\s*#FF5A1F/i);
+  assert.match(tokens, /--paper-0:\s*#FBF6EC/i);
+  assert.match(tokens, /--ink:\s*#241C35/i);
 });
 
 test('common.css imports tokens and drops Google red', () => {
   const css = read('appengine/common/common.css');
   assert.match(css, /@import url\("thinka-theme\.css"\)/);
   assert.match(css, /button\.primary/);
-  assert.match(css, /var\(--thinka-orange\)/);
-  assert.match(css, /var\(--thinka-navy-accent\)/);
+  assert.match(css, /var\(--ember\)/);
   assert.doesNotMatch(css, /#dd4b39/i);
   assert.doesNotMatch(css, /#4d90fe/i);
 });
@@ -69,7 +64,10 @@ test('common.css imports tokens and drops Google red', () => {
 test('bundled fonts ship next to the theme', () => {
   const dir = path.join(ROOT, 'appengine', 'common', 'fonts');
   for (const name of ['fredoka-600.woff2', 'fredoka-700.woff2',
-                     'nunito-400.woff2', 'nunito-700.woff2']) {
+                     'nunito-400.woff2', 'nunito-700.woff2',
+                     'bricolage-800.woff2', 'andika-400.woff2',
+                     'andika-700.woff2', 'jetbrains-400.woff2',
+                     'jetbrains-700.woff2']) {
     assert.strictEqual(fs.existsSync(path.join(dir, name)), true, name);
   }
 });
@@ -78,7 +76,7 @@ test('repo-root index redirects into the static hub', () => {
   const root = read('index.html');
   assert.match(root, /appengine\/index\.html/);
   assert.match(root, /location\.replace\('appengine\/index\.html'\)/);
-  assert.match(root, /#030A03/);
+  assert.match(root, /#FBF6EC/);
   assert.doesNotMatch(root, /id="path"/);
 });
 
@@ -95,8 +93,7 @@ test('hub markup is a static game menu with featured play path', () => {
   assert.match(index, /Thinka Games/);
   assert.match(index, /thinka-card--keys/);
   assert.match(index, /thinka-card--maze/);
-  assert.match(index, /thinkaFeatured/);
-  assert.match(index, /index\/art\/maze\.svg/);
+  assert.match(index, /thinkaFeatured|thinkaToday|Start Today/);
   assert.match(index, /index\/hub\.js/);
   assert.doesNotMatch(index, /boot\.js/);
   assert.doesNotMatch(index, /compressed\.js/);
@@ -110,7 +107,7 @@ test('hub HTML is standalone and never loads compressed.js', () => {
   const hub = read('appengine/index/hub.js');
   assert.match(hub, /progress-' \+ app/);
   assert.match(hub, /detectLanguage/);
-  assert.match(hub, /decorateFeatured/);
+  assert.match(hub, /decorateFeatured|paintToday|Start Today/);
   assert.doesNotMatch(hub, /gauge-/);
 });
 

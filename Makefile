@@ -66,6 +66,7 @@ test:
 	node build/test_teacher_unlock.js
 	node build/test_offline_first.js
 	node build/test_thinka_theme.js
+	node build/test_design_tokens.js
 	node build/test_maze_levels.js
 	node build/test_keys.js
 	node build/test_arcade.js

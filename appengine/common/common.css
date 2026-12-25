@@ -1,13 +1,16 @@
 @import url("thinka-theme.css");
+@import url("thinka-ui.css");
+@import url("thinka-bot.css");
 
 html {
   color-scheme: light;
 }
 
 body {
-  background-color: var(--thinka-workspace);
-  color: var(--thinka-ink);
-  font-family: var(--thinka-font);
+  background-color: var(--paper-0);
+  background-image: var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
   margin-top: 0;
 }
 
@@ -48,23 +51,24 @@ html[dir="RTL"] .farSide {
   text-align: left;
 }
 
-/* Game header — dark green-black strip, light workspace below. */
+/* Game header — paper strip with an ink rule, workspace below. */
 .thinka-header {
-  background: var(--thinka-page);
-  color: var(--thinka-text);
-  border-bottom: 3px solid var(--thinka-orange);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  background: var(--paper-1);
+  color: var(--ink);
+  border-bottom: var(--stroke, 2.5px) solid var(--ink);
+  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
   margin: 0 0 12px;
   padding: 8px 16px 10px;
 }
 
 .thinka-header h1 {
   margin: 0.35em 0;
-  color: var(--thinka-text-strong);
+  color: var(--ink);
+  font-family: var(--f-display);
 }
 
 .thinka-header a {
-  color: var(--thinka-text-strong);
+  color: var(--ink);
 }
 
 .thinka-header a:focus,
@@ -406,16 +410,17 @@ button {
 }
 
 button.primary {
-  border: 0;
-  background-color: var(--thinka-orange);
-  color: var(--thinka-text-strong);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  border: var(--stroke, 2.5px) solid var(--ink);
+  background-color: var(--ember);
+  color: var(--ink);
+  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
 }
 
 button.secondary {
-  border: 0;
-  background-color: var(--thinka-navy-accent);
-  color: var(--thinka-text-strong);
+  border: var(--stroke, 2.5px) solid var(--ink);
+  background-color: var(--paper-1);
+  color: var(--ink);
+  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
 }
 
 button.primary > img,
@@ -548,7 +553,7 @@ html[dir="RTL"] .dialogTipClose {
   margin: -12px -14px 16px;
   border-top-left-radius: 21px;
   border-top-right-radius: 21px;
-  background: linear-gradient(90deg, var(--thinka-page) 0%, var(--thinka-surface) 85%, rgba(255, 69, 0, 0.35) 100%);
+  background: var(--paper-2);
   cursor: move;
 }
 

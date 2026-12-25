@@ -1,21 +1,11 @@
 /**
- * Thinka design tokens — from live thinka.org.za (hero, parents, blocks, CTA).
- *
- * Offline-first: bundled Fredoka + Nunito, no CDN at runtime.
- *
- * Core
- *   Orange CTAs / glow     #FF4500 / #FF5A1F
- *   Page                   #030A03
- *   Surfaces (nav, cards)  #0A140A
- *   Panels / footer        #121F12
- *   Text on dark           #F8FAFC / #FFFFFF
- *   Muted meta             #94A3B8
- *   Navy secondary         #031666
- *
- * Playful accents (hub tiles / block pops)
- *   Yellow #FACC15  Blue #60A5FA  Green #4ADE80
- *   Purple #C084FC  Pink #F472B6
+ * Thinka theme aliases. Signal & Paper tokens live in thinka-tokens.css.
+ * Older game CSS still reads --thinka-* names, so those names stay and
+ * now point at paper, ink and Ember.
  */
+@import url("thinka-tokens.css");
+
+/* Keep Fredoka/Nunito declared while game chrome finishes migrating. */
 @font-face {
   font-family: "Thinka Fredoka";
   src: url("fonts/fredoka-600.woff2") format("woff2");
@@ -49,55 +39,50 @@
 }
 
 :root {
-  --thinka-orange: #FF4500;
-  --thinka-orange-hot: #FF5A1F;
-  --thinka-orange-deep: #E03A00;
-  --thinka-orange-soft: rgba(255, 69, 0, 0.1);
-  --thinka-page: #030A03;
-  --thinka-surface: #0A140A;
-  --thinka-panel: #121F12;
-  --thinka-text: #F8FAFC;
-  --thinka-text-strong: #FFFFFF;
-  --thinka-muted: #94A3B8;
-  --thinka-navy-accent: #031666;
-  --thinka-yellow: #FACC15;
-  --thinka-sky: #60A5FA;
-  --thinka-mint: #4ADE80;
-  --thinka-purple: #C084FC;
-  --thinka-pink: #F472B6;
-  --thinka-error: #F87171;
+  --thinka-orange: var(--ember);
+  --thinka-orange-hot: var(--ember);
+  --thinka-orange-deep: var(--ember-deep);
+  --thinka-orange-soft: var(--ember-tint);
+  --thinka-page: var(--paper-0);
+  --thinka-surface: var(--paper-1);
+  --thinka-panel: var(--paper-2);
+  --thinka-text: var(--ink);
+  --thinka-text-strong: var(--ink);
+  --thinka-muted: var(--ink-2);
+  --thinka-navy-accent: var(--ink);
+  --thinka-yellow: var(--sun);
+  --thinka-sky: var(--sky);
+  --thinka-mint: var(--fyn);
+  --thinka-purple: var(--jac);
+  --thinka-pink: var(--pro);
+  --thinka-error: var(--jac);
 
-  /* Workspace (in-game) — stay light so Blockly canvases stay readable. */
-  --thinka-workspace: #F8FAFC;
-  --thinka-ink: #030A03;
-  --thinka-line: #D7DEE7;
-  --thinka-paper: #FFFFFF;
+  --thinka-workspace: var(--paper-0);
+  --thinka-ink: var(--ink);
+  --thinka-line: var(--paper-3);
+  --thinka-paper: var(--paper-1);
 
-  /* Aliases used by game CSS written in the first theme pass. */
   --thinka-navy: var(--thinka-page);
   --thinka-navy-mid: var(--thinka-surface);
   --thinka-navy-soft: var(--thinka-panel);
   --thinka-cream: var(--thinka-workspace);
-  --thinka-cream-warm: #EEF2F0;
-  --thinka-blue: var(--thinka-navy-accent);
-  --thinka-blue-deep: #02124d;
-  --thinka-blue-soft: #DBEAFE;
-  --thinka-success: var(--thinka-mint);
-  --thinka-success-deep: #22C55E;
-  --thinka-success-soft: rgba(74, 222, 128, 0.18);
-  --thinka-locked-bg: #1A2A1A;
-  --thinka-locked-ink: #E2E8F0;
+  --thinka-cream-warm: var(--paper-2);
+  --thinka-blue: var(--sky-deep);
+  --thinka-blue-deep: var(--ink);
+  --thinka-blue-soft: var(--sky-tint);
+  --thinka-success: var(--fyn);
+  --thinka-success-deep: var(--fyn);
+  --thinka-success-soft: var(--fyn-tint);
+  --thinka-locked-bg: var(--paper-2);
+  --thinka-locked-ink: var(--ink-2);
 
-  --thinka-radius: 22px;
-  --thinka-radius-sm: 14px;
+  --thinka-radius: 16px;
+  --thinka-radius-sm: 10px;
   --thinka-radius-pill: 999px;
-  --thinka-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-  --thinka-shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.34);
-  --thinka-display: "Thinka Fredoka", "Gill Sans", "Trebuchet MS",
-      "Segoe UI", ui-rounded, sans-serif;
-  --thinka-font: "Thinka Nunito", "Segoe UI", Ubuntu, "Avenir Next",
-      "Trebuchet MS", sans-serif;
-  --thinka-mono: "Cascadia Code", "Segoe UI Mono", "Ubuntu Mono", ui-monospace,
-      monospace;
-  --thinka-focus: 0 0 0 3px var(--thinka-page), 0 0 0 6px var(--thinka-orange);
+  --thinka-shadow: 0 4px 0 var(--ink);
+  --thinka-shadow-hover: 0 6px 0 var(--ink);
+  --thinka-display: var(--f-display);
+  --thinka-font: var(--f-text);
+  --thinka-mono: var(--f-mono);
+  --thinka-focus: 0 0 0 3px var(--paper-0), 0 0 0 6px var(--sky);
 }

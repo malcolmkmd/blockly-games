@@ -53,42 +53,87 @@
   display: none;
 }
 
+/* New badge: a compact pill in a free slot (thinka_rewards.js picks the
+   slot so it never covers a primary control or a [data-critical] element).
+   It never takes clicks, and it fits inside a 48px HUD or a 40px status
+   strip. */
 .badge-toast {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  left: 50%;
+  top: 6px;
   z-index: 60;
   pointer-events: none;
+  max-width: 320px;
 }
 
 .badge-toast[hidden] {
   display: none;
 }
 
+.badge-toast.is-on .badge-toast-card {
+  animation: badge-toast-in 260ms cubic-bezier(.2, .9, .3, 1.35);
+}
+
 .badge-toast-card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 240px;
-  padding: 10px 14px;
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
-  background: var(--paper-1);
-  box-shadow: 0 0 0 4px var(--ember), 0 4px 0 var(--ink);
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px 0 4px;
+  border: 2px solid var(--ink, #241C35);
+  border-radius: 999px;
+  background: var(--paper-1, #FFFFFF);
+  box-shadow: 0 0 0 3px var(--ember, #FF5A1F), 0 3px 0 var(--ink, #241C35);
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1;
 }
 
-.badge-toast-bot {
-  width: 52px;
-  height: 68px;
+.badge-toast .badge-icon,
+.badge-toast .badge-icon svg {
+  width: 28px;
+  height: 28px;
 }
 
-.badge-toast-card strong,
-.badge-toast-card span {
-  display: block;
+.badge-toast .badge-icon.is-earned {
+  filter: none;
 }
 
-.badge-toast-card span {
+.badge-toast-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.badge-toast-text strong {
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-2, #5B5170);
+}
+
+.badge-toast-text span {
   font-weight: 700;
+  color: var(--ink, #241C35);
+}
+
+.badge-toast.is-compact .badge-toast-card {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.badge-toast.is-compact .badge-toast-text {
+  display: none;
+}
+
+@keyframes badge-toast-in {
+  from { transform: translateY(-6px) scale(.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-toast.is-on .badge-toast-card { animation: none; }
 }
 
 .live-badge {

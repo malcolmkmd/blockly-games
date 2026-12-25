@@ -116,4 +116,41 @@ test('first-run wizard and duplicate drawer are on the teacher pages', () => {
   assert.match(live, /liveDrawer/);
 });
 
+test('the badge toast picks a slot that never touches a primary control', () => {
+  const rewards = load({});
+  const pick = rewards.pickToastSlot;
+  // A Gr 4–9 lesson at 1366×768: HUD controls at the ends, the stage full of
+  // [data-critical] cards, a Save button bottom-right (where the toast used to sit).
+  const rects = [
+    {left: 16, top: 8, right: 100, bottom: 40},        // Lessons link
+    {left: 1150, top: 8, right: 1350, bottom: 40},     // Market Dash + Need help
+    {left: 18, top: 60, right: 1348, bottom: 718},     // stage cards
+    {left: 1090, top: 660, right: 1340, bottom: 708}   // Save · Continue
+  ];
+  const slot = pick(1366, 768, 260, 34, rects);
+  assert.ok(slot, 'a slot is found');
+  assert.strictEqual(slot.slot, 'top', 'top centre, inside the HUD band');
+  rects.forEach((r) => {
+    const hit = slot.left < r.right && slot.right > r.left && slot.top < r.bottom && slot.bottom > r.top;
+    assert.strictEqual(hit, false, 'no overlap with ' + JSON.stringify(r));
+  });
+  assert.ok(slot.bottom <= 48, 'fits in the 48px HUD');
+  // A control in the middle of the HUD pushes it to the status band.
+  const busy = rects.concat([{left: 500, top: 4, right: 900, bottom: 44}]);
+  const low = pick(1366, 768, 260, 34, busy);
+  assert.strictEqual(low.slot, 'bottom');
+  assert.ok(low.top >= 728, 'inside the 40px status strip');
+  // Nowhere free: no slot, so the toast waits instead of covering anything.
+  assert.strictEqual(pick(1366, 768, 260, 34, [{left: 0, top: 0, right: 1366, bottom: 768}]), null);
+});
+
+test('the badge toast CSS is a click-through pill, not a bottom-right card', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'appengine/common/thinka_rewards.css'), 'utf8');
+  const rule = css.slice(css.indexOf('.badge-toast {'), css.indexOf('}', css.indexOf('.badge-toast {')));
+  assert.match(rule, /pointer-events: none/);
+  assert.doesNotMatch(rule, /bottom:/);
+  assert.doesNotMatch(rule, /right:/);
+  assert.match(css, /\.badge-toast-card \{[^}]*height: 34px/);
+});
+
 console.log('\n' + passed + ' tests passed');

@@ -217,7 +217,98 @@
     }
   }
 
-  function showToast(id) {
+  // The toast must never cover a primary control. It is a compact pill in
+  // a free slot: the HUD band first (top centre), then the status band,
+  // then the corners. If every slot touches a control it shrinks to the
+  // badge alone; if that still collides it waits and tries again. While
+  // it shows it keeps checking, because scenes change under it.
+  var AVOID = '[data-critical], [data-primary], button, a[href], input, textarea, select, ' +
+      '[role="button"], .pr-go, .tk-btn, .xp-next';
+  var SLOTS = ['top', 'bottom', 'top-right', 'top-left', 'bottom-left', 'bottom-right'];
+  var GAP = 6;
+
+  function overlaps(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  }
+
+  function slotRect(slot, vw, vh, w, h) {
+    var x = slot === 'top-left' || slot === 'bottom-left' ? GAP :
+        (slot === 'top-right' || slot === 'bottom-right' ? vw - w - GAP : Math.round((vw - w) / 2));
+    var y = slot.indexOf('bottom') === 0 ? vh - h - GAP : GAP;
+    return {slot: slot, left: x, top: y, right: x + w, bottom: y + h, width: w, height: h};
+  }
+
+  /**
+   * Pure: the first slot for a w×h toast in a vw×vh viewport that touches
+   * none of the avoid rectangles (with a small margin), or null.
+   */
+  function pickToastSlot(vw, vh, w, h, rects, prefer) {
+    var order = prefer ? [prefer].concat(SLOTS.filter(function(s) { return s !== prefer; })) : SLOTS;
+    var i;
+    for (i = 0; i < order.length; i++) {
+      var r = slotRect(order[i], vw, vh, w, h);
+      var pad = {left: r.left - 2, top: r.top - 2, right: r.right + 2, bottom: r.bottom + 2};
+      if (r.left < 0 || r.top < 0 || r.right > vw || r.bottom > vh) {
+        continue;
+      }
+      if (!(rects || []).some(function(b) { return overlaps(pad, b); })) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  function avoidRects(host) {
+    var out = [];
+    var list = document.querySelectorAll(AVOID);
+    var i;
+    for (i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (host && host.contains(el)) {
+        continue;
+      }
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) {
+        continue;
+      }
+      var cs = root.getComputedStyle ? root.getComputedStyle(el) : null;
+      if (cs && (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0)) {
+        continue;
+      }
+      out.push({left: r.left, top: r.top, right: r.right, bottom: r.bottom});
+    }
+    return out;
+  }
+
+  /** Put the toast in a free slot. Returns false (and hides it) if none. */
+  function placeToast(host) {
+    var vw = root.innerWidth || document.documentElement.clientWidth || 1366;
+    var vh = root.innerHeight || document.documentElement.clientHeight || 768;
+    var rects = avoidRects(host);
+    var tries = [false, true];
+    var i;
+    for (i = 0; i < tries.length; i++) {
+      host.classList.toggle('is-compact', tries[i]);
+      host.style.visibility = 'hidden';
+      host.hidden = false;
+      host.style.left = '0px';
+      host.style.top = '0px';
+      var box = host.getBoundingClientRect();
+      var slot = pickToastSlot(vw, vh, Math.ceil(box.width), Math.ceil(box.height), rects, host.getAttribute('data-slot'));
+      if (slot) {
+        host.style.left = slot.left + 'px';
+        host.style.top = slot.top + 'px';
+        host.setAttribute('data-slot', slot.slot);
+        host.style.visibility = '';
+        return true;
+      }
+    }
+    host.style.visibility = '';
+    host.hidden = true;
+    return false;
+  }
+
+  function showToast(id, tries) {
     if (typeof document === 'undefined' || !document.body) {
       return;
     }
@@ -235,20 +326,37 @@
       host.setAttribute('aria-live', 'polite');
       document.body.appendChild(host);
     }
-    var bot = '';
-    if (root.ThinkaBot && ThinkaBot.svg) {
-      bot = ThinkaBot.svg('badgeToastBot', 'cheer');
-    }
-    host.innerHTML = '<div class="badge-toast-card">' +
-        '<div class="badge-toast-bot">' + bot + '</div>' +
-        icon(id, true) +
-        '<div><strong>New badge</strong><span>' + badge.name + '</span></div></div>';
-    host.hidden = false;
-    host.classList.add('is-on');
+    host.innerHTML = '<div class="badge-toast-card">' + icon(id, true) +
+        '<div class="badge-toast-text"><strong>New badge</strong><span>' + badge.name + '</span></div></div>';
+    host.setAttribute('aria-label', 'New badge: ' + badge.name);
+    host.removeAttribute('data-slot');
     clearTimeout(showToast.timer);
+    clearInterval(showToast.watch);
+    if (!placeToast(host)) {
+      // Every slot touches a control right now. Try again shortly.
+      if ((tries || 0) < 8) {
+        showToast.timer = setTimeout(function() {
+          showToast(id, (tries || 0) + 1);
+        }, 700);
+      }
+      return;
+    }
+    host.classList.add('is-on');
+    var shownAt = Date.now();
+    showToast.watch = setInterval(function() {
+      if (host.hidden) {
+        return;
+      }
+      if (!placeToast(host) || Date.now() - shownAt > 4200) {
+        host.classList.remove('is-on');
+        host.hidden = true;
+        clearInterval(showToast.watch);
+      }
+    }, 200);
     showToast.timer = setTimeout(function() {
       host.classList.remove('is-on');
       host.hidden = true;
+      clearInterval(showToast.watch);
     }, 4200);
   }
 
@@ -313,6 +421,8 @@
     badgeById: badgeById,
     icon: icon,
     showToast: showToast,
+    pickToastSlot: pickToastSlot,
+    AVOID: AVOID,
     watch: watch
   };
 

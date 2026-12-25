@@ -17,6 +17,16 @@
 
   var pending = null;
 
+  function param(name) {
+    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+  }
+
+  // Market Dash (W3–4) opens this page from the lesson HUD with the child's
+  // first name and a way back to the lesson.
+  nameDraft = param('name').slice(0, 16);
+  var backHref = /^lesson-play\.html\?[\w=&%-]*$/.test(param('back')) ? param('back') : '';
+
   function wants(name) {
     return new RegExp('[?&]' + name + '=1(?:&|$)').test(location.search);
   }
@@ -280,6 +290,7 @@
           '<label>Your name<input id="nameInput" type="text" maxlength="16" autocomplete="off" value="' +
           esc(nameDraft) + '"></label>' +
           '<div class="race-actions"><button type="button" id="joinBtn">Join</button></div>' +
+          (backHref ? '<p class="race-rules"><a href="' + esc(backHref) + '">Back to the lesson</a></p>' : '') +
           '<p class="race-error">' + esc(errorText) + '</p></div>';
       bindJoin();
       return;

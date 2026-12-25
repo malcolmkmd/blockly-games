@@ -49,6 +49,17 @@
     ThinkaBonus.paintChallenge();
   }
 
+  // Grades 4–9 keep going inside the rush module (a late-shift wave, more
+  // ledger, or the ghost). Grades 1–3 keep the existing in-page challenges.
+  function startRush(session) {
+    var grade = Number(session && session.grade) || 0;
+    if (grade >= 4) {
+      root.location.href = 'lesson-play.html?week=4&overtime=1&grade=' + grade + '&stay=1';
+      return;
+    }
+    ThinkaBonus.paintChallenge();
+  }
+
   if (root.ThinkaBonus) {
     ThinkaBonus.register('t1w3', {
       concept: 'Keyboard',
@@ -62,6 +73,7 @@
     ThinkaBonus.register('t1w4', {
       concept: 'Typing',
       generate: typeHarder,
+      start: startRush,
       makeFields: [
         {id: 'prompt', label: 'Ask a typing question'},
         {id: 'answer', label: 'The answer'}

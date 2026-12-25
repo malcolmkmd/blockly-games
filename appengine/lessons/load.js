@@ -138,9 +138,23 @@
       'lessons/keyline-bank.js',
       'lessons/art/keyline-art.js',
       'lessons/keyline.js'
+    ],
+    // Week 4 reuses the W3 keyboard, customers and title art, the W2 theme
+    // scenes and sprites, and Signal OS for the Market Ledger.
+    rush: [
+      'common/thinka_cart.js',
+      'lessons/kit.js',
+      'lessons/kit-os.js',
+      'lessons/precision-bank.js',
+      'lessons/art/precision-art.js',
+      'lessons/keyline-bank.js',
+      'lessons/art/keyline-art.js',
+      'lessons/rush-bank.js',
+      'lessons/art/rush-art.js',
+      'lessons/rush.js'
     ]
   };
-  var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision']};
+  var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision'], rush: ['kit-os', 'precision', 'keyline']};
 
   function loadFiles(list, done) {
     var i = 0;

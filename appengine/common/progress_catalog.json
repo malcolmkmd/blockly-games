@@ -53,6 +53,10 @@
       "id": "t1w4",
       "label": "Week 4 · Typing",
       "world": "market",
+      "tracks": {
+        "early": {"grades": [1, 3], "player": "typing"},
+        "studio": {"grades": [4, 9], "player": "rush"}
+      },
       "parts": [
         {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w4_explainer"},
         {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w4_exercise"}

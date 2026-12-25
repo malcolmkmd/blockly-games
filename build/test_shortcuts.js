@@ -98,6 +98,21 @@ test('every shortcut string in the Week 2 sources is whitelisted', () => {
   });
 });
 
+test('every shortcut string in the Week 4 sources (Evening Rush, Market Ledger) is whitelisted', () => {
+  ['appengine/lessons/rush.js', 'appengine/lessons/rush-bank.js', 'appengine/lessons/art/rush-art.js'].forEach((rel) => {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    shortcutStrings(src).forEach((combo) => {
+      assert.ok(OS.isAllowed(combo), rel + ' uses ' + combo);
+    });
+    NEVER.filter((combo) => combo.indexOf('+') !== -1).forEach((combo) => {
+      assert.strictEqual(src.indexOf("'" + combo + "'"), -1, rel + ' mentions ' + combo);
+    });
+  });
+  // The ledger binds its keys through the kit, which throws on anything else.
+  const ledger = fs.readFileSync(path.join(ROOT, 'appengine/lessons/rush.js'), 'utf8');
+  assert.ok(/ThinkaOS\.bindKeys\(document, \{\s*'Ctrl\+S'/.test(ledger));
+});
+
 test('speedrun hints only teach whitelisted keys', () => {
   [7, 8, 9].forEach((grade) => {
     for (let seed = 1; seed <= 20; seed++) {

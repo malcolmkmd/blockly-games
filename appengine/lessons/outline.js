@@ -272,6 +272,10 @@
       world: 'market',
       ready: true,
       player: 'typing',
+      tracks: {
+        early: {grades: [1, 3], player: 'typing'},
+        studio: {grades: [4, 9], player: 'rush', label: 'Evening Rush · Code Blueprint'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: bandsForMarket(4, {
@@ -288,7 +292,10 @@
         'Hook (2 min): Ask when keys beat the mouse.',
         'Explainer (5 min): Shift for capitals, a short word, then mouse and keys together.',
         'Exercise (10 min): Evening rush, then Race, Combo or Code.',
-        'Share (3 min): One shortcut or capital-letter trick.'
+        'Share (3 min): One shortcut or capital-letter trick.',
+        'Grades 4–6 (Evening Rush): the 60-second benchmark and the net-speed hook, two customer waves with the grade accuracy floor, then the story card and the sound palette.',
+        'Grades 7–9 (Code Blueprint): the same benchmark, type the cart v0.0 skeleton (Gr 9 types a spec first), then the opening screen and sfx(). Gr 8–9 add CAT Market Ledger.',
+        'Projector moment: Market Dash finals. Open it from the live board (Market Dash); children join from the lesson HUD.'
       ]
     },
     {

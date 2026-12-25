@@ -61,6 +61,7 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
       <span class="arcade-how-mark" aria-hidden="true">?</span>
       How to play
     </button>
+    <button type="button" class="arcade-how" id="arcadeMusic" hidden>♪ Music</button>
   </div>
   <div class="arcade-hud" id="arcadeHud">
     <div class="arcade-stat">
@@ -68,12 +69,16 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
       <span class="arcade-stat-value" id="arcadeScore">0</span>
     </div>
     <div class="arcade-stat">
-      <span class="arcade-stat-label">Streak</span>
+      <span class="arcade-stat-label" id="arcadeStreakLabel">Streak</span>
       <span class="arcade-stat-value" id="arcadeStreak">0</span>
     </div>
     <div class="arcade-stat">
-      <span class="arcade-stat-label">Left</span>
+      <span class="arcade-stat-label" id="arcadeLeftLabel">Left</span>
       <span class="arcade-stat-value" id="arcadeLeft">0</span>
+    </div>
+    <div class="arcade-stat arcade-stat--acc" id="arcadeAccStat" hidden>
+      <span class="arcade-stat-label">Accuracy</span>
+      <span class="arcade-stat-value" id="arcadeAcc">100%</span>
     </div>
     <div class="arcade-stat arcade-stat--best">
       <span class="arcade-stat-label">Best</span>

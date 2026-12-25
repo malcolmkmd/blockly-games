@@ -66,17 +66,31 @@ img[src$="help_down.png"] {
   overflow: hidden;
   border-radius: 18px;
   box-shadow: 0 10px 24px rgba(10, 22, 40, 0.28);
-  background: #3B82F6;
+  background: #86EFAC;
 }
 
-#finish {
-  transform-origin: 10px 34px;
-  animation: maze-goal-wave 1.3s ease-in-out infinite;
+#svgMaze.maze-theme-garden { background: #86EFAC; }
+#svgMaze.maze-theme-space { background: #1D4ED8; }
+#svgMaze.maze-theme-orchard { background: #BBF7D0; }
+
+.maze-goal-glow {
+  transform-origin: 0 0;
+  animation: maze-goal-pulse 1.2s ease-in-out infinite;
+}
+
+.maze-goal-flag {
+  transform-origin: 17.5px -20px;
+  animation: maze-goal-wave 1.1s ease-in-out infinite;
+}
+
+@keyframes maze-goal-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.28; }
+  50% { transform: scale(1.18); opacity: 0.5; }
 }
 
 @keyframes maze-goal-wave {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(8deg); }
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(10deg); }
 }
 
 #visualization.maze-fail {
@@ -84,7 +98,8 @@ img[src$="help_down.png"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #finish,
+  .maze-goal-glow,
+  .maze-goal-flag,
   #visualization.maze-fail {
     animation: none;
   }

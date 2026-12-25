@@ -276,6 +276,7 @@ body.arcade-app {
 
 .arcade-hud {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6em;
   margin: 0.8em 0 0.5em;
 }
@@ -291,6 +292,10 @@ body.arcade-app {
 
 .arcade-stat--best {
   border-color: rgba(250, 204, 21, 0.4);
+}
+
+.arcade-stat--acc {
+  border-color: rgba(96, 165, 250, 0.45);
 }
 
 .arcade-stat-label {
@@ -347,10 +352,22 @@ body.arcade-app {
   cursor: crosshair;
 }
 
+.arcade-page--pop {
+  width: min(1080px, calc(100% - 1.4em));
+}
+
 .arcade-page--pop .arcade-stage {
+  aspect-ratio: 4 / 3;
+  width: min(100%, calc(min(72vh, 36em) * 4 / 3));
+  height: auto;
+  max-height: min(72vh, 36em);
+  margin-left: auto;
+  margin-right: auto;
   background:
-    radial-gradient(circle at 20% 18%, rgba(96, 165, 250, 0.35), transparent 40%),
-    linear-gradient(180deg, #123056 0%, #0A1628 100%);
+    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.55), transparent 32%),
+    radial-gradient(circle at 82% 80%, rgba(255, 90, 31, 0.18), transparent 30%),
+    linear-gradient(180deg, #7DD3FC 0%, #FDE68A 46%, #86EFAC 100%);
+  border-color: #FF5A1F;
 }
 .arcade-page--drag .arcade-stage {
   background:
@@ -419,6 +436,76 @@ body.arcade-app {
 .arcade-float {
   position: absolute;
   transform: translate(-50%, -50%);
+}
+
+.arcade-hit,
+.arcade-approach {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.arcade-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 5px solid #0A1628;
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 14%, #93C5FD 36%, #2563EB 74%);
+  color: #FFF7ED;
+  font-family: var(--thinka-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  box-shadow: 0 8px 0 rgba(10, 22, 40, 0.22);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.arcade-hit--gold {
+  background: radial-gradient(circle at 32% 28%, #FFFBEB 0 14%, #FDE68A 40%, #F59E0B 76%);
+}
+
+.arcade-hit--hold,
+.arcade-hit--double {
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 14%, #FBCFE8 38%, #DB2777 76%);
+  color: #FFF7ED;
+}
+
+.arcade-hit--slider {
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 14%, #BBF7D0 38%, #16A34A 76%);
+}
+
+.arcade-hit--bomb {
+  background: radial-gradient(circle at 32% 28%, #FEE2E2 0 12%, #F87171 40%, #B91C1C 76%);
+  color: #FFF7ED;
+}
+
+.arcade-approach {
+  border-radius: 50%;
+  border: 5px solid #FF5A1F;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.arcade-slider-path {
+  position: absolute;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.42);
+  border: 3px solid #0A1628;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.arcade-slider-end {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 4px solid #0A1628;
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 16%, #BBF7D0 40%, #16A34A 78%);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .arcade-bubble {
@@ -1061,11 +1148,16 @@ body.arcade-app {
     height: min(42vh, 22em);
     margin-top: 0.4em;
   }
-  /* Pop and Catch only. Pieces are placed as fractions of the stage,
+  /* Catch only. Pieces are placed as fractions of the stage,
      so the extra height scales the playfield without a pixel fall speed. */
-  .arcade-page--pop .arcade-stage,
   .arcade-page--catch .arcade-stage {
     height: calc(min(42vh, 22em) + 20px);
+  }
+  .arcade-page--pop .arcade-stage {
+    aspect-ratio: 4 / 3;
+    width: min(100%, calc(min(62vh, 28em) * 4 / 3));
+    height: auto;
+    max-height: min(62vh, 28em);
   }
   .arcade-stage-go {
     font-size: 1.45rem;
@@ -1091,8 +1183,13 @@ body.arcade-app {
   .arcade-stage {
     height: min(38vh, 18em);
   }
-  .arcade-page--pop .arcade-stage,
   .arcade-page--catch .arcade-stage {
     height: calc(min(38vh, 18em) + 20px);
+  }
+  .arcade-page--pop .arcade-stage {
+    aspect-ratio: 4 / 3;
+    width: min(100%, calc(min(58vh, 24em) * 4 / 3));
+    height: auto;
+    max-height: min(58vh, 24em);
   }
 }

@@ -115,77 +115,45 @@ def line(draw, x0, y0, x1, y1, fill, width):
 # ---------------------------------------------------------------------------
 
 PALETTES = {
+    # Garden / Park
     'pegman': {
-        'grass': (56, 132, 196),
-        'grass2': (37, 99, 168),
-        'grass3': (96, 165, 250),
-        'path': (255, 196, 72),
-        'path_edge': (224, 122, 28),
-        'path_inner': (255, 228, 140),
-        'line': (255, 255, 255),
-        'wall': (18, 42, 78),
-        'wall2': (13, 31, 60),
-        'wall_edge': (10, 22, 40),
-        'tuft': (250, 204, 21),
+        'path': (255, 214, 92),
+        'path_edge': (255, 90, 31),
+        'path_inner': (255, 244, 196),
+        'wall': (46, 168, 78),
+        'wall_hi': (110, 214, 112),
+        'wall_lo': (22, 112, 52),
+        'accent': (250, 204, 21),
+        'shadow': (10, 22, 40, 70),
     },
+    # Space station
     'astro': {
-        'grass': (38, 78, 92),
-        'grass2': (28, 60, 74),
-        'grass3': (52, 98, 108),
-        'path': (226, 232, 240),
-        'path_edge': (148, 164, 184),
-        'path_inner': (248, 250, 252),
-        'line': (120, 150, 176),
-        'wall': (58, 72, 86),
-        'wall2': (42, 54, 66),
-        'wall_edge': (24, 36, 46),
-        'tuft': (70, 120, 132),
-        'joint': (168, 180, 196),
-        'bolt': (92, 108, 124),
+        'path': (96, 165, 250),
+        'path_edge': (255, 90, 31),
+        'path_inner': (191, 219, 254),
+        'wall': (18, 42, 78),
+        'wall_hi': (59, 130, 246),
+        'wall_lo': (10, 22, 40),
+        'accent': (250, 204, 21),
+        'shadow': (0, 0, 0, 90),
     },
+    # Orchard crates, still Thinka colours, for the third selector slot.
     'panda': {
-        'grass': (54, 122, 62),
-        'grass2': (40, 98, 50),
-        'grass3': (78, 148, 72),
-        'path': (214, 186, 108),
-        'path_edge': (150, 112, 52),
-        'path_inner': (232, 210, 140),
-        'line': (120, 86, 40),
-        'wall': (62, 96, 48),
-        'wall2': (44, 76, 38),
-        'wall_edge': (30, 58, 28),
-        'tuft': (34, 86, 40),
-        'node': (196, 164, 84),
+        'path': (255, 228, 150),
+        'path_edge': (224, 122, 28),
+        'path_inner': (255, 248, 220),
+        'wall': (196, 122, 48),
+        'wall_hi': (232, 168, 84),
+        'wall_lo': (122, 68, 24),
+        'accent': (74, 222, 128),
+        'shadow': (10, 22, 40, 70),
     },
 }
 
 
 def fill_ground(tile, pal, rng, kind):
-    d = ImageDraw.Draw(tile)
-    base = pal['wall'] if kind == 'wall' else pal['grass']
-    shade = pal['wall2'] if kind == 'wall' else pal['grass2']
-    lite = pal['wall_edge'] if kind == 'wall' else pal['grass3']
-    d.rectangle([0, 0, tile.size[0], tile.size[1]], fill=P(base))
-    # Sparse specks so PNG compresses; still enough texture at 4x.
-    step = px(2.5)
-    for y in range(0, tile.size[1], step):
-        for x in range(0, tile.size[0], step):
-            n = rng.random()
-            if n < 0.12:
-                d.point((x, y), fill=P(shade))
-            elif n > 0.92:
-                d.point((x, y), fill=P(lite))
-
-
-def grass_tufts(draw, pal, rng, count=7):
-    for _ in range(count):
-        x = rng.uniform(4, TILE - 4)
-        y = rng.uniform(4, TILE - 4)
-        h = rng.uniform(2.2, 4.5)
-        w = rng.uniform(0.7, 1.4)
-        ellipse(draw, x, y, w, h * 0.35, P(pal['tuft']))
-        line(draw, x, y, x - 0.6, y - h, P(pal['tuft']), 0.8)
-        line(draw, x, y, x + 0.7, y - h * 0.85, P(pal['grass3']), 0.7)
+    # Ground is painted by the SVG backdrop so tiles stay clean.
+    return
 
 
 def path_dirs(code):
@@ -199,136 +167,74 @@ def path_dirs(code):
 
 
 def draw_path_layer(tile, dirs, pal, skin):
-    """Paint a connected path (or pipe / bamboo) into the tile."""
+    """Paint a smooth rounded track with a soft rim. No texture."""
     layer = Image.new('RGBA', tile.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     cx = cy = TILE / 2
-    half = 11.5  # path half-width in logical px
+    half = 13.2
 
     def arm(direction, color, h):
         if direction == 'N':
-            rrect(d, cx - h, 0, cx + h, cy + 1, 0, color)
+            rrect(d, cx - h, -1, cx + h, cy + 1, 0, color)
         elif direction == 'S':
-            rrect(d, cx - h, cy - 1, cx + h, TILE, 0, color)
+            rrect(d, cx - h, cy - 1, cx + h, TILE + 1, 0, color)
         elif direction == 'W':
-            rrect(d, 0, cy - h, cx + 1, cy + h, 0, color)
+            rrect(d, -1, cy - h, cx + 1, cy + h, 0, color)
         elif direction == 'E':
-            rrect(d, cx - 1, cy - h, TILE, cy + h, 0, color)
+            rrect(d, cx - 1, cy - h, TILE + 1, cy + h, 0, color)
 
-    # Edge, fill, inner highlight.
+    # Soft outer glow, then rim, fill, and a light inner lane.
     for color, h in (
-            (P(pal['path_edge']), half + 1.6),
+            (P(*(pal['path_edge'] + (70,))), half + 3.4),
+            (P(pal['path_edge']), half + 1.8),
             (P(pal['path']), half),
-            (P(pal['path_inner']), half - 3.2)):
+            (P(pal['path_inner']), half - 4.0)):
         circle(d, cx, cy, h, color)
         for direction in dirs:
             arm(direction, color, h)
 
-    # Caps on dead ends so the path doesn't look chopped off.
     if len(dirs) == 1:
         only = next(iter(dirs))
-        ox, oy = {'N': (0, 6), 'S': (0, -6), 'W': (6, 0), 'E': (-6, 0)}[only]
+        ox, oy = {'N': (0, 7), 'S': (0, -7), 'W': (7, 0), 'E': (-7, 0)}[only]
+        circle(d, cx + ox, cy + oy, half + 1.8, P(pal['path_edge']))
         circle(d, cx + ox, cy + oy, half, P(pal['path']))
-        circle(d, cx + ox, cy + oy, half - 3.2, P(pal['path_inner']))
-
-    if skin == 'astro':
-        # Pipe joint + bolts.
-        circle(d, cx, cy, half + 2.4, P(pal['joint']))
-        circle(d, cx, cy, half - 1.5, P(pal['path_inner']))
-        circle(d, cx, cy, 3.2, P(pal['bolt']))
-        for ang in (45, 135, 225, 315):
-            rad = math.radians(ang)
-            circle(d, cx + math.cos(rad) * 7.5, cy + math.sin(rad) * 7.5,
-                   1.15, P(pal['bolt']))
-        for direction in dirs:
-            end = {
-                'N': (cx, 3.5), 'S': (cx, TILE - 3.5),
-                'W': (3.5, cy), 'E': (TILE - 3.5, cy),
-            }[direction]
-            if len(dirs) == 1:
-                circle(d, *end, half + 1.2, P(pal['joint']))
-                circle(d, *end, half - 2, P(pal['path_inner']))
-    elif skin == 'panda':
-        # Bamboo nodes along each arm.
-        for direction in list(dirs) + ['C']:
-            spots = {
-                'N': [(cx, 12), (cx, 24)],
-                'S': [(cx, 38), (cx, 26)],
-                'W': [(12, cy), (24, cy)],
-                'E': [(38, cy), (26, cy)],
-                'C': [(cx, cy)],
-            }[direction]
-            for x, y in spots:
-                if direction in 'NS' or direction == 'C':
-                    rrect(d, x - 12, y - 2.1, x + 12, y + 2.1, 1.2,
-                          P(pal['node']))
-                if direction in 'WE' or direction == 'C':
-                    rrect(d, x - 2.1, y - 12, x + 2.1, y + 12, 1.2,
-                          P(pal['node']))
-        circle(d, cx, cy, 6.5, P(pal['node']))
-        circle(d, cx, cy, 4.2, P(pal['path_inner']))
-    else:
-        # Dashed centre line.
-        dash, gap = 5.5, 4.0
-
-        def dashes(x0, y0, x1, y1):
-            length = math.hypot(x1 - x0, y1 - y0)
-            if length < 1:
-                return
-            dx, dy = (x1 - x0) / length, (y1 - y0) / length
-            t = 1.5
-            on = True
-            while t < length - 1.5:
-                n = dash if on else gap
-                if on:
-                    line(d, x0 + dx * t, y0 + dy * t,
-                         x0 + dx * min(t + n, length - 1),
-                         y0 + dy * min(t + n, length - 1),
-                         P(pal['line']), 1.5)
-                t += n
-                on = not on
-
-        if 'N' in dirs:
-            dashes(cx, 0, cx, cy)
-        if 'S' in dirs:
-            dashes(cx, cy, cx, TILE)
-        if 'W' in dirs:
-            dashes(0, cy, cx, cy)
-        if 'E' in dirs:
-            dashes(cx, cy, TILE, cy)
+        circle(d, cx + ox, cy + oy, half - 4.0, P(pal['path_inner']))
 
     tile.alpha_composite(layer)
 
 
 def draw_wall(tile, pal, rng, skin, variant):
     d = ImageDraw.Draw(tile)
+    shadow = pal['shadow']
     if skin == 'astro':
-        rrect(d, 5, 5, 45, 45, 6, P(pal['wall']), P(pal['wall_edge']), 1.4)
-        rrect(d, 8, 8, 42, 22, 3, P(pal['wall2']))
-        for i in range(3):
-            for j in range(2):
-                circle(d, 14 + i * 11, 14 + j * 22, 1.3, P(pal['bolt']))
-        if variant % 2:
-            circle(d, 25, 33, 7, P(pal['grass3']))
+        # Raised tech panel.
+        ellipse(d, 26, 42, 16, 4.2, shadow)
+        rrect(d, 6, 8, 44, 42, 8, P(pal['wall_lo']))
+        rrect(d, 6, 5, 44, 38, 8, P(pal['wall']))
+        rrect(d, 10, 9, 40, 18, 4, P(pal['wall_hi']))
+        rrect(d, 12, 22, 38, 33, 3, P(pal['wall_lo']))
+        circle(d, 16, 27.5, 2.1, P(pal['accent']))
+        circle(d, 25, 27.5, 2.1, P(255, 90, 31))
+        circle(d, 34, 27.5, 2.1, P(96, 165, 250))
     elif skin == 'panda':
-        # Leafy hedge block.
-        rrect(d, 4, 6, 46, 46, 10, P(pal['wall']))
-        for _ in range(12):
-            circle(d, rng.uniform(8, 42), rng.uniform(10, 40),
-                   rng.uniform(4, 8),
-                   P(pal['grass3'] if rng.random() > 0.5 else pal['grass']))
+        # Wooden crate with a friendly lid.
+        ellipse(d, 26, 43, 16, 4, shadow)
+        rrect(d, 7, 12, 43, 42, 5, P(pal['wall_lo']))
+        rrect(d, 7, 8, 43, 38, 5, P(pal['wall']))
+        rrect(d, 7, 8, 43, 16, 4, P(pal['wall_hi']))
+        line(d, 10, 24, 40, 24, P(pal['wall_lo']), 1.6)
+        line(d, 25, 16, 25, 38, P(pal['wall_lo']), 1.6)
+        circle(d, 25, 28, 3.2, P(pal['accent']))
     else:
-        # Thinka navy block with a friendly orange rim.
-        inset = 3.2 + (variant % 3) * 0.4
-        rrect(d, inset, inset + 1.2, TILE - inset, TILE - inset + 1.4,
-              8, P(pal['wall_edge']))
-        rrect(d, inset + 1.1, inset - 0.2, TILE - inset - 0.4,
-              TILE - inset - 0.6, 8, P(pal['wall']))
-        rrect(d, inset + 3.2, inset + 1.6, TILE - inset - 8, inset + 9,
-              4, lerp(pal['wall'], (96, 165, 250), 0.35))
-        if variant in (1, 4):
-            circle(d, 25, 30, 3.2, P(255, 90, 31))
-            circle(d, 25, 30, 1.4, P(250, 204, 21))
+        # Round garden bush with a highlight and soft shadow.
+        ellipse(d, 26, 43, 15, 4.2, shadow)
+        circle(d, 25, 28, 16.5, P(pal['wall_lo']))
+        circle(d, 18, 26, 11, P(pal['wall']))
+        circle(d, 32, 25, 11.5, P(pal['wall']))
+        circle(d, 25, 20, 11, P(pal['wall_hi']))
+        circle(d, 21, 18, 3.4, P(255, 255, 255, 70))
+        if variant % 2:
+            circle(d, 30, 30, 2.4, P(pal['accent']))
 
 
 def build_tiles(skin):
@@ -339,17 +245,11 @@ def build_tiles(skin):
         tile = new_tile()
         dirs = path_dirs(code)
         if code.startswith('null'):
-            if code == 'null0':
-                fill_ground(tile, pal, rng, 'grass')
-                grass_tufts(ImageDraw.Draw(tile), pal, rng, 9)
-            else:
-                fill_ground(tile, pal, rng, 'wall')
+            if code != 'null0':
                 draw_wall(tile, pal, rng, skin, int(code[-1]))
         else:
-            fill_ground(tile, pal, rng, 'grass')
-            grass_tufts(ImageDraw.Draw(tile), pal, rng, 4)
             draw_path_layer(tile, dirs, pal, skin)
-        sheet.paste(tile, (col * TILE * DRAW, row * TILE * DRAW))
+        sheet.paste(tile, (col * TILE * DRAW, row * TILE * DRAW), tile)
     return down(sheet, 5 * TILE, 4 * TILE)
 
 

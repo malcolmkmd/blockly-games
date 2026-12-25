@@ -102,6 +102,34 @@ test('key names follow the machine, and CTRL is the default', () => {
   assert.doesNotMatch(script, /'(CTRL|CMD) \+ ENTER'/);
 });
 
+test('hub play does not write a lesson score, and stars follow slips', () => {
+  assert.match(script, /function rebootLessonWeek_\(/);
+  assert.match(script, /week < 1\) return/);
+  assert.doesNotMatch(script, /lessonWeek\(\) \|\| 1/);
+  assert.match(script, /function rebootStars_\(/);
+  assert.match(script, /State\.slips/);
+  assert.doesNotMatch(script, /stars: attempts <= 1 \? 3/);
+  const stars = new Function(script.slice(
+      script.indexOf('function rebootStars_()'),
+      script.indexOf('function noteRebootOpen_()')) +
+      '\nreturn rebootStars_;')();
+  const State = {slips: 0, hints: 0};
+  // rebootStars_ closes over State from the game. Rebuild with an explicit State.
+  const score = new Function('State', script.slice(
+      script.indexOf('function rebootStars_()'),
+      script.indexOf('function noteRebootOpen_()')) +
+      '\nreturn rebootStars_;')(State);
+  assert.strictEqual(score(), 3);
+  State.slips = 2;
+  assert.strictEqual(score(), 2);
+  State.slips = 5;
+  assert.strictEqual(score(), 1);
+  State.slips = 0;
+  State.hints = 2;
+  assert.strictEqual(score(), 2);
+  void stars;
+});
+
 test('failure is always recoverable', () => {
   assert.match(script, /const RESYNC_SECONDS = 7;/);
   // Every task that can be failed offers a tip on the way back in.

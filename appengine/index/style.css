@@ -21,6 +21,8 @@ body.thinka-hub {
   background: var(--paper-1);
   border-bottom: var(--stroke, 2.5px) solid var(--ink);
   flex-wrap: nowrap;
+  position: relative;
+  z-index: 90;
 }
 
 .hub-tag {
@@ -61,7 +63,7 @@ body.is-student .thinka-foot a[href="class.html"] {
 
 .today-card {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: minmax(320px, 46%) 1fr;
   gap: 0;
   margin: 8px 28px 8px;
   padding: 0;
@@ -112,10 +114,11 @@ body.is-student .thinka-foot a[href="class.html"] {
 
 .today-bot {
   position: absolute;
-  left: 58%;
-  bottom: 18px;
-  width: 118px;
-  height: 148px;
+  right: 6px;
+  left: auto;
+  bottom: 4px;
+  width: 138px;
+  height: 174px;
   z-index: 2;
   filter: drop-shadow(0 4px 0 rgba(36, 28, 53, 0.18));
 }
@@ -397,13 +400,16 @@ body.is-student .thinka-foot a[href="class.html"] {
 
 @media (max-height: 800px) {
   .today-card {
-    height: 324px;
+    height: 292px;
+    margin-top: 6px;
+    margin-bottom: 6px;
   }
   .term-map {
     display: none;
   }
   .badge-shelf {
-    padding: 8px 12px;
+    margin-top: 6px;
+    padding: 6px 12px;
   }
   .shelf-head h2 {
     font-size: 18px;
@@ -411,23 +417,31 @@ body.is-student .thinka-foot a[href="class.html"] {
   .today-copy .tk-hero {
     font-size: 26px;
   }
-  .term-map {
-    margin-bottom: 4px;
+  .shelf-title {
+    margin: 6px 28px 4px;
+  }
+  .thinka-grid {
+    padding-bottom: 8px;
   }
   .thinka-card {
-    height: 142px;
-    min-height: 142px;
+    height: 128px;
+    min-height: 128px;
   }
   #card-pond {
-    height: 142px;
-    min-height: 142px;
+    height: 128px;
+    min-height: 128px;
   }
   .thinka-card {
-    grid-template-rows: 40px 22px 1fr auto;
+    grid-template-rows: 36px 22px 1fr auto;
   }
   .thinka-card-icon {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
+  }
+  .today-bot {
+    width: 128px;
+    height: 162px;
+    right: 4px;
   }
   .thinka-stars {
     display: none;

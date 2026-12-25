@@ -95,6 +95,16 @@ test('hub groups lesson, practice and free play tiles', () => {
   assert.match(js, /Not tried yet/);
   assert.match(js, /Keep going/);
   assert.doesNotMatch(js, /: 'New'/);
+  assert.match(js, /Explore/);
+  assert.match(js, />Do</);
+  assert.match(js, /Firefly Veld/);
+  assert.match(js, /Market Lane/);
+  assert.match(js, /Karoo Trails/);
+  assert.match(js, /Fynbos Garden/);
+  assert.match(js, /Tidepool Coast/);
+  assert.match(js, /Fix-it Depot/);
+  assert.match(js, /checkTeacherPassword/);
+  assert.match(hub, /id="todayBot"/);
 });
 
 test('first-run wizard and duplicate drawer are on the teacher pages', () => {

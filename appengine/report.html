@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parent reports — Thinka</title>
+  <link rel="stylesheet" href="common/common.css">
+  <link rel="stylesheet" href="report.css">
+</head>
+<body class="thinka-report adult">
+  <header class="report-bar no-print">
+    <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
+    <div>
+      <h1>Parent reports</h1>
+      <p>One page for each child. Print, or save as a document from the print window.</p>
+    </div>
+    <label>Class
+      <select id="reportClass" aria-label="Class"></select>
+    </label>
+    <button type="button" class="tk-btn tk-btn--go" id="reportPrintAll">Print all</button>
+  </header>
+  <p class="report-offline no-print" id="reportOffline" hidden>Double-click Start Class, then open Parent reports again.</p>
+  <main id="reportPages"></main>
+  <script src="common/report-copy.js"></script>
+  <script src="report.js"></script>
+</body>
+</html>

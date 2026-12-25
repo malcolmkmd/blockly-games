@@ -11,9 +11,10 @@ html[dir="RTL"] button.primary {
   bottom: 10px;
 }
 #display {
-  border: 2px solid var(--thinka-line);
-  border-radius: var(--thinka-radius-sm);
-  background: var(--thinka-paper);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #241C35;
+  box-shadow: 0 4px 0 var(--ink);
 }
 #downloadImageLink {
   display: none;

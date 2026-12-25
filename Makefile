@@ -79,6 +79,8 @@ test:
 	node build/test_lessons.js
 	node build/test_lessons_play.js
 	node build/test_bonus.js
+	node build/test_report_copy.js
+	node build/test_rewards.js
 
 deps:
 	$(foreach bin,$(REQUIRED_BINS),\

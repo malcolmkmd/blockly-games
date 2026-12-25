@@ -442,7 +442,7 @@ function reset() {
   isPenDown = true;
   visible = true;
 
-  // Clear the canvas.
+  // Clear the canvas. The pen starts white so it shows on the night board.
   ctxScratch.canvas.width = ctxScratch.canvas.width;
   ctxScratch.strokeStyle = '#fff';
   ctxScratch.fillStyle = '#fff';
@@ -461,11 +461,17 @@ function reset() {
  * Copy the scratch canvas to the display canvas. Add a turtle marker.
  */
 function display() {
-  // Clear the display with black.
+  // Night-sky drawing board. Scoring still reads the scratch canvas.
   ctxDisplay.beginPath();
   ctxDisplay.rect(0, 0, ctxDisplay.canvas.width, ctxDisplay.canvas.height);
-  ctxDisplay.fillStyle = '#000';
+  ctxDisplay.fillStyle = '#241C35';
   ctxDisplay.fill();
+  ctxDisplay.fillStyle = '#FBF6EC';
+  for (let star = 0; star < 18; star++) {
+    const sx = (star * 73 + 19) % ctxDisplay.canvas.width;
+    const sy = (star * 47 + 31) % ctxDisplay.canvas.height;
+    ctxDisplay.fillRect(sx, sy, 2, 2);
+  }
 
   // Draw the answer layer.
   ctxDisplay.globalCompositeOperation = 'source-over';
@@ -768,6 +774,11 @@ function penWidth(width, opt_id) {
  * @param {string=} opt_id ID of block.
  */
 function penColour(colour, opt_id) {
+  // Black ink disappears on the night board, so draw it as warm paper.
+  const ink = String(colour || '').toLowerCase();
+  if (ink === '#000' || ink === '#000000' || ink === 'black') {
+    colour = '#FBF6EC';
+  }
   ctxScratch.strokeStyle = colour;
   ctxScratch.fillStyle = colour;
   animate(opt_id);

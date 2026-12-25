@@ -108,10 +108,18 @@
         var card = document.createElement('article');
         var live = student.live || {};
         card.className = 'live-kid is-' + row[1];
-        card.innerHTML = '<strong></strong><span></span><span></span>';
+        card.innerHTML = '<strong></strong><span></span><span></span><span class="live-badges"></span>';
         card.children[0].textContent = student.displayName;
         card.children[1].textContent = live.label || row[0];
         card.children[2].textContent = live.location || '';
+        var badges = (student.rewards && student.rewards.badges) || [];
+        badges.slice(0, 6).forEach(function(id) {
+          var icon = document.createElement('i');
+          icon.className = 'live-badge';
+          icon.title = id.replace(/-/g, ' ');
+          icon.setAttribute('aria-label', id.replace(/-/g, ' '));
+          card.children[3].appendChild(icon);
+        });
         section.querySelector('.live-grid').appendChild(card);
       });
       host.appendChild(section);

@@ -107,6 +107,21 @@ body.thinka-live {
 .live-kid.is-done { background: var(--fyn-tint); }
 .live-kid.is-away { border-style: dashed; background: var(--paper-2); }
 
+.live-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.live-badge {
+  width: 14px;
+  height: 16px;
+  background: var(--sun);
+  border: 1.5px solid var(--ink);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
 .cue-panel ol {
   padding-left: 18px;
 }

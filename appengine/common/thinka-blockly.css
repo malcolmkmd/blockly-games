@@ -83,6 +83,20 @@ body.thinka-blocks .blocklyTreeLabel {
   font: 700 12pt Andika, sans-serif !important;
 }
 
+body.thinka-blocks .blocklyTreeRow.thinka-cat-chip {
+  border: 2px solid var(--ink);
+  border-left: 10px solid var(--cat, var(--sky));
+  border-radius: 12px;
+  margin: 6px 4px;
+  background: var(--paper-1) !important;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+body.thinka-blocks .blocklyTreeRow.thinka-cat-chip .blocklyTreeLabel {
+  color: var(--ink) !important;
+  padding-left: 6px;
+}
+
 body.thinka-blocks .blocklyPath {
   stroke: var(--ink) !important;
   stroke-width: 2.5px !important;

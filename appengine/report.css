@@ -1,0 +1,158 @@
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+body.thinka-report {
+  margin: 0;
+  background: var(--paper-0) var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
+}
+
+.report-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 24px;
+  background: var(--paper-1);
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.report-bar h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 28px;
+}
+
+.report-bar p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+}
+
+.report-bar select {
+  min-height: 40px;
+  margin-left: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.report-offline {
+  margin: 24px;
+  font-weight: 700;
+}
+
+.report-page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 24px auto;
+  padding: 16mm 16mm 14mm;
+  box-sizing: border-box;
+  background: #fff;
+  color: #241C35;
+  border: 2.5px solid #241C35;
+  box-shadow: 0 4px 0 #241C35;
+}
+
+.report-brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 3px solid #241C35;
+  padding-bottom: 8px;
+}
+
+.report-brand strong {
+  font-family: var(--f-display);
+  font-size: 28px;
+}
+
+.report-brand span {
+  font-weight: 700;
+}
+
+.report-who {
+  margin: 16px 0 8px;
+}
+
+.report-who h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 36px;
+}
+
+.report-who p {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.report-area {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1.5px solid #E6DBC6;
+}
+
+.report-area h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.report-stars {
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: #C9772B;
+}
+
+.report-area p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.report-bonus {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 2.5px solid #241C35;
+  border-radius: 14px;
+  background: #FFF3CC;
+}
+
+.report-bonus strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.report-foot {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.report-print-one {
+  margin-top: 12px;
+}
+
+@media print {
+  body.thinka-report {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .report-page {
+    width: auto;
+    min-height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    page-break-after: always;
+  }
+  .report-page:last-child {
+    page-break-after: auto;
+  }
+}

@@ -100,6 +100,69 @@ body.thinka-hub {
   box-shadow: 0 0 0 3px var(--ember);
 }
 
+.badge-shelf {
+  margin: 20px 28px 0;
+  padding: 16px 18px 18px;
+}
+
+.shelf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.shelf-head h2 {
+  margin: 0;
+  font-family: var(--f-display);
+}
+
+.shelf-head p {
+  margin: 0;
+  font-weight: 800;
+}
+
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.shelf-badge {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 10px;
+  background: var(--paper-2);
+  min-height: 108px;
+}
+
+.shelf-badge.is-earned {
+  background: var(--paper-1);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.shelf-badge strong,
+.shelf-badge span {
+  display: block;
+}
+
+.shelf-badge span {
+  color: var(--ink-2);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.shelf-patch {
+  display: block;
+  width: 28px;
+  height: 32px;
+  margin-bottom: 6px;
+  background: var(--badge, var(--sun));
+  border: 2px solid var(--ink);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
 .shelf-title {
   margin: 8px 28px;
   font-family: var(--f-display);

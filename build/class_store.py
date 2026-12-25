@@ -360,6 +360,109 @@ def lesson_metrics(progress, lesson):
   }
 
 
+def bonus_rounds(progress):
+  """Count extra challenges across the term. Stars stay separate."""
+  total = 0
+  progress = progress or {}
+  week = 1
+  while week <= 8:
+    blob = parse_metric(progress.get('thinkaBonus_t1w%d' % week)) or {}
+    try:
+      total += int(blob.get('rounds') or 0)
+    except (TypeError, ValueError):
+      pass
+    week += 1
+  return total
+
+
+def reward_summary(progress):
+  """Points and badges derived from synced progress. Never changes stars."""
+  progress = progress or {}
+  points = 0
+  badges = []
+  any_lesson = False
+  perfect = False
+  brave = False
+  week = 1
+  stars_by_week = {}
+  while week <= 8:
+    lesson = {'id': 't1w%d' % week}
+    explainer = metric_blob(progress, lesson['id'], 'explainer') or {}
+    exercise = metric_blob(progress, lesson['id'], 'exercise') or {}
+    try:
+      explainer_stars = int(explainer.get('stars') or 0)
+    except (TypeError, ValueError):
+      explainer_stars = 0
+    try:
+      exercise_stars = int(exercise.get('stars') or 0)
+    except (TypeError, ValueError):
+      exercise_stars = 0
+    if explainer.get('completedAt') or explainer_stars:
+      points += 10
+    points += max(0, exercise_stars) * 5
+    if explainer.get('completedAt') or exercise.get('completedAt') or exercise_stars or explainer_stars:
+      any_lesson = True
+    if exercise_stars >= 3:
+      perfect = True
+    try:
+      attempts = int(exercise.get('attempts') or 0)
+    except (TypeError, ValueError):
+      attempts = 0
+    if exercise_stars >= 1 and attempts > 1:
+      brave = True
+    stars_by_week[week] = exercise_stars or (1 if exercise.get('completedAt') else 0)
+    week += 1
+  bonus_xp = 0
+  week = 1
+  while week <= 8:
+    blob = parse_metric(progress.get('thinkaBonus_t1w%d' % week)) or {}
+    try:
+      bonus_xp += int(blob.get('xp') or 0)
+    except (TypeError, ValueError):
+      pass
+    week += 1
+  points += bonus_xp
+  keys = parse_metric(progress.get('thinkaMetric_keys')) or {}
+  tower = parse_metric(progress.get('thinkaTower_t1')) or {}
+  lamps = tower.get('lamps') or []
+  saved = parse_metric(progress.get('thinkaRewards')) or {}
+  if any_lesson:
+    badges.append('first-lamp')
+  if stars_by_week.get(1):
+    badges.append('computer-care')
+  if stars_by_week.get(2):
+    badges.append('steady-mouse')
+  if stars_by_week.get(3) or stars_by_week.get(4) or keys.get('wpm'):
+    badges.append('typing-speed')
+  if stars_by_week.get(5):
+    badges.append('trail-maker')
+  if stars_by_week.get(7):
+    badges.append('loop-maker')
+  if stars_by_week.get(8):
+    badges.append('bug-fixer')
+  if perfect:
+    badges.append('perfect-week')
+  if brave:
+    badges.append('brave-try')
+  rounds = bonus_rounds(progress)
+  if rounds >= 5:
+    badges.append('five-bonus')
+  if rounds >= 10:
+    badges.append('ten-bonus')
+  if any(lamps):
+    badges.append('signal-tower')
+  for badge in saved.get('badges') or []:
+    if badge not in badges:
+      badges.append(badge)
+  try:
+    saved_points = int(saved.get('points') or 0)
+  except (TypeError, ValueError):
+    saved_points = 0
+  if saved_points > points:
+    points = saved_points
+  return {'points': points, 'badges': badges, 'bonusRounds': rounds}
+
+
 def live_status(progress, now=None):
   """Facilitator colour: needs_help, working, bonus, done, away."""
   now = int(now if now is not None else time.time())
@@ -1024,15 +1127,19 @@ class ClassStore(object):
           metrics[lesson['id']] = lesson_metrics(progress, lesson)
         live = live_status(progress)
         keys = parse_metric(progress.get('thinkaMetric_keys')) or {}
+        rewards = reward_summary(progress)
         students.append({
             'id': student['id'],
             'firstName': student['firstName'],
             'surnameInitial': student.get('surnameInitial') or '',
             'displayName': display_name(student),
+            'grade': int(student.get('grade') or record.get('grade') or 1),
             'games': game_cells,
             'lessons': lesson_cells,
             'metrics': metrics,
             'live': live,
+            'bonusRounds': rewards['bonusRounds'],
+            'rewards': rewards,
             'keys': {
                 'wpm': keys.get('wpm') or '',
                 'accuracy': keys.get('accuracyPct') or keys.get('accuracy') or '',

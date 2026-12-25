@@ -37,7 +37,30 @@
     return MOVE;
   }
 
+  function paintCategories() {
+    var hues = {
+      turtle: '#3FA9F5',
+      colour: '#FFC233',
+      color: '#FFC233',
+      logic: '#14B8A6',
+      loops: '#8B6CF6',
+      math: '#FFC233',
+      lists: '#1FA463',
+      variables: '#FF6FA3',
+      functions: '#C9772B',
+      movie: '#3FA9F5',
+      pond: '#14B8A6'
+    };
+    document.querySelectorAll('.blocklyTreeRow').forEach(function(row) {
+      var label = ((row.textContent || '').trim().split(/\s+/)[0] || '').toLowerCase();
+      var hue = hues[label] || '#3FA9F5';
+      row.classList.add('thinka-cat-chip');
+      row.style.setProperty('--cat', hue);
+    });
+  }
+
   function paint() {
+    paintCategories();
     document.querySelectorAll('.blocklyPath').forEach(function(path) {
       var block = path.parentNode;
       if (!block || !block.querySelector) return;

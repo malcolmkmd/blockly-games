@@ -302,8 +302,23 @@ def test_http(path):
     check('http share pattern', status == 200 and body['pattern']['id'] == 'p-siya')
     status, body, _raw = api(port, 'GET', '/class/api/patterns?classId=' + class_id)
     check('http class pattern board', status == 200 and body['patterns'][0]['id'] == 'p-siya')
+    status, body, _raw = api(port, 'PUT', '/class/api/progress', {
+        'token': token,
+        'changes': {
+            'thinkaMetric_t1w1_exercise': '{"stars":3,"attempts":2,"completedAt":20}',
+            'thinkaBonus_t1w1': '{"rounds":5,"xp":15}',
+        }})
+    check('http put lesson and bonus progress', status == 200 and body.get('saved') == 2)
+    status, body, _raw = api(port, 'GET', '/class/api/classes/%s/report' % class_id)
+    child = (body.get('students') or [{}])[0]
+    check('report carries grade, bonus count, and badges',
+          status == 200 and child.get('grade') == 3 and child.get('bonusRounds') == 5 and
+          'perfect-week' in ((child.get('rewards') or {}).get('badges') or []) and
+          'five-bonus' in ((child.get('rewards') or {}).get('badges') or []))
     status, body, _raw = api(port, 'GET', '/class/api/export.csv?classId=' + class_id)
     check('csv download', status == 200 and 'Siya' in body)
+    check('csv scores stay free of badge columns',
+          'badges' not in body.splitlines()[0] and ',xp,' not in body.splitlines()[0])
     status, body, raw = api(port, 'GET', '/class/api/backup')
     check('backup download', status == 200 and b'"Monday"' in raw)
     status, body, _raw = api(port, 'POST', '/class/api/signout', {'token': token})

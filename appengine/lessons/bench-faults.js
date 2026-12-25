@@ -469,6 +469,7 @@
 
   function ticket0(grade, names, seed) {
     var rand = rngFrom(seed || 1);
+    var senior = Number(grade) >= 7;
     names = names || root.ThinkaBenchNames;
     return chainTicket(rand, names, Number(grade) || 5, {
       id: 'ticket0',
@@ -480,10 +481,10 @@
         {id: 'caps', label: 'Caps', ok: true},
         {id: 'power', label: 'Power', ok: true}
       ],
-      bad: ['screen'],
+      bad: [senior ? 'display' : 'screen'],
       answer: 'raise-bright',
       fixIds: ['raise-bright', 'seat-cable', 'charge', 'restart'],
-      hintHalf: ['screen', 'processor', 'speaker'],
+      hintHalf: senior ? ['display', 'cpu', 'gpu'] : ['screen', 'processor', 'keyboard'],
       hintArea: 'the picture side'
     });
   }

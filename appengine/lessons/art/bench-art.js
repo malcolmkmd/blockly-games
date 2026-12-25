@@ -3,121 +3,449 @@
  * Copyright 2026 Thinka
  * SPDX-License-Identifier: Apache-2.0
  */
+/**
+ * Signal & Paper illustrations for the Fix-it Bench, CAT Desk, and
+ * machine builder. Parts sit where they sit in a real laptop.
+ */
 (function(root) {
-  var ICONS = {
-    keyboard: '<rect x="4" y="10" width="40" height="22" rx="4" fill="#DDF0FE" stroke="#241C35" stroke-width="2"/><path d="M10 16h4M18 16h4M26 16h4M34 16h4M12 24h24" stroke="#241C35" stroke-width="2" stroke-linecap="round"/>',
-    trackpad: '<rect x="10" y="6" width="28" height="30" rx="6" fill="#ECE6FF" stroke="#241C35" stroke-width="2"/><path d="M24 6v14" stroke="#241C35" stroke-width="2"/>',
-    processor: '<rect x="10" y="10" width="28" height="28" rx="4" fill="#FFE3D6" stroke="#241C35" stroke-width="2"/><rect x="18" y="18" width="12" height="12" rx="2" fill="#FF5A1F"/><path d="M16 6v4M24 6v4M32 6v4M16 38v4M24 38v4M32 38v4M6 16h4M6 24h4M6 32h4M38 16h4M38 24h4M38 32h4" stroke="#241C35" stroke-width="2"/>',
-    cpu: '<rect x="10" y="10" width="28" height="28" rx="4" fill="#FFE3D6" stroke="#241C35" stroke-width="2"/><rect x="18" y="18" width="12" height="12" rx="2" fill="#FF5A1F"/><path d="M16 6v4M24 6v4M32 6v4M16 38v4M24 38v4M32 38v4M6 16h4M6 24h4M6 32h4M38 16h4M38 24h4M38 32h4" stroke="#241C35" stroke-width="2"/>',
-    memory: '<rect x="6" y="14" width="36" height="16" rx="3" fill="#DAF5E6" stroke="#241C35" stroke-width="2"/><path d="M12 30v6M20 30v6M28 30v6M36 30v6" stroke="#241C35" stroke-width="2"/><rect x="12" y="18" width="8" height="8" fill="#1FA463"/>',
-    ram: '<rect x="6" y="14" width="36" height="16" rx="3" fill="#DAF5E6" stroke="#241C35" stroke-width="2"/><path d="M12 30v6M20 30v6M28 30v6M36 30v6" stroke="#241C35" stroke-width="2"/><rect x="12" y="18" width="8" height="8" fill="#1FA463"/>',
-    gpu: '<rect x="6" y="12" width="36" height="24" rx="4" fill="#FFF3CC" stroke="#241C35" stroke-width="2"/><circle cx="18" cy="24" r="6" fill="#FFC233" stroke="#241C35" stroke-width="2"/><rect x="28" y="18" width="10" height="12" rx="2" fill="#FBF6EC" stroke="#241C35" stroke-width="1.5"/>',
-    screen: '<rect x="6" y="6" width="36" height="26" rx="3" fill="#DDF0FE" stroke="#241C35" stroke-width="2"/><path d="M16 38h16M24 32v6" stroke="#241C35" stroke-width="2"/><path d="M12 14h16M12 20h22" stroke="#1E7FCB" stroke-width="2" stroke-linecap="round"/>',
-    display: '<rect x="6" y="6" width="36" height="26" rx="3" fill="#DDF0FE" stroke="#241C35" stroke-width="2"/><path d="M16 38h16M24 32v6" stroke="#241C35" stroke-width="2"/><path d="M12 14h16M12 20h22" stroke="#1E7FCB" stroke-width="2" stroke-linecap="round"/>',
-    storage: '<rect x="8" y="10" width="32" height="28" rx="4" fill="#ECE6FF" stroke="#241C35" stroke-width="2"/><circle cx="20" cy="24" r="6" fill="none" stroke="#241C35" stroke-width="2"/><path d="M30 18h6M30 24h6M30 30h6" stroke="#241C35" stroke-width="2"/>',
-    ssd: '<rect x="8" y="12" width="32" height="24" rx="3" fill="#ECE6FF" stroke="#241C35" stroke-width="2"/><rect x="14" y="18" width="8" height="12" fill="#8B6CF6"/><rect x="26" y="18" width="8" height="12" fill="#8B6CF6"/>',
-    speaker: '<rect x="8" y="12" width="18" height="24" rx="3" fill="#FFE3EE" stroke="#241C35" stroke-width="2"/><path d="M28 18c6 4 6 8 0 12" fill="none" stroke="#241C35" stroke-width="2"/>',
-    battery: '<rect x="6" y="14" width="32" height="20" rx="3" fill="#DAF5E6" stroke="#241C35" stroke-width="2"/><rect x="38" y="20" width="4" height="8" fill="#241C35"/><rect x="10" y="18" width="16" height="12" fill="#1FA463"/>',
-    jack: '<circle cx="24" cy="24" r="12" fill="#FBF6EC" stroke="#241C35" stroke-width="2"/><circle cx="24" cy="24" r="5" fill="#3FA9F5"/>'
+  var INK = '#241C35';
+  var FILE_ICONS = {
+    Video: {label: 'MP4', fill: '#FFE3EE', mark: '▶'},
+    Compressed: {label: 'ZIP', fill: '#FFF3CC', mark: '▣'},
+    Folder: {label: 'DIR', fill: '#F2EADB', mark: '▤'},
+    Application: {label: 'EXE', fill: '#DDF0FE', mark: '◆'},
+    Document: {label: 'DOC', fill: '#DDF0FE', mark: '≡'},
+    Spreadsheet: {label: 'XLS', fill: '#DAF5E6', mark: '▦'},
+    Image: {label: 'PNG', fill: '#FFE3EE', mark: '◉'}
   };
 
-  var FILE_ICONS = {
-    Video: {label: 'MP4', fill: '#FFE3EE'},
-    Compressed: {label: 'ZIP', fill: '#FFF3CC'},
-    Folder: {label: 'DIR', fill: '#F2EADB'},
-    Application: {label: 'EXE', fill: '#DDF0FE'},
-    Document: {label: 'DOC', fill: '#DDF0FE'},
-    Spreadsheet: {label: 'XLS', fill: '#DAF5E6'},
-    Image: {label: 'PNG', fill: '#FFE3EE'}
+  var PLACE = {
+    display: {x: 78, y: 18, w: 544, h: 148},
+    screen: {x: 78, y: 18, w: 544, h: 148},
+    keyboard: {x: 36, y: 214, w: 292, h: 148},
+    trackpad: {x: 92, y: 372, w: 168, h: 86},
+    cpu: {x: 348, y: 206, w: 156, h: 156},
+    processor: {x: 348, y: 206, w: 156, h: 156},
+    gpu: {x: 516, y: 206, w: 156, h: 128},
+    speaker: {x: 516, y: 206, w: 156, h: 120},
+    ram: {x: 338, y: 358, w: 210, h: 108},
+    memory: {x: 338, y: 358, w: 210, h: 108},
+    ssd: {x: 36, y: 358, w: 196, h: 108},
+    storage: {x: 36, y: 358, w: 196, h: 108},
+    battery: {x: 548, y: 338, w: 128, h: 124},
+    jack: {x: 548, y: 338, w: 128, h: 124}
   };
+
+  function nodeIds(nodes) {
+    var ids = {};
+    (nodes || []).forEach(function(node) {
+      ids[node.id] = node;
+    });
+    return ids;
+  }
+
+  function labelOf(nodes, id, fallback) {
+    var i;
+    for (i = 0; i < (nodes || []).length; i++) {
+      if (nodes[i].id === id) {
+        return nodes[i].label;
+      }
+    }
+    return fallback;
+  }
+
+  function hit(id, box) {
+    return '<rect class="bn-hit" x="' + box.x + '" y="' + box.y + '" width="' +
+        box.w + '" height="' + box.h + '" rx="12" fill="transparent"/>';
+  }
+
+  function caption(text, x, y) {
+    var w = Math.max(54, String(text).length * 8 + 12);
+    return '<g class="bn-cap">' +
+      '<rect x="' + (x - w / 2) + '" y="' + (y - 13) + '" width="' + w +
+        '" height="18" rx="8" fill="#FBF6EC" stroke="' + INK + '" stroke-width="1.5"/>' +
+      '<text x="' + x + '" y="' + y +
+        '" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" ' +
+        'font-weight="800" font-size="12" fill="' + INK + '">' + text + '</text></g>';
+  }
+
+  function partOpen(id, nodes, fallback) {
+    var box = PLACE[id];
+    var label = labelOf(nodes, id, fallback);
+    return '<g class="bn-part" data-node="' + id + '" data-label="' + label +
+        '" data-critical role="button" tabindex="0" aria-label="' + label + '">';
+  }
+
+  function fan(cx, cy, r) {
+    return '<g class="bn-fan" transform="translate(' + cx + ' ' + cy + ')">' +
+      '<circle r="' + r + '" fill="#DDF0FE" stroke="' + INK + '" stroke-width="3"/>' +
+      '<path d="M0 0 C10 -' + (r - 8) + ' 22 -' + (r - 18) + ' 8 -6 Z" fill="#3FA9F5" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M0 0 C' + (r - 8) + ' 10 ' + (r - 18) + ' 22 6 8 Z" fill="#1E7FCB" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M0 0 C-10 ' + (r - 8) + ' -22 ' + (r - 18) + ' -8 6 Z" fill="#3FA9F5" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M0 0 C-' + (r - 8) + ' -10 -' + (r - 18) + ' -22 -6 -8 Z" fill="#1E7FCB" stroke="' + INK + '" stroke-width="2"/>' +
+      '<circle r="8" fill="#FFC233" stroke="' + INK + '" stroke-width="2.5"/>' +
+      '</g>';
+  }
+
+  function keysDeck() {
+    var html = '';
+    var row;
+    var col;
+    var x;
+    var y;
+    for (row = 0; row < 4; row++) {
+      for (col = 0; col < 10; col++) {
+        x = 52 + col * 26;
+        y = 236 + row * 26;
+        html += '<rect x="' + x + '" y="' + y + '" width="22" height="20" rx="4" fill="#FBF6EC" stroke="' +
+            INK + '" stroke-width="2"/>';
+      }
+    }
+    html += '<rect x="104" y="340" width="140" height="16" rx="5" fill="#FBF6EC" stroke="' + INK + '" stroke-width="2"/>';
+    return html;
+  }
+
+  function displayArt(id) {
+    var box = PLACE[id];
+    return '<rect x="48" y="8" width="604" height="176" rx="18" fill="#E6DBC6" stroke="' + INK + '" stroke-width="4"/>' +
+      '<rect x="62" y="20" width="576" height="140" rx="10" fill="#2A2147" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect class="bn-screen-glass" x="' + box.x + '" y="' + box.y + '" width="' + box.w +
+        '" height="' + box.h + '" rx="6" fill="#1B1530"/>' +
+      '<g class="bn-screen-idle">' +
+        '<rect x="110" y="48" width="180" height="12" rx="4" fill="#3FA9F5" opacity=".85"/>' +
+        '<rect x="110" y="70" width="240" height="8" rx="3" fill="#8E86A0"/>' +
+        '<rect x="110" y="88" width="200" height="8" rx="3" fill="#8E86A0"/>' +
+        '<rect x="110" y="118" width="90" height="28" rx="8" fill="#FF5A1F"/>' +
+      '</g>' +
+      '<g class="bn-boot" opacity="0">' +
+        '<rect x="250" y="58" width="200" height="72" rx="12" fill="#FBF6EC" stroke="' + INK + '" stroke-width="3"/>' +
+        '<text x="350" y="102" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="22" fill="' + INK + '">Thinka</text>' +
+      '</g>' +
+      '<circle cx="350" cy="168" r="4" fill="#8E86A0"/>';
+  }
+
+  function cpuArt() {
+    var pins = '';
+    var i;
+    for (i = 0; i < 7; i++) {
+      pins += '<rect x="' + (368 + i * 16) + '" y="214" width="8" height="10" rx="1" fill="#C9772B" stroke="' + INK + '" stroke-width="1.5"/>';
+      pins += '<rect x="' + (368 + i * 16) + '" y="338" width="8" height="10" rx="1" fill="#C9772B" stroke="' + INK + '" stroke-width="1.5"/>';
+      pins += '<rect x="356" y="' + (230 + i * 14) + '" width="10" height="8" rx="1" fill="#C9772B" stroke="' + INK + '" stroke-width="1.5"/>';
+      pins += '<rect x="486" y="' + (230 + i * 14) + '" width="10" height="8" rx="1" fill="#C9772B" stroke="' + INK + '" stroke-width="1.5"/>';
+    }
+    return pins +
+      '<rect class="bn-heatsink" x="372" y="228" width="108" height="108" rx="10" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
+      '<path d="M384 244h84M384 258h84M384 272h84M384 286h84M384 300h84M384 314h84" stroke="#8E86A0" stroke-width="3"/>' +
+      '<rect class="bn-cpu-die" x="396" y="252" width="60" height="60" rx="6" fill="#FF5A1F" stroke="' + INK + '" stroke-width="3"/>' +
+      fan(426, 282, 28);
+  }
+
+  function ramArt() {
+    var chips = '';
+    var i;
+    for (i = 0; i < 6; i++) {
+      chips += '<rect x="' + (356 + i * 30) + '" y="384" width="24" height="36" rx="3" fill="#1FA463" stroke="' + INK + '" stroke-width="2"/>';
+    }
+    return '<rect x="344" y="368" width="200" height="78" rx="8" fill="#DAF5E6" stroke="' + INK + '" stroke-width="3"/>' +
+      chips.replace(/y="390"/g, 'y="384"').replace(/height="28"/g, 'height="36"') +
+      '<path d="M356 446v14M374 446v14M392 446v14M410 446v14M428 446v14M446 446v14M464 446v14M482 446v14M500 446v14M518 446v14" stroke="' + INK + '" stroke-width="2.5"/>' +
+      '<rect x="424" y="436" width="22" height="12" fill="#FBF6EC"/>';
+  }
+
+  function ssdArt() {
+    return '<rect x="42" y="368" width="184" height="78" rx="8" fill="#ECE6FF" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="56" y="382" width="42" height="48" rx="4" fill="#8B6CF6" stroke="' + INK + '" stroke-width="2"/>' +
+      '<rect x="108" y="382" width="42" height="48" rx="4" fill="#6E4FE0" stroke="' + INK + '" stroke-width="2"/>' +
+      '<rect x="160" y="388" width="32" height="36" rx="3" fill="#241C35"/>' +
+      '<path d="M52 446h14M72 446h14M92 446h14M112 446h14M132 446h14M152 446h14M172 446h14M192 446h14" stroke="' + INK + '" stroke-width="2.5"/>' +
+      '<circle cx="214" cy="406" r="7" fill="#FBF6EC" stroke="' + INK + '" stroke-width="2"/>';
+  }
+
+  function gpuArt() {
+    return '<rect x="522" y="214" width="144" height="112" rx="10" fill="#FFF3CC" stroke="' + INK + '" stroke-width="3"/>' +
+      fan(572, 272, 36) +
+      '<rect x="616" y="230" width="38" height="80" rx="6" fill="#FBF6EC" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M624 246h22M624 260h22M624 274h22M624 288h16" stroke="' + INK + '" stroke-width="2"/>' +
+      '<rect x="530" y="312" width="128" height="8" rx="2" fill="#C9772B" stroke="' + INK + '" stroke-width="1.5"/>';
+  }
+
+  function batteryArt() {
+    return '<rect x="556" y="348" width="112" height="104" rx="12" fill="#DAF5E6" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="660" y="382" width="12" height="34" rx="3" fill="' + INK + '"/>' +
+      '<rect class="bn-batt-fill" x="570" y="364" width="84" height="72" rx="8" fill="#1FA463"/>';
+  }
+
+  function speakerArt() {
+    return '<rect x="528" y="214" width="132" height="112" rx="12" fill="#FFE3EE" stroke="' + INK + '" stroke-width="3"/>' +
+      '<circle cx="594" cy="270" r="34" fill="#FF6FA3" stroke="' + INK + '" stroke-width="3"/>' +
+      '<circle cx="594" cy="270" r="14" fill="#241C35"/>' +
+      '<path d="M640 248c16 12 16 32 0 44" fill="none" stroke="' + INK + '" stroke-width="3"/>';
+  }
+
+  function jackArt() {
+    return '<circle cx="614" cy="404" r="42" fill="#FBF6EC" stroke="' + INK + '" stroke-width="3"/>' +
+      '<circle cx="614" cy="404" r="18" fill="#3FA9F5" stroke="' + INK + '" stroke-width="3"/>' +
+      '<circle cx="614" cy="404" r="7" fill="#241C35"/>';
+  }
+
+  function trackpadArt() {
+    return '<rect x="100" y="378" width="152" height="74" rx="12" fill="#ECE6FF" stroke="' + INK + '" stroke-width="3"/>' +
+      '<path d="M176 378v74" stroke="' + INK + '" stroke-width="2"/>';
+  }
+
+  function keyboardArt() {
+    return '<rect x="40" y="220" width="284" height="140" rx="12" fill="#F2EADB" stroke="' + INK + '" stroke-width="3"/>' +
+      keysDeck();
+  }
+
+  function traces() {
+    return '<g class="bn-traces" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path class="bn-trace-base" d="M182 300 H330 V282"/>' +
+      '<path class="bn-trace" d="M182 300 H330 V282"/>' +
+      '<path class="bn-trace-base" d="M426 206 V188 H350 V168"/>' +
+      '<path class="bn-trace" d="M426 206 V188 H350 V168"/>' +
+      '<path class="bn-trace-base" d="M426 348 V356 H230 V368"/>' +
+      '<path class="bn-trace" d="M426 348 V356 H230 V368"/>' +
+      '<path class="bn-trace-base" d="M504 270 H522"/>' +
+      '<path class="bn-trace" d="M504 270 H522"/>' +
+      '<path class="bn-trace-base" d="M548 400 H500 V360"/>' +
+      '<path class="bn-trace" d="M548 400 H500 V360"/>' +
+      '<path class="bn-trace-base" d="M330 282 H330 V400"/>' +
+      '<path class="bn-trace" d="M330 282 H330 V400"/>' +
+      '</g>';
+  }
+
+  function sceneryBattery(ids) {
+    if (ids.battery || ids.jack) {
+      return '';
+    }
+    return batteryArt();
+  }
+
+  function drawPart(id, nodes) {
+    var html = partOpen(id, nodes, id);
+    if (id === 'display' || id === 'screen') {
+      html += displayArt(id) + caption(labelOf(nodes, id, 'Display'), 118, 36);
+    } else if (id === 'keyboard') {
+      html += keyboardArt() + caption(labelOf(nodes, id, 'Keyboard'), 92, 232);
+    } else if (id === 'cpu' || id === 'processor') {
+      html += cpuArt() + caption(labelOf(nodes, id, 'CPU'), 426, 222);
+    } else if (id === 'ram' || id === 'memory') {
+      html += ramArt() + caption(labelOf(nodes, id, 'RAM'), 392, 362);
+    } else if (id === 'ssd' || id === 'storage') {
+      html += ssdArt() + caption(labelOf(nodes, id, 'SSD'), 86, 362);
+    } else if (id === 'gpu') {
+      html += gpuArt() + caption(labelOf(nodes, id, 'GPU'), 548, 226);
+    } else if (id === 'battery') {
+      html += batteryArt() + caption(labelOf(nodes, id, 'Battery'), 612, 342);
+    } else if (id === 'speaker') {
+      html += speakerArt() + caption(labelOf(nodes, id, 'Sound'), 560, 226);
+    } else if (id === 'jack') {
+      html += jackArt() + caption(labelOf(nodes, id, 'Jack'), 614, 342);
+    } else if (id === 'trackpad') {
+      html += trackpadArt() + caption(labelOf(nodes, id, 'Pad'), 176, 372);
+    }
+    html += hit(id, PLACE[id] || PLACE.cpu) + '</g>';
+    return html;
+  }
+
+  function chassis(nodes, options) {
+    var ids = nodeIds(nodes);
+    var opts = options || {};
+    var html;
+    var order = ['display', 'screen', 'keyboard', 'trackpad', 'cpu', 'processor',
+      'gpu', 'speaker', 'ram', 'memory', 'ssd', 'storage', 'battery', 'jack'];
+    var i;
+    var id;
+    html = '<div class="bn-laptop' + (opts.hot ? ' is-hot' : '') +
+        (opts.calm ? ' is-calm' : '') + '" data-drop="bench">' +
+      '<svg class="bn-cutaway" viewBox="0 0 700 480" role="img" aria-label="Open laptop cutaway">' +
+        '<rect x="18" y="188" width="664" height="278" rx="22" fill="#F2EADB" stroke="' + INK + '" stroke-width="4"/>' +
+        '<rect x="30" y="200" width="640" height="254" rx="14" fill="#D5F6F1" stroke="' + INK + '" stroke-width="3"/>' +
+        '<rect x="318" y="188" width="64" height="14" rx="4" fill="#C9772B" stroke="' + INK + '" stroke-width="2"/>' +
+        traces() +
+        sceneryBattery(ids);
+    if (!ids.display && !ids.screen) {
+      html += displayArt('display');
+    }
+    if (!ids.keyboard) {
+      html += keyboardArt();
+    }
+    for (i = 0; i < order.length; i++) {
+      id = order[i];
+      if (ids[id]) {
+        html += drawPart(id, nodes);
+      }
+    }
+    html += '</svg><div class="bn-bubble" id="bnBubble" hidden></div></div>';
+    return html;
+  }
 
   function underside(screws) {
     var dots = '';
     var i;
-    var spots = [[78, 52], [262, 52], [78, 176], [262, 176]];
+    var spots = [[118, 78], [522, 78], [118, 292], [522, 292]];
     for (i = 0; i < screws; i++) {
-      dots += '<circle class="bn-screw" data-screw="' + i + '" data-critical cx="' +
-          spots[i][0] + '" cy="' + spots[i][1] +
-          '" r="16" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>' +
-          '<path d="M' + (spots[i][0] - 7) + ' ' + spots[i][1] + 'h14M' +
-          spots[i][0] + ' ' + (spots[i][1] - 7) + 'v14" stroke="#241C35" stroke-width="2"/>';
+      dots += '<g class="bn-screw" data-screw="' + i + '" data-critical>' +
+          '<circle cx="' + spots[i][0] + '" cy="' + spots[i][1] +
+          '" r="22" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
+          '<path d="M' + (spots[i][0] - 10) + ' ' + spots[i][1] + 'h20M' +
+          spots[i][0] + ' ' + (spots[i][1] - 10) + 'v20" stroke="' + INK +
+          '" stroke-width="3" stroke-linecap="round"/></g>';
     }
-    return '<svg class="bn-art" viewBox="0 0 340 230" role="img" aria-label="Laptop underside">' +
-      '<rect x="20" y="16" width="300" height="198" rx="22" fill="#F2EADB" stroke="#241C35" stroke-width="4"/>' +
-      '<rect x="48" y="86" width="100" height="58" rx="8" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>' +
-      '<rect x="176" y="92" width="112" height="16" rx="4" fill="#8E86A0"/>' +
-      '<rect x="176" y="118" width="112" height="16" rx="4" fill="#8E86A0"/>' +
-      '<rect x="176" y="144" width="70" height="16" rx="4" fill="#C9772B"/>' +
+    return '<svg class="bn-art" viewBox="0 0 640 380" role="img" aria-label="Laptop underside">' +
+      '<rect x="40" y="24" width="560" height="332" rx="28" fill="#F2EADB" stroke="' + INK + '" stroke-width="4"/>' +
+      '<rect x="86" y="150" width="180" height="90" rx="12" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="300" y="158" width="240" height="18" rx="6" fill="#8E86A0"/>' +
+      '<rect x="300" y="190" width="240" height="18" rx="6" fill="#8E86A0"/>' +
+      '<rect x="300" y="222" width="150" height="18" rx="6" fill="#C9772B"/>' +
+      '<rect x="250" y="300" width="140" height="28" rx="8" fill="#D5F6F1" stroke="' + INK + '" stroke-width="2"/>' +
       dots + '</svg>';
   }
 
   function tray() {
-    return '<div class="bn-tray" data-drop="tray" data-critical>Screw tray</div>';
-  }
-
-  function icon(id) {
-    return '<svg class="bn-part-icon" viewBox="0 0 48 48" aria-hidden="true">' +
-        (ICONS[id] || ICONS.processor) + '</svg>';
-  }
-
-  function nodeButton(node) {
-    return '<button type="button" class="bn-node bn-part" data-node="' + node.id +
-        '" data-critical>' + icon(node.id) +
-        '<b>' + node.label + '</b><small>' + node.role + '</small>' +
-        '<i class="bn-meter" hidden><em></em></i></button>';
-  }
-
-  function chassis(nodes) {
-    return '<div class="bn-laptop" data-drop="bench">' +
-      '<svg class="bn-laptop-shell" viewBox="0 0 640 340" aria-hidden="true">' +
-        '<rect x="18" y="18" width="604" height="250" rx="18" fill="#2A2147" stroke="#241C35" stroke-width="4"/>' +
-        '<rect x="36" y="36" width="568" height="214" rx="10" fill="#3A2F5E"/>' +
-        '<rect x="70" y="278" width="500" height="42" rx="10" fill="#E6DBC6" stroke="#241C35" stroke-width="4"/>' +
-        '<path class="bn-trace" d="M120 150 H250 V90 H390 H520"/>' +
-        '<path class="bn-trace" d="M250 150 V230 H390"/>' +
-        '<path class="bn-trace bn-trace-stop" d="M390 150 V230"/>' +
-      '</svg>' +
-      '<div class="bn-part-grid">' + (nodes || []).map(nodeButton).join('') + '</div>' +
-      '</div>';
+    return '<div class="bn-tray" data-drop="tray" data-critical>' +
+      '<svg viewBox="0 0 180 140" aria-hidden="true">' +
+        '<rect x="18" y="36" width="144" height="88" rx="12" fill="#FBF6EC" stroke="' + INK + '" stroke-width="3"/>' +
+        '<path d="M18 52h144" stroke="' + INK + '" stroke-width="3"/>' +
+        '<rect x="48" y="18" width="84" height="28" rx="8" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
+      '</svg><b>Screw tray</b></div>';
   }
 
   function nodeGraph(nodes) {
-    return '<div class="bn-graph" id="bnKeyBoard">' +
-      '<svg class="bn-graph-lines" viewBox="0 0 640 280" aria-hidden="true">' +
-        '<path class="bn-trace" d="M90 140 H230 V70 H400 H540"/>' +
-        '<path class="bn-trace" d="M230 140 V210 H400"/>' +
-      '</svg>' +
-      '<div class="bn-part-grid">' + (nodes || []).map(nodeButton).join('') + '</div>' +
-      '</div>';
+    return chassis(nodes);
   }
 
   function fileIcon(type) {
-    var spec = FILE_ICONS[type] || {label: 'FILE', fill: '#F2EADB'};
-    return '<span class="bn-ficon" style="background:' + spec.fill + '">' + spec.label + '</span>';
+    var spec = FILE_ICONS[type] || {label: 'FILE', fill: '#F2EADB', mark: '•'};
+    return '<span class="bn-ficon" style="background:' + spec.fill + '" title="' + spec.label + '">' +
+      '<i>' + spec.mark + '</i><em>' + spec.label + '</em></span>';
+  }
+
+  function diskDonut(usedPct, freeLabel) {
+    var pct = Math.max(0, Math.min(100, usedPct));
+    var r = 46;
+    var c = 2 * Math.PI * r;
+    var used = c * pct / 100;
+    return '<svg class="bn-donut" viewBox="0 0 120 120" aria-label="Disk space">' +
+      '<circle cx="60" cy="60" r="' + r + '" fill="none" stroke="#E6DBC6" stroke-width="14"/>' +
+      '<circle class="bn-donut-used" cx="60" cy="60" r="' + r + '" fill="none" stroke="#FF5A1F" stroke-width="14" ' +
+        'stroke-dasharray="' + used.toFixed(1) + ' ' + c.toFixed(1) + '" stroke-linecap="butt" transform="rotate(-90 60 60)"/>' +
+      '<circle cx="60" cy="60" r="30" fill="#FBF6EC" stroke="' + INK + '" stroke-width="2"/>' +
+      '<text x="60" y="56" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="13" fill="' + INK + '">SSD</text>' +
+      '<text class="bn-donut-free" x="60" y="74" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#5B5170">' +
+        (freeLabel || '') + '</text></svg>';
+  }
+
+  function binArt() {
+    return '<svg class="bn-bin-art" viewBox="0 0 160 150" aria-hidden="true">' +
+      '<rect x="28" y="38" width="104" height="96" rx="10" fill="#F2EADB" stroke="' + INK + '" stroke-width="3"/>' +
+      '<clipPath id="bnBinClip"><rect x="34" y="46" width="92" height="82" rx="6"/></clipPath>' +
+      '<rect class="bn-bin-level" x="34" y="128" width="92" height="0" fill="#FF8A57" clip-path="url(#bnBinClip)"/>' +
+      '<path d="M22 38h116" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="58" y="18" width="44" height="20" rx="6" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
+      '<path d="M58 62v52M80 62v52M102 62v52" stroke="' + INK + '" stroke-width="3" opacity=".35"/>' +
+      '</svg>';
+  }
+
+  function bytesLadder() {
+    var rungs = [
+      {id: 'bit', label: 'bit', note: 'a 0 or a 1', blocks: 1},
+      {id: 'B', label: 'B', note: 'byte = 8 bits', blocks: 2},
+      {id: 'KB', label: 'KB', note: 'a short text file', blocks: 4},
+      {id: 'MB', label: 'MB', note: 'a photo, a song', blocks: 7},
+      {id: 'GB', label: 'GB', note: 'a film, an app', blocks: 10},
+      {id: 'TB', label: 'TB', note: 'a whole drive', blocks: 14}
+    ];
+    return '<div class="bn-ladder">' + rungs.map(function(rung) {
+      var blocks = '';
+      var i;
+      for (i = 0; i < rung.blocks; i++) {
+        blocks += '<i></i>';
+      }
+      return '<div class="bn-rung" data-rung="' + rung.id + '"><b>' + rung.label +
+        '</b><span class="bn-blocks">' + blocks + '</span><small>' + rung.note + '</small></div>';
+    }).join('') +
+      '<p class="bn-ladder-rule">1 KB = 1 024 bytes</p></div>';
+  }
+
+  function explorer(ticket, bytesLabel) {
+    function safe(text) {
+      return String(text || '').replace(/[&<>"]/g, function(ch) {
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch];
+      });
+    }
+    var rows = (ticket.files || []).map(function(file) {
+      return '<tr data-file="' + safe(file.id) + '"><td><span class="bn-chk"></span>' +
+        fileIcon(file.type) + '<span class="bn-fname">' + safe(file.name) + '</span>' +
+        (file.note ? '<span class="bn-flag">' + safe(file.note) + '</span>' : '') +
+        '</td><td>' + safe(file.type) + '</td><td class="bn-sz">' + bytesLabel(file.bytes) +
+        '</td></tr>';
+    }).join('');
+    return '<div class="bn-explorer">' +
+      '<div class="bn-fm-title"><span class="bn-dots3"><i></i><i></i><i></i></span>Signal OS · Files' +
+        '<span class="bn-fm-count" id="bnPickCount">0 selected</span></div>' +
+      '<div class="bn-fm-bar"><span class="bn-crumb">C: › Users › lab-03 ›</span>' +
+        '<span class="bn-chip">Sort: Size ↓</span></div>' +
+      '<div class="bn-fm-table"><table><thead><tr><th>Name</th><th>Type</th><th>Size ↓</th></tr></thead><tbody>' +
+        rows + '</tbody></table></div>' +
+      '<div class="bn-bin" data-drop="bin" data-critical>' + binArt() +
+        '<div><b>Drop here to delete</b><span id="bnBinLabel">Pick files, then drop them in the bin.</span></div></div>' +
+      '</div>';
   }
 
   function machineChassis(senior, pick) {
     pick = pick || {};
+    if (senior) {
+      return '<div class="bn-build" id="bnBuild">' +
+        '<svg viewBox="0 0 520 420" class="bn-build-art" aria-label="Dev machine chassis">' +
+          '<rect x="70" y="18" width="380" height="250" rx="16" fill="#E6DBC6" stroke="' + INK + '" stroke-width="4"/>' +
+          '<rect class="bn-slot' + (pick.screen ? ' is-in' : '') + '" x="92" y="38" width="336" height="196" rx="8" fill="#1B1530" stroke="' + INK + '" stroke-width="3"/>' +
+          '<rect x="150" y="268" width="220" height="16" rx="4" fill="#C9772B" stroke="' + INK + '" stroke-width="2"/>' +
+          '<rect x="40" y="292" width="440" height="112" rx="14" fill="#F2EADB" stroke="' + INK + '" stroke-width="4"/>' +
+          '<rect class="bn-slot' + (pick.cpu ? ' is-in' : '') + '" x="62" y="312" width="110" height="74" rx="8" fill="#FFE3D6" stroke="' + INK + '" stroke-width="3"/>' +
+          fan(117, 349, 22) +
+          '<rect class="bn-slot' + (pick.ram ? ' is-in' : '') + '" x="188" y="318" width="150" height="28" rx="5" fill="#DAF5E6" stroke="' + INK + '" stroke-width="3"/>' +
+          '<rect class="bn-slot' + (pick.ram ? ' is-in' : '') + '" x="188" y="354" width="150" height="28" rx="5" fill="#DAF5E6" stroke="' + INK + '" stroke-width="3"/>' +
+          '<rect class="bn-slot' + (pick.storage ? ' is-in' : '') + '" x="354" y="322" width="104" height="54" rx="6" fill="#ECE6FF" stroke="' + INK + '" stroke-width="3"/>' +
+          '<text x="117" y="404" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="12" fill="' + INK + '">CPU</text>' +
+          '<text x="263" y="404" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="12" fill="' + INK + '">RAM</text>' +
+          '<text x="406" y="404" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="12" fill="' + INK + '">Drive</text>' +
+        '</svg></div>';
+    }
     return '<div class="bn-build" id="bnBuild">' +
-      '<svg viewBox="0 0 420 280" class="bn-build-art" aria-label="Machine chassis">' +
-        '<rect x="30" y="24" width="360" height="200" rx="16" fill="#F2EADB" stroke="#241C35" stroke-width="4"/>' +
-        '<rect class="bn-slot' + (pick.screen ? ' is-in' : '') + '" x="54" y="44" width="200" height="120" rx="8" fill="#DDF0FE" stroke="#241C35" stroke-width="3"/>' +
-        '<rect class="bn-slot' + (pick.cpu || pick.controls ? ' is-in' : '') + '" x="270" y="48" width="96" height="52" rx="6" fill="#FFE3D6" stroke="#241C35" stroke-width="3"/>' +
-        '<rect class="bn-slot' + (pick.ram || pick.speaker ? ' is-in' : '') + '" x="270" y="112" width="96" height="28" rx="6" fill="#DAF5E6" stroke="#241C35" stroke-width="3"/>' +
-        '<rect class="bn-slot' + (pick.storage || pick.cart ? ' is-in' : '') + '" x="54" y="176" width="150" height="28" rx="6" fill="#ECE6FF" stroke="#241C35" stroke-width="3"/>' +
-        '<text x="210" y="250" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="16" fill="#241C35">' +
-          (senior ? 'Dev machine' : 'Arcade cabinet') + '</text>' +
+      '<svg viewBox="0 0 520 420" class="bn-build-art" aria-label="Arcade cabinet">' +
+        '<path d="M90 40h340l30 50v300H60V90z" fill="#FFE3D6" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<rect class="bn-slot' + (pick.screen ? ' is-in' : '') + '" x="120" y="78" width="280" height="150" rx="10" fill="#1B1530" stroke="' + INK + '" stroke-width="3"/>' +
+        '<rect x="150" y="108" width="90" height="10" rx="3" fill="#3FA9F5"/>' +
+        '<rect x="150" y="128" width="140" height="8" rx="3" fill="#8E86A0"/>' +
+        '<rect x="80" y="248" width="360" height="92" rx="12" fill="#F2EADB" stroke="' + INK + '" stroke-width="3"/>' +
+        '<circle class="bn-slot' + (pick.controls ? ' is-in' : '') + '" cx="150" cy="294" r="28" fill="#FF5A1F" stroke="' + INK + '" stroke-width="3"/>' +
+        '<circle class="bn-slot' + (pick.controls ? ' is-in' : '') + '" cx="250" cy="286" r="16" fill="#FFC233" stroke="' + INK + '" stroke-width="3"/>' +
+        '<circle class="bn-slot' + (pick.controls ? ' is-in' : '') + '" cx="292" cy="286" r="16" fill="#3FA9F5" stroke="' + INK + '" stroke-width="3"/>' +
+        '<circle class="bn-slot' + (pick.controls ? ' is-in' : '') + '" cx="334" cy="286" r="16" fill="#1FA463" stroke="' + INK + '" stroke-width="3"/>' +
+        '<circle class="bn-slot' + (pick.controls ? ' is-in' : '') + '" cx="376" cy="286" r="16" fill="#FF6FA3" stroke="' + INK + '" stroke-width="3"/>' +
+        '<rect class="bn-slot' + (pick.speaker ? ' is-in' : '') + '" x="96" y="352" width="70" height="36" rx="8" fill="#FFE3EE" stroke="' + INK + '" stroke-width="3"/>' +
+        '<rect class="bn-slot' + (pick.cart ? ' is-in' : '') + '" x="200" y="352" width="120" height="36" rx="8" fill="#ECE6FF" stroke="' + INK + '" stroke-width="3"/>' +
+        '<rect class="bn-slot' + (pick.wrap ? ' is-in' : '') + '" x="350" y="352" width="70" height="36" rx="8" fill="#DDF0FE" stroke="' + INK + '" stroke-width="3"/>' +
       '</svg></div>';
+  }
+
+  function icon(id) {
+    return chassis([{id: id, label: id}]);
   }
 
   root.ThinkaBenchArt = {
     underside: underside,
     tray: tray,
-    nodeButton: nodeButton,
     chassis: chassis,
     nodeGraph: nodeGraph,
     fileIcon: fileIcon,
     machineChassis: machineChassis,
+    diskDonut: diskDonut,
+    binArt: binArt,
+    bytesLadder: bytesLadder,
+    explorer: explorer,
     icon: icon
   };
 })(typeof window !== 'undefined' ? window : globalThis);

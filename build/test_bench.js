@@ -80,8 +80,14 @@ test('bench art draws real parts and the overtime path uses fresh tickets', () =
   assert.match(art, /keyboard/);
   assert.match(art, /ssd/);
   assert.match(art, /chassis/);
+  assert.match(art, /bn-cutaway/);
+  assert.match(art, /bn-fan/);
+  assert.match(art, /bytesLadder/);
+  assert.match(art, /diskDonut/);
+  assert.doesNotMatch(art, /bn-part-grid/);
   assert.match(bench, /setupOvertime/);
   assert.match(bench, /BenchFaults\.next/);
+  assert.match(bench, /bn-bot/);
 });
 
 test('cart key syncs and stays under the save cap', () => {

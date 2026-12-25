@@ -118,6 +118,39 @@
     }
   }
 
+  function quip(text) {
+    var el = document.getElementById('bnQuip');
+    if (el) {
+      el.textContent = text;
+    }
+  }
+
+  function showBubble(part, result, hot) {
+    var bubble = document.getElementById('bnBubble');
+    var laptop = document.querySelector('.bn-laptop');
+    var box;
+    var host;
+    var pct;
+    if (!bubble || !part || !laptop) {
+      return;
+    }
+    host = laptop.getBoundingClientRect();
+    box = part.getBoundingClientRect();
+    pct = result === 'arrives' ? 86 : 28;
+    bubble.hidden = false;
+    bubble.className = 'bn-bubble ' + (result === 'arrives' ? 'is-ok' : 'is-bad');
+    bubble.innerHTML = '<b>' + partLabel(part) + '</b><div>' +
+        (result === 'arrives' ? 'Signal arrives' : 'Signal stops here') +
+        (hot ? ' · warm' : '') + '</div>' +
+        '<div class="bn-gauge"><i style="width:' + pct + '%"></i></div>';
+    var left = box.right - host.left + 8;
+    if (left + 156 > host.width) {
+      left = box.left - host.left - 156;
+    }
+    bubble.style.left = Math.max(8, left) + 'px';
+    bubble.style.top = Math.max(8, box.top - host.top + 8) + 'px';
+  }
+
   function bump(ctx, text) {
     ctx.recordAttempt(false);
     botPose('bump');
@@ -188,18 +221,21 @@
         '<div class="bn-card bn-explore" data-critical>' +
           '<div><p class="bn-kicker">Follow the keypress</p>' +
           '<p class="bn-quote" id="bnKeyMsg">Press any key. Watch the signal run.</p>' +
-          ThinkaBenchArt.nodeGraph(BenchFaults.nodesFor(state.grade)) + '</div>' +
+          ThinkaBenchArt.chassis(BenchFaults.nodesFor(state.grade)) + '</div>' +
           '<div class="bn-legend" id="bnKeyLog"></div>' +
         '</div>',
         'Press any key, then Ctrl+S.',
         0, 6);
-    var board = document.getElementById('bnKeyBoard');
+    var board = ctx.root.querySelector('.bn-laptop');
     function onKey(event) {
       if (event.repeat) {
         return;
       }
       if (step === 0) {
         step = 1;
+        if (board) {
+          board.classList.add('is-pulsing');
+        }
         document.getElementById('bnKeyMsg').textContent = 'Now press Ctrl+S to save.';
         document.getElementById('bnKeyLog').innerHTML = '<div class="bn-log">Key → processor → memory → screen</div>';
         return;
@@ -225,14 +261,14 @@
     ctx.root.innerHTML = shell(state,
         '<div class="bn-card bn-explore" data-critical>' +
           '<p class="bn-quote">Thinka Bot pulled the memory chip. Drag it back, then probe two parts.</p>' +
-          ThinkaBenchArt.nodeGraph(BenchFaults.nodesFor(state.grade)).replace('id="bnKeyBoard"', 'id="bnPullBoard"') +
+          ThinkaBenchArt.chassis(BenchFaults.nodesFor(state.grade)) +
           '<button type="button" class="bn-fix" id="bnChip" data-critical>Memory chip</button>' +
           '<div class="bn-legend" id="bnPullLog"></div>' +
         '</div>',
         'Seat the chip, then tap two parts to probe.',
         0, 6);
-    var board = document.getElementById('bnPullBoard');
-    var socket = board.querySelector('[data-node="memory"], [data-node="ram"]') || board.firstChild;
+    var board = ctx.root.querySelector('.bn-laptop');
+    var socket = board.querySelector('[data-node="memory"], [data-node="ram"]') || board;
     var chip = document.getElementById('bnChip');
     chip._kitDrag = ThinkaKit.enableDrag(chip, {
       zones: [socket],
@@ -259,17 +295,39 @@
       probes++;
       btn.classList.add('is-probe-ok');
       document.getElementById('bnPullLog').innerHTML +=
-          '<div class="bn-log">Probe · ' + btn.querySelector('b').textContent + ' · arrives</div>';
+          '<div class="bn-log">Probe · ' + partLabel(btn) + ' · arrives</div>';
       if (probes >= 2) {
         ctx.advance();
       }
     });
   }
 
+  function ticketHot(ticket) {
+    var symptoms = ticket.symptoms || [];
+    var i;
+    for (i = 0; i < symptoms.length; i++) {
+      if (symptoms[i].id === 'heat' || symptoms[i].id === 'fan') {
+        return true;
+      }
+    }
+    return /fan|hairdryer|hot|heat|vents/i.test(ticket.prompt || '');
+  }
+
+  function partLabel(btn) {
+    if (!btn) {
+      return '';
+    }
+    return btn.getAttribute('data-label') ||
+        (btn.querySelector('b') && btn.querySelector('b').textContent) ||
+        btn.getAttribute('data-node') || '';
+  }
+
   function ticketCard(ticket, probesLeft) {
     var dots = '';
     var i;
-    var budget = ticket.budget || 3;
+    var budget = ticket.kind === 'space' ? (ticket.trips || 2) : (ticket.budget || 3);
+    var usedPct;
+    var disk = '';
     for (i = 0; i < budget; i++) {
       dots += '<i class="bn-dot' + (i >= probesLeft ? ' is-used' : '') + '"></i>';
     }
@@ -277,16 +335,28 @@
       return '<div class="bn-sym ' + (row.ok ? 'is-ok' : 'is-no') + '">' +
           esc(row.label) + '<div>' + (row.ok ? '✓' : '✗') + '</div></div>';
     }).join('');
+    if (ticket.kind === 'space' && ticket.diskBytes) {
+      usedPct = Math.round((1 - ticket.freeBytes / ticket.diskBytes) * 100);
+      disk = '<div class="bn-diskmeta" id="bnDiskMeta">' +
+        ThinkaBenchArt.diskDonut(usedPct, BenchFaults.bytesLabel(ticket.freeBytes)) +
+        '<span>Need ' + BenchFaults.bytesLabel(ticket.needBytes) + ' free</span>' +
+        '<span id="bnFreeNow"></span></div>';
+    }
     return '<aside class="bn-card bn-ticket" data-critical>' +
       '<div class="bn-kicker">Ticket · ' + esc(ticket.kind) + '</div>' +
       '<div class="bn-who"><span class="bn-ava">' + esc(ticket.who.initial) + '</span>' +
       '<div><b>' + esc(ticket.who.name) + '</b><br>' + esc(ticket.who.place) + '</div></div>' +
       '<p class="bn-quote">“' + esc(ticket.prompt) + '”</p>' +
       (syms ? '<div class="bn-syms">' + syms + '</div>' : '') +
+      disk +
       (ticket.kind === 'chain' || ticket.kind === 'spec' ?
         '<div class="bn-probes">Probes left ' + dots + '</div>' : '') +
+      (ticket.kind === 'space' && ticket.trips ?
+        '<div class="bn-probes">Bin trips left ' + dots + '</div>' : '') +
       '<button type="button" class="bn-manual" id="bnManual">Bench manual · hint</button>' +
-          '<p id="bnOops"></p><div class="bn-bot" id="bnBot"></div></aside>';
+      '<p id="bnOops"></p>' +
+      '<div class="bn-botrow"><div class="bn-bot" id="bnBot"></div>' +
+      '<p class="bn-quip" id="bnQuip">Probe a part. Watch the signal.</p></div></aside>';
   }
 
   function drawer(ticket) {
@@ -295,12 +365,13 @@
       fixes.map(function(fix) {
         return '<button type="button" class="bn-fix" data-fix="' + fix.id + '" data-critical>' +
           '<span>' + esc(fix.label) + '<small>' + esc(fix.sub) + '</small></span></button>';
-      }).join('') + '</aside>';
+      }).join('') +
+      '<div class="bn-side-fill">Drag a fix onto the laptop. The screen boots if the test passes.</div></aside>';
   }
 
   function chainBoard(ticket) {
     return '<section class="bn-card bn-bench" data-drop="bench" data-critical>' +
-      ThinkaBenchArt.chassis(ticket.nodes || []) +
+      ThinkaBenchArt.chassis(ticket.nodes || [], {hot: ticketHot(ticket)}) +
       '<div class="bn-legend" id="bnLog"></div></section>';
   }
 
@@ -318,14 +389,13 @@
         }
         paintScore(state);
         botPose('cheer');
+        quip('That test passed.');
         var host = ctx.root.querySelector('.bn-laptop') || ctx.root.querySelector('.bn-bench');
         if (host) {
-          var flash = document.createElement('div');
-          flash.className = 'bn-test';
-          flash.textContent = 'Test passed';
-          host.appendChild(flash);
+          host.classList.remove('is-hot');
+          host.classList.add('is-booting', 'is-calm');
         }
-        root.setTimeout(onPass, 420);
+        root.setTimeout(onPass, 900);
         return;
       }
       ticket._first = false;
@@ -382,7 +452,18 @@
         state.score = Math.max(0, state.score - 50);
         paintScore(state);
       }
-      btn.classList.add('is-probing');
+      btn.classList.add('is-probing', 'is-lit');
+      board.classList.add('is-pulsing');
+      if (result !== 'arrives') {
+        board.classList.add('is-stop');
+      }
+      if (ticketHot(ticket) || id === 'cpu' || id === 'processor' || id === 'gpu') {
+        btn.classList.add('is-hot');
+        board.classList.add('is-hot');
+      }
+      botPose('point');
+      quip('Reading ' + partLabel(btn) + '…');
+      showBubble(btn, result, board.classList.contains('is-hot'));
       meter = btn.querySelector('.bn-meter');
       if (meter) {
         meter.hidden = false;
@@ -390,10 +471,12 @@
       root.setTimeout(function() {
         btn.classList.remove('is-probing');
         btn.classList.add(result === 'arrives' ? 'is-probe-ok' : 'is-probe-bad');
+        botPose(result === 'arrives' ? 'think' : 'hint');
+        quip(result === 'arrives' ? 'That part answered.' : 'The signal stopped there.');
       }, 280);
       document.getElementById('bnLog').innerHTML +=
           '<div class="bn-log' + (result === 'arrives' ? '' : ' is-bad') + '">Probe · ' +
-          btn.querySelector('b').textContent + ' · ' +
+          partLabel(btn) + ' · ' +
           (result === 'arrives' ? 'arrives' : 'stops here') + '</div>';
     });
     document.getElementById('bnManual').onclick = function() {
@@ -413,13 +496,15 @@
           ticketCard(ticket, 0) +
           '<section class="bn-card bn-bench" data-critical>' +
             '<p class="bn-quote">1 KB = 1 024 bytes. Drive makers sometimes use 1 000.</p>' +
-            '<p>Work out the total size, then choose.</p>' +
+            '<div class="bn-fit-art">' + ThinkaBenchArt.diskDonut(72, ticket.stickGb + ' GB') +
+            '<p>Work out the total size, then choose.</p></div>' +
             '<button type="button" class="bn-go" data-fit="yes">Yes, it fits</button> ' +
             '<button type="button" class="bn-go" data-fit="no">No, too big</button>' +
           '</section><aside class="bn-card bn-side"><h3>Bytes ladder</h3>' +
-          '<p>KB × 1 024 → MB × 1 024 → GB</p></aside>',
+          ThinkaBenchArt.bytesLadder() + '</aside>',
           'Work in 1 024-byte units, then choose.',
           ticketNo, total);
+      mountBot('think');
       ctx.root.querySelectorAll('[data-fit]').forEach(function(btn) {
         btn.onclick = function() {
           var yes = btn.getAttribute('data-fit') === 'yes';
@@ -448,47 +533,53 @@
     function paintSpace() {
       var freed = pickedBytes();
       var freeNow = ticket.freeBytes + freed;
+      var usedNow = Math.max(0, ticket.diskBytes - freeNow);
+      var usedPct = Math.round(usedNow / ticket.diskBytes * 100);
       var needGap = Math.max(0, ticket.needBytes - ticket.freeBytes);
       var pct = needGap ? Math.min(100, Math.round(freed / needGap * 100)) : 100;
-      var fill = document.getElementById('bnFreeBar');
-      var binFill = document.getElementById('bnBinFill');
+      var meta = document.getElementById('bnDiskMeta');
+      var binLevel = document.querySelector('.bn-bin-level');
       var label = document.getElementById('bnFreeNow');
-      if (fill) {
-        fill.style.width = pct + '%';
-      }
-      if (binFill) {
-        binFill.style.height = Math.min(100, pct) + '%';
-      }
-      if (label) {
+      var count = document.getElementById('bnPickCount');
+      var binLabel = document.getElementById('bnBinLabel');
+      if (meta) {
+        meta.innerHTML = ThinkaBenchArt.diskDonut(usedPct, BenchFaults.bytesLabel(freeNow)) +
+          '<span>Need ' + BenchFaults.bytesLabel(ticket.needBytes) + ' free</span>' +
+          '<span id="bnFreeNow">' + BenchFaults.bytesLabel(freeNow) + ' free · picked ' +
+          BenchFaults.bytesLabel(freed) + '</span>';
+      } else if (label) {
         label.textContent = BenchFaults.bytesLabel(freeNow) + ' free · picked ' +
             BenchFaults.bytesLabel(freed);
+      }
+      if (binLevel) {
+        binLevel.setAttribute('height', String(Math.round(82 * pct / 100)));
+        binLevel.setAttribute('y', String(128 - Math.round(82 * pct / 100)));
+      }
+      if (count) {
+        count.textContent = picked.length + ' selected';
+      }
+      if (binLabel) {
+        binLabel.textContent = picked.length + ' items · ' + BenchFaults.bytesLabel(freed);
+      }
+      var spaceBar = document.querySelector('#bnSpaceBar i');
+      if (spaceBar) {
+        spaceBar.style.width = pct + '%';
       }
     }
     ctx.root.innerHTML = shell(state,
         ticketCard(ticket, ticket.trips) +
         '<section class="bn-card bn-bench bn-files" data-drop="bench" data-critical>' +
-          '<table><thead><tr><th>Name</th><th>Type</th><th>Size</th></tr></thead><tbody>' +
-          ticket.files.map(function(file) {
-            return '<tr data-file="' + file.id + '"><td>' + ThinkaBenchArt.fileIcon(file.type) +
-              esc(file.name) +
-              (file.note ? ' · ' + esc(file.note) : '') + '</td><td>' + esc(file.type) +
-              '</td><td>' + BenchFaults.bytesLabel(file.bytes) + '</td></tr>';
-          }).join('') +
-          '</tbody></table>' +
-          '<div class="bn-bin-fill bn-bin" data-drop="bin" data-critical><i id="bnBinFill"></i>' +
-          '<span>Drop here to delete · need ' + BenchFaults.bytesLabel(ticket.needBytes) +
-          '</span></div>' +
+          ThinkaBenchArt.explorer(ticket, BenchFaults.bytesLabel) +
+          '<div class="bn-spacebar" id="bnSpaceBar"><i></i></div>' +
         '</section>' +
         '<aside class="bn-card bn-side"><h3>Bytes ladder</h3>' +
-          '<p>bit → byte → KB → MB → GB → TB</p>' +
-          '<p>1 KB = 1 024 bytes</p>' +
-          '<div class="bn-progress"><i id="bnFreeBar"></i></div>' +
-          '<p id="bnFreeNow"></p>' +
-          '<p>Never bin someone else’s only copy.</p>' +
+          ThinkaBenchArt.bytesLadder() +
+          '<p class="bn-side-fill">Never bin someone else’s only copy.</p>' +
           '</aside>',
         'Pick files, then drop them on the bin. Sizes sort by bytes.',
         ticketNo, total);
     mountBot('point');
+    quip('Never bin someone else’s only copy.');
     paintSpace();
     ctx.root.querySelectorAll('[data-file]').forEach(function(row) {
       row.addEventListener('click', function() {
@@ -515,6 +606,7 @@
       }
       state.score += 400;
       paintScore(state);
+      botPose('cheer');
       onPass();
     });
   }
@@ -534,7 +626,8 @@
           ticket.folders.map(function(folder) {
             return '<div class="bn-tray" data-folder="' + folder + '" data-critical>' + folder + '</div>';
           }).join('') + '</div></section>' +
-        '<aside class="bn-card bn-side"><p>Match the extension to the folder. The path is already written on the bench.</p></aside>',
+        '<aside class="bn-card bn-side"><p>Match the extension to the folder. The path is already written on the bench.</p>' +
+          ThinkaBenchArt.bytesLadder() + '</aside>',
         'Drag each file onto its folder, or click the file then the folder.',
         ticketNo, total);
     var armed = null;
@@ -587,7 +680,8 @@
           '<p id="bnPing">Ping the class hub to read the real round trip.</p>' +
           '<button type="button" class="bn-go" id="bnPingBtn">Ping hub</button>' +
         '</section>' +
-        '<aside class="bn-card bn-side"><p>A local hub can work even when the wider internet does not.</p></aside>',
+        '<aside class="bn-card bn-side"><p>A local hub can work even when the wider internet does not.</p>' +
+          '<div class="bn-side-fill">Ping the hub, then read the hops from the laptop out.</div></aside>',
         'Check each hop. Then choose the fix.',
         ticketNo, total);
     document.getElementById('bnPingBtn').onclick = function() {
@@ -721,11 +815,11 @@
       var cost = machineCost(spec, pick);
       var over = cost > budget;
       var pct = Math.min(100, Math.round(cost / budget * 100));
-      var html = '<div class="bn-card bn-machine" data-critical><div>';
-      html += '<p class="bn-kicker">' + (senior ? 'Spec your dev machine' : 'Build your cabinet') + '</p>';
+      var html = '<div class="bn-card bn-machine" data-critical>';
+      html += '<div class="bn-machine-grid"><p class="bn-kicker">' +
+          (senior ? 'Spec your dev machine' : 'Build your cabinet') + '</p>';
       html += '<p class="bn-quote">Stay inside ' + (senior ? 'R6 500' : 'T$2 000') +
-          '. Any valid build counts.</p>';
-      html += '<div class="bn-machine-grid">';
+          '. Drag a part into the chassis.</p>';
       Object.keys(spec).forEach(function(key) {
         html += '<div><p class="bn-kicker">' + key + '</p>';
         spec[key].forEach(function(item) {
@@ -735,21 +829,33 @@
         });
         html += '</div>';
       });
-      html += '</div></div><aside class="bn-card bn-side">' +
-        ThinkaBenchArt.machineChassis(senior, pick) +
+      html += '</div><div class="bn-build-wrap" data-drop="chassis">' +
+        ThinkaBenchArt.machineChassis(senior, pick) + '</div>' +
+        '<aside class="bn-side">' +
         '<p class="bn-total' + (over ? ' is-over' : '') +
         '">Total ' + (senior ? 'R' : 'T$') + cost + '</p>' +
         '<div class="bn-budget' + (over ? ' is-over' : '') + '"><i style="width:' + pct + '%"></i></div>' +
         '<p>Budget ' + (senior ? 'R' : 'T$') + budget + '</p>' +
         (senior && grade >= 8 ? '<p>Studio install needs 6.0 GB. Cost per GB is on the storage choice.</p>' : '') +
+        '<div class="bn-side-fill">Parts snap into the drawing. The meter fills as the cost grows.</div>' +
         '<button type="button" class="bn-go" id="bnDone"' + (over ? ' disabled' : '') +
         ' data-critical>Save machine</button></aside></div>';
       ctx.root.innerHTML = shell(state, html, 'Choose parts. Going over budget keeps Save off.', 6, 6);
+      var chassis = ctx.root.querySelector('[data-drop="chassis"]');
       ctx.root.querySelectorAll('.bn-opt').forEach(function(btn) {
         btn.onclick = function() {
           pick[btn.getAttribute('data-key')] = btn.getAttribute('data-id');
           paint();
         };
+        if (chassis && root.ThinkaKit) {
+          btn._kitDrag = ThinkaKit.enableDrag(btn, {
+            zones: [chassis],
+            onDrop: function(item) {
+              pick[item.getAttribute('data-key')] = item.getAttribute('data-id');
+              paint();
+            }
+          });
+        }
       });
       var done = document.getElementById('bnDone');
       if (done) {

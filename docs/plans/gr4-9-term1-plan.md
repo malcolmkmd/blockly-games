@@ -9,14 +9,17 @@ Grounded in the code at `term1-plan-docs` = `origin/master` a242bc56.
 
 ## 0. Summary
 
-- **Direction: the class is a game studio.** Every Grade 4–9 child spends Term 1 building **their own game, "a cart"**, one piece per week. Each week's topic is the tool needed for that week's piece. W1 you spec the machine it runs on. W2 you draw your hero with precision mouse work. W3–4 you name, write and type it. W5 you sequence the first level. W6 you give the enemy an algorithm. W7 you add the game loop. W8 you debug it and **launch it to the class Arcade**, where classmates (including the Grade 1–3 children in the same room) play it.
+- **Direction: the class is a game studio.** Every Grade 4–9 child spends Term 1 building **their own game, "a cart"**, one piece per week. Each week's topic is the tool needed for that week's piece. W1 you spec the machine it runs on. W2 you pick your world and draw your hero with precision mouse work. W3–4 you name it, cast it, write it, type it and give it a sound. W5 you design and sequence the first level. W6 you choose the rules and give the enemy an algorithm. W7 you add the game loop and a bonus twist. W8 you debug it and **launch it to the class Arcade**, where classmates (including the Grade 1–3 children in the same room) play it.
+- **No two carts the same.** Every week from W2 to W8 has a **creative choice point** (world theme and palette, cast, title, story, sound, level layout, rules, rhythm and twist), so a class of 30 ends the term with 30 different games, not 30 copies of the tutorial (§3.4).
+- **The term ends in class, not at night.** There is **no parents' evening**. W8 ends with an **in-class Arcade Launch (Play-Swap)**: children play each other's carts on the classroom laptops during the lesson. Parents see the work on a **printable showcase page** in each child's termly parent report: a picture of their actual game, its title and theme, what they built, and what they learned, in plain words (§10).
 - **Two band tracks share one engine.** Grades 4–6 are the **Arcade Crew** and build with blocks in **Studio Blocks**. Grades 7–9 are the **Studio Crew** and type JavaScript in **Signal Console**, an in-house fantasy console with a TIC-80-style API. Both save the same cart format (`thinkaCart_t1`), which follows the child between laptops through the existing sync.
 - **Decisions, not trivia.** No more "tap the glowing part". The W1 exercise is **Fix-it Bench**: repair tickets with symptoms, a limited number of probes, and real fixes to choose. You work out the fault by deduction. Every week after that has a mechanic where the child *chooses*: fewest clicks, fewest keystrokes, fewest instructions, the best query, the best plan.
 - **Score is separate from stars.** Mastery stars keep the fixed rule (3★ = ≤1 wrong and ≤1 hint, 2★ = ≤4 wrong, else 1★) and are counted only over the required rounds. **Score**, personal bests, par and splits drive the competition. A fast child cannot buy stars, and a careful child is never shamed by score.
 - **CAT for Grades 8–9 is built into the project.** A 3–4 minute **CAT Desk** segment each week runs on in-house tools: a storage and file-manager bench (W1–W2), **Doc Lab** word processing (W3), **Market Ledger**, a mini spreadsheet (W4), a **Network Lab** that shows the real class hub (W5), **Seed Bank**, a database query game (W6), a **Survey Loop** for information management (W7) and a **Safe Launch** inbox triage (W8). Each one serves the child's game, and each is mapped to its Grade 10 CAT area (§6).
-- **Class energy.** Team races on the projector (**Market Dash**, a typing race normalised to each child's own grade so a Grade 4 and a Grade 9 count equally), a **weekly 2-minute projector moment**, **Tower Run** splits in W8, and **Arcade Night** at launch. Leaderboards are **teams by default**. Names appear only if the child opts in *and* the facilitator turns them on from the live board. Named lists are bracketed by grade and show the top 5 only.
+- **Class energy.** Team races on the projector (**Market Dash**, a typing race normalised to each child's own grade so a Grade 4 and a Grade 9 count equally), a **weekly 2-minute projector moment**, **Tower Run** splits in W8, and the in-class **Arcade Launch** in W8. Leaderboards are **teams by default**. Names appear only if the child opts in *and* the facilitator turns them on from the live board. Named lists are bracketed by grade and show the top 5 only.
 - **What stays.** Lesson ids `t1w1`…`t1w8`, the world for each week, the 20-minute Hook/Explainer/Exercise/Share parts, the no-stop hand-off, XP and badges, mastery stars, Keep going → Depot Bonus → Reboot, parent reports and the live board. Grades 1–3 keep their current modules untouched: the outline gains a per-grade `tracks` switch so the same week opens a different module for Grades 4–9.
-- **Cost.** About **80 build-days** for the full plan, of which **≈19** must land before Week 1 (Mon 1 Feb 2027). The cut line in §9.3 brings it to about **68**. Even then, February–March has about 49 days of work for 7 weeks, so this needs a second builder from February, or the lean Studio fallback.
+- **Every level is proven winnable.** `make test-levels` runs a solver over every maze and path level in the repo, including the level each child designs, and flags back-to-back levels that are too alike (§4.12).
+- **Cost.** About **95 build-days** for the full plan (80 for the core plus ≈15 for the creative choice points, the showcase page and `make test-levels`), of which **≈19** must land before Week 1 (Mon 1 Feb 2027). The cut line in §9.3 brings it to about **81**. Even then, February–March has about 62 days of work for 7 weeks, so this needs a second builder from February, or the lean Studio fallback.
 
 ---
 
@@ -73,16 +76,16 @@ Rules: no scrolling inside the lesson; anything at `y > 657` is decoration only;
 ## 3. The term arc
 
 ### 3.1 Shared spine (both bands)
-| Week | World (unchanged) | Topic | Piece of the cart | Cart version |
-|---|---|---|---|---|
-| W1 | The Workshop | Knowing Your Computer | **The machine** (spec, budget, limits) | — |
-| W2 | Firefly Veld | Mouse & Trackpad | **The hero sprite** (+ project folder for Gr 7–9) | — |
-| W3 | Market Lane | Keyboard | **Title and controls** | — |
-| W4 | Market Lane · Evening Rush | Typing | **Story card / code skeleton** | v0.0 |
-| W5 | Karoo Trails | Sequencing | **Level 1 + intro sequence** | v0.1 |
-| W6 | Fynbos Garden | Algorithms | **Enemy rule / scoring function** | v0.2 |
-| W7 | Tidepool Coast | Loops | **Game loop, spawns, animation** | v0.3 |
-| W8 | Fix-it Depot → Signal Tower | Debugging + Checkpoint | **Bug fix, playtest, launch** | v1.0 |
+| Week | World (unchanged) | Topic | Piece of the cart | The child's own choice (§3.4) | Cart version |
+|---|---|---|---|---|---|
+| W1 | The Workshop | Knowing Your Computer | **The machine** (spec, budget, limits) | Which machine, within budget | — |
+| W2 | Firefly Veld | Mouse & Trackpad | **World theme, palette and hero sprite** (+ project folder for Gr 7–9) | Theme, 4-colour palette, hero, optional sidekick | — |
+| W3 | Market Lane | Keyboard | **Title, controls and cast** | Title, tagline, controls, rival and collectible | — |
+| W4 | Market Lane · Evening Rush | Typing | **Story card / code skeleton + sound** | Opening screen, story, sound palette | v0.0 |
+| W5 | Karoo Trails | Sequencing | **Level 1 + intro sequence** | Level layout and hazards (solver-checked) | v0.1 |
+| W6 | Fynbos Garden | Algorithms | **Rules, enemy behaviour, scoring** | Win condition, enemy behaviour, scoring rule | v0.2 |
+| W7 | Tidepool Coast | Loops | **Game loop, spawns, animation, twist** | Spawn rhythm, animation frames, bonus twist | v0.3 |
+| W8 | Fix-it Depot → Signal Tower | Debugging + Checkpoint | **Bug fix, playtest, polish, snapshot, launch** | Polish choices, which moment to snapshot | v1.0 |
 
 ### 3.2 Arcade Crew: Grades 4–6 (Studio Blocks)
 The cart is a one-screen grid game (12×8 tiles, 16×16 hero, one enemy type, one collectible, one goal). It is built with Blockly blocks that compile to the shared cart runtime.
@@ -101,6 +104,28 @@ The cart is a 240×136 Signal Console program (`function TIC(){…}` at 30 fps; 
 | 7 | Architecture and bottlenecks, editor shortcuts, symbol typing, **Relay Station** puzzles (Human Resource Machine-style instructions), first text code from a blueprint | Hero moves with `btn()`, one enemy with a chase rule, a score |
 | 8 | Everything in Gr 7 + **CAT Desk**: storage units and file management, Doc Lab, Market Ledger, Network Lab, Seed Bank queries, a survey, a safe launch | A game with arrays of entities and collisions, and a manual written in Doc Lab |
 | 9 | Grade 8 CAT topics at greater depth (client–server tickets on the real hub, multi-criteria queries, `IF`/`COUNTIF`, a typed project spec). Option to port the cart to real TIC-80 (Lua) as an extension | A spec'd, versioned, playtested game with a bug log and a one-page spec |
+
+### 3.4 Creative choice points (so no two carts are the same)
+The current arc already gives a choice of machine (W1), hero (W2), title and controls (W3), story card (W4) and level layout (W5). That isn't enough: if everyone keeps the Studio's default theme, colours, enemy, rules and sound, the class ends with 30 games that look and play alike. So every week from W2 to W8 has an explicit **choice point** in the Apply step, recorded in the cart (§8.3).
+
+Rules for every choice point:
+- **Pick, then make it yours.** There is always a ready-made option (so nobody is stuck in front of a blank page), plus a "make my own" path. Children who pick a preset still differ, because the presets combine: 6 themes × 3 win conditions × 3 enemy behaviours × 4 sound packs is already 216 games before any drawing.
+- **Never a wrong attempt.** Choices don't count towards stars and are never marked (§4.10). The facilitator can see them on the live board, but nobody grades taste.
+- **Under two minutes.** A choice point is a short burst inside the Apply step, not a separate lesson. The cart always runs with whatever has been chosen so far.
+- **Changeable later.** The child can revisit any earlier choice from **Work on my cart** (`ThinkaBonus.addExtra()`). The cart keeps the latest choice and a `versions` entry.
+- **Same choices in both bands.** Arcade Crew picks with cards and blocks. Studio Crew can also set the same fields in code (`PALETTE`, `RULES`, `sfx()`), so a Grade 9 can go further without the choice looking different on the report.
+
+| Week | Choice point | Ready-made options | "Make my own" path | Saved to |
+|---|---|---|---|---|
+| **W2 Firefly Veld** | **World theme and colour palette**, then the **hero sprite** (plus an optional sidekick or collectible sprite) | Themes: **Karoo Dusk**, **Fynbos Neon**, **Tidepool Coral**, **Rooftop Rain**, **Space Veld**. Each comes with a 4-colour palette drawn from the Signal & Paper tokens, a backdrop and a tile set | **Custom palette**: choose 4 colours from the Signal & Paper swatch card (ink, paper and two accents). The contrast checker turns purple if two colours are too close to tell apart | `cart.theme`, `cart.palette`, `cart.sprites.hero`, `cart.sprites.sidekick` |
+| **W3 Market Lane** | **Title, tagline, controls** and the **character cast** | 3 rivals and 3 collectibles per theme (a Karoo Dusk jackal and a water drop, a Space Veld comet and a star, and so on) | Sketch the rival and the collectible in the sprite editor from W2, in the cart's own palette | `cart.title`, `cart.tagline`, `cart.controls`, `cart.sprites.enemy`, `cart.sprites.collectible` |
+| **W4 Evening Rush** | **Story card / opening screen** and **sound palette** | Sound packs: **Synth bleeps**, **Marimba clicks**, **Arcade zap**, **Cozy chimes**. Each pack sets 4 sounds: collect, hit, win, lose | Gr 4–6: swap any one of the 4 sounds for one from another pack. Gr 7–9: call `sfx(id, note, length)` from code, played through Web Audio in the Signal Console | `cart.story`, `cart.opening`, `cart.soundPack` |
+| **W5 Karoo Trails** | **Level layout and hazards** | 3 starter layouts per theme | Paint your own Level 1 on the tile map: path, walls, hazards (thorns, rockfall, puddles, by theme) and the goal. The solver checks that it can be finished before it can be saved (§4.12) | `cart.level` |
+| **W6 Fynbos Garden** | **Game rules and scoring** | Win condition: **collect all**, **survive the timer** or **reach the goal**. Enemy behaviour: **patrol**, **chase** or **bounce** | Scoring: a points-per-item value, a combo multiplier (×2 after 3 in a row) and one power-up rule (for example "the sidekick freezes the rival for 3 seconds") | `cart.rules` |
+| **W7 Tidepool Coast** | **Spawn rhythm, animation frames and a bonus twist** | Twist: **speed ramp**, **wave pattern** or **collectible combo** | Choose how often things spawn (every 1–5 s), draw a second walk frame, and set the twist's numbers | `cart.rules.spawn`, `cart.rules.twist`, `cart.sprites.*.frames` |
+| **W8 Signal Tower** | **Playtest, polish, snapshot and launch** | Polish list: a title colour, a win message, one balance tweak from playtest feedback | Choose the moment the showcase snapshot is taken (§10.2), then press **Launch v1.0** for the in-class Arcade Launch | `cart.snapshot`, `cart.launchedAt` |
+
+The Hero wall (W2 projector moment) and the Arcade Launch both show the cart's chosen theme and palette, so the variety is visible to the class as it grows.
 
 ---
 
@@ -158,7 +183,7 @@ State machine per ticket: `read → probe* → fix → test → (pass → next |
 #### W1.5 Your machine (the cart starts here)
 - **Gr 4–6, "Build your cabinet":** budget **T$2 000** (Thinka dollars). Choose a screen (small T$300 / big T$700), controls (2 buttons / joystick + 4 buttons / keyboard), speaker (none / mono / stereo), cartridge (8 / 16 / 32 sprite slots) and a colour wrap. A stat card updates live: *battery hours*, *how many enemies the game can have*, *sound*. Going over budget turns the total purple and Done stays disabled. Any valid build counts. The point is the trade-off, so there is no "right" machine.
 - **Gr 7–9, "Spec your dev machine":** budget **R6 500**. Choose CPU (2/4/8 cores), RAM (4/8/16 GB), storage (HDD 500 GB / SSD 128 / 256 / 512 GB) and screen (HD / FHD). A benchmark bar shows boot time, "console start" time and how many tabs it can hold. The choice **sets real limits on the cart**: storage tier → cart size limit (16/32/64 KB) and sprite slots; RAM → maximum entities in W7. Gr 8–9 also see the cost per GB, and a "will it fit?" check against the Studio install (6.0 GB).
-- Saved to `thinkaCart_t1.machine`. The machine appears on the term map, on the Arcade Night card, and on the parent report ("Built a game machine within a budget").
+- Saved to `thinkaCart_t1.machine`. The machine appears on the term map, on the Arcade Launch card, and on the parent report showcase page ("Built a game machine within a budget", §10.3).
 
 #### W1.6 Per-grade ticket banks (`lessons/bench-faults.js`)
 Ticket kinds: `chain` (probe the node graph), `space` (file manager, free some space), `spec` (Task Manager-style readout), `files` (rebuild a folder tree), `net` (class network). Every template has 3–8 random variables (which port, which key, which app, sizes, names from a South African name pool, places).
@@ -229,11 +254,12 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
   - **Gr 4–6, Pixel Forge.** Three **Blueprint** rounds: recreate a target sprite from a bank of 40 (Gr 4: 8×8 with 3 colours; Gr 5: 12×12 with the line and fill tools; Gr 6: 16×16 with the mirror tool and select-move). Each round has a **click par**: the fill and line tools beat pixel-by-pixel clicking, so efficiency is the decision. Press **Check** to compare. Then **Forge your hero** (3 min, free). Gr 6 makes frame 2 by copy-paste-edit. Saved to `thinkaCart_t1.hero`.
   - **Gr 7–9, Desk Speedrun.** An in-page "Signal OS" desktop (a window kit in `lessons/kit-os.js`) runs a seeded sequence of 10 tasks with **splits** and a ghost of your personal best: select files 3–7 and move them into `/Studio/art`; rename `HERO.PNG` → `hero.png`; undo a delete; find "TODO" in `notes.txt` and replace it; sort by size; drag a window to an exact snap zone; zoom a sprite to 400%. A **keyboard-only segment** disables the mouse for 3 tasks (Gr 8–9). The last task sets up your project folder (`/Studio/<title>/art`, `/code`, `/docs`) and draws your hero in the console's sprite editor (the same sprite tool as Pixel Forge).
   - Only browser-capturable shortcuts are used: Ctrl+A/C/X/V/Z/Y/F/S/B/I/U, arrows, Shift/Ctrl+arrows, Home/End, F2, Delete, Enter, Esc. Never Ctrl+W/T/N/Tab, Alt+Tab, Alt+F4 or the Windows key, because Chrome doesn't let a page block them. `build/test_shortcuts.js` asserts the whitelist.
+- **Creative choice (§3.4):** before Forge your hero, pick a **world theme and palette** (Karoo Dusk, Fynbos Neon, Tidepool Coral, Rooftop Rain, Space Veld, or a custom 4-colour Signal & Paper palette). The sprite editor then offers only that palette, so the hero matches the world. An optional **sidekick or collectible sprite** is a fast-finisher extra. Gr 7–9 do the same inside the console's sprite editor and the folder gets the theme's name.
 - **Per grade:** Gr 4 blueprints with 3 colours, no timer. Gr 5 line and fill. Gr 6 mirror and 2 frames. Gr 7 a 10-task run with mouse and keys. Gr 8 the run plus file-management tasks (**CAT**). Gr 9 a harder run with a longer keyboard-only segment and a folder-structure brief that must match a naming convention.
 - **CAT touchpoint (Gr 8–9), file management:** folders and paths, file extensions and types, sort and search by size/date/type, compressing a folder to `.zip` and comparing sizes, naming conventions. Feeds `thinkaCat_t1.files`.
 - **Fast finisher:** Keep going = new seed ("any% run", or harder blueprints) → Depot Bonus "Firefly lantern" → Reboot chapters 5–6 (multi-select and clipboard jobs).
 - **Metrics/stars:** wrong = **Check** on a blueprint below 100%, or a wrong action in the speedrun (selecting the wrong file, a wrong target folder). Hint = the ghost overlay (blueprint) or a "show the shortcut" tip (speedrun). Score = accuracy × click par (Forge) or time + 5 s per wrong action (Speedrun). `thinkaBest_forge`, `thinkaBest_speedrun {bestSec, splits[]}`.
-- **Projector moment:** **Hero wall**, a grid of every hero sprite (no names unless opted in). The class votes for "best use of 3 colours" with a show of hands.
+- **Projector moment:** **Hero wall**, a grid of every hero sprite on its chosen theme's backdrop (no names unless opted in). The class votes for "best use of 3 colours" with a show of hands.
 
 ### W3 Keyboard · Market Lane · module `keyline`
 
@@ -244,6 +270,7 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
 - **Exercise:**
   - **Gr 4–6, Stall Rush:** customers queue at your stall with orders (words, then prices like `R12.50`, then short sentences) drawn from a new `keys/src/words.js` pool with South African names, foods and places. Type an order before the customer's patience bar runs out. Streaks give a combo. The tier rises from lowercase to capitals to numbers to punctuation. Last step: **name your game**. The title is painted on your stall sign (`cart.title`) and you pick your controls (arrows or WASD, `cart.controls`).
   - **Gr 7–9, Edit Golf:** 6 holes. Each shows *before* and *after* text or code; make it match in as few keystrokes as possible. Every hole has a **par** (strokes counted, the mouse is disabled), shown as birdie/par/bogey. Holes are generated from templates (rename a variable, swap two lines, fix the brackets, re-indent, delete a word in the middle).
+- **Creative choice (§3.4):** the **title**, a **tagline** (up to 6 words, typed, so it is still typing practice), the **controls**, and the **character cast**: pick or sketch a **rival** (the enemy) and a **collectible** to match the W2 theme. Gr 7–9 type the title and tagline into the cart's header comment and name the sprites in code (`const RIVAL = 2`).
 - **Per grade:** Gr 4 home-row-heavy pools and a slower patience bar. Gr 5 full-keyboard words. Gr 6 sentences and numbers. Gr 7 golf on plain text, then JS. Gr 8 golf, then **Doc Lab**. Gr 9 golf at tighter par, then Doc Lab with a longer document.
 - **CAT touchpoint (Gr 8–9), word processing: Doc Lab** (`cat/doclab.js`, a contenteditable mini word processor with styles Heading 1/2, Normal and List, plus bold/italic/underline, find & replace, word count and a page-break marker). Task: format the Studio's draft game manual to match a target thumbnail. The rule is **styles, not manual formatting**: Doc Lab checks that headings use the Heading style, not big bold text. Feeds `thinkaCat_t1.docs`.
 - **Fast finisher:** Keep going = more customers / more holes → Depot Bonus "Stall sign" → Reboot.
@@ -259,6 +286,7 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
   - **Gr 7, Blueprint typing:** type the cart's **code skeleton** from a printed-style blueprint (`function TIC(){ cls(0); spr(hero,x,y) }`, `init`, `update`, `draw`). Symbol accuracy is scored separately. The skeleton becomes cart v0.0 and runs.
   - **Gr 8, Blueprint (3 min) + Market Ledger (5 min).**
   - **Gr 9, Project spec in Doc Lab (4 min: Goal, Player, Inputs, State, Win/Lose, using Heading styles) + Market Ledger (4 min).**
+- **Creative choice (§3.4):** the **opening screen** (title in the cart's palette, the typed story card, a "press a key to start" line) and the **sound palette**: **Synth bleeps**, **Marimba clicks**, **Arcade zap** or **Cozy chimes**, each giving collect, hit, win and lose sounds through Web Audio. Gr 4–6 can swap one sound for one from another pack. Gr 7–9 call `sfx()` in the Signal Console and can change the note and length. Sound respects the class-wide **Mute class** control, so a room of 30 carts is never forced on.
 - **CAT touchpoint (Gr 8–9), spreadsheets: Market Ledger** (`cat/ledger.js`, a 10×20 grid with a formula parser for `+ - * /`, `SUM AVERAGE MIN MAX COUNT IF COUNTIF ROUND`, relative and `$`absolute references, and fill-down). Tasks are generated from the stall's evening takings: line totals `=B2*C2`, `=SUM(D2:D9)`, the best seller `=MAX(...)`, `=IF(D2>100,"Top","")`, and a what-if ("vetkoek goes up to R8, what is the new total?"). The final task balances your own game: points per coin and coins per level, giving a target score for level 1 (`cart.balance`). Feeds `thinkaCat_t1.sheets`.
 - **Fast finisher:** Keep going = more rush waves / ledger what-ifs → Depot Bonus "Shop till" → Reboot.
 - **Metrics/stars:** wrong = a benchmark-free round under the grade's accuracy floor (Gr 4 85% … Gr 9 95%), or a ledger cell checked with the wrong value. Hint = "show the formula shape" (`=SUM(?:?)`). The benchmark itself never counts as wrong. `thinkaBest_rush`, `thinkaBest_ledger`.
@@ -271,9 +299,10 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
   - Gr 4–6: Studio Blocks basics in Karoo: a drone delivers water to the windpump using `move`, `turn` and `say` blocks. The signal highlights each block as it runs.
   - Gr 7–9: **Parsons problem**: drag shuffled code lines into order (`init` before `update` before `draw`) and run. The wrong order shows the signal stopping at the line that runs too early.
 - **Exercise:**
-  - **Gr 4–6, Studio puzzles + Level 1.** Three generated trails (from the new `Maze.Generator`-style generator in `studio/levels.js`, with par blocks), then **Apply**: paint level 1 of your cart on the 12×8 grid (path, koppie, aloe, windpump goal, water drops) and program the intro sequence. Cart → **v0.1**.
+  - **Gr 4–6, Studio puzzles + Level 1.** Three generated trails (from the new `Maze.Generator`-style generator in `studio/levels.js`, with par blocks), then **Apply**: paint level 1 of your cart on the 12×8 grid (path, walls, your theme's hazards, the goal and your collectibles; a Karoo Dusk cart gets koppies, aloes and a windpump goal, a Space Veld cart gets craters and a landing pad) and program the intro sequence. Cart → **v0.1**.
   - **Gr 7, Relay Station** (`relay/`, a Human Resource Machine-style puzzle): packets arrive in an INBOX at the Karoo relay. Program the relay worker with `IN`, `OUT`, `COPYTO`, `COPYFROM`, `ADD`, `SUB`. Puzzles: pass-through, swap pairs, add pairs, triple. Each puzzle shows two pars: **size** (instructions) and **speed** (steps). Then cart v0.1: hero moves with `btn()`.
   - **Gr 8–9, Relay (1 puzzle, 2 min) → Network Lab (4 min) → cart v0.1 (4 min).**
+- **Creative choice (§3.4):** the **level layout and hazards** are the child's own, starting from a blank grid or one of 3 starter layouts. The tile editor runs the same solver as `make test-levels` (§4.12) live: a green "Can be finished" stamp, or a purple "No way through yet" with the blocked spot shaded. A level can't be saved as v0.1 until it can be finished, and the solver's shortest route becomes the level's par. Gr 7–9 paint the map in the console's map editor, which writes the same `cart.level` tiles.
 - **CAT touchpoint (Gr 8–9), network technologies, internet and e-communication: Network Lab** (`cat/netlab.js`). It draws the **real class network**: the hub laptop as server, every signed-in laptop as a client (from the live report), and this laptop highlighted. Press **Ping** and a packet animates to the hub and back, showing the real round-trip time. Tasks: put the steps of a progress save in order (client → Wi-Fi access point → hub server → reply), sort LAN vs WAN examples, take a URL apart (protocol, domain, path), and trace how an email travels from sender to inbox. Feeds `thinkaCat_t1.networks`.
 - **Fast finisher:** Keep going = more trails / relay puzzles → Depot Bonus "Windpump" → Reboot.
 - **Metrics/stars:** wrong = a Run that doesn't reach the goal or produces the wrong outbox. Hint = "highlight the first wrong block/line". Par (blocks, size and speed) drives score, never stars. `thinkaBest_relay_<puzzle>` `{size, steps}`.
@@ -289,6 +318,7 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
   - **Gr 4–6, Garden bot puzzles + Enemy rule.** Three puzzles where two plans both work and the shorter one scores (water every protea; a bee that follows a rule). Then **Apply**: give your cart's enemy a rule with `if hero is left of me → move left`, and so on. Gr 5 uses `if/else`. Gr 6 combines two rules and peeks at the JavaScript. Cart → **v0.2**.
   - **Gr 7, Relay with `JUMP`/`JUMPZ`** (max of two, countdown, filter zeros), then write `chase(e)` in Signal Console. Cart v0.2.
   - **Gr 8–9, Seed Bank (5 min) + `score()` function in Signal Console (5 min).**
+- **Creative choice (§3.4):** the **rules** of the game. Pick a **win condition** (collect all, survive the timer, or reach the goal), the **enemy behaviour** (patrol, chase or bounce) and a **scoring rule** (points per item, a combo multiplier, one power-up rule). Gr 4–6 pick from rule cards that drop in as blocks. Gr 7–9 write the chosen behaviour as their `chase(e)` / `score()` function, so the algorithm they code *is* the rule they chose. The Ledger target from W4 (`cart.balance`) is re-checked against the new rules.
 - **CAT touchpoint (Gr 8–9), database thinking: Seed Bank** (`cat/query.js`). There is a table of 60–120 generated fynbos seed records with typed fields (`species Text`, `colour Text`, `height_cm Number`, `water Text`, `region Text`, `in_stock Yes/No`, `collected Date`). A customer request card ("pink or red, under 60 cm, low water, tallest first") is answered by building a query from chips: **field · operator · value · AND/OR · sort by**. **Run** shows the matching records and a count. **Send to customer** checks the answer. Gr 8 uses one or two criteria and a sort. Gr 9 adds OR, ranges, `contains`, counting, and a "design a field" round (choose the data type). Mistakes like comparing a Number field to text are explained in purple. Feeds `thinkaCat_t1.databases`.
 - **Fast finisher:** Keep going = more requests / puzzles → Depot Bonus "Watering robot" → Reboot.
 - **Metrics/stars:** wrong = a run that fails the goal, or **Send** with a wrong result set. Hint = "show which record shouldn't be there". Score = par (plan length) or query edits under par. `thinkaBest_planner`, `thinkaBest_query`.
@@ -304,6 +334,7 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
   - **Gr 4–6, Tide puzzles + Game loop.** Three puzzles with par blocks (patrols, crab waves, nested loops for tile patterns in Gr 6), then **Apply**: the enemy patrols `forever`, crabs spawn every 3 s, and the hero has a 2-frame walk. Cart → **v0.3**.
   - **Gr 7, Relay with loops (jump back) + an entity array and a collision loop in the console.** Cart v0.3.
   - **Gr 8–9, collision loop in the console (5 min) + Survey Loop (5 min).** The machine you specced in W1 caps the number of entities.
+- **Creative choice (§3.4):** the **spawn rhythm** (every 1–5 seconds, or in bursts), the **animation frames** (draw frame 2 for the hero and the rival, so each walk cycle is the child's own drawing) and a **bonus twist**: a **speed ramp** (everything speeds up every 20 seconds), a **wave pattern** (spawns in rows of 3, 5, 7) or a **collectible combo** (three in a row doubles the score). Each twist is a loop, so the choice is also the week's concept.
 - **CAT touchpoint (Gr 8–9), information management: Survey Loop** (`cat/survey.js` plus a class hub endpoint). Follow the cycle **question → collect → process → present → decide**: write 3 playtest questions for your cart and choose each answer type (Yes/No, 1–5, a choice). Classmates answer them in W8. Today you practise on a supplied dataset (200 tide-pool sightings) in Market Ledger with `COUNTIF`, `AVERAGE`, fill-down ("a formula filled down is a loop") and a bar chart. Feeds `thinkaCat_t1.info`.
 - **Fast finisher:** Keep going = harder loop puzzles → Depot Bonus "Lighthouse lamp" → Reboot, and the Turtle night-sky board (`turtle.html`) for loop art.
 - **Metrics/stars:** wrong = a run that fails the goal (or a crash in the console: an uncaught error counts as a wrong run). Hint = "highlight the repeating chunk". `thinkaBest_tides`.
@@ -315,11 +346,11 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
 - **Explore (3 min): the Gremlin.** A copy of **your own cart** gets one seeded bug from a catalogue: a swapped sequence step, a loop count off by one, a wrong comparison, a missing block, or for Gr 7–9 `x -= 1` where it should be `+=`, or a misspelled variable. Run it, and the signal stops purple at the first wrong behaviour. **Step mode** (JS-Interpreter, line or block highlight) finds it. Fix it, run, done.
 - **Exercise (10 min):**
   1. **Tower Run (6 min).** Eight lamps, one seeded challenge per week, each from that week's generator at the child's grade: a bench ticket, a mini blueprint, a golf hole, a ledger cell or a typing burst, a relay or trail, a plan or query, a loop fold, and a bug. This is **timed with splits** and a personal best, and it is the Term 1 checkpoint evidence (`thinkaTower_t1.lamps`, already read by `reward_summary()`). For Gr 8–9, lamp 8 is **Safe Launch** (below).
-  2. **Launch (4 min).** Fix one bug from your own testing, write the bug log line, and press **Launch v1.0**. The cart is copied to the class Arcade (`POST /class/api/carts`). Play two classmates' carts and leave one structured bug report each (*I did… / I expected… / It did…*) or a kind-feedback chip.
+  2. **Polish, snapshot and launch (4 min).** Fix one bug from your own testing, write the bug log line, make one polish change (§3.4), then play your own cart and press **Snap** at the moment you want parents to see (§10.2). Press **Launch v1.0**. The cart, with its snapshot, is copied to the class Arcade (`POST /class/api/carts`).
 - **CAT touchpoint (Gr 8–9), social implications, online safety and solution development: Safe Launch** (`cat/inbox.js`). Triage a 4-email inbox ("Your Studio account is locked, click here" vs a real classmate's playtest note): phish or legit, and spot the clue (sender, link, urgency, spelling). Then a launch checklist: credit remixed sprites (copyright), no personal information in the cart (digital footprint), and a strong passphrase for a pretend account. The playtest survey from W7 opens to classmates, and results arrive in your Ledger. Feeds `thinkaCat_t1.safety` and `thinkaCat_t1.solution`.
-- **Share (extended to 5 min, taken from the exercise): Arcade Night** on the projector: carts rotate, the facilitator picks one to play live, and kind awards follow ("Most played", "Best bug report", "Made for Minis").
+- **Share (extended to 5 min, taken from the exercise): Arcade Launch (Play-Swap), in class.** This is the end-of-term showcase, and it happens **in the lesson, on the classroom laptops**. There is no parents' evening, no after-hours event and nothing to set up. On **Play-Swap** from the live board, every laptop opens a classmate's cart (the board pairs carts so nobody plays their own, and Grade 1–3 children get a cart marked easy enough for them). Children play, leave one structured bug report (*I did… / I expected… / It did…*) or a kind-feedback chip, and press **Swap** to get the next cart. The projector shows the **Arcade Launch** wall (every cart's snapshot, title and theme), the facilitator plays one cart live, and kind awards follow ("Most played", "Best bug report", "Made for Minis"). Parents see the result later on the report's showcase page (§10).
 - **Fast finisher:** keep playing and reviewing carts → Depot Bonus "PATCH program" → Reboot.
-- **Metrics/stars:** Tower stars use the rule over 8 lamps (wrong = a failed lamp attempt, hint = a lamp hint). Launch is a completion flag (`thinkaCart_t1.launchedAt`). Bug reports count for the **Kind Reviewer** badge only when the facilitator confirms them.
+- **Metrics/stars:** Tower stars use the rule over 8 lamps (wrong = a failed lamp attempt, hint = a lamp hint). Launch is a completion flag (`thinkaCart_t1.launchedAt`), and the snapshot is never marked. Bug reports count for the **Kind Reviewer** badge only when the facilitator confirms them.
 
 ### 4.9 Per-grade summary
 | Gr | W1 | W2 | W3 | W4 | W5 | W6 | W7 | W8 |
@@ -343,7 +374,60 @@ Stars: the fixed rule over the **6 required tickets plus Ticket 0** (wrong = a w
 | W7 | 3 puzzles / console loop | Failed run, runtime error | Repeating chunk | `thinkaBest_tides` |
 | W8 | 8 lamps | Failed lamp | Lamp hint | `thinkaBest_tower {sec, splits}` |
 
-The cart step and the creative steps (machine, hero, title, level, launch) **never** create wrong attempts. All exercise metrics are written through `ThinkaMetrics.exerciseDone()` with `track: 'g4-9'`, `grade`, `seed` and `meta.score`.
+The cart step and the creative steps (machine, theme and palette, hero and cast, title, story, sound, level, rules, spawn rhythm and twist, snapshot, launch) **never** create wrong attempts. All exercise metrics are written through `ThinkaMetrics.exerciseDone()` with `track: 'g4-9'`, `grade`, `seed` and `meta.score`.
+
+### 4.11 Per-grade difficulty curve (W2–W8)
+Two rules shape every week, and the tables below give the numbers.
+
+- **One new thing per level.** Inside a week, each required level adds exactly **one** new element to the one before (a turn, a hazard, a decision, a loop count, a symbol, a criterion). Tier 4 overtime is the only place that combines two new things at once. Each level declares its new element as `introduces`, and `make test-levels` checks it (§4.12).
+- **Each grade steps up on one or two dials, not all of them.** The dials are: **level count**, **grid or map size**, **mechanics** (the blocks, tools or commands available), and **limits** (block cap, par slack, timers, accuracy floors). A Grade 5 doesn't get a bigger grid *and* a new mechanic *and* a tighter cap in the same week.
+
+**Limits used below.** **Par** is the solver's best (fewest blocks, clicks, strokes or steps) and only drives score. The **block cap** is the hard limit in the toolbox: the level can't be run with more blocks than that. **Slack** is cap minus par. Stars never depend on par (§4.10).
+
+**Arcade Crew (Grades 4–6, Studio Blocks)**
+
+| Week | Ramp inside the week (all grades) | Grade 4 | Grade 5 | Grade 6 |
+|---|---|---|---|---|
+| W2 Pixel Forge | 3 blueprints. Round 1 copies a shape, round 2 adds a colour, round 3 adds symmetry or an outline. Click par tightens each round | 8×8, 3 colours, pencil + fill. Click par slack +40%. No timer | 12×12, 4 colours, + line tool. Slack +25% | 16×16, 4 colours, + mirror and select-move. Slack +15%. Makes a second frame |
+| W3 Stall Rush | 8 customers. Lowercase → capitals → numbers → punctuation, one new kind of key every 2 customers | Home row and top row words of 3–5 letters. Patience 12 s. Required rounds stop at capitals | Whole-keyboard words, prices like `R12.50` from customer 6. Patience 10 s | Sentences of up to 6 words with punctuation. Patience 9 s |
+| W4 Evening Rush | 2 waves, the second one faster. Then the story card | Floor 85%. Waves of 4 and 6. 2-sentence story | Floor 87%. Waves of 5 and 7. 2–3 sentences, capitals checked | Floor 89%. Waves of 6 and 8. 3 sentences + help text |
+| W5 Trails | 3 trails. Trail 1 has one turn, trail 2 several turns, trail 3 a hazard to route around or a collectible to pick up | 8×6 grid. `move` and `turn` only. Route up to 8 steps. Slack +4 | 10×7. + `move n` (numbers). Route up to 12 steps, 1 collectible. Slack +3 | 12×8 (the full cart grid). + `say`, 2 collectibles in order. Route up to 16 steps. Slack +2. Peek at the code |
+| W6 Garden bot | 3 puzzles where two plans both work and the shorter one scores. A decision appears in puzzle 2 or 3 | 8×6. One `if` decision, in puzzle 3 only. Slack +4 | 10×7. `if/else` from puzzle 2, 2 decision points. Slack +3 | 12×8. Two rules combined (`if … else if`), a moving bee. Slack +2 |
+| W7 Tide puzzles | 3 puzzles. Puzzle 1 folds one repeat, puzzle 2 asks you to work out the count, puzzle 3 is the week's hardest. **The cap can't be met without the loop** | `repeat n` only. Patrols of 4–6 steps. Slack +3 | + `forever` and `every n seconds`. Crab waves. Slack +2 | Nested `repeat` for tile patterns. Slack +1 |
+| W8 Gremlin and Tower | 8 lamps at the child's own grade, then one bug in their own cart | One bug: a swapped step or a missing block | + a loop count off by one | + a wrong comparison; the bug may be in a rule, not the route |
+
+**Studio Crew (Grades 7–9, Signal Console)**
+
+| Week | Ramp inside the week (all grades) | Grade 7 | Grade 8 | Grade 9 |
+|---|---|---|---|---|
+| W2 Desk Speedrun | 10 tasks. Select → rename → undo → find → sort → snap, then the project folder | Mouse and keys. Par 1.5× an expert run | + file-management tasks. 3 keyboard-only tasks. Par 1.4× | 5 keyboard-only tasks, a naming-convention brief. Par 1.3× |
+| W3 Edit Golf | 6 holes. Plain text first, then one-line code, then multi-line code | Holes 1–4 text, 5–6 code. Stroke par slack +4 | Holes 1–2 text, 3–6 code. Slack +2 | All code, multi-line from hole 3. Slack +1 |
+| W4 Blueprint | Type the skeleton, then balance it | 12-line skeleton. Symbol accuracy floor 91% | 8-line skeleton (3 min) + Ledger 5 cells. Floor 93% | Typed spec + Ledger 5 cells with `IF` and `$` references. Floor 95% |
+| W5 Relay + `btn()` | Pass-through → swap pairs → add pairs → triple. Size and speed par shown | 3 puzzles, size slack +2. Hero moves with `btn()` in 4 directions | 1 puzzle (add pairs). Hero blocked by the walls in `cart.level` | 1 puzzle (triple) at exact size par. Walls + a start-screen state |
+| W6 Rules in code | Jumps, then the enemy rule, then scoring | 3 relays with `JUMP`/`JUMPZ`. `chase(e)` on a 4-direction grid | 3 Seed Bank requests, 1–2 criteria + sort. `score()` with points per item | 3 requests with OR, ranges and types. `score()` with a multiplier and a power-up |
+| W7 Loops in code | One entity → an array → a collision loop → the twist | Relay loops. Up to 8 entities | Entities capped by the W1 machine's `maxEntities`. Timed spawns | Remove entities safely while looping. The twist written as its own function |
+| W8 Gremlin and Tower | 8 lamps, then bugs in their own cart | `x -= 1` instead of `+=`, or a misspelled variable | + an off-by-one `for` loop, a wrong comparison | + two bugs that interact; both logged. Read one error line |
+
+**How the grades step up.** Grade 4 → 5: one grid size up and one new mechanic, slack one block tighter. Grade 5 → 6: the full 12×8 cart grid, combined rules and nested loops, the tightest slack in the Arcade Crew, and Peek at the code. Grade 6 → 7: blocks become text, so puzzle size **resets small** on purpose (a Relay with 4 instructions) because the medium is new. Grade 7 → 8: fewer puzzles, more applied work and the CAT Desk, tighter par. Grade 8 → 9: the same tools with more criteria, exact par and two-bug debugging.
+
+### 4.12 Level quality bar: `make test-levels`
+Every maze or path level in the **whole repo** must be proven winnable by a machine before it ships, and no two levels in a row may feel the same. That covers the authored Maze levels (Grades 1–9), the Maze trail generator, Studio Blocks trails, Garden bot and Tide puzzles, the Signal Tower lamps, the Relay puzzles, and every child's own cart level.
+
+**The command.** `make test-levels` runs `node build/test_levels.js`, and `make test` calls it, so no build passes without it. The existing `build/test_maze_levels.js` (which already searches for a program inside each Maze level's block cap) becomes a thin wrapper around the shared solver so its line in `make test` keeps working.
+
+**What it checks.**
+1. **Every source is registered.** `build/level_sources.js` lists every level source and how to load it in Node. The test fails if a file under `appengine/` defines a grid map (a `map:` array or a `tiles` string) that isn't on the list, so a new game can't skip the check by accident.
+2. **Solvable.** `appengine/common/level_solver.js` (one file, used by both Node and the browser) runs a **BFS** from the start through every required collectible to the goal, respecting walls and hazards, and an **A\*** search with a turn cost for the shortest route, which becomes **par**. Block-coded levels also get a **program search** that uses only that level's toolbox, inside its block cap. Generated levels are sampled (500 seeds per Maze generator spec, 200 per Studio grade spec), and every seed must solve. A failure prints the level id and seed so it can be replayed.
+3. **Block cap is fair.** Cap ≥ the solver's minimum, and slack (cap − par) matches the grade's slack in §4.11, so a cap is neither impossible nor pointless. For loop levels (W7, and the Grade 1–3 `repeat` units), the level must **not** be solvable within the cap without the week's loop block, otherwise it doesn't teach the loop.
+4. **Relay puzzles.** Each puzzle ships a reference solution, which is run against 50 random inboxes and must meet the published size and speed par.
+5. **No near-repeats.** For each pair of **consecutive** levels in a track (authored order, and the first 8 levels of each generator seed), it compares:
+   - **layout**: the share of identical tiles after lining up the start points, also checked mirrored and rotated, flagged at 85% or more;
+   - **solution**: the edit distance between the two shortest move strings (loops compressed), flagged at 2 moves or fewer, and the set of blocks used;
+   - **twist**: each level's declared `introduces` (§4.11). Two levels in a row may not introduce the same thing unless route length, turns or decisions also go up.
+   Deliberate repeats (for example a practice trail, which is meant to be "same concept, new map") go on an allowlist with a written reason, and still have to pass the layout check.
+6. **Plain-English output.** A table per track. Each failure names the level, the seed and the reason ("Karoo trail 2 and trail 3 have the same route with one extra step").
+
+**Child-made levels.** The W5 tile editor calls the same `LevelSolver.check(level)` in the browser, so a child's own Level 1 meets the same "can be finished" bar before it can be saved. The repetition check doesn't apply to a child's level, because there is only one.
 
 ---
 
@@ -357,7 +441,7 @@ The cart step and the creative steps (machine, hero, title, level, launch) **nev
 - **Rounds:** 60 s practice in W3, 3 × 60 s finals in W4. The winning team lights a lamp on the class Signal Tower.
 
 ### 5.2 A projector moment every week (2 min of Share)
-A new `appengine/projector.html` (opened from the live board's **Projector** button on the teacher laptop, fullscreen) polls `GET /class/api/classes/<id>/projector`. Views: W1 Shift report + machine gallery · W2 Hero wall · W3–4 Market Dash · W5 Relay par board · W6 Higher/Lower · W7 Loop golf · W8 Arcade Night. Each view uses only team names and opted-in first names.
+A new `appengine/projector.html` (opened from the live board's **Projector** button on the teacher laptop, fullscreen) polls `GET /class/api/classes/<id>/projector`. Views: W1 Shift report + machine gallery · W2 Hero wall · W3–4 Market Dash · W5 Relay par board · W6 Higher/Lower · W7 Loop golf · W8 Arcade Launch wall (every cart's snapshot, title and theme, during the in-class Play-Swap). Each view uses only team names and opted-in first names.
 
 ### 5.3 Opt-in leaderboards: kind, private, facilitator-controlled
 | Board | Default | Who sees it | What it shows |
@@ -443,26 +527,43 @@ XP is unchanged (`reward_summary()`: explainer 10, exercise stars × 5, bonus XP
 
 ### 8.3 The cart (`thinkaCart_t1`, synced progress key, ≤ 40 KB)
 ```json
-{"v": 1, "grade": 8, "title": "Dune Dash", "controls": "arrows",
+{"v": 2, "grade": 8, "title": "Dune Dash", "tagline": "Outrun the dust storm", "controls": "arrows",
  "machine": {"cpu": 4, "ramGb": 8, "storage": "ssd256", "cartKb": 32, "sprites": 32, "maxEntities": 24},
- "hero": {"w": 16, "h": 16, "palette": 16, "frames": ["<base36 pixels>", "<frame 2>"]},
- "story": "…", "balance": {"pointsPerCoin": 10, "target": 300},
- "level": {"w": 12, "h": 8, "tiles": "…"},
+ "theme": "karoo-dusk",
+ "palette": {"preset": "karoo-dusk", "colours": ["#1d1b2e", "#f4ecdc", "#e8743b", "#7a5cc7"]},
+ "sprites": {
+   "hero":        {"w": 16, "h": 16, "frames": ["<base36 pixels>", "<frame 2>"], "from": "own"},
+   "sidekick":    null,
+   "enemy":       {"w": 16, "h": 16, "frames": ["…", "…"], "from": "preset:jackal"},
+   "collectible": {"w": 8,  "h": 8,  "frames": ["…"], "from": "own"}},
+ "story": "…", "opening": {"bg": 0, "titleColour": 2, "prompt": "Press any key"},
+ "soundPack": {"pack": "marimba", "swap": {"win": "chimes"}},
+ "balance": {"pointsPerCoin": 10, "target": 300},
+ "level": {"w": 12, "h": 8, "tiles": "…", "hazards": ["thorns"], "par": 14, "solvedAt": 1772450000},
+ "rules": {"win": "collect-all", "enemy": "chase", "points": 10, "combo": {"after": 3, "x": 2},
+           "powerUp": "sidekick-freeze-3s",
+           "spawn": {"everySec": 3, "burst": 0},
+           "twist": {"kind": "speed-ramp", "everySec": 20, "step": 1.1}},
  "code": {"kind": "js", "src": "function TIC(){…}"},
  "versions": [{"tag": "v0.1", "week": 5, "at": 1772450000}],
  "bugs": [{"week": 8, "found": "…", "fixed": true}],
+ "snapshot": {"img": "data:image/webp;base64,…", "w": 240, "h": 136, "at": 1772450000, "week": 8},
  "credits": [], "launchedAt": 0}
 ```
+- **Fields from the choice points (§3.4):** `theme` (one of `karoo-dusk`, `fynbos-neon`, `tidepool-coral`, `rooftop-rain`, `space-veld`, `custom`), `palette` (4 colours; a preset id or custom hex values checked against the Signal & Paper swatch card), `sprites` (hero, optional sidekick, enemy, collectible; `from` says whether it is the child's own drawing or a preset, which the report uses), `soundPack`, `rules` (win condition, enemy behaviour, scoring, spawn rhythm and twist), and `snapshot` (§10.2). `hero` from v1 moves to `sprites.hero`.
+- **Migration:** `ThinkaCart.read()` upgrades `v: 1` to `v: 2` in place (`hero` → `sprites.hero`, `theme: "karoo-dusk"` and its palette as defaults). Missing fields always fall back to the theme's preset, so the cart runs even if a child missed a week.
+- **Size budget (total ≤ 40 KB):** code ≤ 16 KB · sprites ≤ 8 KB (base36 pixels in a 4-colour palette are small) · level ≤ 1 KB · everything else ≤ 3 KB · **snapshot ≤ 12 KB**. `ThinkaCart.patch()` refuses a write that would take the cart over 40 KB and asks the child to trim code or redo the snapshot at a lower quality. `build/test_class_sync.js` checks a maximum-size cart still syncs.
+
 Launch copies the cart to the server (`data['carts'][classId]`, the same shape and limits as `add_pattern()`: 40 per class, newest kept). Plays and bug reports are counted there.
 
 ### 8.4 Live board (`live.html`, `live.js`)
-New panels: **Teams** (auto-balance by grade, drag names), **Boards** (Off / Teams / Teams + names, per-child Hide), **Projector** (open the projector view for this week), **Arcade** (hide a cart, mark a bug report helpful). Tiles show the track (`Gr 8 · Ticket 4/6`), which `live_status()` already passes through as `scene`.
+New panels: **Teams** (auto-balance by grade, drag names), **Boards** (Off / Teams / Teams + names, per-child Hide), **Projector** (open the projector view for this week), **Arcade** (start **Play-Swap**, hide a cart or its snapshot, mark a bug report helpful, see which carts are still on all presets). Tiles show the track (`Gr 8 · Ticket 4/6`), which `live_status()` already passes through as `scene`.
 
 ### 8.5 Parent report (`report.js`, `common/report-copy.js`)
-Two new lines for Grades 4–9: **Term project** ("Built and launched a game called Dune Dash, version 1.0, played 14 times by classmates") and, for Grades 8–9, **Computer Applications Technology foundations** (the strands reached). Sentences go into the sentence bank and pass `build/test_report_copy.js` (no acronyms, ≤ 30 words, the child's first name, never a pronoun).
+Two new lines for Grades 4–9: **Term project** ("Built and launched a game called Dune Dash, version 1.0, played 14 times by classmates") and, for Grades 8–9, **Computer Applications Technology foundations** (the strands reached). The report also gains a second printed page, the **showcase page**, with a picture of the child's actual game (§10.3). Sentences go into the sentence bank and pass `build/test_report_copy.js` (no acronyms, ≤ 30 words, the child's first name, never a pronoun).
 
 ### 8.6 API additions (`build/class_api.py`, `build/class_store.py`)
-`GET|POST /class/api/classes/<id>/teams` · `GET|POST /class/api/classes/<id>/boards` · `GET|POST /class/api/classes/<id>/projector` (teacher-gated, like `/today`) · `POST /class/api/carts` · `GET /class/api/carts` · `POST /class/api/carts/<id>/play` · `POST /class/api/carts/<id>/report` · `POST /class/api/survey` · `GET /class/api/survey?cartId=` (learner, token-gated like `/patterns`). The Race hub gains team rooms. If new Python modules are added, they also go on the copy line in `build/pack_offline.sh` (line 58).
+`GET|POST /class/api/classes/<id>/teams` · `GET|POST /class/api/classes/<id>/boards` · `GET|POST /class/api/classes/<id>/projector` (teacher-gated, like `/today`) · `POST /class/api/carts` · `GET /class/api/carts` · `POST /class/api/carts/<id>/play` · `POST /class/api/carts/<id>/report` · `POST /class/api/classes/<id>/playswap` (teacher-gated: start, next, stop; pairs carts so nobody gets their own) · `POST /class/api/survey` · `GET /class/api/survey?cartId=` (learner, token-gated like `/patterns`). The Race hub gains team rooms. If new Python modules are added, they also go on the copy line in `build/pack_offline.sh` (line 58).
 
 ---
 
@@ -502,12 +603,22 @@ Shared kit (`lessons/kit.js`, `kit-os.js`), eight Grades 4–9 lesson modules, `
 | W6 | 5 Mar | Planner puzzles + sorting network + Seed Bank | `lessons/planner.js`, `cat/query.js` | `test_query.js` | 5.5 | M |
 | W7 | 12 Mar | Tide puzzles + console arrays + Survey Loop | `lessons/tides.js`, `cat/survey.js`, API | `test_cat.js`, `test_class.py` | 5 | M/S |
 | W8 | 19 Mar | Gremlin, Tower Run 4–9, Launch + Arcade + bug reports, Safe Launch | `lessons/launch.js`, `cat/inbox.js`, carts API, `projector.html` | `test_launch.js`, `test_class.py` | 7.5 | M |
-| **P1** | | **Weeks 2–8** | | | **≈ 61.5** | |
-| | | **Total** | | | **≈ 80** | |
+| C1 | 5 Feb | Theme and palette picker (5 presets + custom 4-colour with contrast check), sidekick slot, cart v2 + migration | `studio/themes.js`, `common/thinka_cart.js`, `precision.js` | `test_cart.js` (v1 → v2, 40 KB cap) | 1.5 | M |
+| C2 | 12 Feb | Character cast: 3 rivals + 3 collectibles per theme, sketch in the cart's palette | `studio/themes.js`, `keyline.js`, `art/cast-art.js` | `test_cart.js` | 1 | M |
+| C3 | 19 Feb | Sound palette: 4 Web Audio packs, one-sound swap, `sfx()` in the console, honours Mute class | `studio/sound.js`, `rush.js`, `studio/console.js` | `test_studio.js` | 1.5 | M |
+| Q1 | 19 Feb | `make test-levels`: shared solver (BFS, A\*, program search), source registry, block-cap and loop-needed checks, repetition check; fold in `test_maze_levels.js` | `appengine/common/level_solver.js`, `build/level_sources.js`, `build/test_levels.js`, `Makefile` | itself | 2 | M |
+| C4 | 26 Feb | Live "Can be finished" check in the tile editor, solver par saved into `cart.level` | `studio/tiles.js`, `route.js` | `test_levels.js` | 1 | M |
+| C5 | 5 Mar | Rules and scoring picker (win condition, enemy behaviour, scoring, power-up) as rule-card blocks and console fields | `studio/rules.js`, `studio/engine.js`, `planner.js` | `test_studio.js` | 1.5 | M |
+| C6 | 12 Mar | Spawn rhythm, second animation frame, bonus twist (speed ramp, waves, combo) | `studio/rules.js`, `tides.js` | `test_studio.js` | 1 | S |
+| C7 | 19 Mar | Snapshot capture (Snap button, size ladder to ≤ 12 KB) + Play-Swap pairing on the live board + Arcade Launch wall | `studio/snapshot.js`, `launch.js`, `live.js`, `projector.js`, `class_api.py` | `test_launch.js`, `test_class.py` | 1.5 | M |
+| C8 | 19 Mar | Report showcase page (Grades 4–9 cart and Grades 1–3 showcase piece), print layout, sentence bank | `report.html`, `report.js`, `report.css`, `common/report-copy.js` | `test_report_copy.js`, `test_report_print.js` (new) | 2 | M |
+| C9 | 19 Mar | Grades 1–3 Week 8 showcase maker (shared with the whole-school plan) | `lessons/debug.js`, `lessons/showcase.js` | `test_lessons_play.js` | 1.5 | S |
+| **P1** | | **Weeks 2–8** | | | **≈ 76** | |
+| | | **Total** | | | **≈ 95** | |
 
 Each step must pass `make test` (with the new tests added to the `test:` target), `make games` (only Closure-compiled games are affected: none of the new modules need compiling, because they load as plain scripts like `lessons/*.js`), and `make offline`, then be checked on a real 1366×768 laptop over the class hub before it goes into the Drive ZIP.
 
-**Cut line (≈ 68 days in total, ≈ 49 of them in February–March):** drop W3c Doc Lab (Gr 8–9 do Edit Golf on a manual instead), W5c Relay Station (Gr 7 uses Parsons problems + the console), W5d Network Lab (folded into Gr 9 W1 `net` tickets), Survey Loop (W7 uses the supplied dataset only) and Most improved. The arc, the cart, W1 Bench, Ledger, Seed Bank, Market Dash and Arcade Night all survive. P1 after the cuts is still about 7 days of work per class week, which is more than one builder can do while supporting live classes. If there is no second builder, Studio Blocks can ship W5 with move/turn/say only and add `if`/loops in W6–W7.
+**Cut line (≈ 81 days in total, ≈ 62 of them in February–March):** drop W3c Doc Lab (Gr 8–9 do Edit Golf on a manual instead), W5c Relay Station (Gr 7 uses Parsons problems + the console), W5d Network Lab (folded into Gr 9 W1 `net` tickets), Survey Loop (W7 uses the supplied dataset only) and Most improved. Fold C6 into the W7 Apply step (speed ramp only, no frame 2), and cut C9 down to the stamped scene only for all of Grades 1–3 (0.5 days). The arc, the cart, every other creative choice point, `make test-levels`, the showcase page, W1 Bench, Ledger, Seed Bank, Market Dash and the Arcade Launch all survive. **Never cut Q1 or C8**: an unwinnable level or a report with no picture of the child's game hurts more than a missing feature. P1 after the cuts is still about 7 days of work per class week, which is more than one builder can do while supporting live classes. If there is no second builder, Studio Blocks can ship W5 with move/turn/say only and add `if`/loops in W6–W7.
 
 ### 9.4 Risks
 | Risk | Mitigation |
@@ -518,13 +629,72 @@ Each step must pass `make test` (with the new tests added to the `test:` target)
 | Children see their name ranked | Names off by default, opt-in only, top 5 per grade bracket, facilitator Hide, no bottom lists |
 | Browser-reserved shortcuts close the lesson tab (Ctrl+W) | Whitelist test; never ask for reserved shortcuts |
 | A child misses a week and the cart has a gap | Each week's Apply step has a **starter part** ("use a Studio hero") so the cart always runs; the Catch up card fills it in later |
+| Every cart still looks the same | Choice points every week (§3.4). The Arcade Launch wall and the Hero wall show sameness to the facilitator early. The live board flags a cart that is still on all presets by W6, so the facilitator can nudge with one question ("What would make it *yours*?") |
+| A child designs a level that can't be finished, or that is trivial | The in-browser solver blocks saving an unwinnable level and shades the blocked spot. A level the solver finishes in under 4 steps gets a gentle "Too easy? Add a hazard" prompt, never a block |
+| The snapshot makes the cart too big to sync | Snapshot capped at 12 KB with a size ladder (§10.2); cart capped at 40 KB by `ThinkaCart.patch()`; tested in `test_class_sync.js` |
+| A snapshot catches something a child would not want shown | The child chooses the moment and can retake it until launch. The facilitator can hide a snapshot from the board's Arcade panel, and the report then uses the title screen instead |
 
 ---
 
-## 10. Open decisions for Malcolm
+## 10. End-of-term showcase
+
+The whole-school plan (`term1-2027-plan.md` §(f2)) has the same section for every grade. This is the Grades 4–9 detail.
+
+### 10.1 No parents' evening: an in-class launch
+- **Ruled out:** a parents' evening, a showcase night, or any event after the lesson. Facilitators don't stay late, nobody sets up laptops in a hall, and children whose families can't come are not left out.
+- **Instead:** W8 ends with the **Arcade Launch (Play-Swap)** in the normal 20-minute lesson (W8 Share, §4). Children play each other's carts on the classroom laptops, leave kind feedback and bug reports, and see every cart on the projector's Arcade Launch wall. Grade 1–3 children in the same room play too (Made for Minis).
+- **Parents see the work on paper:** the **showcase page** in the termly parent report (§10.3), printed or saved as PDF with the rest of the report from **Term reports → Print all parent reports**.
+
+### 10.2 The snapshot: a picture of the child's actual game
+- **Captured on the laptop, offline.** The Studio Blocks runtime and the Signal Console both draw to one 240×136 canvas (Arcade Crew carts draw their 12×8 grid of 16px tiles in the middle, framed in the palette's ink colour). In W8 the child plays their own cart and presses **Snap** at the moment they choose. Nothing is uploaded anywhere except the class hub on the teacher laptop, through the normal sync.
+- **Small by design, with a size ladder.** `studio/snapshot.js` tries `canvas.toDataURL('image/png')` first, because 4-colour pixel art usually compresses to 3–8 KB and stays sharp. If the data URL is over **12 KB**, it tries `image/webp` at quality 0.8, then 0.6, then halves the size to 120×68. The result goes into `thinkaCart_t1.snapshot`, which keeps the cart within 40 KB (§8.3).
+- **A fallback that always works.** If a child never presses Snap, **Launch v1.0** takes one automatically 3 seconds into play. If the facilitator hides a snapshot, the report uses the title card instead.
+- **The title card isn't stored as an image.** `report.js` draws it at print time as SVG from the cart's data (title, tagline, palette, hero sprite), so it prints sharply at any size and costs no storage.
+- **Frozen for the term.** When the facilitator prints reports, `GET /class/api/classes/<id>/term-report?term=1` copies the snapshot and the cart fields the report needs into `students[sid].showcase.t1`. Later changes in Term 2 never change the Term 1 page.
+- **Printed crisp.** The report scales pixel art up by a whole number with `image-rendering: pixelated`, so it prints as sharp blocks, not a blur.
+
+### 10.3 The showcase page (page 2 of the parent report)
+One A4 portrait page per child, after the existing one-page report (`term1-2027-plan.md` §(f)), in Signal & Paper: paper background, ink type, the cart's own palette as the only accent, cut-paper card edges and a thin signal line linking the sections. Built in `report.html` / `report.js` / `report.css`, with every sentence from `common/report-copy.js`.
+
+| Block | What it shows | Source |
+|---|---|---|
+| Header | "Thandi's term project" · "Term 1, 2027 · Extra-curricular coding and robotics" | Student, term |
+| The game | The **snapshot**, large, in a paper frame, with the **title card** beside it (title, tagline, hero) | `showcase.t1.snapshot`, cart title, tagline, sprites |
+| Theme | Theme name and its 4 palette swatches ("Set in Karoo Dusk") | `theme`, `palette` |
+| What Thandi built | 4–5 short lines, written from the cart's real choices | `sprites.*.from`, `level`, `rules`, `soundPack`, `machine`, `versions` |
+| What Thandi learned | 3 plain sentences, one per big idea, by grade band | Weeks with evidence, and the rubric areas |
+| Played in class | "Played 14 times by classmates at the class Arcade Launch" | Carts store plays |
+| Something to try at home | One line, by grade band | Sentence bank |
+
+**Copy rules** (the same `build/test_report_copy.js` rules as the rest of the report): plain words, no acronyms and no abbreviations, the child's first name and never a pronoun, at most 30 words a sentence, warm and short, "extra-curricular" and never "after-school". The showcase page has at most 120 words of notes in total. Each line only appears if the cart has that piece, so a child who missed weeks gets a shorter page, never an empty box.
+
+Example lines (Grade 5, Arcade Crew):
+- "Thandi built a game called Dune Dash, set in a dusk-coloured Karoo."
+- "Thandi drew the hero and the jackal that chases it, one square at a time."
+- "Thandi designed the first level and checked that it could be finished."
+- "Thandi chose the rules: collect every water drop before the jackal catches you."
+- Learned: "How to give a computer exact steps, in the right order." · "How a repeat makes a short program do a lot." · "How to find a mistake, fix it and test again."
+
+Example lines (Grade 8, Studio Crew): "Sipho wrote the code for Comet Run, a game that redraws the screen thirty times every second." · "Sipho wrote the rule that makes the comet chase the player." · Learned: "How to plan a program, write it and test it." · "Computer Applications Technology foundations: spreadsheets, databases, networks and staying safe online."
+
+### 10.4 Grades 1–3
+Grades 1–3 don't build a cart, but they get their own showcase piece on the same page, made in Week 8: a Turtle picture, a stamped and coloured Karoo or Fynbos scene, or a three-picture story. It is saved as a compact SVG or canvas thumbnail in their synced progress (`thinkaShowcase_t1`). Detail: `term1-2027-plan.md` §(f2).
+
+### 10.5 The standing pattern for every term
+Terms 1–4 all follow the same shape, so children, facilitators and parents always know what to expect:
+1. **Weekly building blocks with creative choice points.** Each week teaches one idea and adds one piece to the child's own project, with a choice that makes it theirs (§3.4 for Term 1).
+2. **Week 8: an in-class launch.** The project is launched in the lesson and classmates play or view each other's work on the classroom laptops. Never a parents' evening.
+3. **A printable showcase page in the termly parent report**, with a picture of the child's actual work, what they built and what they learned, in plain words.
+
+Later terms change the project (an animated story, a robot challenge, a simulation), not the pattern. Each new term's plan must name its choice points, its launch format and its showcase fields, and `thinkaCart_t<N>` / `thinkaShowcase_t<N>` follow the same shape and size limits.
+
+---
+
+## 11. Open decisions for Malcolm
 
 1. **Grade 7–9 coding engine: in-house Signal Console or real TIC-80?** TIC-80 needs installing on every laptop, saves carts on that laptop only (so the project wouldn't follow the child), runs Lua, and gives us no telemetry or stars. **Default: in-house Signal Console** with a TIC-80-style API, and TIC-80 as an optional Grade 9 port (facilitator check-off) in W7–W8.
-2. **Build capacity.** P0 is ≈19 days before Mon 1 Feb. The full plan is ≈80 days, and ≈68 with the cut line. **Default:** ship K1–K3, W1 Bench, the machine builder and Teams/Boards by 29 Jan, take the cut line, and add a second builder for February–March. Without one, use the lean Studio fallback (move/turn/say blocks in W5, `if` in W6, loops in W7) and drop Relay Station entirely.
+2. **Build capacity.** P0 is ≈19 days before Mon 1 Feb. The full plan is ≈95 days, and ≈81 with the cut line (the creative choice points, the showcase page and `make test-levels` add ≈15). **Default:** ship K1–K3, W1 Bench, the machine builder and Teams/Boards by 29 Jan, take the cut line, and add a second builder for February–March. Without one, use the lean Studio fallback (move/turn/say blocks in W5, `if` in W6, loops in W7) and drop Relay Station entirely.
 3. **Names on leaderboards.** **Default:** teams and personal bests only for Grades 4–6. Opt-in named top 5 per grade bracket for Grades 7–9, off until the facilitator switches it on for a lesson.
 4. **CAT depth and conventions for Grades 8–9.** **Default:** 3–5 minute CAT Desk segments inside the existing 20 minutes (no extra lesson), Grade 7 gets the non-CAT versions, 1 KB = 1 024 bytes, and the Grade 10 area mapping in §6 is checked against current CAPS by a CAT teacher before W3.
-5. **Do Grade 1–3 children join team races and Arcade Night?** **Default: yes.** They race on their own Keys passages through personal-par normalisation and can play the older children's carts (Made for Minis). The facilitator can leave a Grade 1–3 table out of a race from the Teams panel.
+5. **Do Grade 1–3 children join team races and the Arcade Launch?** **Default: yes.** They race on their own Keys passages through personal-par normalisation and can play the older children's carts (Made for Minis). The facilitator can leave a Grade 1–3 table out of a race from the Teams panel.
+6. **Two printed pages per child.** The showcase page makes the report two A4 pages. **Default: yes**, printed double-sided where the printer allows it, so it is still one sheet of paper per child. If printing cost is a problem, the facilitator can print page 1 only and save the full report as PDF.

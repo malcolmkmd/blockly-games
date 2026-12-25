@@ -14,8 +14,10 @@ Inputs: the brief (`term1-2027-brief.md`), Tinka's outline (`reference/tinka-ter
 - **Reuse, not rewrite:** Firefly Pop is PR #9's osu!-style `popController()` with fixed timing windows, a beat grid and a real follow-slider. Maze skins reuse PR #9's goal, backdrop and sprite-sheet generator. The week picker, level-target helpers, roster columns, teacher notes and robot tasks come from `term1-lessons`. Neither branch is merged whole (§1 rows 10a and 10b).
 - **Variety by design:** a new interaction verb every week, seeded procedural levels (Firefly Pop beatmaps, Maze trails, Keys word pools, quiz order), mastery-based branching, and optional bonus trails.
 - **Kind rewards:** XP, stitched badges, weekly streaks that forgive, a *class* goal, personal bests, and no ranking of children by name.
-- **Parent reports:** an A4 one-pager per child, generated offline. It uses the four-area rubric, plain words, "extra-curricular", and real Thinka photos. Missing evidence shows as "not yet seen" and never as one star.
-- **Build:** about 80 build-days in total. About 27 must land in January so Week 1 ships by Fri 29 Jan 2027. Each later week ships one week ahead of the class (§h).
+- **Parent reports:** an A4 report page per child, generated offline. It uses the four-area rubric, plain words, "extra-curricular", and real Thinka photos. Missing evidence shows as "not yet seen" and never as one star. A second page, the **showcase page**, shows a picture of the child's own creation (§f2).
+- **End-of-term showcase, in class.** There is **no parents' evening**. Week 8 ends with an **in-class launch** (the Arcade Launch / Play-Swap): children play or view each other's work on the classroom laptops during the lesson. Parents see it on the report's showcase page: the child's actual game or picture, its title and theme, what they made and what they learned. Grades 4–9 show their game; Grades 1–3 show a picture or mini story they design in Week 8. Every term follows this pattern (§f2).
+- **Every level is proven winnable.** `make test-levels` runs a solver over every maze and path level in the repo and flags back-to-back levels that are too alike (`gr4-9-term1-plan.md` §4.12).
+- **Build:** about 84 build-days in total. About 27 must land in January so Week 1 ships by Fri 29 Jan 2027. Each later week ships one week ahead of the class (§h).
 
 ---
 
@@ -31,7 +33,7 @@ Tinka's `GRADE_PLANS` spine already matches the Term 1 week order (W1 computer, 
 | 4 | `outline.js` still describes a **ten-week** term (Algorithms, Loops, Events, Conditionals, …) | `outline.js` `soon(2..10)` | Replaced by the eight Term 1 weeks below. The concept-first list (events, conditionals, variables, functions, sensors) becomes the draft for Terms 2–3. |
 | 5 | `ctx.finish()` plays a **1.5 s cheer** (`#xpCelebrate`, confetti) before the exercise | `player.js` `finish()`, `lesson-play.html` | Conflicts with "no celebration screen". It is replaced by the 600ms signal wipe (design language §9.4). Explainer stars are still saved silently. |
 | 6 | Intermediate W5–W6 targets in Tinka use **conditionals** (`maze_g4_until` in W5, `maze_g5_if-else`, `maze_g8_wall-follow`). Two of those tracks have **1 level** in `progress_catalog.json` | Tinka Gr 4–6 W5 | Keep Tinka's Gr 4 `if-path` in W6, because planning a decision is an algorithm. Move `maze_g4_until` to W7 (loops). Move the single-level `g5_if-else` and `g8_wall-follow` to **challenge** slots, not core targets. |
-| 7 | "Auto-fills Term 1 report draft in `thinka-progress.csv`" | Tinka `MASTERY_METRICS` W8 | The CSV stays for Thinka ops. Parents get the new `report.html` one-pager (§f). |
+| 7 | "Auto-fills Term 1 report draft in `thinka-progress.csv`" | Tinka `MASTERY_METRICS` W8 | The CSV stays for Thinka ops. Parents get the new `report.html` report page and showcase page (§f, §f2). |
 | 8 | TIC-80 (Gr 7–9) and Novice Bots run **outside** our telemetry | Tinka senior rows, robot rows | A facilitator **check-off** on the live board ("Demo shown", "Bot task done") stores a progress key, so these still feed reports. |
 | 9 | Tinka Gr 9 W4 is "Problem decomposition / project spec", not typing | Tinka Gr 9 | Kept. The exercise is "type your one-page project spec", which practises typing fluency (the W4 theme) for a real purpose. |
 | 10a | **PR #9** (034a3f0f, read from `docs/plans/reference/pr9/`) | `arcade/src/main.js`, `common/thinka-fx.js`, `maze/src/main.js`, `build/generate_maze_art.py` | **Build on its mechanics and replace its visuals.** The full keep/change list is in design language §10.0, §10.7 and §10.8. In short: keep `popController()` with its note kinds, numbering, `judge()`, early-click rule, `popPatternSpot_` shapes, `popGrade_`, the music toggle and the 4:3 stage. Change it to fixed per-band timing windows, a beat-grid spawn, a true follow-slider, no shake on misses and seeded patterns. Keep `ThinkaFx`'s API with token colours and lower caps. In Maze, keep `drawGoal_`, `drawBackdrop_` and the sprite-sheet contract of `generate_maze_art.py`. Merge order: land PR #9's *mechanics* commit first (P1 step "Firefly Pop" below), but not its CSS restyle, which the tokens supersede. |
@@ -114,17 +116,20 @@ Builds on W5–6: long sequences have **repeating parts**, and a loop says the s
 ### Week 8: Debugging + Term 1 Checkpoint · *Fix-it Depot*, then *Signal Tower* · module `debug` (new)
 Builds on everything: a bug is a step in the wrong place, the wrong number in a loop, or a missing step.
 
-- **Explainer (all bands, copy per band):** run a broken plan and watch the **signal stop at the bug**, where the trace turns Jacaranda purple. Tap the guilty step and fix it. "Test after every fix." Thinka Bot bonks, laughs and says "Bugs are normal". Senior adds reading an error message and a one-line fix in Pond or TIC-80.
-- **Checkpoint: Signal Tower** (in-module exercise, about 8 minutes). Eight short challenges, one per week, each drawn at random from a pool of 4–6 per band: name a part, a Pop burst, type a word, order steps, choose the shorter plan, fold a repeat, fix a bug, plus one bonus. Each solved challenge lights one lamp on the tower in that week's world colour. This gives every child an end-of-term evidence point *even if they missed weeks*.
-- **Exercise targets for those who finish the tower:** Gr 1 stage 1 `debug` 1–4. Gr 2 stage 2 `debug-loops` 1–4. Gr 3 stage 3 `optimise` 1–4 + Reboot 1–2. Gr 4 Reboot 1–4. Gr 5 Reboot 4–7. Gr 6 Pond Tutor review + Reboot 8–10. Gr 7–9 debug a broken TIC-80 cart and demo it (check-off).
-- **Share (extended to 5 minutes, taken from the tower time):** show-and-tell. The facilitator taps "Showed their work" per child on the board (this feeds "Fixing mistakes and trying hard").
+When the Studio track ships, Grades 4–9 follow its W8 (`gr4-9-term1-plan.md` W8: Gremlin, Tower Run, polish, snapshot, launch). The Share below is for the whole room.
+
+- **Explainer (all bands, copy per band, shortened to 3 minutes):** run a broken plan and watch the **signal stop at the bug**, where the trace turns Jacaranda purple. Tap the guilty step and fix it. "Test after every fix." Thinka Bot bonks, laughs and says "Bugs are normal". Senior adds reading an error message and a one-line fix in Pond or TIC-80. The 2 minutes saved go to the longer Share.
+- **Checkpoint: Signal Tower** (in-module exercise, about 7 minutes). Eight short challenges, one per week, each drawn at random from a pool of 4–6 per band: name a part, a Pop burst, type a word, order steps, choose the shorter plan, fold a repeat, fix a bug, plus one bonus. Each solved challenge lights one lamp on the tower in that week's world colour. This gives every child an end-of-term evidence point *even if they missed weeks*.
+- **Showcase piece (Grades 1–3, about 3 minutes, straight after the tower with no tap-through):** each child makes **one creation of their own** for the parent report's showcase page (§f2): a stamped and coloured scene, a Turtle picture or a three-picture story. It saves by itself as a small picture in their synced progress.
+- **Exercise targets for those who finish early:** Gr 1 stage 1 `debug` 1–4. Gr 2 stage 2 `debug-loops` 1–4. Gr 3 stage 3 `optimise` 1–4 + Reboot 1–2. Fallback for Grades 4–9 if the Studio track isn't ready: Gr 4 Reboot 1–4. Gr 5 Reboot 4–7. Gr 6 Pond Tutor review + Reboot 8–10. Gr 7–9 debug a broken TIC-80 cart and demo it (check-off). In that fallback, Grades 4–9 make the same showcase piece as Grade 3. Children can also go back and improve their showcase piece.
+- **Share (extended to 5 minutes): the in-class launch.** This is the end-of-term showcase, held in the lesson on the classroom laptops. **There is no parents' evening.** The facilitator presses **Play-Swap** on the live board: Grades 4–9 laptops open a classmate's game, and Grades 1–3 laptops show a classmate's showcase piece, then a Grade 4–9 game marked easy enough to play (Made for Minis). The projector shows the launch wall. The facilitator taps "Showed their work" per child on the board (this feeds "Fixing mistakes and trying hard").
 
 ### Per-grade summary (reconciled from Tinka)
 | Gr | W1 | W2 | W3 | W4 | W5 | W6 | W7 | W8 |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Workshop Hunt | Pop 1–2, Drag 1–2 | Keys L1–2, Zap 1 | Keys L3–4, Combo 1 | Maze 1·sequence 1–5 | Maze 1·turns 1–5, Puzzle | Maze 1·turns 6–10 | Tower + Maze 1·debug 1–4 |
-| 2 | Hunt + input/output | Pop 2–3, Drag 3–4 | Keys L3–5, Zap 2 | Keys L6–8, Race 1 | Maze 2·sequence-long 1–5 | Maze 2·sequence-long 6–10 | Maze 2·repeat 1–5 | Tower + Maze 2·debug-loops |
-| 3 | Hardware vs software sort | Pop 3–4, Combo 1–3 | Keys L5–8, Catch 1–2 | Race 1–3 | Maze 3·repeat-collect 1–5 | Turtle 1–2 | Maze 3·nested-loops 1–4 | Tower + Maze 3·optimise, Reboot 1–2 |
+| 1 | Workshop Hunt | Pop 1–2, Drag 1–2 | Keys L1–2, Zap 1 | Keys L3–4, Combo 1 | Maze 1·sequence 1–5 | Maze 1·turns 1–5, Puzzle | Maze 1·turns 6–10 | Tower + stamped scene + Maze 1·debug 1–4 |
+| 2 | Hunt + input/output | Pop 2–3, Drag 3–4 | Keys L3–5, Zap 2 | Keys L6–8, Race 1 | Maze 2·sequence-long 1–5 | Maze 2·sequence-long 6–10 | Maze 2·repeat 1–5 | Tower + scene or story + Maze 2·debug-loops |
+| 3 | Hardware vs software sort | Pop 3–4, Combo 1–3 | Keys L5–8, Catch 1–2 | Race 1–3 | Maze 3·repeat-collect 1–5 | Turtle 1–2 | Maze 3·nested-loops 1–4 | Tower + Turtle picture or story + Maze 3·optimise, Reboot 1–2 |
 | 4 | Parts Quiz (input, process, output) | Pop 3–5, Combo 3–4, shortcuts | Race 2–4, Zap 3–4 | Race 4–5, Code 1 | Maze 1·turns 6–10, Maze 2·sequence-long 6–10 | Maze 4·if-path 1–3 | Maze 4·until 1–3, Bird 1–3 | Tower + Reboot 1–4 |
 | 5 | Parts Quiz (memory and storage) | Pop 4–6, Drag 5–6 | Race 3–5 (baseline) | Code 1–3 | Turtle 1–2 | Movie 1–2 | Movie 3–4 | Tower + Reboot 4–7 |
 | 6 | Parts Quiz (files, passwords) | Pop 5–6, shortcuts | Race 4–5 | Code 2–5 | Pond Tutor 1–2 | Pond Tutor 3–4 | Pond Tutor 5–6 | Tower + Pond review, Reboot 8–10 |
@@ -132,7 +137,7 @@ Builds on everything: a bug is a step in the wrong place, the wrong number in a 
 | 8 | Spec Sheet (memory, cloud, backup) | Pop 5–6, TIC-80 editor ✓ | Code 3–6 | TIC-80 input sandbox ✓ | TIC-80 structure ✓ | TIC-80 functions ✓ | TIC-80 collisions ✓ | Tower + mini-demo ✓ |
 | 9 | Spec Sheet (client and server) | Pop 6, keyboard workflow | Code benchmark | Typed project spec | Project v0.1 ✓ | Project v0.2 ✓ | Project v0.3 ✓ | Tower + prototype demo ✓ |
 
-✓ = facilitator check-off on the live board (external tool).
+✓ = facilitator check-off on the live board (external tool). Grades 4–9 rows are the fallback; the Studio track (`gr4-9-term1-plan.md` §4.9) replaces them when it ships.
 
 ### Cue cards (three bullets, shown on the live board and printed on the run sheet)
 | Week | Hook question | What to watch for | Wrap-up prompt |
@@ -144,7 +149,7 @@ Builds on everything: a bug is a step in the wrong place, the wrong number in a 
 | 5 | "How would you tell a friend the way to the tuck shop, one step at a time?" | Pressing Run before every step is placed. Ask them to point at each step first | "What happened when you swapped two steps?" |
 | 6 | "What are the steps to make a sandwich? Is there more than one way?" | Guess-and-run loops. Ask "show me your plan with your finger first". A turn spins on the spot and does not move; left and right belong to the character, not the screen* | "Two different plans both reached the goal. Are both algorithms? Which is better?"* |
 | 7 | Say "clap" six times as six instructions, then "repeat six times: clap". "Which was easier to say?"* | Moves placed *under* the repeat block instead of *inside* it, and counting squares instead of steps*. Nudging the count up and down until it works: count the steps first* | "It works with eight blocks and with two. Why might two be better?"* |
-| 8 | "Have you ever followed instructions that had a mistake in them?" (read sandwich steps with one mistake; children say "bug!") * | Deleting everything, and changing several blocks at once. "One change, then run."* Frustration: say "bugs are normal" | "Why do we predict where it stops before we press Run?"* |
+| 8 | "Have you ever followed instructions that had a mistake in them?" (read sandwich steps with one mistake; children say "bug!") * | Deleting everything, and changing several blocks at once. "One change, then run."* Frustration: say "bugs are normal". During Play-Swap: kind words first | "Why do we predict where it stops before we press Run?"* Then: "What did you like in someone else's work?" |
 
 \* Wording salvaged from the `term1-lessons` teacher notes (Algorithms, Loops, Debugging and Debugging-loops weeks).
 
@@ -157,7 +162,7 @@ Children get bored when the *verb* repeats, not only when the level repeats. So 
 1. **A new interaction verb every week.** W1 build, sort, find. W2 aim, hold-and-follow, spin. W3–4 find-the-key, type-to-serve. W5 order. W6 plan-then-run, compare. W7 fold into loops, spot patterns. W8 trace and fix. No band plays the same game in two consecutive weeks, except Keys in W3–4, which changes mode (Lessons → Race → Code).
 2. **Seeded procedural content.** Every generator takes a seed, and the seed is stored with the run (`thinkaRuns_*`, §g), so a facilitator can replay a child's exact level.
    - **Firefly Pop beatmaps** from `Arcade.Beatmap.generate(seed, levelSpec)`: patterns of line, triangle, zigzag, slider and spinner placed on beats (design language §10.4). The preview HTML contains a working prototype.
-   - **Maze trail generator** (`appengine/maze/src/generator.js`, new): `Maze.Generator.make(seed, {length, turns, loopRuns, collectibles, size})` grows a path by a random walk with constraints, then validates it with a BFS solver and a "minimum blocks" estimate (the loop-compressed length) so `targetBlocks` is fair. It is used for **practice trails** (same concept, new map), **bonus trails** and the **Signal Tower**. Authored levels in `maze/src/levels.js` stay the spine.
+   - **Maze trail generator** (`appengine/maze/src/generator.js`, new): `Maze.Generator.make(seed, {length, turns, loopRuns, collectibles, size})` grows a path by a random walk with constraints, then validates it with a BFS solver and a "minimum blocks" estimate (the loop-compressed length) so `targetBlocks` is fair. It is used for **practice trails** (same concept, new map), **bonus trails** and the **Signal Tower**. Authored levels in `maze/src/levels.js` stay the spine. **Quality bar:** every authored and generated level must pass `make test-levels` (BFS / A\* solver, block-cap check, and a repetition check that flags consecutive levels with near-identical layouts or solutions, so each level brings a fresh twist). The full standard is in `gr4-9-term1-plan.md` §4.12 and covers the whole repo, Grades 1–3 included.
    - **Keys word pools**: per grade, per run, mixing common words with South African names and places (Thandi, Pieter, Durban, Soweto, Karoo). Uses the existing `keys/src/levels.js` structure, with lists in a new `keys/src/words.js`.
    - **In-module quizzes** (W1, W8): shuffled order and distractors via `ctx.rng`.
    - **Drag**: shapes, slot positions and follow-paths randomised per run.
@@ -179,7 +184,7 @@ Children get bored when the *verb* repeats, not only when the level repeats. So 
 - **Art pipeline:** world props are inline SVG strings in `appengine/common/world-art/<world>.js` (8 KB or less per prop, 40 KB or less per world). Maze tiles come from `build/generate_maze_art.py` (which already exists), extended to emit Karoo, Garden and Coast skins.
 - **Mixed-grade:** the world is per *week*, so a Grade 2 and a Grade 6 at the same table see the same Karoo Trails with different tasks. That gives a shared conversation ("did you reach the windpump?").
 - **Progress map:** the hub's Term 1 strip and the report's "What we did this term" both come from `outline.js` plus the child's `t1wN` flags.
-- **Later terms:** a world per unit, using the same contract. Adding a world is: a tokens entry, a props file, a badge, and an outline binding.
+- **Later terms:** a world per unit, using the same contract. Adding a world is: a tokens entry, a props file, a badge, and an outline binding. Every term also follows the standing showcase pattern (§f2.5).
 
 ---
 
@@ -268,7 +273,7 @@ XP never goes down. The hub shows the total plus a "Signal level" (every 100 XP 
 
 ### e.7 One-click end-of-term export
 **Term reports** on the board opens a single page with three buttons:
-1. **Print all parent reports**: `report.html?classId=…&term=1&all=1`, one A4 page per child with page breaks. The browser's Print → "Save as PDF" gives a single PDF.
+1. **Print all parent reports**: `report.html?classId=…&term=1&all=1`, two A4 pages per child (the report, then the showcase page, §f2), with page breaks so they print double-sided on one sheet. The browser's Print → "Save as PDF" gives a single PDF.
 2. **Download progress spreadsheet**: the existing `/class/api/export.csv`, extended (§g.6).
 3. **Download backup**: the existing `/class/api/backup`.
 Before printing, a **checklist** shows which children still need a facilitator observation (§f), and each one is a single tap per child.
@@ -277,7 +282,7 @@ Before printing, a **checklist** shows which children still need a facilitator o
 
 ## (f) Parent reports
 
-**Format:** an A4 portrait one-pager per child per term, designed in design language §8.9 and shown in the preview's "Parent report" tab. It is generated entirely offline in the browser from the teacher laptop's data (`appengine/report.html` + `report.css`, no new dependencies). It can be printed or saved as PDF from the print dialog.
+**Format:** an A4 portrait report page per child per term, designed in design language §8.9 and shown in the preview's "Parent report" tab. It is generated entirely offline in the browser from the teacher laptop's data (`appengine/report.html` + `report.css`, no new dependencies). It can be printed or saved as PDF from the print dialog. A second page, the **showcase page**, follows it (§f2).
 
 **Contents:** the child's first name, grade, school, "Term 1, 2027 · Extra-curricular coding and robotics", 1–2 real Thinka class photos, the four areas with 1–3 stars and one sentence each, an eight-week strip "What we did this term", "Something to try at home", the facilitator's name, the contact website and the date.
 
@@ -300,6 +305,52 @@ Rounding: mean ≥ 2.5 → 3★, ≥ 1.5 → 2★, else 1★. **No evidence** (a
 It also checks that "extra-curricular" appears in the header, and that every sentence is at most 30 words.
 
 **Photos:** the facilitator adds photos on the board (Term reports → Photos). They are resized in the browser with a canvas to 1200px / ≤ 200 KB, then posted to `POST /class/api/classes/<id>/photos` and stored in `data/photos/`. The class has a `photoConsent` switch. When it is off, the report uses the Thinka Bot illustration panel instead. The rule is group or activity photos only, and the facilitator picks which photos appear.
+
+---
+
+## (f2) End-of-term showcase
+
+### f2.1 No parents' evening: an in-class launch
+- **Ruled out:** a parents' evening, a showcase night or any event after the lesson. No facilitator stays late, no laptops get set up in a hall, and no child is left out because their family can't come.
+- **Instead:** Week 8's Share is the **in-class launch** (the Arcade Launch / Play-Swap), inside the normal 20-minute lesson. Children play or view each other's work on the classroom laptops. Grades 4–9 play each other's games. Grades 1–3 see each other's showcase pieces and play the older children's games marked easy enough for them (Made for Minis).
+- **Parents see the work** on the **showcase page**, page 2 of the termly parent report, printed with everything else from **Term reports → Print all parent reports** (§e.7).
+
+### f2.2 The showcase page
+One A4 portrait page per child, in Signal & Paper (paper background, ink type, the child's own colours as the only accent, cut-paper card edges, a thin signal line between sections). Built in `report.html` / `report.js` / `report.css`, with every sentence from `common/report-copy.js`.
+- **A picture of their actual work**, large, in a paper frame: the snapshot of their game (Grades 4–9) or their showcase piece (Grades 1–3). It is captured in the browser from the canvas or SVG as a compact data URL, or saved as SVG data, inside the child's synced progress. It works offline, nothing leaves the teacher laptop, and it is frozen for the term when reports are printed (`students[sid].showcase.t1`).
+- **The title and theme they chose** ("Dune Dash · set in Karoo Dusk", or "My Fynbos Garden").
+- **What they built**: 3–5 short lines written from what is really in the child's work.
+- **What they learned**: 3 plain sentences by grade band.
+- **Copy rules:** the same `build/test_report_copy.js` lint as page 1: plain words, no acronyms or abbreviations, the child's first name and never a pronoun, at most 30 words a sentence and 120 words of notes on the page, warm and short, "extra-curricular" and never "after-school". A line only prints when the evidence exists, so a child who missed weeks gets a shorter page, never an empty box.
+
+Grades 4–9 detail (the cart snapshot, the title card drawn as SVG from the cart data, the snapshot size ladder): `gr4-9-term1-plan.md` §10.
+
+### f2.3 Grades 1–3 showcase piece (made in Week 8)
+Grades 1–3 don't build a game, so in Week 8 each child makes **one creation of their own** for the report, right after the Signal Tower (about 3 minutes, `lessons/showcase.js`, opened by `lessons/debug.js` with no tap-through).
+
+| Grade | Choice | What the child does | Concept it shows |
+|---|---|---|---|
+| 1 | **Stamped scene** | Pick a backdrop (Karoo Trails, Fynbos Garden or Tidepool Coast), stamp up to 12 props and Thinka Bot by dragging, and colour them from 4 swatches. Pick a title from 3 | Mouse skills (drag, tap) |
+| 2 | **Stamped scene** or **three-picture story** | The scene, plus a route for Thinka Bot made of arrow stamps. Or a story: beginning, middle and end, one stamped picture each, with a one-word caption typed under each | Sequencing, typing |
+| 3 | **Turtle picture** or **three-picture story** | A Turtle picture made with `repeat` blocks (a star, a flower, waves) in 4 colours. Or the story with a short typed sentence per picture. Type a title | Loops, sequencing, typing |
+
+- **Saved small, in synced progress.** A new key `thinkaShowcase_t1` (≤ 16 KB): `{v: 1, kind: 'scene' | 'story' | 'turtle', title, world, colours: [4], data, thumb, at, week: 8}`. Scenes and stories store their stamps as data (`[stampId, x, y, scale, colour]`, about 1–2 KB) and the report draws them as SVG, so they print sharply. Turtle pictures store their pen strokes as an SVG path (≤ 8 KB). `thumb` is a canvas thumbnail (PNG data URL, ≤ 6 KB) for the hub and the launch wall.
+- **Uniquely theirs.** No two pieces look the same, because every stamp, colour and position is the child's choice, and the backdrop picker uses the term's own worlds.
+- **Never marked.** It is a completion flag only, with no stars and no wrong attempts.
+- **Absent in Week 8?** The hub shows a "Make your picture" catch-up card the next time the child signs in. If there is still nothing, the page shows the Grade 3 W6 Turtle drawing, or their Signal Tower, so there is always something that is theirs.
+
+Example lines: "Lerato made a picture of the Karoo at night, with stars drawn by a repeat." · "Lerato chose the colours and placed every star." · Learned: "How to give a computer steps in the right order." · "How a repeat saves a lot of work." · "How to spot a mistake and fix it."
+
+### f2.4 Creative choice points through the term
+The showcase only works if the work differs from child to child. Grades 4–9 have a creative choice every week from W2 to W8 (world theme and palette, cast, title, story, sound, level layout, rules, rhythm and twist, snapshot; `gr4-9-term1-plan.md` §3.4). Grades 1–3 have smaller choices in their modules (Pop colours, word pools with their own name, the world props in their scene), and their Week 8 piece pulls these together.
+
+### f2.5 The standing pattern for every term
+Terms 1–4 all follow the same shape:
+1. **Weekly building blocks with creative choice points.** Each week teaches one idea and adds one piece to the child's own project, with a choice that makes it theirs.
+2. **Week 8: an in-class launch.** Classmates play or view each other's work on the classroom laptops during the lesson. Never a parents' evening.
+3. **A printable showcase page in the termly parent report**, with a picture of the child's actual work, its title, what they built and what they learned, in plain words.
+
+Later terms change the project, not the pattern. Each term's plan must name its choice points, its launch format and its showcase fields. The keys `thinkaCart_t<N>` (Grades 4–9) and `thinkaShowcase_t<N>` (Grades 1–3) keep the same shape and size limits.
 
 ---
 
@@ -345,6 +396,8 @@ XP, badges, streaks and rubric stars are **derived** from progress on each read 
 | `thinkaMetric_keys` | existing + `missedKeys: {"k": 4}`, `baselineWpm`, `baselineAt` | Keys |
 | `thinkaBadges` | `{"firefly-catcher": {"tier": 2, "at": 1772450000}}` | `thinka_rewards.js` (server-checked) |
 | `thinkaTower_t1` | `{"lamps": [1,1,1,0,1,1,1,0], "seed": 42}` | `lessons/debug.js` |
+| `thinkaShowcase_t1` (Gr 1–3) | `{v, kind, title, world, colours, data, thumb, at, week}`, ≤ 16 KB (§f2.3) | `lessons/showcase.js` |
+| `thinkaCart_t1` (Gr 4–9) | the cart, including `theme`, `palette`, `sprites`, `soundPack`, `rules`, `snapshot`, ≤ 40 KB (`gr4-9-term1-plan.md` §8.3) | `common/thinka_cart.js` |
 | `thinkaPref_reducedMotion` | `"1"` | settings chip |
 | `thinkaDeviceId` | random id — **private key, never synced** (added to `PRIVATE_KEYS` in both `class_store.py` and `progress_catalog.json`) | `class_sync.js` |
 
@@ -362,7 +415,7 @@ XP, badges, streaks and rubric stars are **derived** from progress on each read 
 - `csv_cell()` already guards against formula injection. Keep it.
 
 ### g.7 API additions (`build/class_api.py`)
-`GET|POST /class/api/classes/<id>/today` · `POST /class/api/classes/<id>/control` · `GET /class/api/today?token=` (learner poll, folded into the sync response) · `POST /class/api/classes/<id>/observations` · `POST /class/api/classes/<id>/checkoff` · `GET /class/api/classes/<id>/term-report?term=1` · `POST /class/api/classes/<id>/photos` · `GET /class/api/photos/<id>` · `POST /class/api/students/<sid>/grade`. All are teacher-gated except the learner `today` poll, and they use the same JSON envelope as today.
+`GET|POST /class/api/classes/<id>/today` · `POST /class/api/classes/<id>/control` · `GET /class/api/today?token=` (learner poll, folded into the sync response) · `POST /class/api/classes/<id>/observations` · `POST /class/api/classes/<id>/checkoff` · `GET /class/api/classes/<id>/term-report?term=1` (also freezes each child's showcase into `students[sid].showcase.t1`) · `POST /class/api/classes/<id>/playswap` (start, next, stop the in-class launch) · `POST /class/api/classes/<id>/photos` · `GET /class/api/photos/<id>` · `POST /class/api/students/<sid>/grade`. All are teacher-gated except the learner `today` poll, and they use the same JSON envelope as today.
 
 ### g.8 Automatic backups
 On every End lesson, `serve.py` copies the data file to `data/backups/thinka-class-YYYYMMDD-HHMM.json` and keeps the last 20. Restore is through the existing `/class/api/restore`.
@@ -401,19 +454,20 @@ This is tight for the four working weeks of January. **Cut line if late:** ship 
 | 12 Feb | **Rewards** engine: XP, badges, weekly streak, class goal, personal bests (client `thinka_rewards.js` + server `derive()`), end-of-level card component | M · 3 |
 | 19 Feb (W4) | **W4 `typing`** module | M · 2.5 |
 | 26 Feb (W5) | Reskin and renumber `sequence` to Karoo. **Maze Karoo skin** (tiles through `generate_maze_art.py`, Thinka Bot sprite, signal-trace path, new block colours in `maze/src/blocks.js`) | S · 1.5 + L · 4 |
-| 5 Mar (W6) | **W6 `algorithm`** module. **Maze trail generator** + solver + practice/bonus trails | M · 3 + L · 4 |
+| 5 Mar (W6) | **W6 `algorithm`** module. **Maze trail generator** + solver + practice/bonus trails. **`make test-levels`** (shared solver, source registry, block-cap and repetition checks; shared with `gr4-9-term1-plan.md` row Q1, so build it once) | M · 3 + L · 4 + M · 2 |
 | 12 Mar (W7) | **W7 `loops`** module. **Mastery branching** (`thinka_path.js`) wired into Maze, Arcade and Keys | M · 3 + M · 2 |
-| 19 Mar (W8) | **W8 `debug`** module + **Signal Tower** checkpoint | L · 4.5 |
+| 19 Mar (W8) | **W8 `debug`** module + **Signal Tower** checkpoint + **Grade 1–3 showcase maker** (`lessons/showcase.js`: stamped scene, three-picture story, Turtle picture; shared with `gr4-9-term1-plan.md` row C9) + **Play-Swap** on the live board | L · 4.5 + S · 1.5 |
 
 ### P2: before reports go home (end of term)
 | Due | Step | Size |
 |---|---|---|
 | 12 Mar | Observations and check-offs UI, rubric engine from catalog `rubric`, `report.html` + sentence bank + copy lint test, photo upload, "Print all", Term reports page | L · 5 |
+| 19 Mar | **Showcase page** (page 2 of the report): snapshot or showcase piece, title and theme, what they built, what they learned; showcase freeze on print; two-page print layout (shared with `gr4-9-term1-plan.md` row C8) | M · 2 |
 | 19 Mar | Classic games (Puzzle, Bird, Turtle, Movie, Music, Pond) shared chrome restyle through `common.css` only | M · 2 |
 | 19 Mar | Night Shift senior option, Lite-mode detector, reduced-motion toggle chip | S · 1.5 |
 | 26 Mar | Remove Fredoka/Nunito and the PNG thumbnails, and check ZIP size against design language §16.2 | S · 0.5 |
 
-**Rough total:** P0 ≈ 27.5 days (January), P1 ≈ 42 days (spread over 7 weeks, about 6 a week; building on PR #9's Pop saves about 1.5 days), P2 ≈ 9 days → **about 80 build-days for the term.** P1 is more than one builder can do while also supporting live classes. Plan for two builders in February, or treat the Maze trail generator and mastery branching as stretch goals and keep the W6–W8 modules lean.
+**Rough total:** P0 ≈ 27.5 days (January), P1 ≈ 45.5 days (spread over 7 weeks, about 6.5 a week; building on PR #9's Pop saves about 1.5 days), P2 ≈ 11 days → **about 84 build-days for the term.** The showcase page, the Grade 1–3 showcase maker and `make test-levels` are also counted in `gr4-9-term1-plan.md` §9.3; if both plans are built, build them once. P1 is more than one builder can do while also supporting live classes. Plan for two builders in February, or treat the Maze trail generator and mastery branching as stretch goals and keep the W6–W8 modules lean.
 
 ---
 
@@ -448,4 +502,5 @@ Each item has a proposed **default** so the build can start. ⚑ = needs your de
 - Foundation Firefly Pop uses **Relax mode on**, and Foundation never sees grade letters or named rankings.
 - XP, badges and streaks are on for all bands, with a weekly streak that forgives holidays.
 - Lessons are silent by default (interaction sounds off), and games have sound on with a class-wide mute on the board.
-- Reports are A4, English, printed or saved as PDF through the browser. There is no server-side PDF library.
+- Reports are A4, English, printed or saved as PDF through the browser. There is no server-side PDF library. Each child gets two pages (the report and the showcase page), printed double-sided where possible.
+- There is no parents' evening in any term. The end-of-term showcase is the in-class launch in Week 8 plus the showcase page in the parent report (§f2).

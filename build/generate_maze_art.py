@@ -115,77 +115,45 @@ def line(draw, x0, y0, x1, y1, fill, width):
 # ---------------------------------------------------------------------------
 
 PALETTES = {
+    # Garden / Park
     'pegman': {
-        'grass': (72, 158, 86),
-        'grass2': (56, 132, 70),
-        'grass3': (92, 176, 98),
-        'path': (255, 214, 72),
-        'path_edge': (214, 160, 28),
-        'path_inner': (255, 232, 130),
-        'line': (255, 255, 255),
-        'wall': (228, 214, 186),
-        'wall2': (206, 188, 154),
-        'wall_edge': (176, 154, 118),
-        'tuft': (46, 118, 58),
+        'path': (255, 214, 92),
+        'path_edge': (255, 90, 31),
+        'path_inner': (255, 244, 196),
+        'wall': (46, 168, 78),
+        'wall_hi': (110, 214, 112),
+        'wall_lo': (22, 112, 52),
+        'accent': (250, 204, 21),
+        'shadow': (10, 22, 40, 70),
     },
+    # Space station
     'astro': {
-        'grass': (38, 78, 92),
-        'grass2': (28, 60, 74),
-        'grass3': (52, 98, 108),
-        'path': (226, 232, 240),
-        'path_edge': (148, 164, 184),
-        'path_inner': (248, 250, 252),
-        'line': (120, 150, 176),
-        'wall': (58, 72, 86),
-        'wall2': (42, 54, 66),
-        'wall_edge': (24, 36, 46),
-        'tuft': (70, 120, 132),
-        'joint': (168, 180, 196),
-        'bolt': (92, 108, 124),
+        'path': (96, 165, 250),
+        'path_edge': (255, 90, 31),
+        'path_inner': (191, 219, 254),
+        'wall': (18, 42, 78),
+        'wall_hi': (59, 130, 246),
+        'wall_lo': (10, 22, 40),
+        'accent': (250, 204, 21),
+        'shadow': (0, 0, 0, 90),
     },
+    # Orchard crates, still Thinka colours, for the third selector slot.
     'panda': {
-        'grass': (54, 122, 62),
-        'grass2': (40, 98, 50),
-        'grass3': (78, 148, 72),
-        'path': (214, 186, 108),
-        'path_edge': (150, 112, 52),
-        'path_inner': (232, 210, 140),
-        'line': (120, 86, 40),
-        'wall': (62, 96, 48),
-        'wall2': (44, 76, 38),
-        'wall_edge': (30, 58, 28),
-        'tuft': (34, 86, 40),
-        'node': (196, 164, 84),
+        'path': (255, 228, 150),
+        'path_edge': (224, 122, 28),
+        'path_inner': (255, 248, 220),
+        'wall': (196, 122, 48),
+        'wall_hi': (232, 168, 84),
+        'wall_lo': (122, 68, 24),
+        'accent': (74, 222, 128),
+        'shadow': (10, 22, 40, 70),
     },
 }
 
 
 def fill_ground(tile, pal, rng, kind):
-    d = ImageDraw.Draw(tile)
-    base = pal['wall'] if kind == 'wall' else pal['grass']
-    shade = pal['wall2'] if kind == 'wall' else pal['grass2']
-    lite = pal['wall_edge'] if kind == 'wall' else pal['grass3']
-    d.rectangle([0, 0, tile.size[0], tile.size[1]], fill=P(base))
-    # Sparse specks so PNG compresses; still enough texture at 4x.
-    step = px(2.5)
-    for y in range(0, tile.size[1], step):
-        for x in range(0, tile.size[0], step):
-            n = rng.random()
-            if n < 0.12:
-                d.point((x, y), fill=P(shade))
-            elif n > 0.92:
-                d.point((x, y), fill=P(lite))
-
-
-def grass_tufts(draw, pal, rng, count=7):
-    for _ in range(count):
-        x = rng.uniform(4, TILE - 4)
-        y = rng.uniform(4, TILE - 4)
-        h = rng.uniform(2.2, 4.5)
-        w = rng.uniform(0.7, 1.4)
-        ellipse(draw, x, y, w, h * 0.35, P(pal['tuft']))
-        line(draw, x, y, x - 0.6, y - h, P(pal['tuft']), 0.8)
-        line(draw, x, y, x + 0.7, y - h * 0.85, P(pal['grass3']), 0.7)
+    # Ground is painted by the SVG backdrop so tiles stay clean.
+    return
 
 
 def path_dirs(code):
@@ -199,135 +167,74 @@ def path_dirs(code):
 
 
 def draw_path_layer(tile, dirs, pal, skin):
-    """Paint a connected path (or pipe / bamboo) into the tile."""
+    """Paint a smooth rounded track with a soft rim. No texture."""
     layer = Image.new('RGBA', tile.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     cx = cy = TILE / 2
-    half = 11.5  # path half-width in logical px
+    half = 13.2
 
     def arm(direction, color, h):
         if direction == 'N':
-            rrect(d, cx - h, 0, cx + h, cy + 1, 0, color)
+            rrect(d, cx - h, -1, cx + h, cy + 1, 0, color)
         elif direction == 'S':
-            rrect(d, cx - h, cy - 1, cx + h, TILE, 0, color)
+            rrect(d, cx - h, cy - 1, cx + h, TILE + 1, 0, color)
         elif direction == 'W':
-            rrect(d, 0, cy - h, cx + 1, cy + h, 0, color)
+            rrect(d, -1, cy - h, cx + 1, cy + h, 0, color)
         elif direction == 'E':
-            rrect(d, cx - 1, cy - h, TILE, cy + h, 0, color)
+            rrect(d, cx - 1, cy - h, TILE + 1, cy + h, 0, color)
 
-    # Edge, fill, inner highlight.
+    # Soft outer glow, then rim, fill, and a light inner lane.
     for color, h in (
-            (P(pal['path_edge']), half + 1.6),
+            (P(*(pal['path_edge'] + (70,))), half + 3.4),
+            (P(pal['path_edge']), half + 1.8),
             (P(pal['path']), half),
-            (P(pal['path_inner']), half - 3.2)):
+            (P(pal['path_inner']), half - 4.0)):
         circle(d, cx, cy, h, color)
         for direction in dirs:
             arm(direction, color, h)
 
-    # Caps on dead ends so the path doesn't look chopped off.
     if len(dirs) == 1:
         only = next(iter(dirs))
-        ox, oy = {'N': (0, 6), 'S': (0, -6), 'W': (6, 0), 'E': (-6, 0)}[only]
+        ox, oy = {'N': (0, 7), 'S': (0, -7), 'W': (7, 0), 'E': (-7, 0)}[only]
+        circle(d, cx + ox, cy + oy, half + 1.8, P(pal['path_edge']))
         circle(d, cx + ox, cy + oy, half, P(pal['path']))
-        circle(d, cx + ox, cy + oy, half - 3.2, P(pal['path_inner']))
-
-    if skin == 'astro':
-        # Pipe joint + bolts.
-        circle(d, cx, cy, half + 2.4, P(pal['joint']))
-        circle(d, cx, cy, half - 1.5, P(pal['path_inner']))
-        circle(d, cx, cy, 3.2, P(pal['bolt']))
-        for ang in (45, 135, 225, 315):
-            rad = math.radians(ang)
-            circle(d, cx + math.cos(rad) * 7.5, cy + math.sin(rad) * 7.5,
-                   1.15, P(pal['bolt']))
-        for direction in dirs:
-            end = {
-                'N': (cx, 3.5), 'S': (cx, TILE - 3.5),
-                'W': (3.5, cy), 'E': (TILE - 3.5, cy),
-            }[direction]
-            if len(dirs) == 1:
-                circle(d, *end, half + 1.2, P(pal['joint']))
-                circle(d, *end, half - 2, P(pal['path_inner']))
-    elif skin == 'panda':
-        # Bamboo nodes along each arm.
-        for direction in list(dirs) + ['C']:
-            spots = {
-                'N': [(cx, 12), (cx, 24)],
-                'S': [(cx, 38), (cx, 26)],
-                'W': [(12, cy), (24, cy)],
-                'E': [(38, cy), (26, cy)],
-                'C': [(cx, cy)],
-            }[direction]
-            for x, y in spots:
-                if direction in 'NS' or direction == 'C':
-                    rrect(d, x - 12, y - 2.1, x + 12, y + 2.1, 1.2,
-                          P(pal['node']))
-                if direction in 'WE' or direction == 'C':
-                    rrect(d, x - 2.1, y - 12, x + 2.1, y + 12, 1.2,
-                          P(pal['node']))
-        circle(d, cx, cy, 6.5, P(pal['node']))
-        circle(d, cx, cy, 4.2, P(pal['path_inner']))
-    else:
-        # Dashed centre line.
-        dash, gap = 5.5, 4.0
-
-        def dashes(x0, y0, x1, y1):
-            length = math.hypot(x1 - x0, y1 - y0)
-            if length < 1:
-                return
-            dx, dy = (x1 - x0) / length, (y1 - y0) / length
-            t = 1.5
-            on = True
-            while t < length - 1.5:
-                n = dash if on else gap
-                if on:
-                    line(d, x0 + dx * t, y0 + dy * t,
-                         x0 + dx * min(t + n, length - 1),
-                         y0 + dy * min(t + n, length - 1),
-                         P(pal['line']), 1.5)
-                t += n
-                on = not on
-
-        if 'N' in dirs:
-            dashes(cx, 0, cx, cy)
-        if 'S' in dirs:
-            dashes(cx, cy, cx, TILE)
-        if 'W' in dirs:
-            dashes(0, cy, cx, cy)
-        if 'E' in dirs:
-            dashes(cx, cy, TILE, cy)
+        circle(d, cx + ox, cy + oy, half - 4.0, P(pal['path_inner']))
 
     tile.alpha_composite(layer)
 
 
 def draw_wall(tile, pal, rng, skin, variant):
     d = ImageDraw.Draw(tile)
+    shadow = pal['shadow']
     if skin == 'astro':
-        rrect(d, 5, 5, 45, 45, 6, P(pal['wall']), P(pal['wall_edge']), 1.4)
-        rrect(d, 8, 8, 42, 22, 3, P(pal['wall2']))
-        for i in range(3):
-            for j in range(2):
-                circle(d, 14 + i * 11, 14 + j * 22, 1.3, P(pal['bolt']))
-        if variant % 2:
-            circle(d, 25, 33, 7, P(pal['grass3']))
+        # Raised tech panel.
+        ellipse(d, 26, 42, 16, 4.2, shadow)
+        rrect(d, 6, 8, 44, 42, 8, P(pal['wall_lo']))
+        rrect(d, 6, 5, 44, 38, 8, P(pal['wall']))
+        rrect(d, 10, 9, 40, 18, 4, P(pal['wall_hi']))
+        rrect(d, 12, 22, 38, 33, 3, P(pal['wall_lo']))
+        circle(d, 16, 27.5, 2.1, P(pal['accent']))
+        circle(d, 25, 27.5, 2.1, P(255, 90, 31))
+        circle(d, 34, 27.5, 2.1, P(96, 165, 250))
     elif skin == 'panda':
-        # Leafy hedge block.
-        rrect(d, 4, 6, 46, 46, 10, P(pal['wall']))
-        for _ in range(12):
-            circle(d, rng.uniform(8, 42), rng.uniform(10, 40),
-                   rng.uniform(4, 8),
-                   P(pal['grass3'] if rng.random() > 0.5 else pal['grass']))
+        # Wooden crate with a friendly lid.
+        ellipse(d, 26, 43, 16, 4, shadow)
+        rrect(d, 7, 12, 43, 42, 5, P(pal['wall_lo']))
+        rrect(d, 7, 8, 43, 38, 5, P(pal['wall']))
+        rrect(d, 7, 8, 43, 16, 4, P(pal['wall_hi']))
+        line(d, 10, 24, 40, 24, P(pal['wall_lo']), 1.6)
+        line(d, 25, 16, 25, 38, P(pal['wall_lo']), 1.6)
+        circle(d, 25, 28, 3.2, P(pal['accent']))
     else:
-        # Garden stone.
-        inset = 3.5 + (variant % 3)
-        rrect(d, inset, inset + 1, TILE - inset, TILE - inset + 1,
-              6, P(pal['wall_edge']))
-        rrect(d, inset + 1.2, inset - 0.4, TILE - inset - 0.4,
-              TILE - inset - 1, 6, P(pal['wall']))
-        rrect(d, inset + 3, inset + 1.5, TILE - inset - 8, inset + 8,
-              3, lerp(pal['wall'], (255, 255, 255), 0.25))
-        if variant in (1, 4):
-            ellipse(d, 18, 32, 8, 4, P(pal['tuft']))
+        # Round garden bush with a highlight and soft shadow.
+        ellipse(d, 26, 43, 15, 4.2, shadow)
+        circle(d, 25, 28, 16.5, P(pal['wall_lo']))
+        circle(d, 18, 26, 11, P(pal['wall']))
+        circle(d, 32, 25, 11.5, P(pal['wall']))
+        circle(d, 25, 20, 11, P(pal['wall_hi']))
+        circle(d, 21, 18, 3.4, P(255, 255, 255, 70))
+        if variant % 2:
+            circle(d, 30, 30, 2.4, P(pal['accent']))
 
 
 def build_tiles(skin):
@@ -338,17 +245,11 @@ def build_tiles(skin):
         tile = new_tile()
         dirs = path_dirs(code)
         if code.startswith('null'):
-            if code == 'null0':
-                fill_ground(tile, pal, rng, 'grass')
-                grass_tufts(ImageDraw.Draw(tile), pal, rng, 9)
-            else:
-                fill_ground(tile, pal, rng, 'wall')
+            if code != 'null0':
                 draw_wall(tile, pal, rng, skin, int(code[-1]))
         else:
-            fill_ground(tile, pal, rng, 'grass')
-            grass_tufts(ImageDraw.Draw(tile), pal, rng, 4)
             draw_path_layer(tile, dirs, pal, skin)
-        sheet.paste(tile, (col * TILE * DRAW, row * TILE * DRAW))
+        sheet.paste(tile, (col * TILE * DRAW, row * TILE * DRAW), tile)
     return down(sheet, 5 * TILE, 4 * TILE)
 
 
@@ -385,6 +286,7 @@ def pose_params(phase, pose):
 
 
 def draw_pegman(frame, direction, phase, pose='walk', gray=False):
+    """Thinka robot avatar. Same 49x52 frame as the old Pegman sheet."""
     d = ImageDraw.Draw(frame)
     cx = FRAME_W / 2
     if pose == 'crash':
@@ -392,85 +294,79 @@ def draw_pegman(frame, direction, phase, pose='walk', gray=False):
     ll, rr, la, ra, bounce = pose_params(phase, pose)
 
     if gray:
-        head, body, dark, limb = (
-            P(200, 202, 210), P(150, 152, 162),
-            P(108, 110, 120), P(136, 138, 148))
-        eye = P(70, 72, 80)
+        body, arm, face, dark, accent = (
+            P(168, 172, 182), P(148, 152, 162), P(226, 228, 234),
+            P(70, 74, 84), P(190, 194, 202))
+        eye = P(50, 54, 62)
     else:
-        head, body, dark, limb = (
-            P(255, 200, 36), P(255, 132, 16),
-            P(196, 84, 8), P(255, 148, 28))
-        eye = P(48, 36, 24)
+        body, arm, face, dark, accent = (
+            P(255, 90, 31), P(255, 138, 61), P(255, 247, 237),
+            P(31, 41, 55), P(250, 204, 21))
+        eye = P(17, 24, 39)
 
-    shine = lerp(head, (255, 255, 255), 0.35)
-    body_hi = lerp(body, (255, 220, 120), 0.28)
-    base_y = 46.8 - bounce
-    shadow(d, cx, 48.4)
+    base_y = 46.6 - bounce
+    shadow(d, cx, 48.5, 1.05)
 
     if pose == 'crash':
         sign = -1 if phase == 0 else 1
-        line(d, cx - sign * 6, 41, cx - sign * 16, 45, limb, 3.4)
-        ellipse(d, cx + sign * 1, 41, 12, 7, dark)
-        ellipse(d, cx + sign * 1, 40, 11.2, 6.2, body)
-        circle(d, cx + sign * 13, 33, 8.6, dark)
-        circle(d, cx + sign * 13, 32.2, 8.0, head)
-        circle(d, cx + sign * 15.4, 31.4, 1.6, eye)
-        circle(d, cx + sign * 15.8, 31.0, 0.5, P(255, 255, 255))
+        rrect(d, cx - 11, 34, cx + 10, 45, 6, dark)
+        rrect(d, cx - 10.2, 33.2, cx + 9.2, 43.8, 5.5, body)
+        hx0, hx1 = sorted((cx + sign * 4, cx + sign * 16))
+        fx0, fx1 = sorted((cx + sign * 6, cx + sign * 14.4))
+        rrect(d, hx0, 26, hx1, 38, 5, body)
+        rrect(d, fx0, 28.2, fx1, 35.4, 3.5, face)
+        circle(d, cx + sign * 11.4, 31.4, 1.5, eye)
         return
 
-    hip_y = base_y - 11
-    if direction == 'E':
-        line(d, cx - 1.5, hip_y, cx - 4 + ll * 0.35, base_y, dark, 3.8)
-        line(d, cx + 1.5, hip_y, cx + 5 + rr * 0.45, base_y, limb, 4.0)
-    elif direction == 'W':
-        line(d, cx + 1.5, hip_y, cx + 4 + rr * 0.35, base_y, dark, 3.8)
-        line(d, cx - 1.5, hip_y, cx - 5 + ll * 0.45, base_y, limb, 4.0)
-    else:
-        line(d, cx - 3.6, hip_y, cx - 3.6 + ll, base_y, dark, 3.8)
-        line(d, cx + 3.6, hip_y, cx + 3.6 + rr, base_y, limb, 3.8)
+    # Legs
+    hip_y = base_y - 9.2
+    rrect(d, cx - 7.2 + ll * 0.15, hip_y, cx - 2.2 + ll * 0.15, base_y, 2.4, dark)
+    rrect(d, cx + 2.2 + rr * 0.15, hip_y, cx + 7.2 + rr * 0.15, base_y, 2.4, dark)
 
-    top = 18.2 - bounce
-    bw = 6.2 if direction in ('E', 'W') else 7.6
-    rrect(d, cx - bw, top, cx + bw, base_y - 10.5, 6.2, dark)
-    rrect(d, cx - bw + 0.7, top + 0.5, cx + bw - 0.5, base_y - 11.2, 5.6, body)
-    rrect(d, cx - bw + 1.6, top + 1.4, cx + bw - 2.4, top + 8, 3.5, body_hi)
+    # Body
+    top = 20.4 - bounce
+    rrect(d, cx - 9.4, top, cx + 9.4, base_y - 8.4, 6.4, dark)
+    rrect(d, cx - 8.6, top + 0.6, cx + 8.6, base_y - 9.1, 5.8, body)
+    rrect(d, cx - 5.4, top + 3.2, cx + 5.4, top + 11.4, 3.6, face)
+    circle(d, cx, top + 14.2, 2.1, accent)
 
-    shoulder = top + 5.5
+    # Arms
+    shoulder = top + 5.2
     if pose in ('dance_a', 'dance_b'):
-        line(d, cx - 6, shoulder, cx - 12, shoulder - 8, limb, 3.3)
-        line(d, cx + 6, shoulder, cx + 12, shoulder - 8, limb, 3.3)
-    elif direction == 'N':
-        line(d, cx - 6, shoulder, cx - 9 + la * 0.2, shoulder + 10, limb, 3.2)
-        line(d, cx + 6, shoulder, cx + 9 + ra * 0.2, shoulder + 10, limb, 3.2)
-    elif direction == 'S':
-        line(d, cx - 7, shoulder, cx - 10 + la * 0.2, shoulder + 11, limb, 3.3)
-        line(d, cx + 7, shoulder, cx + 10 + ra * 0.2, shoulder + 11, limb, 3.3)
+        rrect(d, cx - 14.5, shoulder - 8, cx - 8.4, shoulder + 4, 3.2, arm)
+        rrect(d, cx + 8.4, shoulder - 8, cx + 14.5, shoulder + 4, 3.2, arm)
     elif direction == 'E':
-        line(d, cx + 2, shoulder, cx + 12, shoulder + 8, limb, 3.4)
+        rrect(d, cx + 6.4, shoulder, cx + 13.6, shoulder + 11, 3.1, arm)
+    elif direction == 'W':
+        rrect(d, cx - 13.6, shoulder, cx - 6.4, shoulder + 11, 3.1, arm)
     else:
-        line(d, cx - 2, shoulder, cx - 12, shoulder + 8, limb, 3.4)
+        rrect(d, cx - 14.2, shoulder + la * 0.08, cx - 8.6, shoulder + 12, 3.1, arm)
+        rrect(d, cx + 8.6, shoulder + ra * 0.08, cx + 14.2, shoulder + 12, 3.1, arm)
 
-    hy = 13.0 - bounce
-    circle(d, cx, hy, 8.7, dark)
-    circle(d, cx, hy - 0.3, 8.1, head)
-    circle(d, cx - 2.4, hy - 2.8, 2.6, shine)
+    # Head + antenna
+    hy = 13.4 - bounce
+    rrect(d, cx - 8.6, hy - 7.4, cx + 8.6, hy + 8.2, 6.2, dark)
+    rrect(d, cx - 7.8, hy - 6.7, cx + 7.8, hy + 7.4, 5.6, body)
+    rrect(d, cx - 5.4, hy - 3.6, cx + 5.4, hy + 4.6, 3.4, face)
+    rrect(d, cx - 1.3, hy - 11.4, cx + 1.3, hy - 6.6, 1.2, accent)
+    circle(d, cx, hy - 13.2, 2.5, accent)
 
     show_face = direction == 'S' or pose in ('dance_a', 'dance_b', 'idle')
     if show_face:
-        circle(d, cx - 2.7, hy - 0.2, 1.55, eye)
-        circle(d, cx + 2.7, hy - 0.2, 1.55, eye)
-        circle(d, cx - 2.2, hy - 0.7, 0.55, P(255, 255, 255))
-        circle(d, cx + 3.2, hy - 0.7, 0.55, P(255, 255, 255))
-        d.arc([px(cx - 3.3), px(hy + 0.8), px(cx + 3.3), px(hy + 5.4)],
-              25, 160, fill=P(140, 70, 16), width=px(1.2))
+        circle(d, cx - 2.5, hy - 0.2, 1.45, eye)
+        circle(d, cx + 2.5, hy - 0.2, 1.45, eye)
+        circle(d, cx - 2.1, hy - 0.7, 0.5, P(255, 255, 255))
+        circle(d, cx + 2.9, hy - 0.7, 0.5, P(255, 255, 255))
+        d.arc([px(cx - 3.2), px(hy + 0.6), px(cx + 3.2), px(hy + 5.2)],
+              20, 160, fill=eye, width=px(1.15))
     elif direction == 'E':
-        circle(d, cx + 3.3, hy, 1.55, eye)
-        circle(d, cx + 3.8, hy - 0.5, 0.5, P(255, 255, 255))
+        circle(d, cx + 2.8, hy - 0.1, 1.45, eye)
+        circle(d, cx + 3.2, hy - 0.6, 0.5, P(255, 255, 255))
     elif direction == 'W':
-        circle(d, cx - 3.3, hy, 1.55, eye)
-        circle(d, cx - 2.8, hy - 0.5, 0.5, P(255, 255, 255))
+        circle(d, cx - 2.8, hy - 0.1, 1.45, eye)
+        circle(d, cx - 2.4, hy - 0.6, 0.5, P(255, 255, 255))
     else:
-        ellipse(d, cx, hy + 1.8, 5, 2.8, lerp(head, dark, 0.25))
+        rrect(d, cx - 4.4, hy - 1.2, cx + 4.4, hy + 2.4, 2, lerp(body, dark, 0.2))
 
 
 def draw_astro(frame, direction, phase, pose='walk', gray=False):
@@ -649,33 +545,30 @@ def build_marker():
     im = Image.new('RGBA', (w * DRAW, h * DRAW), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     # Pole.
-    rrect(d, 3.2, 2, 5.4, 32.5, 1, P(90, 96, 108))
-    rrect(d, 3.5, 2, 5.0, 32.5, 1, P(140, 148, 168))
-    circle(d, 4.3, 2.2, 1.7, P(255, 208, 64))
-    circle(d, 3.8, 1.7, 0.7, P(255, 255, 255, a=120))
+    rrect(d, 3.0, 2, 5.6, 32.5, 1.2, P(10, 22, 40))
+    rrect(d, 3.4, 2, 5.2, 32.5, 1.1, P(96, 165, 250))
+    circle(d, 4.3, 2.2, 1.9, P(250, 204, 21))
+    circle(d, 3.8, 1.7, 0.7, P(255, 255, 255, a=140))
     # Flag.
     flag = [
         (px(5.4), px(3.2)),
-        (px(18.4), px(8.0)),
+        (px(18.6), px(8.0)),
         (px(5.4), px(13.2)),
     ]
-    d.polygon(flag, fill=P(232, 56, 64))
-    # Lighter inner fold.
+    d.polygon(flag, fill=P(255, 69, 0))
     d.polygon([
         (px(5.4), px(4.4)),
-        (px(15.6), px(8.0)),
+        (px(15.8), px(8.0)),
         (px(5.4), px(12.0)),
-    ], fill=P(255, 92, 86))
-    # Star.
+    ], fill=P(255, 90, 31))
     star_c = (11.2, 8.0)
     pts = []
     for i in range(10):
         ang = math.radians(-90 + i * 36)
-        r = 2.15 if i % 2 == 0 else 0.9
+        r = 2.25 if i % 2 == 0 else 0.95
         pts.append((px(star_c[0] + math.cos(ang) * r),
                    px(star_c[1] + math.sin(ang) * r)))
-    d.polygon(pts, fill=P(255, 228, 96))
-    # Base.
+    d.polygon(pts, fill=P(250, 204, 21))
     ellipse(d, 4.3, 32.4, 5.5, 1.8, P(0, 0, 0, a=50))
     return down(im, w, h)
 

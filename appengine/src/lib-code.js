@@ -166,6 +166,13 @@ BlocklyCode.congratulations = function() {
       BlocklyCode.congratulationsKeyDown_, true);
 
   BlocklyGames.getElementById('dialogDoneText').textContent = levelMsg;
+  const dialog = BlocklyGames.getElementById('dialog');
+  if (dialog) {
+    dialog.classList.add('thinka-complete');
+  }
+  if (window['ThinkaFx'] && window['ThinkaFx']['celebrate']) {
+    window['ThinkaFx']['celebrate'](3);
+  }
 };
 
 /**

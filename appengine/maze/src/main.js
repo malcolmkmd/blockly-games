@@ -43,7 +43,7 @@ const CRASH_FALL = 3;
 const SKINS = [
   // sprite: 4x sheet of 21 avatar frames (logical 49x52, shown at 1029x52).
   // tiles: 4x sheet of 20 map tiles (logical 50x50, shown at 250x200).
-  // background: An optional 400x450 background image, or false.
+  // theme: CSS backdrop class. Garden on early stages, space later.
   // look: Colour of sonar-like look icon.
   // winSound: List of sounds (in various formats) to play when the player wins.
   // crashSound: List of sounds (in various formats) for player crashes.
@@ -51,35 +51,44 @@ const SKINS = [
   {
     sprite: 'maze/pegman.png',
     tiles: 'maze/tiles_pegman.png',
-    background: false,
-    look: '#000',
+    'theme': 'garden',
+    look: '#0A1628',
     winSound: ['maze/win.mp3', 'maze/win.ogg'],
     crashSound: ['maze/fail_pegman.mp3', 'maze/fail_pegman.ogg'],
     crashType: CRASH_STOP,
   },
   {
-    sprite: 'maze/astro.png',
+    sprite: 'maze/pegman.png',
     tiles: 'maze/tiles_astro.png',
-    background: 'maze/bg_astro.jpg',
-    // Coma star cluster, photo by George Hatfield, used with permission.
-    look: '#fff',
+    'theme': 'space',
+    look: '#FACC15',
     winSound: ['maze/win.mp3', 'maze/win.ogg'],
     crashSound: ['maze/fail_astro.mp3', 'maze/fail_astro.ogg'],
     crashType: CRASH_SPIN,
   },
   {
-    sprite: 'maze/panda.png',
+    sprite: 'maze/pegman.png',
     tiles: 'maze/tiles_panda.png',
-    background: 'maze/bg_panda.jpg',
-    // Spring canopy, photo by Rupert Fleetingly, CC licensed for reuse.
-    look: '#000',
+    'theme': 'orchard',
+    look: '#0A1628',
     winSound: ['maze/win.mp3', 'maze/win.ogg'],
     crashSound: ['maze/fail_panda.mp3', 'maze/fail_panda.ogg'],
     crashType: CRASH_FALL,
   },
 ];
-const SKIN_ID =
-    BlocklyGames.getIntegerParamFromUrl('skin', 0, SKINS.length - 1);
+/**
+ * Use the URL skin when the selector set one. Otherwise pick Garden for
+ * stages 1-4 and Space station for later stages.
+ * @returns {number} Skin index.
+ */
+function defaultSkinId_() {
+  if (BlocklyGames.getStringParamFromUrl('skin', '') !== '') {
+    return BlocklyGames.getIntegerParamFromUrl('skin', 0, SKINS.length - 1);
+  }
+  const stage = BlocklyGames.getIntegerParamFromUrl('stage', 1, 9);
+  return stage >= 5 ? 1 : 0;
+}
+const SKIN_ID = defaultSkinId_();
 const SKIN = SKINS[SKIN_ID];
 
 const SquareType = Maze.Levels.SquareType;
@@ -268,25 +277,7 @@ function drawMap() {
   const scale = Math.max(ROWS, COLS) * SQUARE_SIZE;
   svg.setAttribute('viewBox', '0 0 ' + scale + ' ' + scale);
 
-  // Draw the outer square.
-  Blockly.utils.dom.createSvgElement('rect', {
-      'height': MAZE_HEIGHT,
-      'width': MAZE_WIDTH,
-      'fill': '#F1EEE7',
-      'stroke-width': 1,
-      'stroke': '#CCB',
-    }, svg);
-
-  if (SKIN.background) {
-    const tile = Blockly.utils.dom.createSvgElement('image', {
-        'height': MAZE_HEIGHT,
-        'width': MAZE_WIDTH,
-        'x': 0,
-        'y': 0,
-      }, svg);
-    tile.setAttributeNS(Blockly.utils.dom.XLINK_NS, 'xlink:href',
-        SKIN.background);
-  }
+  drawBackdrop_(svg);
 
   // Draw the tiles making up the maze map.
 
@@ -347,15 +338,7 @@ function drawMap() {
   }
 
   drawCollectibles_(svg);
-
-  // Add finish marker.
-  const finishMarker = Blockly.utils.dom.createSvgElement('image', {
-      'id': 'finish',
-      'height': 34,
-      'width': 20,
-    }, svg);
-  finishMarker.setAttributeNS(Blockly.utils.dom.XLINK_NS, 'xlink:href',
-      'maze/marker.png');
+  drawGoal_(svg);
 
   // Pegman's clipPath element, whose (x, y) is reset by displayPegman
   const pegmanClip = Blockly.utils.dom.createSvgElement('clipPath', {
@@ -379,15 +362,105 @@ function drawMap() {
 }
 
 /**
+ * Paint a warm sky-to-ground gradient behind the transparent tiles.
+ * @param {!Element} svg The maze's SVG element.
+ * @private
+ */
+function drawBackdrop_(svg) {
+  const themes = {
+    'garden': ['#7DD3FC', '#FDE68A', '#86EFAC'],
+    'space': ['#0A1628', '#1E3A8A', '#1D4ED8'],
+    'orchard': ['#FDBA74', '#FDE68A', '#BBF7D0'],
+  };
+  const stops = themes[SKIN['theme']] || themes['garden'];
+  let defs = BlocklyGames.getElementById('mazeArtDefs');
+  if (!defs) {
+    defs = Blockly.utils.dom.createSvgElement('defs', {
+        'id': 'mazeArtDefs'
+      }, svg);
+  }
+  const grad = Blockly.utils.dom.createSvgElement('linearGradient', {
+      'id': 'mazeSkyGrad',
+      'x1': '0%',
+      'y1': '0%',
+      'x2': '0%',
+      'y2': '100%',
+    }, defs);
+  Blockly.utils.dom.createSvgElement('stop', {
+      'offset': '0%',
+      'stop-color': stops[0],
+    }, grad);
+  Blockly.utils.dom.createSvgElement('stop', {
+      'offset': '42%',
+      'stop-color': stops[1],
+    }, grad);
+  Blockly.utils.dom.createSvgElement('stop', {
+      'offset': '100%',
+      'stop-color': stops[2],
+    }, grad);
+  Blockly.utils.dom.createSvgElement('rect', {
+      'height': MAZE_HEIGHT,
+      'width': MAZE_WIDTH,
+      'fill': 'url(#mazeSkyGrad)',
+    }, svg);
+  svg.setAttribute('class', 'maze-theme-' + SKIN['theme']);
+}
+
+/**
+ * Big glowing portal and flag so the goal is obvious at a glance.
+ * @param {!Element} svg The maze's SVG element.
+ * @private
+ */
+function drawGoal_(svg) {
+  const goal = Blockly.utils.dom.createSvgElement('g', {
+      'id': 'finish',
+      'class': 'maze-goal',
+    }, svg);
+  Blockly.utils.dom.createSvgElement('circle', {
+      'class': 'maze-goal-glow',
+      'r': 22,
+      'fill': '#FACC15',
+      'opacity': 0.35,
+    }, goal);
+  Blockly.utils.dom.createSvgElement('circle', {
+      'class': 'maze-goal-ring',
+      'r': 16,
+      'fill': '#FF5A1F',
+      'stroke': '#FFF7ED',
+      'stroke-width': 3,
+    }, goal);
+  Blockly.utils.dom.createSvgElement('circle', {
+      'r': 8,
+      'fill': '#FACC15',
+    }, goal);
+  Blockly.utils.dom.createSvgElement('rect', {
+      'x': 14,
+      'y': -28,
+      'width': 3.5,
+      'height': 30,
+      'rx': 1.5,
+      'fill': '#0A1628',
+    }, goal);
+  Blockly.utils.dom.createSvgElement('polygon', {
+      'class': 'maze-goal-flag',
+      'points': '17.5,-27 36,-20 17.5,-13',
+      'fill': '#FF5A1F',
+    }, goal);
+}
+
+/**
  * Draw a gem on every collectible square.  Drawn as SVG rather than an image
  * so the maze needs no extra artwork.
  * @param {!Element} svg The maze's SVG element.
  * @private
  */
 function drawCollectibles_(svg) {
-  const defs = Blockly.utils.dom.createSvgElement('defs', {
-      'id': 'mazeArtDefs'
-    }, svg);
+  let defs = BlocklyGames.getElementById('mazeArtDefs');
+  if (!defs) {
+    defs = Blockly.utils.dom.createSvgElement('defs', {
+        'id': 'mazeArtDefs'
+      }, svg);
+  }
   const grad = Blockly.utils.dom.createSvgElement('linearGradient', {
       'id': 'mazeGemGrad',
       'x1': '0%',
@@ -1114,10 +1187,10 @@ function reset(first) {
 
   // Move the finish icon into position.
   const finishIcon = BlocklyGames.getElementById('finish');
-  finishIcon.setAttribute('x', SQUARE_SIZE * (finish_.x + 0.5) -
-      finishIcon.getAttribute('width') / 2);
-  finishIcon.setAttribute('y', SQUARE_SIZE * (finish_.y + 0.6) -
-      finishIcon.getAttribute('height'));
+  const finishX = SQUARE_SIZE * (finish_.x + 0.5);
+  const finishY = SQUARE_SIZE * (finish_.y + 0.55);
+  finishIcon.setAttribute('transform',
+      'translate(' + finishX + ',' + finishY + ')');
 
   // Make 'look' icon invisible and promote to top.
   const lookIcon = BlocklyGames.getElementById('look');
@@ -1443,6 +1516,9 @@ function animate() {
       }
       setTimeout(function() {
         showStars_(action[2]);
+        if (window['ThinkaFx']) {
+          window['ThinkaFx']['celebrate'](action[2]);
+        }
         BlocklyCode.congratulations();
       }, 1000);
   }
@@ -1474,11 +1550,15 @@ function showStars_(stars) {
     return;
   }
   container.textContent = '';
-  for (let i = 1; i <= 3; i++) {
-    const star = document.createElement('span');
-    star.className = i <= stars ? 'mazeStar mazeStarOn' : 'mazeStar';
-    star.textContent = '\u2605';
-    container.appendChild(star);
+  if (window['ThinkaFx'] && window['ThinkaFx']['paintStars']) {
+    window['ThinkaFx']['paintStars'](container, stars);
+  } else {
+    for (let i = 1; i <= 3; i++) {
+      const star = document.createElement('span');
+      star.className = i <= stars ? 'mazeStar mazeStarOn' : 'mazeStar';
+      star.textContent = '\u2605';
+      container.appendChild(star);
+    }
   }
   const caption = document.createElement('div');
   caption.className = 'mazeStarCaption';
@@ -1551,6 +1631,10 @@ function schedule(startPos, endPos) {
  * @param {boolean} forward True if forward, false if backward.
  */
 function scheduleFail(forward) {
+  const vis = BlocklyGames.getElementById('visualization');
+  if (window['ThinkaFx'] && vis) {
+    window['ThinkaFx']['shake'](vis);
+  }
   let deltaX = 0;
   let deltaY = 0;
   switch (pegmanD) {

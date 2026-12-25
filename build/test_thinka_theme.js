@@ -157,6 +157,21 @@ test('congratulations JS snippet stays on light paper', () => {
   assert.match(css, /#containerCode \.kwd \{/);
 });
 
+test('shared Thinka FX ships locally for wave-1 games', () => {
+  const js = read('appengine/common/thinka-fx.js');
+  const css = read('appengine/common/thinka-fx.css');
+  assert.match(js, /ThinkaFx/);
+  assert.match(js, /prefers-reduced-motion/);
+  assert.match(js, /MAX_CONFETTI/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.doesNotMatch(js, /https?:\/\//);
+  for (const page of ['maze.html', 'arcade.html', 'keys.html', 'reboot.html']) {
+    const html = read('appengine/' + page);
+    assert.match(html, /common\/thinka-fx\.css/, page);
+    assert.match(html, /common\/thinka-fx\.js/, page);
+  }
+});
+
 test('teacher unlock dialog ids are unchanged', () => {
   const src = read('appengine/src/html.js');
   assert.match(src, /id="dialogTeacherUnlock"/);

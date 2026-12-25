@@ -144,6 +144,8 @@ test('hub and Makefile register Keys as a first-class game', () => {
   assert.match(index, /id="card-keys"/);
   assert.match(index, /keys\.html/);
   assert.match(page, /keys\/style\.css/);
+  assert.match(page, /common\/thinka-fx\.css/);
+  assert.match(page, /common\/thinka-fx\.js/);
   assert.match(page, /common\/boot\.js/);
   assert.doesNotMatch(page, /fonts\.googleapis/);
 });

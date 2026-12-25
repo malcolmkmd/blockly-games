@@ -356,33 +356,32 @@ Arcade.Levels.ZONES = {
     title: 'Pop',
     kicker: 'Aim',
     input: 'mouse',
-    blurb: 'Pop the bubbles before they float away.',
-    help: 'Bubbles appear one at a time. Click a bubble to pop it and score. ' +
-        'Let it float away and you lose the point. From level 5 there are ' +
-        'red bombs — leave those alone!',
+    blurb: 'Click the numbered circles when the ring closes.',
+    help: 'Numbered circles appear with a shrinking ring. Click or tap when ' +
+        'the ring meets the circle. Later levels add doubles, holds, and sliders.',
     explainer: {
-      goal: 'Pop the blue bubbles before they float away.',
+      goal: 'Click each numbered circle when the ring closes.',
       steps: [
         {
           kind: 'pointer',
-          text: 'Click or tap a bubble. Leave the red bombs alone.',
+          text: 'Click or tap the circle as the ring shrinks onto it.',
         },
       ],
     },
     levels: Arcade.Levels.rows_([
-      'Giant bubbles',
-      'Big and slow',
-      'Big bubbles',
-      'A little smaller',
-      'Mind the bombs',
-      'Long stretch',
+      'Giant circles',
+      'Follow the line',
+      'Arcs and stars',
+      'Double and hold',
+      'Trace the path',
+      'Mix it up',
     ], [
-      'Huge bubbles and lots of time. Click the middle.',
-      'Still big and slow. Click before they float away.',
-      'Nice and big. Move the mouse, then click in the middle.',
-      'A little smaller now. Aim before you click.',
-      'Blue bubbles score. Red bombs cost you — do not click them.',
-      'Lots of bubbles, and each one stays up a while. Take your time.',
+      'Big slow circles. Click when the ring closes.',
+      'Circles land in a line. Keep the combo going.',
+      'Arcs and star shapes. Watch the numbers.',
+      'Some circles need two clicks. Some need a hold.',
+      'Trace the short paths, and grab the gold bubbles.',
+      'A new mix every time. Stay accurate for a high grade.',
     ], {
       rounds: Arcade.Levels.POP_ROUNDS,
       size: Arcade.Levels.POP_SIZE,

@@ -387,11 +387,15 @@ function applyChar(ch) {
   paintPrompt();
   paintStats();
   paintKeyboard();
+  flashKey_(ch, result.ok);
   paintRacer();
   const board = BlocklyGames.getElementById('keysBoard');
   if (board) {
     board.classList.toggle('is-wrong', !result.ok && !result.done);
     if (!result.ok && !result.done) {
+      if (window['ThinkaFx']) {
+        window['ThinkaFx']['shake'](board);
+      }
       window.setTimeout(function() {
         board.classList.remove('is-wrong');
       }, 180);
@@ -459,6 +463,38 @@ function paintStats() {
 /**
  * Light the target key (and Shift when needed).
  */
+/**
+ * Squash the on-screen key that was just pressed.
+ * @param {string} ch Character typed.
+ * @param {boolean} ok True when it matched.
+ * @private
+ */
+function flashKey_(ch, ok) {
+  const kb = BlocklyGames.getElementById('keysKeyboard');
+  if (!kb) {
+    return;
+  }
+  const key = String(ch || '').toLowerCase();
+  const nodes = kb.querySelectorAll('[data-key]');
+  let el = null;
+  for (let i = 0; i < nodes.length; i++) {
+    const value = nodes[i].getAttribute('data-key');
+    if (value === key || value === ch) {
+      el = nodes[i];
+      break;
+    }
+  }
+  if (!el) {
+    return;
+  }
+  el.classList.remove('is-down', 'is-miss');
+  void el.offsetWidth;
+  el.classList.add(ok ? 'is-down' : 'is-miss');
+  window.setTimeout(function() {
+    el.classList.remove('is-down', 'is-miss');
+  }, 160);
+}
+
 function paintKeyboard() {
   const kb = BlocklyGames.getElementById('keysKeyboard');
   if (!kb || !Keys.engine) {
@@ -568,6 +604,9 @@ function finishLevel() {
   const copy = 'Accuracy ' + Math.round(stats.accuracy) +
       '% · ' + Math.round(stats.wpm) + ' WPM · ' +
       stats.errors + (stats.errors === 1 ? ' miss' : ' misses');
+  if (stars && window['ThinkaFx']) {
+    window['ThinkaFx']['celebrate'](stars);
+  }
   showOverlay({
     title: hasNext ? 'Nice typing!' : 'Mode complete!',
     copy: copy,

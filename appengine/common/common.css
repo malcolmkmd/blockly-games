@@ -225,7 +225,7 @@ html[dir="RTL"] .farSide {
   letter-spacing: 0.1em;
 }
 .mazeStarOn {
-  color: #fc3;
+  color: #FACC15;
 }
 .mazeStarCaption {
   color: var(--thinka-muted);

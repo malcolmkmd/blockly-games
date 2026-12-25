@@ -167,6 +167,12 @@ function initPlay(zone) {
   text('arcadeHint', level.hint);
   text('arcadeFoot', zone.input === 'mouse' ? 'Mouse game' :
       (zone.input === 'keys' ? 'Keyboard game' : 'Mouse and keyboard game'));
+  const musicBtn = BlocklyGames.getElementById('arcadeMusic');
+  if (musicBtn && zone.id === 'pop') {
+    musicBtn.hidden = false;
+    paintPopMusicButton_();
+    BlocklyGames.bindClick(musicBtn, togglePopMusic_);
+  }
   if (window['ThinkaMetrics']) {
     window['ThinkaMetrics']['exerciseOpen']({
       'week': window['ThinkaMetrics']['lessonWeek']() || 1,
@@ -732,6 +738,19 @@ function paintHud(nowMs) {
   text('arcadeScore', String(stats.score));
   text('arcadeStreak', String(stats.streak));
   text('arcadeLeft', String(Math.max(0, stats.rounds - stats.resolved)));
+  if (Arcade.zone && Arcade.zone.id === 'pop') {
+    const comboLabel = BlocklyGames.getElementById('arcadeStreakLabel');
+    if (comboLabel) {
+      comboLabel.textContent = 'Combo';
+    }
+    const mult = 1 + Math.min(3, Math.floor((stats.streak || 0) / 4));
+    text('arcadeStreak', stats.streak ? (stats.streak + ' \u00d7' + mult) : '0');
+    const accStat = BlocklyGames.getElementById('arcadeAccStat');
+    if (accStat) {
+      accStat.hidden = false;
+    }
+    text('arcadeAcc', Math.round(stats.accuracy || 0) + '%');
+  }
   const clock = BlocklyGames.getElementById('arcadeClock');
   if (clock) {
     const pct = stats.budgetMs ?
@@ -902,9 +921,12 @@ function showResult(stats) {
   } else {
     title = 'Good try!';
   }
-  const copy = stats.score + ' points \u00b7 ' + stats.hits + ' of ' +
+  const grade = Arcade.zone && Arcade.zone.id === 'pop' ?
+      popGrade_(stats.accuracy) : '';
+  const copy = (grade ? 'Grade ' + grade + ' \u00b7 ' : '') +
+      stats.score + ' points \u00b7 ' + stats.hits + ' of ' +
       stats.rounds + ' \u00b7 ' + Math.round(stats.accuracy) + '% accurate' +
-      (stats.bestStreak > 1 ? ' \u00b7 best streak ' + stats.bestStreak : '');
+      (stats.bestStreak > 1 ? ' \u00b7 best combo ' + stats.bestStreak : '');
 
   let primary = 'Play again';
   let go = again;
@@ -920,6 +942,9 @@ function showResult(stats) {
   }
   const replaySecondary = mastered && !next;
 
+  if (stats.stars && window['ThinkaFx']) {
+    window['ThinkaFx']['celebrate'](stats.stars);
+  }
   showOverlay({
     title: title,
     copy: copy,
@@ -1445,6 +1470,9 @@ function flashMiss() {
     return;
   }
   el.classList.add('is-wrong');
+  if (window['ThinkaFx']) {
+    window['ThinkaFx']['shake'](el);
+  }
   window.setTimeout(function() {
     el.classList.remove('is-wrong');
   }, 170);
@@ -1461,6 +1489,11 @@ function floatLabel(fx, fy, label, good) {
   const el = addToStage('arcade-float' + (good ? '' : ' arcade-float--bad'));
   el.textContent = label;
   placeAt(el, fx, fy);
+  if (good && window['ThinkaFx'] && stage()) {
+    const box = stage().getBoundingClientRect();
+    window['ThinkaFx']['burst'](
+        box.left + fx * box.width, box.top + fy * box.height, '#FACC15');
+  }
   window.setTimeout(function() {
     if (el.parentNode) {
       el.parentNode.removeChild(el);
@@ -1494,95 +1527,487 @@ function makeController(zoneId) {
 }
 
 /**
- * Pop: click the bubbles, leave the bombs.
+ * Letter grade from accuracy, shown on the Pop result card.
+ * @param {number} accuracy Percent 0-100.
+ * @returns {string} S, A, B, or C.
+ */
+function popGrade_(accuracy) {
+  const acc = accuracy || 0;
+  if (acc >= 95) {
+    return 'S';
+  }
+  if (acc >= 90) {
+    return 'A';
+  }
+  if (acc >= 75) {
+    return 'B';
+  }
+  return 'C';
+}
+
+const POP_MUSIC_KEY = 'arcade_pop_music';
+let popMusicWanted_ = true;
+let popAudio_ = null;
+let popMusicTimer_ = 0;
+
+function popMusicOn_() {
+  try {
+    const raw = window.localStorage[POP_MUSIC_KEY];
+    if (raw === 'off') {
+      return false;
+    }
+  } catch (e) {
+    // Storage blocked: keep the default.
+  }
+  return popMusicWanted_;
+}
+
+function paintPopMusicButton_() {
+  const btn = BlocklyGames.getElementById('arcadeMusic');
+  if (!btn) {
+    return;
+  }
+  const on = popMusicOn_();
+  btn.textContent = on ? '♪ Music on' : '♪ Music off';
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function togglePopMusic_() {
+  popMusicWanted_ = !popMusicOn_();
+  try {
+    window.localStorage[POP_MUSIC_KEY] = popMusicWanted_ ? 'on' : 'off';
+  } catch (e) {
+    // Ignore quota / SecurityError.
+  }
+  paintPopMusicButton_();
+  if (popMusicWanted_) {
+    startPopMusic_();
+  } else {
+    stopPopMusic_();
+  }
+}
+
+function startPopMusic_() {
+  if (!popMusicOn_()) {
+    return;
+  }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) {
+    return;
+  }
+  if (!popAudio_) {
+    popAudio_ = new Ctx();
+  }
+  if (popAudio_.state === 'suspended' && popAudio_.resume) {
+    popAudio_.resume();
+  }
+  stopPopMusic_();
+  const melody = [392, 494, 587, 494, 440, 523, 659, 523];
+  let step = 0;
+  const beat = function() {
+    if (!popAudio_ || !popMusicOn_()) {
+      return;
+    }
+    const now = popAudio_.currentTime;
+    const osc = popAudio_.createOscillator();
+    const gain = popAudio_.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = melody[step % melody.length];
+    gain.gain.value = 0.035;
+    osc.connect(gain);
+    gain.connect(popAudio_.destination);
+    osc.start(now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.stop(now + 0.18);
+    if (step % 2 === 0) {
+      const bass = popAudio_.createOscillator();
+      const bassGain = popAudio_.createGain();
+      bass.type = 'sine';
+      bass.frequency.value = 196;
+      bassGain.gain.value = 0.03;
+      bass.connect(bassGain);
+      bassGain.connect(popAudio_.destination);
+      bass.start(now);
+      bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+      bass.stop(now + 0.22);
+    }
+    step++;
+    popMusicTimer_ = window.setTimeout(beat, 420);
+  };
+  beat();
+}
+
+function stopPopMusic_() {
+  if (popMusicTimer_) {
+    window.clearTimeout(popMusicTimer_);
+    popMusicTimer_ = 0;
+  }
+}
+
+/**
+ * Place Pop notes in a level pattern, with a little jitter so replays differ.
+ * @param {number} lv Level number.
+ * @param {number} i Note index.
+ * @param {number} total Note count.
+ * @param {number} sizePx Circle size.
+ * @returns {{x: number, y: number}} Stage fractions.
+ */
+function popPatternSpot_(lv, i, total, sizePx) {
+  const t = total <= 1 ? 0 : i / (total - 1);
+  const jitter = function() {
+    return (Math.random() - 0.5) * 0.07;
+  };
+  const spin = Math.random() * Math.PI * 2;
+  if (lv <= 1) {
+    return randomSpot(sizePx);
+  }
+  if (lv === 2) {
+    return {x: 0.16 + t * 0.68 + jitter(), y: 0.28 + (i % 2) * 0.36 + jitter()};
+  }
+  if (lv === 3) {
+    if (i % 2 === 0) {
+      const ang = t * Math.PI * 1.6 - 0.4 + spin * 0.15;
+      return {x: 0.5 + Math.cos(ang) * 0.3 + jitter(), y: 0.5 + Math.sin(ang) * 0.28 + jitter()};
+    }
+    const ang = (i / Math.max(1, total)) * Math.PI * 2 + spin;
+    const r = i % 4 < 2 ? 0.18 : 0.32;
+    return {x: 0.5 + Math.cos(ang) * r + jitter(), y: 0.5 + Math.sin(ang) * r + jitter()};
+  }
+  if (lv === 4) {
+    const ang = (i / Math.max(1, total)) * Math.PI * 2 + spin;
+    const r = i % 2 ? 0.18 : 0.32;
+    return {x: 0.5 + Math.cos(ang) * r + jitter(), y: 0.5 + Math.sin(ang) * r + jitter()};
+  }
+  if (lv === 5) {
+    return {
+      x: 0.18 + ((i * 3) % 5) * 0.16 + jitter(),
+      y: 0.22 + ((i * 2) % 4) * 0.18 + jitter(),
+    };
+  }
+  return randomSpot(sizePx);
+}
+
+/**
+ * Pop: osu-style numbered hit circles with approach rings.
  * @returns {!Object} Controller.
  */
 function popController() {
   const level = Arcade.level;
   const engine = Arcade.engine;
-  // Good bubbles are the scoring chances; bombs are extra distractors.
-  const queue = [];
+  const lv = BlocklyGames.LEVEL;
+  const notes = [];
   for (let i = 0; i < level.rounds; i++) {
-    queue.push(false);
-  }
-  for (let i = 0; i < (level.bombs || 0); i++) {
-    queue.push(true);
-  }
-  shuffle(queue);
-
-  let current = null;
-  let isBomb = false;
-  let expiresAt = 0;
-  let spot = {x: 0.5, y: 0.5};
-
-  function clear() {
-    if (current && current.parentNode) {
-      current.parentNode.removeChild(current);
+    const spot = popPatternSpot_(lv, i, level.rounds, level.size);
+    let kind = 'single';
+    if (lv >= 4 && i % 5 === 3) {
+      kind = 'double';
+    } else if (lv >= 4 && i % 6 === 5) {
+      kind = 'hold';
+    } else if (lv >= 5 && i % 5 === 2) {
+      kind = 'slider';
+    } else if (lv >= 5 && i % 7 === 6) {
+      kind = 'gold';
     }
-    current = null;
+    const x = Math.max(0.12, Math.min(0.88, spot.x));
+    const y = Math.max(0.16, Math.min(0.84, spot.y));
+    const note = {
+      'n': i + 1,
+      'x': x,
+      'y': y,
+      'kind': kind,
+      'size': level.size,
+      'life': level.life,
+    };
+    if (kind === 'slider') {
+      const ang = Math.random() * Math.PI * 2;
+      const len = 0.16 + Math.random() * 0.08;
+      note['x2'] = Math.max(0.14, Math.min(0.86, x + Math.cos(ang) * len));
+      note['y2'] = Math.max(0.18, Math.min(0.82, y + Math.sin(ang) * len));
+    }
+    notes.push(note);
+  }
+  const bombs = [];
+  for (let b = 0; b < (level.bombs || 0); b++) {
+    const spot = randomSpot(level.size * 0.7);
+    bombs.push({'x': spot.x, 'y': spot.y, 'size': level.size * 0.7});
   }
 
-  function spawn(now) {
-    if (!queue.length) {
+  const live = [];
+  let next = 0;
+  let startedAt = 0;
+  let holdNote = null;
+  const gap = Math.max(380, level.life * 0.38);
+  const tighten = Math.max(0.55, 1 - (lv - 1) * 0.08);
+  const windows = {
+    perfect: Math.max(140, level.life * 0.10 * tighten),
+    great: Math.max(240, level.life * 0.18 * tighten),
+    good: Math.max(360, level.life * 0.30 * tighten),
+  };
+
+  function dropEl(el) {
+    if (el && el.parentNode) {
+      el.parentNode.removeChild(el);
+    }
+  }
+
+  function clearLive(note) {
+    dropEl(note && note.el);
+    dropEl(note && note.ring);
+    dropEl(note && note.path);
+    dropEl(note && note.end);
+  }
+
+  function placeSliderPath_(path, x1, y1, x2, y2) {
+    const box = stage().getBoundingClientRect();
+    const dx = (x2 - x1) * box.width;
+    const dy = (y2 - y1) * box.height;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    path.style.left = (x1 * 100) + '%';
+    path.style.top = (y1 * 100) + '%';
+    path.style.width = len + 'px';
+    path.style.transform = 'translate(0, -50%) rotate(' + ang + 'deg)';
+  }
+
+  function pointerFrac_(e) {
+    const box = stage().getBoundingClientRect();
+    return {
+      x: box.width ? (e.clientX - box.left) / box.width : 0,
+      y: box.height ? (e.clientY - box.top) / box.height : 0,
+    };
+  }
+
+  function nearEnd_(note, fx, fy) {
+    const dx = fx - note['x2'];
+    const dy = fy - note['y2'];
+    return Math.sqrt(dx * dx + dy * dy) < 0.12;
+  }
+
+  function spawnNote(note, now) {
+    const el = addToStage('arcade-hit arcade-hit--' + note.kind, 'button');
+    el.type = 'button';
+    el.style.width = note.size + 'px';
+    el.style.height = note.size + 'px';
+    el.textContent = String(note.n);
+    el.setAttribute('aria-label', 'Circle ' + note.n);
+    placeAt(el, note.x, note.y);
+    const ring = addToStage('arcade-approach');
+    ring.style.width = note.size + 'px';
+    ring.style.height = note.size + 'px';
+    placeAt(ring, note.x, note.y);
+    note.el = el;
+    note.ring = ring;
+    if (note.kind === 'slider') {
+      const path = addToStage('arcade-slider-path');
+      placeSliderPath_(path, note.x, note.y, note['x2'], note['y2']);
+      const end = addToStage('arcade-slider-end');
+      const endSize = Math.round(note.size * 0.62);
+      end.style.width = endSize + 'px';
+      end.style.height = endSize + 'px';
+      placeAt(end, note['x2'], note['y2']);
+      note.path = path;
+      note.end = end;
+      el.setAttribute('aria-label', 'Slider ' + note.n);
+    } else if (note.kind === 'hold') {
+      el.setAttribute('aria-label', 'Hold circle ' + note.n);
+    } else if (note.kind === 'double') {
+      el.setAttribute('aria-label', 'Double circle ' + note.n);
+    }
+    note.born = now;
+    note.hitAt = now + note.life * 0.72;
+    note.clicks = 0;
+    note.holding = false;
+    note.reached = false;
+    live.push(note);
+    el.addEventListener('pointerdown', function(e) {
+      onNoteDown(e, note);
+    });
+    el.addEventListener('pointerup', function(e) {
+      onNoteUp(e, note);
+    });
+  }
+
+  function spawnBomb(bomb) {
+    const el = addToStage('arcade-hit arcade-hit--bomb', 'button');
+    el.type = 'button';
+    el.style.width = bomb.size + 'px';
+    el.style.height = bomb.size + 'px';
+    el.textContent = '!';
+    placeAt(el, bomb.x, bomb.y);
+    bomb.el = el;
+    el.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+      engine.penalty(Date.now());
+      floatLabel(bomb.x, bomb.y, 'bomb', false);
+      flashMiss();
+      if (el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    });
+  }
+
+  function judge(note, now) {
+    const dt = Math.abs(now - note.hitAt);
+    if (dt <= windows.perfect) {
+      return 'Perfect';
+    }
+    if (dt <= windows.great) {
+      return 'Great';
+    }
+    if (dt <= windows.good) {
+      return 'Good';
+    }
+    return '';
+  }
+
+  function succeed(note, now, label) {
+    const points = engine.hit(now);
+    const tag = note.kind === 'gold' ? 'Gold ' + label : label;
+    floatLabel(note.x, note.y, tag + ' +' + points, true);
+    clearLive(note);
+    const idx = live.indexOf(note);
+    if (idx !== -1) {
+      live.splice(idx, 1);
+    }
+  }
+
+  function fail(note, now) {
+    engine.miss(now);
+    floatLabel(note.x, note.y, 'Miss', false);
+    flashMiss();
+    clearLive(note);
+    const idx = live.indexOf(note);
+    if (idx !== -1) {
+      live.splice(idx, 1);
+    }
+  }
+
+  function onNoteDown(e, note) {
+    e.preventDefault();
+    const now = Date.now();
+    if (note.kind === 'hold') {
+      note.holding = true;
+      holdNote = note;
       return;
     }
-    isBomb = queue.shift();
-    spot = randomSpot(level.size);
-    current = addToStage(
-        'arcade-bubble' + (isBomb ? ' arcade-bubble--bomb' : ''), 'button');
-    current.type = 'button';
-    current.style.width = level.size + 'px';
-    current.style.height = level.size + 'px';
-    current.setAttribute('aria-label', isBomb ? 'Bomb, do not click' : 'Bubble');
-    placeAt(current, spot.x, spot.y);
-    expiresAt = now + level.life;
-    current.addEventListener('pointerdown', onPointer);
+    if (note.kind === 'double') {
+      note.clicks++;
+      if (note.clicks < 2) {
+        floatLabel(note.x, note.y, 'again', true);
+        return;
+      }
+    }
+    if (note.kind === 'slider') {
+      note.holding = true;
+      holdNote = note;
+      try {
+        note.el.setPointerCapture(e.pointerId);
+      } catch (err) {
+        // Capture is optional; stage move still tracks the drag.
+      }
+      return;
+    }
+    if (now < note.hitAt - windows.good) {
+      // Too early for young kids: leave the circle up.
+      return;
+    }
+    const label = judge(note, now) || 'Good';
+    succeed(note, now, label);
   }
 
-  function onPointer(e) {
-    e.preventDefault();
-    if (!current) {
+  function onNoteUp(e, note) {
+    if (!note.holding) {
       return;
     }
     const now = Date.now();
-    if (isBomb) {
-      engine.penalty(now);
-      floatLabel(spot.x, spot.y, '-' + Arcade.Scoring.MISS_PENALTY, false);
-      flashMiss();
+    note.holding = false;
+    holdNote = null;
+    if (note.kind === 'hold' && now >= note.hitAt - windows.good) {
+      succeed(note, now, 'Hold');
+    } else if (note.kind === 'slider' && note.reached) {
+      succeed(note, now, 'Slider');
     } else {
-      const points = engine.hit(now);
-      floatLabel(spot.x, spot.y, '+' + points, true);
+      fail(note, now);
     }
-    clear();
-    if (!engine.isComplete()) {
-      spawn(now);
+  }
+
+  function onStageMove(e) {
+    if (!holdNote || holdNote.kind !== 'slider' || !holdNote.holding) {
+      return;
     }
+    const pos = pointerFrac_(e);
+    if (nearEnd_(holdNote, pos.x, pos.y)) {
+      holdNote.reached = true;
+      succeed(holdNote, Date.now(), 'Slider');
+      holdNote = null;
+    }
+  }
+
+  function onStageUp() {
+    if (!holdNote) {
+      return;
+    }
+    onNoteUp(null, holdNote);
   }
 
   return {
     setup: function() {
-      spawn(Date.now());
+      startedAt = Date.now();
+      startPopMusic_();
+      const stageEl = stage();
+      if (stageEl) {
+        stageEl.addEventListener('pointermove', onStageMove);
+        stageEl.addEventListener('pointerup', onStageUp);
+        stageEl.addEventListener('pointercancel', onStageUp);
+      }
+      for (let i = 0; i < bombs.length; i++) {
+        spawnBomb(bombs[i]);
+      }
     },
     update: function(now) {
-      if (!current) {
-        if (!engine.isComplete()) {
-          spawn(now);
-        }
-        return;
+      while (next < notes.length && startedAt + next * gap <= now) {
+        spawnNote(notes[next], now);
+        next++;
       }
-      if (now >= expiresAt) {
-        if (!isBomb) {
-          // A bubble that floats away costs a chance.
-          engine.miss(now);
-          floatLabel(spot.x, spot.y, 'miss', false);
+      for (let i = live.length - 1; i >= 0; i--) {
+        const note = live[i];
+        const age = now - note.born;
+        const scale = Math.max(1, 2.15 - (age / (note.life * 0.72)) * 1.15);
+        if (note.ring) {
+          note.ring.style.transform =
+              'translate(-50%, -50%) scale(' + scale + ')';
         }
-        clear();
-        if (!engine.isComplete()) {
-          spawn(now);
+        if (note.kind === 'hold' && note.holding && now >= note.hitAt) {
+          succeed(note, now, 'Hold');
+          holdNote = null;
+          continue;
+        }
+        if (note.kind === 'slider' && note.holding && note.reached) {
+          succeed(note, now, 'Slider');
+          holdNote = null;
+          continue;
+        }
+        if (now > note.hitAt + windows.good) {
+          fail(note, now);
         }
       }
     },
-    teardown: clear,
+    teardown: function() {
+      stopPopMusic_();
+      holdNote = null;
+      const stageEl = stage();
+      if (stageEl) {
+        stageEl.removeEventListener('pointermove', onStageMove);
+        stageEl.removeEventListener('pointerup', onStageUp);
+        stageEl.removeEventListener('pointercancel', onStageUp);
+      }
+      while (live.length) {
+        clearLive(live.pop());
+      }
+      if (stageEl) {
+        stageEl.textContent = '';
+      }
+    },
   };
 }
 

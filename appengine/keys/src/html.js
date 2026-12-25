@@ -31,14 +31,26 @@ Keys.html.ROWS = [
  * @type {!Object<string, string>}
  */
 Keys.html.HOME_ZONE = {
-  'a': 'pinky',
-  's': 'ring',
-  'd': 'middle',
-  'f': 'index',
-  'j': 'index',
-  'k': 'middle',
-  'l': 'ring',
-  ';': 'pinky',
+  'a': 'pinky', 's': 'ring', 'd': 'middle', 'f': 'index',
+  'j': 'index', 'k': 'middle', 'l': 'ring', ';': 'pinky',
+};
+
+/**
+ * Finger colour for every letter key, so Lessons can hint the whole board.
+ * @type {!Object<string, string>}
+ */
+Keys.html.FINGER = {
+  'q': 'pinky', 'a': 'pinky', 'z': 'pinky', '1': 'pinky', '`': 'pinky',
+  'w': 'ring', 's': 'ring', 'x': 'ring', '2': 'ring',
+  'e': 'middle', 'd': 'middle', 'c': 'middle', '3': 'middle',
+  'r': 'index', 'f': 'index', 'v': 'index', 't': 'index', 'g': 'index',
+  'b': 'index', '4': 'index', '5': 'index',
+  'y': 'index', 'h': 'index', 'n': 'index', 'u': 'index', 'j': 'index',
+  'm': 'index', '6': 'index', '7': 'index',
+  'i': 'middle', 'k': 'middle', ',': 'middle', '8': 'middle',
+  'o': 'ring', 'l': 'ring', '.': 'ring', '9': 'ring',
+  'p': 'pinky', ';': 'pinky', '/': 'pinky', '0': 'pinky',
+  '-': 'pinky', '=': 'pinky', '[': 'pinky', ']': 'pinky', '\'': 'pinky',
 };
 
 /**
@@ -139,7 +151,7 @@ Keys.html.keyboard_ = function() {
     }
     for (let i = 0; i < row.length; i++) {
       const ch = row[i];
-      const zone = Keys.html.HOME_ZONE[ch] || '';
+      const zone = Keys.html.FINGER[ch] || Keys.html.HOME_ZONE[ch] || '';
       const zoneClass = zone ? ' keys-kb-key--' + zone : '';
       html += `<button type="button" class="keys-kb-key${zoneClass}" data-key="${BlocklyGames.esc(ch)}">${BlocklyGames.esc(ch === '\'' ? '\'' : ch)}</button>`;
     }
@@ -161,14 +173,17 @@ Keys.html.keyboard_ = function() {
  */
 Keys.html.carSvg_ = function() {
   return `
-<svg class="keys-car-svg" viewBox="0 0 88 48" width="88" height="48" aria-hidden="true">
-  <rect x="10" y="18" width="62" height="16" rx="8" fill="#FF4500"/>
-  <rect x="28" y="8" width="28" height="14" rx="6" fill="#FFB199"/>
-  <circle cx="26" cy="36" r="8" fill="#121F12"/>
-  <circle cx="26" cy="36" r="3.5" fill="#F8FAFC"/>
-  <circle cx="62" cy="36" r="8" fill="#121F12"/>
-  <circle cx="62" cy="36" r="3.5" fill="#F8FAFC"/>
-  <circle cx="70" cy="22" r="3" fill="#FACC15"/>
+<svg class="keys-car-svg" viewBox="0 0 96 52" width="96" height="52" aria-hidden="true">
+  <ellipse cx="48" cy="46" rx="30" ry="4" fill="rgba(10,22,40,0.35)"/>
+  <rect x="8" y="22" width="74" height="18" rx="9" fill="#FF5A1F" stroke="#0A1628" stroke-width="3"/>
+  <path d="M28 22 L36 10 H62 L72 22 Z" fill="#60A5FA" stroke="#0A1628" stroke-width="3"/>
+  <rect x="40" y="13" width="18" height="8" rx="3" fill="#DBEAFE"/>
+  <circle cx="28" cy="40" r="8" fill="#0A1628"/>
+  <circle cx="28" cy="40" r="3.4" fill="#F8FAFC"/>
+  <circle cx="68" cy="40" r="8" fill="#0A1628"/>
+  <circle cx="68" cy="40" r="3.4" fill="#F8FAFC"/>
+  <circle cx="78" cy="28" r="3.2" fill="#FACC15"/>
+  <rect x="10" y="26" width="8" height="5" rx="2" fill="#FACC15"/>
 </svg>`;
 };
 

@@ -184,6 +184,23 @@ def handle(method, path, query, raw, store=None):
       if info is None:
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade')})
+    if path == '/class/api/puzzles' and method == 'GET':
+      token = ''
+      lesson = 't1w1'
+      got = query.get('token')
+      if isinstance(got, list):
+        token = got[0] if got else ''
+      elif isinstance(got, str):
+        token = got
+      got_lesson = query.get('lesson')
+      if isinstance(got_lesson, list):
+        lesson = got_lesson[0] if got_lesson else 't1w1'
+      elif isinstance(got_lesson, str) and got_lesson:
+        lesson = got_lesson
+      puzzles = store.list_puzzles(token, lesson)
+      if puzzles is None:
+        return _error(401, 'sign-in')
+      return _json(200, {'ok': True, 'puzzles': puzzles})
     if path == '/class/api/progress' and method == 'GET':
       token = ''
       got = query.get('token')

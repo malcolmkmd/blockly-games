@@ -5,7 +5,7 @@
  */
 /**
  * Reusable explainer shell. Scenes draw into #xpRoot and call
- * ctx.done(), ctx.hint(), ctx.recordAttempt(), or ctx.finish(). No audio.
+ * ctx.done(), ctx.hint(), ctx.recordAttempt(), or ctx.finish(). Soft synth sounds.
  *
  * ctx.finish() marks the explainer done and plays a short hand-off straight
  * into the week's exercise. Later weeks pass week, exerciseHref and
@@ -528,6 +528,9 @@
     if (!api || !state) {
       return;
     }
+    if (state.part === 'exercise') {
+      return;
+    }
     api.saveExplainer(state.week, {
       attempts: state.attempts,
       wrongAttempts: state.wrongAttempts,
@@ -657,9 +660,15 @@
       done: function() {
         $('xpHint').textContent = '';
         $('xpNext').hidden = false;
+        if (root.ThinkaSfx) {
+          ThinkaSfx.play('snap');
+        }
       },
       hint: function(text) {
         $('xpHint').textContent = text || 'Try again';
+        if (root.ThinkaSfx) {
+          ThinkaSfx.play('bonk');
+        }
         if (!state) {
           return;
         }
@@ -724,6 +733,9 @@
         wipe = $('xpWipe');
         if (wipe) {
           wipe.hidden = false;
+        }
+        if (root.ThinkaSfx) {
+          ThinkaSfx.play('whoosh');
         }
         dots = document.querySelectorAll('.xp-dot');
         if (dots.length) {
@@ -835,6 +847,26 @@
         }
         setNeedsHelp(!state.needsHelp);
       });
+    }
+    var mute = $('xpMute');
+    if (mute && !mute._xpBound) {
+      mute._xpBound = true;
+      function paintMute() {
+        var off = !root.ThinkaSfx || ThinkaSfx.isMuted();
+        mute.textContent = off ? 'Sound off' : 'Sound on';
+        mute.setAttribute('aria-pressed', off ? 'true' : 'false');
+      }
+      mute.addEventListener('click', function() {
+        if (!root.ThinkaSfx) {
+          return;
+        }
+        ThinkaSfx.setLessonMuted(!ThinkaSfx.isMuted());
+        paintMute();
+        if (!ThinkaSfx.isMuted()) {
+          ThinkaSfx.play('tap');
+        }
+      });
+      paintMute();
     }
     renderDots();
     runScene();

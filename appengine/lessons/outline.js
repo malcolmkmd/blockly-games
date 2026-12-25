@@ -75,6 +75,38 @@
     };
   }
 
+  function bandsForMarket(week, labels) {
+    return {
+      foundation: {
+        label: 'Foundation',
+        grades: 'Gr 1–3',
+        exerciseHref: 'lesson-play.html?week=' + week + '&part=exercise',
+        exerciseLabel: labels.foundation,
+        earlyHref: 'lesson-play.html?week=' + week + '&part=exercise',
+        earlyLabel: 'Keep going',
+        levels: 1
+      },
+      intermediate: {
+        label: 'Intermediate',
+        grades: 'Gr 4–6',
+        exerciseHref: 'lesson-play.html?week=' + week + '&part=exercise',
+        exerciseLabel: labels.intermediate,
+        earlyHref: 'lesson-play.html?week=' + week + '&part=exercise',
+        earlyLabel: 'Keep going',
+        levels: 1
+      },
+      senior: {
+        label: 'Senior',
+        grades: 'Gr 7–9',
+        exerciseHref: 'lesson-play.html?week=' + week + '&part=exercise',
+        exerciseLabel: labels.senior,
+        earlyHref: 'lesson-play.html?week=' + week + '&part=exercise',
+        earlyLabel: 'Keep going',
+        levels: 1
+      }
+    };
+  }
+
   function bandsForSequence() {
     return {
       foundation: {
@@ -191,16 +223,58 @@
         'Early finishers: Keep going for harder generated patterns, or make a firefly pattern for a classmate.'
       ]
     },
-    soon(3, 'Keyboard', 'market', cue(
-        'Why are the letters not in A B C order?',
-        'Looking down; one-finger hunting; slouching',
-        'Which keys have bumps? Why do you think they are there?'
-    )),
-    soon(4, 'Typing', 'market', cue(
-        'Is the mouse or the keyboard quicker? When?',
-        'Speed over accuracy; Caps Lock left on instead of Shift',
-        'Tell your partner one shortcut you used today.'
-    )),
+    {
+      week: 3,
+      id: 't1w3',
+      concept: 'Keyboard',
+      world: 'market',
+      ready: true,
+      player: 'keyboard',
+      minutes: 20,
+      parts: PARTS,
+      bands: bandsForMarket(3, {
+        foundation: 'Keys Lessons + Zap',
+        intermediate: 'Keys Race + Zap',
+        senior: 'Keys Code'
+      }),
+      cueCard: cue(
+          'Why are the letters not in A B C order?',
+          'Looking down; one-finger hunting; slouching',
+          'Which keys have bumps? Why do you think they are there?'
+      ),
+      teacherNotes: [
+        'Hook (2 min): Ask why letters are not in A B C order.',
+        'Explainer (5 min): Mirror the keys, find the glow, Space, Enter, Backspace, F and J, sit tall.',
+        'Exercise (10 min): Market hunt, then Keys, Zap or Catch from the lesson.',
+        'Share (3 min): Which keys have bumps?'
+      ]
+    },
+    {
+      week: 4,
+      id: 't1w4',
+      concept: 'Typing',
+      world: 'market',
+      ready: true,
+      player: 'typing',
+      minutes: 20,
+      parts: PARTS,
+      bands: bandsForMarket(4, {
+        foundation: 'Lessons + Combo',
+        intermediate: 'Keys Race + Code',
+        senior: 'Keys Code'
+      }),
+      cueCard: cue(
+          'Is the mouse or the keyboard quicker? When?',
+          'Speed over accuracy; Caps Lock left on instead of Shift',
+          'Tell your partner one shortcut you used today.'
+      ),
+      teacherNotes: [
+        'Hook (2 min): Ask when keys beat the mouse.',
+        'Explainer (5 min): Shift for capitals, a short word, then mouse and keys together.',
+        'Exercise (10 min): Evening rush, then Race, Combo or Code.',
+        'Share (3 min): One shortcut or capital-letter trick.'
+      ]
+    },
     {
       week: 5,
       id: 't1w5',

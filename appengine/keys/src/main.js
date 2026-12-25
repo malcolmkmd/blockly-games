@@ -77,6 +77,11 @@ function initPicker() {
       {lang: BlocklyGames.LANG, html: BlocklyGames.IS_HTML},
       gameTitle(true));
   document.body.classList.add('keys-app');
+  if (BlocklyGames.getIntegerParamFromUrl('lesson', 0, 52)) {
+    BlocklyGames.isLevelPlayable = function() {
+      return true;
+    };
+  }
   BlocklyGames.init(gameTitle(false));
   wireLanguage();
   wireHelp(null);
@@ -114,6 +119,11 @@ function initPlay(mode) {
   document.body.classList.add('keys-app', 'keys-app--' + mode.id);
 
   installTeacherUnlock();
+  if (BlocklyGames.getIntegerParamFromUrl('lesson', 0, 52)) {
+    BlocklyGames.isLevelPlayable = function() {
+      return true;
+    };
+  }
   BlocklyGames.init(gameTitle(false));
   wireLanguage();
   wireHelp(mode);

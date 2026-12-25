@@ -476,11 +476,8 @@
     };
   }
 
-  function paintTry() {
+  function showTry(item) {
     var el = host();
-    var list = readCreations(session.id);
-    var item = list.length ? list[list.length - 1] : null;
-    liveBonus(session.week, 'try');
     if (!item) {
       el.innerHTML = '<div class="bonus-card tk-card"><h2 class="tk-h1">No puzzles yet</h2>' +
           '<p>Make one first, then a friend can try it.</p>' +
@@ -489,6 +486,7 @@
       return;
     }
     el.innerHTML = '<div class="bonus-card tk-card">' +
+        '<p class="tk-small">' + escapeHtml(item.from ? (item.from + '\'s puzzle') : 'A friend\'s puzzle') + '</p>' +
         '<h2 class="tk-h1">' + escapeHtml(item.prompt || 'A friend\'s puzzle') + '</h2>' +
         '<label class="bonus-field">Your answer<input id="bonusTryAnswer" maxlength="48"></label>' +
         '<p class="bonus-hint tk-mistake" id="bonusHint"></p>' +
@@ -514,6 +512,54 @@
         done();
       }
     };
+  }
+
+  function paintTry() {
+    var list = readCreations(session.id);
+    var localItem = list.length ? list[list.length - 1] : null;
+    var token = '';
+    liveBonus(session.week, 'try');
+    try {
+      var sessionRaw = root.localStorage && root.localStorage.getItem('thinkaStudentSession');
+      var parsed = sessionRaw ? JSON.parse(sessionRaw) : null;
+      token = parsed && parsed.token ? parsed.token : '';
+    } catch (err) {
+      token = '';
+    }
+    if (!token || !root.XMLHttpRequest) {
+      showTry(localItem);
+      return;
+    }
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/class/api/puzzles?token=' + encodeURIComponent(token) +
+        '&lesson=' + encodeURIComponent(session.id), true);
+    xhr.onreadystatechange = function() {
+      var data;
+      var puzzles;
+      var pick = localItem;
+      var i;
+      if (xhr.readyState !== 4) {
+        return;
+      }
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (err2) {
+        data = null;
+      }
+      puzzles = (data && data.puzzles) || [];
+      for (i = puzzles.length - 1; i >= 0; i--) {
+        if (!puzzles[i].mine) {
+          pick = puzzles[i];
+          break;
+        }
+      }
+      if (!pick && puzzles.length) {
+        pick = puzzles[puzzles.length - 1];
+      }
+      showTry(pick);
+    };
+    xhr.onerror = function() { showTry(localItem); };
+    xhr.send();
   }
 
   function escapeHtml(text) {

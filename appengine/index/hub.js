@@ -470,7 +470,11 @@
           'Week ' + week + '.';
     }
     if (play) {
-      play.href = withLang('lesson-play.html?week=' + week + '&band=' + band);
+      if (lesson && lesson.ready) {
+        play.href = withLang('lesson-play.html?week=' + week + '&band=' + band);
+      } else {
+        play.href = withLang('lessons.html?week=' + week);
+      }
       play.textContent = "Start Today's Lesson";
     }
     if (art) {

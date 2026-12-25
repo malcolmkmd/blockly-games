@@ -49,25 +49,41 @@ async function waitUp(port) {
   throw new Error('lessons page did not start');
 }
 
+async function tap(browser, selector) {
+  const ok = await cdp.evaluate(browser, `(function(){
+    var el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window}));
+    return true;
+  })()`);
+  if (!ok) {
+    throw new Error('missing ' + selector);
+  }
+}
+
 async function playComputer(browser, band) {
   const base = browser._origin;
   await cdp.go(browser, base + '/lesson-play.html?week=1&band=' + band + '&fast=1&stay=1');
+  await cdp.evaluate(browser, `localStorage.removeItem('thinkaLesson_t1w1_explainer')`);
   await cdp.waitFor(browser,
       `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='wake' && document.getElementById('xpHelp')`);
   await cdp.click(browser, '#xpWake');
   await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
   await cdp.click(browser, '#xpNext');
   await cdp.waitFor(browser, `document.getElementById('xpRoot').getAttribute('data-scene')==='build'`);
-  await cdp.click(browser, '.ws-part[data-part="screen"]');
-  await cdp.click(browser, '.ws-part[data-part="keyboard"]');
+  await tap(browser, '.ws-chip[data-part="screen"]');
+  await tap(browser, '.ws-hot[data-part="screen"]');
+  await tap(browser, '.ws-chip[data-part="keyboard"]');
+  await tap(browser, '.ws-hot[data-part="keyboard"]');
   if (band !== 'foundation') {
-    await cdp.click(browser, '.ws-part[data-part="trackpad"]');
+    await tap(browser, '.ws-chip[data-part="trackpad"]');
+    await tap(browser, '.ws-hot[data-part="trackpad"]');
   }
   await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
   await cdp.click(browser, '#xpNext');
   await cdp.waitFor(browser, `document.getElementById('xpRoot').getAttribute('data-scene')==='which'`);
   const ask = band === 'senior' ? 'keyboard' : 'screen';
-  await cdp.click(browser, '.ws-parts [data-part="' + ask + '"]');
+  await tap(browser, '.ws-hot[data-part="' + ask + '"]');
   await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
   await cdp.click(browser, '#xpNext');
   await cdp.waitFor(browser, `document.getElementById('xpRoot').getAttribute('data-scene')==='care'`);
@@ -80,6 +96,12 @@ async function playComputer(browser, band) {
     el.value = 100;
     el.dispatchEvent(new Event('input', {bubbles: true}));
   })()`);
+  if (band !== 'foundation') {
+    await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
+    await cdp.click(browser, '#xpNext');
+    await cdp.waitFor(browser, `document.getElementById('xpRoot').getAttribute('data-scene')==='signal'`);
+    await tap(browser, '.ws-hot[data-part="keyboard"]');
+  }
   await cdp.waitFor(browser, `localStorage.getItem('thinkaLesson_t1w1_explainer')==='1'`, 8000);
   const done = await cdp.evaluate(browser, `(function(){
     return {
@@ -118,6 +140,12 @@ async function main() {
     await playComputer(browser, 'senior');
     await cdp.go(browser, origin + '/lesson-play.html?week=1&band=foundation&fast=1&part=exercise');
     await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='hunt1'`);
+    await tap(browser, '.ws-hot[data-part="screen"]');
+    await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
+    await cdp.go(browser, origin + '/lesson-play.html?week=3&band=foundation&fast=1&stay=1');
+    await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='mirror'`);
+    await cdp.go(browser, origin + '/lesson-play.html?week=4&band=foundation&fast=1&stay=1');
+    await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='shift'`);
     console.log('lessons play passed');
   } finally {
     if (chrome) await chrome.close();

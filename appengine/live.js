@@ -118,6 +118,32 @@
     });
   }
 
+  function fillPicker(classes) {
+    var pick = $('liveClassPick');
+    var saved = '';
+    try {
+      saved = sessionStorage.getItem('thinkaLiveClass') || '';
+    } catch (err) {
+      saved = '';
+    }
+    if (!pick) {
+      return;
+    }
+    pick.innerHTML = '';
+    classes.forEach(function(row) {
+      var opt = document.createElement('option');
+      opt.value = row.id;
+      opt.textContent = row.name + ' · Gr ' + row.grade;
+      pick.appendChild(opt);
+    });
+    if (saved && classes.some(function(row) { return row.id === saved; })) {
+      classId = saved;
+    } else if (!classId || !classes.some(function(row) { return row.id === classId; })) {
+      classId = classes[0].id;
+    }
+    pick.value = classId;
+  }
+
   function load() {
     request('GET', '/class/api/classes', null, function(status, data) {
       var classes = (data && data.classes) || [];
@@ -129,7 +155,7 @@
       if (!classes.length) {
         return;
       }
-      classId = classes[0].id;
+      fillPicker(classes);
       request('GET', '/class/api/classes/' + encodeURIComponent(classId) + '/report', null, function(st, report) {
         if (report) {
           paint(report);
@@ -155,6 +181,16 @@
     request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/control', {
       action: action
     }, function() { load(); });
+  }
+
+  if ($('liveClassPick')) {
+    $('liveClassPick').onchange = function() {
+      classId = $('liveClassPick').value;
+      try {
+        sessionStorage.setItem('thinkaLiveClass', classId);
+      } catch (err) {}
+      load();
+    };
   }
 
   $('liveStart').onclick = startToday;

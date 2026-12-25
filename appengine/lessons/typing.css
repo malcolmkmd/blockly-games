@@ -1,0 +1,10 @@
+/* Week 4 shares Market Lane chrome with keyboard.css. */
+@import url("keyboard.css");
+
+.mk-lane {
+  background: linear-gradient(180deg, var(--night-0) 0%, var(--ochre-tint) 42%, var(--paper-2) 100%);
+}
+
+.mk-stall {
+  background: var(--sun-tint);
+}

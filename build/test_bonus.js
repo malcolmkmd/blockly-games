@@ -99,6 +99,7 @@ test('framework files stay offline and documented for later weeks', () => {
   assert.match(js, /Keep going/);
   assert.match(js, /Make your own/);
   assert.match(js, /thinkaBonus_/);
+  assert.match(js, /\/class\/api\/puzzles/);
   assert.doesNotMatch(js, /https?:\/\//);
   const week2Hint = read('appengine/lessons/bonus-computer.js');
   assert.match(week2Hint, /ThinkaBonus.register\('t1w1'/);

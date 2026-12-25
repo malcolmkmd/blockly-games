@@ -893,6 +893,46 @@ class ClassStore(object):
       return {'ok': True, 'saved': saved}, None
     return self._mutate(write)
 
+  def list_puzzles(self, token, lesson_id):
+    lesson = str(lesson_id or 't1w1')
+    if not lesson.replace('_', '').isalnum():
+      lesson = 't1w1'
+    key = 'thinkaBonusMake_' + lesson
+
+    def read(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None
+      class_id = student.get('classId')
+      puzzles = []
+      for other in data['students'].values():
+        if other.get('classId') != class_id:
+          continue
+        raw = (other.get('progress') or {}).get(key)
+        if not raw:
+          continue
+        try:
+          items = json.loads(raw)
+        except (TypeError, ValueError):
+          continue
+        if not isinstance(items, list):
+          continue
+        for item in items:
+          if not isinstance(item, dict):
+            continue
+          prompt = str(item.get('prompt') or '')[:48]
+          answer = str(item.get('answer') or '')[:48]
+          if not prompt and not answer:
+            continue
+          puzzles.append({
+              'prompt': prompt,
+              'answer': answer,
+              'from': str(other.get('firstName') or 'Friend')[:24],
+              'mine': other.get('id') == student.get('id'),
+          })
+      return puzzles[-24:]
+    return self._view(read)
+
   def report(self, class_id, catalog):
     def read(data):
       record = data['classes'].get(class_id)

@@ -271,6 +271,13 @@ def test_http(path):
     check('http put progress', status == 200 and body.get('saved') == 1)
     status, body, _raw = api(port, 'GET', '/class/api/progress?token=' + token)
     check('http get progress', status == 200 and body['progress'].get('bird1') == 'done')
+    status, body, _raw = api(port, 'PUT', '/class/api/progress', {
+        'token': token,
+        'changes': {'thinkaBonusMake_t1w1': '[{"prompt":"Which part shows pictures?","answer":"Screen"}]'}})
+    check('http put bonus puzzle', status == 200 and body.get('saved') == 1)
+    status, body, _raw = api(port, 'GET', '/class/api/puzzles?token=' + token + '&lesson=t1w1')
+    check('http list bonus puzzles', status == 200 and body.get('puzzles') and
+          body['puzzles'][0]['answer'] == 'Screen')
     status, body, _raw = api(port, 'GET', '/class/api/progress?token=nope')
     check('bad token is refused', status == 401)
     status, body, _raw = api(port, 'GET', '/class/api/export.csv?classId=' + class_id)

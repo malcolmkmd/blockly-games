@@ -85,6 +85,11 @@ function init() {
   // levels to six, with the two new ones in front, so older saves are
   // shifted before any screen reads them.
   Arcade.Levels.migrateStorage(storage());
+  if (BlocklyGames.getIntegerParamFromUrl('lesson', 0, 52)) {
+    BlocklyGames.isLevelPlayable = function() {
+      return true;
+    };
+  }
 
   if (BlocklyGames.getStringParamFromUrl('champions', '')) {
     initChampions();
@@ -525,6 +530,9 @@ function zoneOpen_(zone) {
  * @private
  */
 function levelMayOpen_(zone, level) {
+  if (BlocklyGames.getIntegerParamFromUrl('lesson', 0, 52)) {
+    return true;
+  }
   return Arcade.Levels.levelMayOpen(
       level, zoneOpen_(zone), ThinkaConfig.isTeacherPasswordOn(),
       function(lvl) {

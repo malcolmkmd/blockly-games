@@ -30,6 +30,8 @@ function loadLessons() {
   vm.runInContext(read('appengine/lessons/sequence.js'), sandbox);
   vm.runInContext(read('appengine/lessons/computer.js'), sandbox);
   vm.runInContext(read('appengine/lessons/pointer.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/keyboard.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/typing.js'), sandbox);
   vm.runInContext(read('appengine/lessons/load.js'), sandbox);
   vm.runInContext(read('appengine/lessons/player.js'), sandbox);
   return sandbox;
@@ -94,7 +96,16 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.deepStrictEqual(
       local(world.ThinkaModules.computer.scenes('foundation').map((scene) => scene.id)),
       ['wake', 'build', 'which', 'care', 'lid']);
-  assert.ok(world.ThinkaModules.computer.exercise('senior').length >= 4);
+  assert.strictEqual(world.ThinkaModules.computer.exercise('foundation').length, 10);
+  assert.strictEqual(world.ThinkaModules.computer.exercise('senior').length, 10);
+  assert.deepStrictEqual(
+      local(world.ThinkaModules.computer.exercise('foundation').map((scene) => scene.id)),
+      ['hunt1', 'hunt2', 'hunt3', 'hunt4', 'hunt5', 'hunt6', 'hunt7', 'hunt8', 'hunt9', 'hunt10']);
+  assert.ok(world.ThinkaModules.keyboard.scenes('foundation').length >= 6);
+  assert.ok(world.ThinkaModules.typing.scenes('senior').length >= 4);
+  assert.strictEqual(lessons[2].ready, true);
+  assert.strictEqual(lessons[2].player, 'keyboard');
+  assert.strictEqual(lessons[3].player, 'typing');
   const play = read('appengine/lesson-play.html');
   assert.match(play, /lessons\/load\.js/);
   assert.match(play, /id="xpHelp"/);
@@ -105,6 +116,10 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'sequence');
   world.location = {search: '?week=2'};
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'pointer');
+  world.location = {search: '?week=3'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'keyboard');
+  world.location = {search: '?week=4'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'typing');
 });
 
 test('week 2 pointer scenes cover each band and hand off to Pop', () => {
@@ -145,6 +160,9 @@ test('explainer has no narration and the hub links it', () => {
     'appengine/lessons/player.js',
     'appengine/lessons/sequence.js',
     'appengine/lessons/computer.js',
+    'appengine/lessons/keyboard.js',
+    'appengine/lessons/typing.js',
+    'appengine/common/thinka-sfx.js',
     'appengine/lessons/load.js',
     'appengine/lesson-play.html',
     'appengine/lessons.html',

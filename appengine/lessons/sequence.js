@@ -75,6 +75,12 @@
     };
   }
 
+  function stone(n, x, y) {
+    return '<g class="wd-stone" data-n="' + n + '" tabindex="0" role="button" aria-label="Stone ' + n + '">' +
+      '<circle cx="' + x + '" cy="' + y + '" r="26" fill="#E8C48A" stroke="#241C35" stroke-width="4"/>' +
+      '<text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" font-size="18" font-weight="800" pointer-events="none">' + n + '</text></g>';
+  }
+
   function karooArt() {
     return '<svg class="wd-art" viewBox="0 0 900 420" role="img" aria-label="Karoo trail">' +
       '<rect width="900" height="420" rx="18" fill="#F6E4D0"/>' +
@@ -82,16 +88,8 @@
       '<ellipse cx="700" cy="70" rx="90" ry="32" fill="#fff" opacity="0.55"/>' +
       '<path d="M0 250 Q 220 180 420 240 T 900 210 V420 H0 Z" fill="#C9772B"/>' +
       '<path d="M40 300 Q 240 250 460 310 T 860 280" fill="none" stroke="#F3D7B0" stroke-width="46" stroke-linecap="round"/>' +
-      '<circle cx="120" cy="292" r="22" fill="#E8C48A" stroke="#241C35" stroke-width="4"/>' +
-      '<text x="120" y="298" text-anchor="middle" font-size="18" font-weight="800">1</text>' +
-      '<circle cx="250" cy="278" r="22" fill="#E8C48A" stroke="#241C35" stroke-width="4"/>' +
-      '<text x="250" y="284" text-anchor="middle" font-size="18" font-weight="800">2</text>' +
-      '<circle cx="390" cy="292" r="22" fill="#E8C48A" stroke="#241C35" stroke-width="4"/>' +
-      '<text x="390" y="298" text-anchor="middle" font-size="18" font-weight="800">3</text>' +
-      '<circle cx="530" cy="304" r="22" fill="#E8C48A" stroke="#241C35" stroke-width="4"/>' +
-      '<text x="530" y="310" text-anchor="middle" font-size="18" font-weight="800">4</text>' +
-      '<circle cx="670" cy="292" r="22" fill="#E8C48A" stroke="#241C35" stroke-width="4"/>' +
-      '<text x="670" y="298" text-anchor="middle" font-size="18" font-weight="800">5</text>' +
+      stone(1, 120, 292) + stone(2, 250, 278) + stone(3, 390, 292) +
+      stone(4, 530, 304) + stone(5, 670, 292) +
       '<g transform="translate(760 120)">' +
         '<rect x="18" y="70" width="16" height="150" fill="#241C35"/>' +
         '<circle cx="26" cy="62" r="28" fill="#FBF6EC" stroke="#241C35" stroke-width="4"/>' +
@@ -342,21 +340,23 @@
         caption: cap(band, 'Order', 'Tap the stones in trail order', 'A sequence is steps in order.'),
         setup: function(ctx) {
           var next = 1;
-          var html = karooArt() + '<div class="wd-row">';
-          var i;
-          for (i = 1; i <= stones; i++) {
-            html += '<button type="button" class="wd-step" data-n="' + i + '">Stone ' + i + '</button>';
-          }
-          html += '</div>';
           ctx.root.innerHTML = stage(ctx.robot(),
             cap(band, 'Tap stone 1, then the next', 'Tap the stones in order.', 'Follow the sequence of stones.'),
-            html);
-          ctx.root.querySelectorAll('.wd-step').forEach(function(btn) {
-            btn.onclick = function() {
-              if (Number(btn.getAttribute('data-n')) === next) {
-                btn.classList.add('is-on');
+            karooArt());
+          ctx.setFace('point');
+          ctx.root.querySelectorAll('.wd-stone').forEach(function(node) {
+            var n = Number(node.getAttribute('data-n'));
+            if (n > stones) {
+              node.style.opacity = '0.35';
+            }
+            node.style.cursor = 'pointer';
+            node.addEventListener('click', function() {
+              if (n === next) {
+                node.classList.add('is-on');
+                node.querySelector('circle').setAttribute('fill', '#FF5A1F');
                 next++;
                 ctx.recordAttempt(true);
+                ctx.setFace('think');
                 sfx('snap');
                 if (next > stones) {
                   ctx.setFace('cheer');
@@ -364,10 +364,10 @@
                 }
                 return;
               }
-              btn.classList.add('is-bad');
+              node.classList.add('is-bad');
               ctx.hint('Start at stone 1');
               ctx.setFace('bump');
-            };
+            });
           });
         }
       },

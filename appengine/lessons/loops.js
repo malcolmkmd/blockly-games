@@ -145,17 +145,28 @@
         id: 'tide1',
         caption: cap(band, 'Repeat', 'Clap, clap, clap — use a loop', 'Spot the repeat.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = stage(ctx.robot(), 'Which plan is shorter?',
-            tideArt(['wave', 'wave', 'wave', 'wave']) + '<div class="wd-cards">' +
-              '<button type="button" class="wd-card" id="trMany">Clap Clap Clap Clap</button>' +
-              '<button type="button" class="wd-card" id="trLoop">Repeat 4: clap</button></div>');
+          ctx.root.innerHTML = stage(ctx.robot(),
+            cap(band, 'Tap the four waves, then fold them', 'Fold the repeating waves.', 'Spot the repeat.'),
+            tideArt(['wave', 'wave', 'wave', 'wave']) +
+            '<div class="wd-row" id="trCount">Tap each wave</div>' +
+            '<button type="button" class="wd-card" id="trLoop">Repeat 4</button>');
+          ctx.setFace('point');
+          var taps = 0;
+          ctx.root.querySelector('.wd-art').addEventListener('click', function() {
+            taps++;
+            ctx.root.querySelector('#trCount').textContent = 'Wave ' + Math.min(taps, 4) + ' of 4';
+            ctx.setFace('think');
+            sfx('tick');
+          });
           ctx.root.querySelector('#trLoop').onclick = function() {
+            if (taps < 4) {
+              bump(ctx, 'Tap the four waves first');
+              return;
+            }
+            ctx.root.querySelector('#trCount').textContent = 'Repeat 4: wave';
             ctx.recordAttempt(true);
             ctx.setFace('cheer');
             ctx.done();
-          };
-          ctx.root.querySelector('#trMany').onclick = function() {
-            bump(ctx, 'The loop is shorter');
           };
         }
       },

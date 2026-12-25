@@ -31,7 +31,7 @@ body.thinka-maze #resetButton {
   border-radius: 999px !important;
   box-shadow: 0 4px 0 var(--ink);
   background: var(--ember) !important;
-  color: var(--paper-1) !important;
+  color: var(--ink) !important;
   font-family: var(--f-display);
   font-weight: 800;
 }

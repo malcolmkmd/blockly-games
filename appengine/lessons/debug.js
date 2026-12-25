@@ -47,16 +47,37 @@
       '</svg>';
   }
 
-  function towerArt(lit) {
-    var html = '<svg class="wd-art" viewBox="0 0 900 420" role="img" aria-label="Signal Tower">' +
-      '<rect width="900" height="420" rx="18" fill="#2A2147"/>' +
-      '<rect x="390" y="70" width="120" height="300" rx="12" fill="#3D335C" stroke="#FBF6EC" stroke-width="5"/>';
+  function towerArt(lit, finish) {
+    var html = '<svg class="wd-art wd-tower-art" viewBox="0 0 420 640" role="img" aria-label="Signal Tower">' +
+      '<rect width="420" height="640" rx="18" fill="#1B1530"/>' +
+      '<ellipse cx="210" cy="600" rx="150" ry="22" fill="#3D335C"/>' +
+      '<path d="M150 560 L170 120 H250 L270 560 Z" fill="#3D335C" stroke="#FBF6EC" stroke-width="5"/>' +
+      '<rect x="156" y="78" width="108" height="48" rx="10" fill="#FF5A1F" stroke="#FBF6EC" stroke-width="4"/>' +
+      '<polygon points="210,18 228,78 192,78" fill="#FFC233" stroke="#FBF6EC" stroke-width="3"/>';
     var i;
     for (i = 0; i < 8; i++) {
-      html += '<circle cx="450" cy="' + (100 + i * 32) + '" r="12" fill="' +
-        (i < lit ? LAMP[i] : '#F2EADB') + '" stroke="#241C35" stroke-width="3"/>';
+      var y = 150 + i * 48;
+      var on = i < lit;
+      html += '<circle class="wd-tower-lamp' + (on ? ' is-on' : '') + (i === lit && !finish ? ' is-now' : '') +
+        '" cx="210" cy="' + y + '" r="18" fill="' + (on ? LAMP[i] : '#F2EADB') +
+        '" stroke="#241C35" stroke-width="3"/>';
+      if (on) {
+        html += '<circle cx="210" cy="' + y + '" r="26" fill="' + LAMP[i] + '" opacity="0.28"/>';
+      }
+    }
+    if (finish) {
+      html += '<text x="210" y="620" text-anchor="middle" font-size="22" font-weight="800" fill="#FFC233">Term 1 lit</text>';
     }
     return html + '</svg>';
+  }
+
+  function miniLaptop() {
+    return '<svg class="wd-mini" viewBox="0 0 360 240" role="img" aria-label="Laptop">' +
+      '<rect x="40" y="18" width="280" height="130" rx="12" fill="#FBF6EC" stroke="#241C35" stroke-width="4"/>' +
+      '<rect class="wd-hit" data-tower="screen" x="58" y="34" width="244" height="96" rx="8" fill="#DDF0FE" stroke="#241C35" stroke-width="3"/>' +
+      '<rect x="28" y="150" width="304" height="70" rx="10" fill="#F2EADB" stroke="#241C35" stroke-width="4"/>' +
+      '<rect class="wd-hit" data-tower="keys" x="70" y="164" width="220" height="28" rx="6" fill="#FFFFFF" stroke="#241C35" stroke-width="3"/>' +
+      '</svg>';
   }
 
   function scenes(band) {
@@ -119,73 +140,161 @@
     ];
   }
 
-  var POOL = {
-    foundation: [
-      {prompt: 'Tap the part that shows pictures.', answer: 'Screen', choices: ['Screen', 'Keys', 'Pad']},
-      {prompt: 'Pop the glowing firefly.', answer: 'Firefly', choices: ['Firefly', 'Rock', 'Cloud']},
-      {prompt: 'Tap the home key F.', answer: 'F', choices: ['F', 'J', 'A']},
-      {prompt: 'A capital letter needs', answer: 'Shift', choices: ['Shift', 'Space', 'Tab']},
-      {prompt: 'Put Dig, Seed, Cover in order. First step?', answer: 'Dig', choices: ['Dig', 'Water', 'Cover']},
-      {prompt: 'Wave, rock, wave, ?', answer: 'Rock', choices: ['Rock', 'Wave', 'Sun']},
-      {prompt: 'A wrong step is a', answer: 'Bug', choices: ['Bug', 'Star', 'Loop']},
-      {prompt: 'After a fix you', answer: 'Test again', choices: ['Test again', 'Stop', 'Guess']}
-    ],
-    intermediate: [
-      {prompt: 'A key press is', answer: 'Input', choices: ['Input', 'Output', 'Storage']},
-      {prompt: 'The pointer is moved by the', answer: 'Trackpad', choices: ['Trackpad', 'Speaker', 'Lid']},
-      {prompt: 'Home row bumps sit on', answer: 'F and J', choices: ['F and J', 'Q and P', 'A and L']},
-      {prompt: 'Shift makes a', answer: 'Capital', choices: ['Capital', 'Space', 'Sound']},
-      {prompt: 'Plan, then', answer: 'Run', choices: ['Run', 'Guess', 'Skip']},
-      {prompt: 'Repeat 6 uses fewer', answer: 'Blocks', choices: ['Blocks', 'Screens', 'Mice']},
-      {prompt: 'Test after every', answer: 'Fix', choices: ['Fix', 'Snack', 'Bell']},
-      {prompt: 'One change, then', answer: 'Run', choices: ['Run', 'Delete all', 'Hide']}
-    ],
-    senior: [
-      {prompt: 'Working memory is', answer: 'RAM', choices: ['RAM', 'HDMI', 'USB']},
-      {prompt: 'A click is an', answer: 'Input', choices: ['Input', 'Output', 'Cable']},
-      {prompt: 'Typing a password uses', answer: 'Keys', choices: ['Keys', 'Vents', 'Lid']},
-      {prompt: 'A shortcut often uses', answer: 'Ctrl', choices: ['Ctrl', 'Caps only', 'Power']},
-      {prompt: 'Fewer steps can mean more', answer: 'Efficient', choices: ['Efficient', 'Loud', 'Random']},
-      {prompt: 'A game loop runs many', answer: 'Times', choices: ['Times', 'Colours', 'Names']},
-      {prompt: 'Read the error, then make a', answer: 'One-line fix', choices: ['One-line fix', 'New laptop', 'Guess']},
-      {prompt: 'Predict the stop, then', answer: 'Run', choices: ['Run', 'Rewrite all', 'Skip']}
-    ]
-  };
+  function challengeHtml(index, band) {
+    if (index === 0) {
+      return miniLaptop();
+    }
+    if (index === 1) {
+      return '<svg class="wd-mini" viewBox="0 0 360 240"><rect width="360" height="240" rx="16" fill="#1B1530"/>' +
+        '<circle class="wd-hit" data-tower="firefly" cx="180" cy="120" r="28" fill="#FFE066" stroke="#FBF6EC" stroke-width="4"/>' +
+        '<circle cx="80" cy="70" r="10" fill="#8B6CF6"/><circle cx="280" cy="170" r="8" fill="#8B6CF6"/></svg>';
+    }
+    if (index === 2) {
+      return '<div class="wd-keys">' +
+        ['A', 'S', 'D', 'F', 'G', 'H', 'J'].map(function(k) {
+          return '<button type="button" class="wd-card wd-hit" data-tower="' + k + '">' + k + '</button>';
+        }).join('') + '</div>';
+    }
+    if (index === 3) {
+      return '<div class="wd-keys">' +
+        '<button type="button" class="wd-card wd-hit" data-tower="shift">Shift</button>' +
+        '<button type="button" class="wd-card wd-hit" data-tower="a">a</button>' +
+        '<button type="button" class="wd-card wd-hit" data-tower="A">A</button></div>';
+    }
+    if (index === 4) {
+      return '<div class="wd-row">' +
+        '<button type="button" class="wd-step wd-hit" data-tower="1">1</button>' +
+        '<button type="button" class="wd-step wd-hit" data-tower="2">2</button>' +
+        '<button type="button" class="wd-step wd-hit" data-tower="3">3</button></div>';
+    }
+    if (index === 5) {
+      return '<div class="wd-cards">' +
+        '<button type="button" class="wd-card wd-hit" data-tower="long">Right right up up left</button>' +
+        '<button type="button" class="wd-card wd-hit" data-tower="short">Right up right</button></div>';
+    }
+    if (index === 6) {
+      return '<div class="wd-row" id="twWaves">～ ～ ～ ～</div>' +
+        '<button type="button" class="wd-card wd-hit" data-tower="repeat">Repeat 4</button>';
+    }
+    return '<div class="wd-row">' +
+      '<button type="button" class="wd-step wd-hit" data-tower="ok">Right</button>' +
+      '<button type="button" class="wd-step wd-hit is-bad" data-tower="bug">Up</button>' +
+      '<button type="button" class="wd-step wd-hit" data-tower="ok">Right</button></div>';
+  }
+
+  function promptFor(index, band) {
+    var young = [
+      'Tap the screen',
+      'Tap the glowing firefly',
+      'Tap the F key',
+      'Tap Shift, then A',
+      'Tap stones 1, 2, 3',
+      'Tap the shorter path',
+      'Fold the waves into Repeat 4',
+      'Tap the bug'
+    ];
+    var older = [
+      'Tap the output that shows pictures',
+      'Pop the firefly',
+      'Tap home-row F',
+      'Make a capital A',
+      'Walk the stones in order',
+      'Choose the shorter algorithm',
+      'Fold the repeat',
+      'Tap the step that stops the signal'
+    ];
+    return band === 'foundation' ? young[index] : older[index];
+  }
 
   function exercise(band) {
-    var pool = POOL[band] || POOL.foundation;
-    return pool.map(function(item, index) {
-      return {
-        id: 'tower' + (index + 1),
-        caption: 'Signal Tower · lamp ' + (index + 1),
-        setup: function(ctx) {
-          ctx.root.innerHTML = stage(ctx.robot(), item.prompt,
-            towerArt(index) + '<div class="wd-cards">' +
-            item.choices.map(function(choice) {
-              return '<button type="button" class="wd-card" data-choice="' + choice + '">' + choice + '</button>';
-            }).join('') + '</div>');
-          ctx.root.querySelectorAll('[data-choice]').forEach(function(btn) {
-            btn.onclick = function() {
-              if (btn.getAttribute('data-choice') === item.answer) {
-                ctx.recordAttempt(true, {partsCorrectFirstTry: 1});
-                ctx.setFace('cheer');
-                sfx('star');
-                ctx.root.querySelector('.wd-art').outerHTML = towerArt(index + 1);
-                if (index >= pool.length - 1) {
-                  if (root.ThinkaPlayer && ThinkaPlayer.finishExercise) {
-                    ThinkaPlayer.finishExercise();
-                  }
-                  return;
-                }
+    var rounds = [];
+    var i;
+    for (i = 0; i < 8; i++) {
+      (function(index) {
+        rounds.push({
+          id: 'tower' + (index + 1),
+          caption: 'Signal Tower · lamp ' + (index + 1),
+          setup: function(ctx) {
+            ctx.root.innerHTML = '<div class="wd-stage wd-stage--tower">' +
+              '<aside class="wd-side">' + ctx.robot() +
+              '<p class="wd-prompt">' + promptFor(index, band) + '</p></aside>' +
+              '<div class="wd-play wd-play--tower">' + towerArt(index) +
+              '<div class="wd-challenge">' + challengeHtml(index, band) + '</div></div></div>';
+            ctx.setFace(index === 0 ? 'point' : 'think');
+            ctx.setFace('think');
+            var step = 0;
+            var shift = false;
+            function win() {
+              ctx.recordAttempt(true, {partsCorrectFirstTry: 1});
+              ctx.setFace('cheer');
+              sfx('star');
+              var art = ctx.root.querySelector('.wd-tower-art');
+              if (art) art.outerHTML = towerArt(index + 1);
+              if (index >= 7) {
                 ctx.done();
                 return;
               }
-              bump(ctx, 'Try again');
-            };
-          });
-        }
-      };
+              ctx.done();
+            }
+            ctx.root.querySelectorAll('.wd-hit').forEach(function(node) {
+              node.addEventListener('click', function() {
+                var id = node.getAttribute('data-tower');
+                if (index === 0 && id === 'screen') return win();
+                if (index === 1 && id === 'firefly') return win();
+                if (index === 2 && id === 'F') return win();
+                if (index === 3) {
+                  if (id === 'shift') {
+                    shift = true;
+                    node.classList.add('is-on');
+                    ctx.setFace('point');
+                    sfx('tap');
+                    return;
+                  }
+                  if (shift && id === 'A') return win();
+                  bump(ctx, 'Shift, then A');
+                  return;
+                }
+                if (index === 4) {
+                  if (Number(id) === step + 1) {
+                    step++;
+                    node.classList.add('is-on');
+                    ctx.setFace('think');
+                    sfx('snap');
+                    if (step >= 3) win();
+                    return;
+                  }
+                  bump(ctx, 'Start at stone 1');
+                  return;
+                }
+                if (index === 5 && id === 'short') return win();
+                if (index === 6 && id === 'repeat') return win();
+                if (index === 7 && id === 'bug') return win();
+                bump(ctx, 'Try again');
+              });
+            });
+          }
+        });
+      })(i);
+    }
+    rounds.push({
+      id: 'towerfinish',
+      caption: 'Term 1 is lit',
+      setup: function(ctx) {
+        ctx.root.innerHTML = '<div class="wd-stage wd-stage--tower">' +
+          '<aside class="wd-side">' + ctx.robot() +
+          '<p class="wd-prompt">Every lamp is on. You finished Term 1.</p></aside>' +
+          '<div class="wd-play wd-play--tower">' + towerArt(8, true) +
+          '<p class="wd-finish">The Signal Tower is shining. Well done.</p></div></div>';
+        ctx.setFace('proud');
+        sfx('badge');
+        root.setTimeout(function() {
+          if (root.ThinkaPlayer && ThinkaPlayer.finishExercise) {
+            ThinkaPlayer.finishExercise();
+          }
+        }, ctx.fast ? 40 : 900);
+      }
     });
+    return rounds;
   }
 
   root.ThinkaModules = root.ThinkaModules || {};

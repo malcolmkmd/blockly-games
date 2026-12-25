@@ -178,17 +178,26 @@
         caption: cap(band, 'Plan first', 'Show the plan, then run', 'Plan, then run.'),
         setup: function(ctx) {
           var planned = false;
+          var need = ['A', 'B', 'C'];
+          var at = 0;
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Tap A B C to plan, then Run', 'Trace the plan, then run.', 'Plan, then run.'),
+            cap(band, 'Tap A, then B, then C. Then Run.', 'Trace the plan, then run.', 'Plan, then run.'),
             pathArt(0) + '<div class="wd-cards">' +
-              '<button type="button" class="wd-card" id="trPlan">Plan A-B-C</button>' +
               '<button type="button" class="wd-card" id="trRun">Run</button></div>');
-          ctx.root.querySelector('#trPlan').onclick = function() {
-            planned = true;
-            this.classList.add('is-on');
-            ctx.root.querySelector('.wd-art').outerHTML = pathArt(3);
-            sfx('tap');
-          };
+          ctx.setFace('point');
+          ctx.root.querySelector('.wd-play').addEventListener('click', function(ev) {
+            var cell = ev.target.closest && ev.target.closest('.wd-cell');
+            if (!cell) return;
+            if (cell.getAttribute('data-cell') === need[at]) {
+              at++;
+              planned = at >= need.length;
+              ctx.root.querySelector('.wd-art').outerHTML = pathArt(at);
+              ctx.setFace(planned ? 'proud' : 'think');
+              sfx('tap');
+              return;
+            }
+            bump(ctx, 'Follow the path');
+          });
           ctx.root.querySelector('#trRun').onclick = function() {
             if (!planned) {
               bump(ctx, 'Plan first');

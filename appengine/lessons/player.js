@@ -31,7 +31,7 @@
 
   function robotSvg(id) {
     if (root.ThinkaBot) {
-      return ThinkaBot.svg(id || 'xpRobot', 'asleep');
+      return ThinkaBot.svg(id || 'xpRobot', 'idle');
     }
     return '<svg id="' + (id || 'xpRobot') + '" class="xp-robot face-asleep" viewBox="0 0 160 190" width="100%" height="100%" aria-label="Robot">' +
       '<g class="xp-arm xp-arm-l"><rect x="12" y="78" width="28" height="62" rx="14" fill="#FF8A3D"/></g>' +
@@ -628,6 +628,12 @@
     persistExplainer(false);
     persistLive('working');
     scene.setup(makeCtx(scope));
+    if (state.part === 'exercise') {
+      var pose = document.getElementById('xpRobot');
+      if (pose && (!pose.getAttribute('data-pose') || pose.getAttribute('data-pose') === 'idle')) {
+        setFace('think');
+      }
+    }
   }
 
   function makeCtx(scope) {

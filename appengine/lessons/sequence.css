@@ -130,6 +130,10 @@
 
 .wd-meet .tb { width: min(180px, 26vh); }
 
+.wd-stone { cursor: pointer; }
+.wd-stone.is-on circle { fill: var(--ember); }
+.wd-stone.is-bad circle { fill: var(--jac-tint); stroke: var(--jac); }
+
 .wd-tower {
   display: flex;
   align-items: flex-end;

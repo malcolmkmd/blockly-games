@@ -152,9 +152,9 @@ async function main() {
     await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
     await cdp.go(browser, origin + '/lesson-play.html?week=5&band=foundation&fast=1&stay=1&part=exercise');
     await cdp.waitFor(browser, `document.getElementById('xpRoot').getAttribute('data-scene')==='trail1'`);
-    await tap(browser, '.wd-step[data-n="1"]');
-    await tap(browser, '.wd-step[data-n="2"]');
-    await tap(browser, '.wd-step[data-n="3"]');
+    await tap(browser, '.wd-stone[data-n="1"]');
+    await tap(browser, '.wd-stone[data-n="2"]');
+    await tap(browser, '.wd-stone[data-n="3"]');
     await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
     await cdp.go(browser, origin + '/lesson-play.html?week=6&band=foundation&fast=1&stay=1');
     await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='recipe'`);
@@ -165,7 +165,9 @@ async function main() {
     await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
     await cdp.go(browser, origin + '/lesson-play.html?week=6&band=foundation&fast=1&stay=1&part=exercise');
     await cdp.waitFor(browser, `document.getElementById('xpRoot').getAttribute('data-scene')==='garden1'`);
-    await tap(browser, '#trPlan');
+    await tap(browser, '.wd-cell[data-cell="A"]');
+    await tap(browser, '.wd-cell[data-cell="B"]');
+    await tap(browser, '.wd-cell[data-cell="C"]');
     await tap(browser, '#trRun');
     await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
     await cdp.go(browser, origin + '/lesson-play.html?week=7&band=foundation&fast=1&stay=1');
@@ -178,7 +180,7 @@ async function main() {
     await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
     await cdp.go(browser, origin + '/lesson-play.html?week=8&band=foundation&fast=1&stay=1&part=exercise');
     await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='tower1'`);
-    await tap(browser, '[data-choice="Screen"]');
+    await tap(browser, '[data-tower="screen"]');
     await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
     console.log('lessons play passed');
   } finally {

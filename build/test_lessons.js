@@ -115,8 +115,8 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.strictEqual(lessons[7].player, 'debug');
   assert.ok(world.ThinkaModules.algorithm.scenes('foundation').length >= 3);
   assert.ok(world.ThinkaModules.loops.scenes('senior').length >= 3);
-  assert.ok(world.ThinkaModules.debug.exercise('foundation').length >= 8);
-  assert.ok(world.ThinkaModules.debug.exercise('senior').length >= 8);
+  assert.ok(world.ThinkaModules.debug.exercise('foundation').length >= 9);
+  assert.ok(world.ThinkaModules.debug.exercise('senior').length >= 9);
   assert.ok(world.ThinkaSequence.exercise('foundation').length >= 2);
   const play = read('appengine/lesson-play.html');
   assert.match(play, /lessons\/load\.js/);

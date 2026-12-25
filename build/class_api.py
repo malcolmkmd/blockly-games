@@ -201,6 +201,36 @@ def handle(method, path, query, raw, store=None):
       if puzzles is None:
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'puzzles': puzzles})
+    if path == '/class/api/patterns' and method == 'GET':
+      token = ''
+      class_id = ''
+      got = query.get('token')
+      if isinstance(got, list):
+        token = got[0] if got else ''
+      elif isinstance(got, str):
+        token = got
+      got = query.get('classId')
+      if isinstance(got, list):
+        class_id = got[0] if got else ''
+      elif isinstance(got, str):
+        class_id = got
+      if token:
+        rows = store.list_patterns_for_token(token)
+        if rows is None:
+          return _error(401, 'sign-in')
+        return _json(200, {'ok': True, 'patterns': rows})
+      rows = store.list_patterns(class_id)
+      if rows is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'patterns': rows})
+    if path == '/class/api/patterns' and method == 'POST':
+      body = _read_json(raw)
+      row, err = store.add_pattern(body.get('token') or '', body.get('pattern') or {})
+      if err == 'sign-in':
+        return _error(401, err)
+      if err:
+        return _error(400, err)
+      return _json(200, {'ok': True, 'pattern': row})
     if path == '/class/api/progress' and method == 'GET':
       token = ''
       got = query.get('token')

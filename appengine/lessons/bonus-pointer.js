@@ -20,6 +20,16 @@
         return list[i].map || null;
       }
     }
+    try {
+      var cached = JSON.parse(root.localStorage.getItem('thinkaClassPatterns_t1w2') || '[]');
+      for (i = 0; i < cached.length; i++) {
+        if (cached[i].id === id) {
+          return cached[i].map || null;
+        }
+      }
+    } catch (e) {
+      // Local cache is optional.
+    }
     return null;
   }
 

@@ -144,6 +144,25 @@
     pick.value = classId;
   }
 
+  function paintPatterns(rows) {
+    var host = $('livePatterns');
+    if (!host) {
+      return;
+    }
+    host.innerHTML = '';
+    if (!rows.length) {
+      host.textContent = 'No firefly patterns yet.';
+      return;
+    }
+    rows.forEach(function(row) {
+      var a = document.createElement('a');
+      a.className = 'live-pattern';
+      a.href = 'bonus.html?week=2&play=' + encodeURIComponent(row.id);
+      a.textContent = (row.displayName || 'Classmate') + ' · ' + (row.prompt || 'Firefly pattern');
+      host.appendChild(a);
+    });
+  }
+
   function load() {
     request('GET', '/class/api/classes', null, function(status, data) {
       var classes = (data && data.classes) || [];
@@ -160,6 +179,9 @@
         if (report) {
           paint(report);
         }
+      });
+      request('GET', '/class/api/patterns?classId=' + encodeURIComponent(classId), null, function(st, data) {
+        paintPatterns((data && data.patterns) || []);
       });
     });
   }

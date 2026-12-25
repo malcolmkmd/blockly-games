@@ -176,6 +176,17 @@ def test_store(path):
         amahle_row['metrics']['t1w1']['stars'] == 2 and
         amahle_row['live']['status'] == 'done' and
         amahle_row['keys']['wpm'] == 18)
+  pattern, err = store.add_pattern(first['token'], {
+      'id': 'p-amahle',
+      'prompt': 'Night trail',
+      'answer': 'play',
+      'map': {'notes': [{'n': 1, 'x': 0.4, 'y': 0.5}], 'moths': []},
+  })
+  check('a signed-in child can share a firefly pattern',
+        pattern and not err and pattern['displayName'] == 'Amahle K')
+  board = store.list_patterns(created['id'])
+  check('the class pattern board lists the shared pattern',
+        board and board[0]['id'] == 'p-amahle' and board[0]['map']['notes'])
   csv_text = store.export_csv(catalog, created['id'])
   check('csv export writes Amahle stars and keys wpm',
         ',2,' in csv_text and '18' in csv_text)
@@ -280,6 +291,17 @@ def test_http(path):
           body['puzzles'][0]['answer'] == 'Screen')
     status, body, _raw = api(port, 'GET', '/class/api/progress?token=nope')
     check('bad token is refused', status == 401)
+    status, body, _raw = api(port, 'POST', '/class/api/patterns', {
+        'token': token,
+        'pattern': {
+            'id': 'p-siya',
+            'prompt': 'Siya trail',
+            'map': {'notes': [{'n': 1, 'x': 0.5, 'y': 0.4}], 'moths': []},
+        },
+    })
+    check('http share pattern', status == 200 and body['pattern']['id'] == 'p-siya')
+    status, body, _raw = api(port, 'GET', '/class/api/patterns?classId=' + class_id)
+    check('http class pattern board', status == 200 and body['patterns'][0]['id'] == 'p-siya')
     status, body, _raw = api(port, 'GET', '/class/api/export.csv?classId=' + class_id)
     check('csv download', status == 200 and 'Siya' in body)
     status, body, raw = api(port, 'GET', '/class/api/backup')

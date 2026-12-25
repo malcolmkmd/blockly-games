@@ -1,54 +1,118 @@
-/* Week 2 Firefly Veld explainer. Uses shared Signal & Paper tokens. */
+/* Week 2 Firefly Veld explainer. Signal & Paper page, dusk veld scene. */
 body.xp-page {
-  background: var(--night-0);
-  color: var(--paper-0);
+  background: var(--paper-0) var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
 }
-.xp-bar { background: var(--night-1); }
-.xp-caption { color: var(--paper-0); }
+
+.xp-bar {
+  background: var(--paper-1);
+  color: var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.xp-back,
+.xp-replay,
+.xp-help,
+.xp-band select {
+  background: var(--paper-1);
+  color: var(--ink);
+  border: var(--stroke) solid var(--ink);
+  box-shadow: 0 var(--lift) 0 var(--ink);
+  font-family: var(--f-text);
+}
+
+.xp-help.is-on {
+  background: var(--pro);
+  color: var(--ink);
+}
+
+.xp-caption {
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 800;
+}
+
 #xpRoot {
   width: min(960px, calc(100% - 32px));
   margin: 0 auto;
 }
+
 .pv-veld {
   position: relative;
   width: 100%;
   min-height: 360px;
-  background:
-    radial-gradient(circle at 88% 14%, #FFE066 0 16px, transparent 17px),
-    linear-gradient(#1B1530, #2A2147);
-  border: 3px solid #241C35;
-  border-radius: 22px;
+  overflow: hidden;
+  background: var(--night-0);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: 0 var(--lift) 0 var(--ink);
 }
+
+.pv-veld::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 88% 14%, var(--firefly) 0 16px, transparent 17px),
+    linear-gradient(var(--night-0) 0 58%, var(--night-1) 58% 72%, var(--ink) 72%);
+}
+
+.pv-veld::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  bottom: 18%;
+  width: 90px;
+  height: 70px;
+  pointer-events: none;
+  background: var(--night-0);
+  clip-path: polygon(50% 0, 100% 38%, 78% 38%, 78% 100%, 22% 100%, 22% 38%, 0 38%);
+}
+
 .pv-fly {
   position: absolute;
   width: 64px;
   height: 64px;
   margin: -32px 0 0 -32px;
   border-radius: 50%;
-  border: 3px solid #241C35;
-  background: #FFE066;
-  box-shadow: 0 4px 0 #241C35;
+  border: 3px solid var(--ink);
+  background: var(--firefly);
+  box-shadow: 0 4px 0 var(--ink), 0 0 0 6px rgba(255, 90, 31, 0.28);
   cursor: pointer;
+  z-index: 2;
 }
-.pv-fly.is-on { background: #1FA463; }
+
+.pv-fly.is-on {
+  background: var(--fyn);
+}
+
 .pv-dot {
   position: absolute;
   width: 14px;
   height: 14px;
   margin: -7px 0 0 -7px;
   border-radius: 50%;
-  background: #FF5A1F;
+  background: var(--ember);
+  border: 2px solid var(--ink);
   pointer-events: none;
+  z-index: 3;
 }
+
 .pv-jar {
   position: absolute;
   right: 12%;
   top: 28%;
   width: 90px;
   height: 110px;
-  border: 3px dashed #FFE066;
+  border: 3px solid var(--ink);
+  background: var(--ochre-tint);
   border-radius: 18px 18px 28px 28px;
+  box-shadow: 0 4px 0 var(--ink);
+  z-index: 1;
 }
+
 .pv-flower {
   position: absolute;
   left: 50%;
@@ -57,49 +121,80 @@ body.xp-page {
   height: 88px;
   margin: -44px 0 0 -44px;
   border-radius: 50%;
-  border: 3px solid #241C35;
-  background: #FF6FA3;
+  border: 3px solid var(--ink);
+  background: var(--pro);
   font-size: 2rem;
   cursor: pointer;
+  z-index: 2;
 }
-.pv-flower.is-open { background: #FFC233; }
+
+.pv-flower.is-open {
+  background: var(--sun);
+}
+
 .pv-pad {
   min-height: 220px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #F2EADB;
-  color: #241C35;
-  border: 3px solid #241C35;
-  border-radius: 22px;
+  background: var(--paper-2);
+  color: var(--ink);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: 0 var(--lift) 0 var(--ink);
   font-size: 1.4rem;
 }
+
 .pv-menu {
   position: absolute;
   left: 54%;
   top: 50%;
-  background: #fff;
-  color: #241C35;
-  border: 3px solid #241C35;
+  background: var(--paper-1);
+  color: var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 12px;
   padding: 8px 12px;
+  z-index: 2;
 }
+
 .pv-scroll {
   height: 240px;
   overflow: auto;
-  background: #2A2147;
-  border: 3px solid #241C35;
+  background: var(--night-1);
+  border: 3px solid var(--ink);
   border-radius: 16px;
   padding: 16px;
 }
-.pv-scroll-inner { height: 520px; }
-.pv-moon { margin-top: 360px; color: #FFE066; font-size: 2rem; }
+
+.pv-scroll-inner {
+  height: 520px;
+}
+
+.pv-moon {
+  margin-top: 360px;
+  color: var(--firefly);
+  font-size: 2rem;
+}
+
 .pv-edit {
-  background: #fff;
-  color: #241C35;
-  border: 3px solid #241C35;
+  background: var(--paper-1);
+  color: var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 16px;
   padding: 24px;
   font-size: 1.4rem;
 }
-.xp-hint { color: #8B6CF6; }
+
+.xp-hint {
+  color: var(--jac);
+}
+
+.pv-bot {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  width: 72px;
+  height: 92px;
+  z-index: 3;
+  pointer-events: none;
+}

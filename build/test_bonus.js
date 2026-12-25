@@ -124,7 +124,10 @@ test('week 2 registers Firefly bonus play and keeps lesson stars', () => {
   assert.match(page, /Keep going/);
   assert.match(page, /Make your own/);
   assert.match(page, /bonus=1/);
+  assert.match(page, /class\/api\/patterns/);
   assert.doesNotMatch(page, /https?:\/\//);
+  const live = read('appengine/live.html');
+  assert.match(live, /Firefly patterns/);
 });
 
 console.log('\n' + passed + ' tests passed');

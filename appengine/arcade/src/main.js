@@ -715,10 +715,25 @@ function startRound() {
   }
   stage.textContent = '';
   stage.classList.add('is-live');
+  const comboHud = document.createElement('div');
+  comboHud.className = 'arcade-combo-count';
+  comboHud.id = 'arcadeComboCount';
+  comboHud.hidden = !(Arcade.zone && Arcade.zone.id === 'pop');
+  comboHud.textContent = '0x';
+  stage.appendChild(comboHud);
+  const botHud = document.createElement('div');
+  botHud.className = 'veld-bot';
+  botHud.id = 'veldBot';
+  stage.appendChild(botHud);
   Arcade.engine = new Arcade.Engine(Arcade.level);
   Arcade.play_ = makeController(Arcade.zone.id);
   Arcade.engine.start(Date.now());
   Arcade.play_.setup();
+  if (Arcade.zone && (Arcade.zone.id === 'pop' || Arcade.zone.id === 'drag' ||
+      Arcade.zone.id === 'combo')) {
+    paintVeldScene_();
+    paintVeldBot_('idle');
+  }
   stage.focus();
   paintHud();
   loop();
@@ -1355,7 +1370,8 @@ function roundIsLive_() {
  */
 function setPageInert_(locked) {
   const page = document.querySelector('.arcade-page');
-  const header = document.querySelector('.thinka-header');
+  const header = document.querySelector('.thinka-header') ||
+      document.querySelector('.veld-top');
   // Quoted so ADVANCED compile keeps the DOM property name.
   if (page) {
     page['inert'] = locked;
@@ -1527,6 +1543,92 @@ function addToStage(className, tag) {
   el.className = className;
   stage().appendChild(el);
   return el;
+}
+
+/**
+ * Cut-paper dusk veld behind the play pieces.
+ * @private
+ */
+function paintVeldScene_() {
+  const host = stage();
+  if (!host || host.querySelector('.veld-scene')) {
+    return;
+  }
+  const scene = document.createElement('div');
+  scene.className = 'veld-scene';
+  scene.setAttribute('aria-hidden', 'true');
+  scene.innerHTML =
+      '<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">' +
+      '<rect width="800" height="600" fill="#1B1530"/>' +
+      '<circle cx="690" cy="78" r="28" fill="#FFE066" stroke="#241C35" stroke-width="4"/>' +
+      '<path d="M0 360 C120 300 220 340 340 310 C480 270 560 330 800 290 L800 600 L0 600 Z" fill="#2A2147"/>' +
+      '<path d="M0 430 C160 390 280 450 430 410 C580 370 680 430 800 400 L800 600 L0 600 Z" fill="#241C35"/>' +
+      '<g fill="#1B1530" stroke="#241C35" stroke-width="3">' +
+      '<path d="M90 430 L118 250 L146 430 Z"/>' +
+      '<ellipse cx="118" cy="248" rx="78" ry="22"/>' +
+      '<path d="M620 450 L652 230 L684 450 Z"/>' +
+      '<ellipse cx="652" cy="228" rx="92" ry="24"/>' +
+      '</g>' +
+      '<g fill="#3A2F5E">' +
+      '<path d="M0 520 L40 470 L70 530 L110 455 L150 540 L190 480 L230 545 L280 460 L330 540 L380 490 L430 550 L490 470 L540 545 L600 485 L650 540 L710 465 L760 535 L800 500 L800 600 L0 600 Z"/>' +
+      '</g>' +
+      '<g fill="#FFE066">' +
+      '<circle cx="210" cy="180" r="5"/><circle cx="360" cy="140" r="4"/>' +
+      '<circle cx="480" cy="200" r="6"/><circle cx="150" cy="250" r="3"/>' +
+      '</g></svg>';
+  host.insertBefore(scene, host.firstChild);
+}
+
+/**
+ * Thinka Bot in the corner of the veld HUD.
+ * @param {string=} pose Pose name.
+ * @private
+ */
+function paintVeldBot_(pose) {
+  const host = BlocklyGames.getElementById('veldBot');
+  const bot = window['ThinkaBot'];
+  if (!host || !bot || !bot['mount']) {
+    return;
+  }
+  host.hidden = false;
+  if (!host.querySelector('.tb')) {
+    bot['mount'](host, {'pose': pose || 'idle'});
+  } else if (bot['setPose']) {
+    bot['setPose'](host.querySelector('.tb'), pose || 'idle');
+  }
+}
+
+/**
+ * Sun and Ember spark burst at a hit.
+ * @param {number} fx Horizontal fraction.
+ * @param {number} fy Vertical fraction.
+ * @private
+ */
+function burstHit_(fx, fy) {
+  const burst = addToStage('arcade-burst');
+  placeAt(burst, fx, fy);
+  for (let i = 0; i < 6; i++) {
+    const spark = document.createElement('i');
+    const ang = (i / 6) * Math.PI * 2;
+    spark.style.left = Math.round(Math.cos(ang) * 22) + 'px';
+    spark.style.top = Math.round(Math.sin(ang) * 22) + 'px';
+    if (i % 2) {
+      spark.style.background = 'var(--ember)';
+    }
+    burst.appendChild(spark);
+  }
+  window.setTimeout(function() {
+    if (burst.parentNode) {
+      burst.parentNode.removeChild(burst);
+    }
+  }, 280);
+  const trail = addToStage('arcade-trail');
+  placeAt(trail, fx, fy);
+  window.setTimeout(function() {
+    if (trail.parentNode) {
+      trail.parentNode.removeChild(trail);
+    }
+  }, 420);
 }
 
 /**
@@ -1732,6 +1834,8 @@ function paintPopChrome_() {
   if (veld) {
     document.body.setAttribute('data-world', 'veld');
     document.body.setAttribute('data-band', arcadeBand_());
+    paintVeldScene_();
+    paintVeldBot_('idle');
   }
 }
 
@@ -1812,6 +1916,11 @@ function popController() {
     if (el) {
       el.hidden = false;
       el.textContent = combo + 'x';
+      if (combo >= 5) {
+        el.classList.add('is-glow');
+      } else {
+        el.classList.remove('is-glow');
+      }
     }
     Arcade.popMaxCombo_ = maxCombo;
   }
@@ -1917,11 +2026,13 @@ function popController() {
       counts.ok++;
     }
     floatLabel(note.x, note.y, gold ? 'Gold ' + label : label, true);
+    burstHit_(note.x, note.y);
     const sfx = window['ThinkaSfx'];
     if (sfx && sfx['hit']) {
       sfx['hit'](combo);
     }
     paintCombo();
+    paintVeldBot_(combo >= 5 ? 'cheer' : 'idle');
     clearLive(note);
     const idx = live.indexOf(note);
     if (idx !== -1) {
@@ -1941,6 +2052,7 @@ function popController() {
       sfx['pff']();
     }
     paintCombo();
+    paintVeldBot_('encourage');
     clearLive(note);
     const idx = live.indexOf(note);
     if (idx !== -1) {
@@ -2245,7 +2357,7 @@ function comboController() {
   function spawn(now) {
     key = randomKey(level.pool);
     clicked = false;
-    spot = randomSpot(level.size);
+    spot = randomSpot(Math.round(level.size * 2.2));
     target = addToStage('arcade-combo', 'button');
     target.type = 'button';
     target.style.width = level.size + 'px';
@@ -2271,6 +2383,8 @@ function comboController() {
 
   return {
     setup: function() {
+      paintVeldScene_();
+      paintVeldBot_('idle');
       spawn(Date.now());
     },
     update: function(now) {
@@ -2449,6 +2563,7 @@ function dragController() {
   const engine = Arcade.engine;
   const SHAPES = ['circle', 'square', 'triangle', 'star', 'diamond', 'heart',
                   'hexagon'];
+  const TONES = ['sun', 'pro', 'sky', 'jac', 'fyn', 'ember', 'tide'];
   const picks = SHAPES.slice(0, level.rounds);
   const slots = [];
   let dragging = null;
@@ -2512,26 +2627,40 @@ function dragController() {
       const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
       const rng = Arcade.Beatmap.rng(seed);
       Arcade.lastSeed_ = seed;
-      // Jars and fireflies land in fresh places each run.
+      paintVeldScene_();
+      paintVeldBot_('point');
+      function rowSpot(index, total, y) {
+        const span = 0.68;
+        const fx = 0.16 + ((index + 0.5) / total) * span + (rng() - 0.5) * 0.03;
+        const fy = y + (rng() - 0.5) * 0.04;
+        return {fx: fx, fy: fy};
+      }
+      // Jars and fireflies land in fresh places each run, never overlapping.
       const slotOrder = shuffle(picks.slice(0));
       for (let i = 0; i < count; i++) {
-        const el = addToStage('arcade-slot arcade-shape--' + slotOrder[i]);
+        const tone = TONES[picks.indexOf(slotOrder[i])];
+        const el = addToStage('arcade-slot arcade-jar arcade-slot--' + tone);
         el.style.width = level.size + 'px';
-        el.style.height = level.size + 'px';
-        const fx = 0.14 + rng() * 0.72;
-        const fy = 0.18 + rng() * 0.16;
-        placeAt(el, fx, fy);
-        slots[picks.indexOf(slotOrder[i])] = {el: el, fx: fx, fy: fy};
+        el.style.height = Math.round(level.size * 1.15) + 'px';
+        el.setAttribute('aria-label', 'Jar for the ' + tone + ' firefly');
+        el.innerHTML = '<span class="arcade-jar-lid"></span>';
+        const spot = rowSpot(i, count, 0.24);
+        placeAt(el, spot.fx, spot.fy);
+        slots[picks.indexOf(slotOrder[i])] = {el: el, fx: spot.fx, fy: spot.fy};
       }
       const shapeOrder = shuffle(picks.slice(0));
       for (let i = 0; i < count; i++) {
         const name = shapeOrder[i];
         const index = picks.indexOf(name);
-        const el = addToStage('arcade-shape arcade-shape--' + name);
+        const tone = TONES[index];
+        const el = addToStage('arcade-shape arcade-firefly arcade-shape--' + tone);
         el.style.width = level.size + 'px';
         el.style.height = level.size + 'px';
-        const fx = 0.14 + rng() * 0.72;
-        const fy = 0.68 + rng() * 0.16;
+        el.setAttribute('aria-label', tone + ' firefly');
+        el.innerHTML = '<span class="arcade-firefly-glow"></span>';
+        const spot = rowSpot(i, count, 0.74);
+        const fx = spot.fx;
+        const fy = spot.fy;
         placeAt(el, fx, fy);
         const shape = {el: el, index: index, fx: fx, fy: fy,
                        homeX: fx, homeY: fy, placed: false};

@@ -25,14 +25,20 @@
         '" style="left:' + x + '%;top:' + y + '%" aria-label="Firefly"></button>';
   }
 
+  function veld(inner) {
+    var bot = (root.ThinkaBot && ThinkaBot.svg) ?
+        '<div class="pv-bot">' + ThinkaBot.svg('', 'point') + '</div>' : '';
+    return '<div class="pv-veld">' + inner + bot + '</div>';
+  }
+
   function scenes(band) {
     var list = [
       {
         id: 'move',
         caption: cap(band, 'Move', 'Move to the firefly', 'Move the pointer onto the firefly.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = '<div class="pv-veld">' + firefly('pvTarget', 68, 42) +
-              '<div class="pv-dot" id="pvDot"></div></div>';
+          ctx.root.innerHTML = veld(firefly('pvTarget', 68, 42) +
+              '<div class="pv-dot" id="pvDot"></div>');
           var hit = false;
           function check(e) {
             var fly = document.getElementById('pvTarget');
@@ -62,7 +68,7 @@
         id: 'click',
         caption: cap(band, 'Click', 'Click the firefly', 'Click the firefly when you are ready.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = '<div class="pv-veld">' + firefly('pvClick', 50, 48) + '</div>';
+          ctx.root.innerHTML = veld(firefly('pvClick', 50, 48));
           document.getElementById('pvClick').addEventListener('click', function() {
             ctx.recordAttempt(true);
             ctx.done();
@@ -73,8 +79,8 @@
         id: 'drag',
         caption: cap(band, 'Drag', 'Drag into the jar', 'Hold, drag the firefly into the jar, then let go.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = '<div class="pv-veld">' + firefly('pvDrag', 22, 62) +
-              '<div class="pv-jar" id="pvJar"></div></div>';
+          ctx.root.innerHTML = veld(firefly('pvDrag', 22, 62) +
+              '<div class="pv-jar" id="pvJar"></div>');
           var fly = document.getElementById('pvDrag');
           var jar = document.getElementById('pvJar');
           var dragging = false;
@@ -112,7 +118,7 @@
         id: 'double',
         caption: cap(band, 'Two', 'Double-click', 'Double-click the flower to open it.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = '<div class="pv-veld"><button type="button" class="pv-flower" id="pvFlower">✿</button></div>';
+          ctx.root.innerHTML = veld('<button type="button" class="pv-flower" id="pvFlower">✿</button>');
           var flower = document.getElementById('pvFlower');
           flower.addEventListener('dblclick', function() {
             flower.classList.add('is-open');
@@ -151,8 +157,8 @@
         id: 'right',
         caption: cap(band, '', 'Right-click', 'Right-click the firefly to open the menu.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = '<div class="pv-veld">' + firefly('pvRight', 50, 46) +
-              '<div class="pv-menu" id="pvMenu" hidden>Catch · Keep · Share</div></div>';
+          ctx.root.innerHTML = veld(firefly('pvRight', 50, 46) +
+              '<div class="pv-menu" id="pvMenu" hidden>Catch · Keep · Share</div>');
           var fly = document.getElementById('pvRight');
           fly.addEventListener('contextmenu', function(e) {
             e.preventDefault();
@@ -166,9 +172,9 @@
         id: 'lasso',
         caption: cap(band, '', 'Drag a box', 'Drag a box around the fireflies.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = '<div class="pv-veld" id="pvLasso">' +
-              firefly('pvA', 30, 40) + firefly('pvB', 62, 55) +
-              '<div class="pv-box" id="pvBox" hidden></div></div>';
+          ctx.root.innerHTML = veld(firefly('pvA', 30, 40) + firefly('pvB', 62, 55) +
+              '<div class="pv-box" id="pvBox" hidden></div>');
+          ctx.root.querySelector('.pv-veld').id = 'pvLasso';
           var box = document.getElementById('pvBox');
           var start = null;
           ctx.root.addEventListener('pointerdown', function(e) {
@@ -207,7 +213,7 @@
         id: 'undo',
         caption: 'Undo with Ctrl+Z',
         setup: function(ctx) {
-          ctx.root.innerHTML = '<div class="pv-veld"><p id="pvUndoCopy">The jar is empty.</p><button type="button" class="pv-flower" id="pvFill">Fill</button></div>';
+          ctx.root.innerHTML = veld('<p id="pvUndoCopy">The jar is empty.</p><button type="button" class="pv-flower" id="pvFill">Fill</button>');
           var filled = false;
           document.getElementById('pvFill').addEventListener('click', function() {
             filled = true;

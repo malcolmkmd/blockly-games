@@ -48,7 +48,7 @@ def default_data_file():
 
 
 def empty_data():
-  return {'version': 2, 'classes': {}, 'students': {}, 'tokens': {}}
+  return {'version': 2, 'classes': {}, 'students': {}, 'tokens': {}, 'patterns': {}}
 
 
 def required_kind(record):
@@ -534,6 +534,7 @@ class ClassStore(object):
     data.setdefault('classes', {})
     data.setdefault('students', {})
     data.setdefault('tokens', {})
+    data.setdefault('patterns', {})
     if self._upgrade(data):
       self._write(data)
     return data
@@ -854,6 +855,62 @@ class ClassStore(object):
     if not info:
       return None
     return data['students'].get(info.get('studentId'))
+
+  def list_patterns(self, class_id):
+    def read(data):
+      if class_id not in data['classes']:
+        return None
+      rows = list((data.get('patterns') or {}).get(class_id) or [])
+      rows.sort(key=lambda row: int(row.get('createdAt') or 0), reverse=True)
+      return rows
+    return self._view(read)
+
+  def list_patterns_for_token(self, token):
+    def read(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None
+      class_id = student.get('classId')
+      rows = list((data.get('patterns') or {}).get(class_id) or [])
+      rows.sort(key=lambda row: int(row.get('createdAt') or 0), reverse=True)
+      return rows
+    return self._view(read)
+
+  def add_pattern(self, token, pattern):
+    if not isinstance(pattern, dict):
+      return None, 'Pattern needs a map.'
+    notes = ((pattern.get('map') or {}).get('notes')
+             if isinstance(pattern.get('map'), dict) else None)
+    if not isinstance(notes, list) or not notes or len(notes) > 24:
+      return None, 'A pattern needs 1 to 24 fireflies.'
+
+    def write(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None, 'sign-in'
+      class_id = student.get('classId')
+      if class_id not in data['classes']:
+        return None, 'That class is not on this laptop.'
+      board = data.setdefault('patterns', {}).setdefault(class_id, [])
+      ident = str(pattern.get('id') or '')[:40]
+      if not ident:
+        ident = 'p' + secrets.token_hex(6)
+      row = {
+          'id': ident,
+          'classId': class_id,
+          'studentId': student['id'],
+          'displayName': display_name(student),
+          'prompt': str(pattern.get('prompt') or 'Firefly pattern')[:48],
+          'answer': str(pattern.get('answer') or 'play')[:48],
+          'map': pattern.get('map'),
+          'createdAt': int(time.time()),
+      }
+      board[:] = [item for item in board if item.get('id') != ident]
+      board.append(row)
+      if len(board) > 40:
+        del board[0:len(board) - 40]
+      return row, None
+    return self._mutate(write)
 
   def get_progress(self, token):
     def read(data):

@@ -745,7 +745,7 @@ test('Catch falls on a timer and Pop spawns across the stage height', () => {
 
 test('Firefly Pop uses a 4:3 stage, fixed windows, and a seeded map', () => {
   const style = read('appengine/arcade/veld.css');
-  assert.match(style, /\.arcade-page--pop \.arcade-stage \{[\s\S]*?aspect-ratio: 4 \/ 3;/);
+  assert.match(style, /\.arcade-page--pop \.arcade-stage,[\s\S]*?aspect-ratio: 4 \/ 3;/);
   const Beatmap = sandbox.Arcade.Beatmap;
   assert.deepStrictEqual(plain(Beatmap.windowsFor('foundation')),
       {perfect: 150, great: 300, ok: 450});
@@ -760,6 +760,10 @@ test('Firefly Pop uses a 4:3 stage, fixed windows, and a seeded map', () => {
   assert.strictEqual(a.notes.length, 8);
   assert.deepStrictEqual(plain(a.notes.map((n) => n.kind)), plain(b.notes.map((n) => n.kind)));
   assert.ok(a.notes.some((n) => n.kind === 'hold' || n.kind === 'slider'));
+  assert.strictEqual(Beatmap.spacingOk(a.notes, 'foundation', a.size, a.approachMs), true);
+  const seniorMap = Beatmap.generate(99, {level: 6, rounds: 16, size: 64, band: 'senior', moths: 0});
+  assert.strictEqual(Beatmap.spacingOk(seniorMap.notes, 'senior', seniorMap.size, seniorMap.approachMs), true);
+  assert.ok(Beatmap.minDistance('foundation', 120) > Beatmap.minDistance('senior', 120));
   assert.strictEqual(Scoring.popHitPoints('Perfect', 25, false), 600);
   assert.strictEqual(Scoring.popHitPoints('Perfect', 0, true), 600);
   assert.strictEqual(Beatmap.grade(96, true), 'S');
@@ -769,6 +773,11 @@ test('Firefly Pop uses a 4:3 stage, fixed windows, and a seeded map', () => {
   const page = read('appengine/arcade.html');
   assert.match(page, /thinka-sfx\.js/);
   assert.match(page, /thinka_bonus\.js/);
+  assert.match(page, /thinka-bot\.js/);
+  const html = read('appengine/arcade/src/html.js');
+  assert.match(html, /Firefly Veld/);
+  assert.match(html, /thinka/);
+  assert.match(style, /veld-scene/);
 });
 
 test('the page shell is offline-first', () => {

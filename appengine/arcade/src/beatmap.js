@@ -303,6 +303,154 @@ Arcade.Beatmap.clamp_ = function(v, margin) {
   return Math.max(margin, Math.min(1 - margin, v));
 };
 
+/**
+ * Minimum centre distance, as a stage fraction, for a band.
+ * Younger bands get more space between consecutive fireflies.
+ * @param {string} band Age band.
+ * @param {number} sizePx Circle diameter.
+ * @returns {number} Fraction of the stage.
+ */
+Arcade.Beatmap.minDistance = function(band, sizePx) {
+  const name = Arcade.Beatmap.bandName(band);
+  const sizeFrac = Math.max(0.1, (sizePx || 80) / 720);
+  if (name === 'foundation') {
+    return Math.max(0.24, sizeFrac * 1.35);
+  }
+  if (name === 'intermediate') {
+    return Math.max(0.2, sizeFrac * 1.25);
+  }
+  return Math.max(0.16, sizeFrac * 1.15);
+};
+
+/**
+ * True when two notes can be on the playfield together.
+ * @param {!Object} a First note.
+ * @param {!Object} b Second note.
+ * @param {number} approach Approach time.
+ * @returns {boolean} Lifetimes overlap.
+ */
+Arcade.Beatmap.livesOverlap_ = function(a, b, approach) {
+  const a0 = (a.born || 0);
+  const a1 = (a.hitAt || 0) + 2000;
+  const b0 = (b.born || 0);
+  const b1 = (b.hitAt || 0) + 2000;
+  return a0 < b1 && b0 < a1 && approach >= 0;
+};
+
+/**
+ * Push notes apart so circles never overlap and consecutive notes keep
+ * the band's minimum distance.
+ * @param {!Array<!Object>} notes Notes to separate in place.
+ * @param {string} band Age band.
+ * @param {number} sizePx Circle diameter.
+ * @param {number} approach Approach time.
+ * @returns {!Array<!Object>} The same notes.
+ */
+Arcade.Beatmap.separate = function(notes, band, sizePx, approach) {
+  const minD = Arcade.Beatmap.minDistance(band, sizePx);
+  const margin = Math.max(0.14, minD * 0.55);
+  let i;
+  let j;
+  let pass;
+  function needsGap(a, b, indexA, indexB) {
+    return indexA === indexB + 1 || indexB === indexA + 1 ||
+        Arcade.Beatmap.livesOverlap_(notes[a], notes[b], approach);
+  }
+  function clearAt(index, x, y) {
+    let k;
+    for (k = 0; k < notes.length; k++) {
+      if (k === index) {
+        continue;
+      }
+      if (!needsGap(index, k, index, k)) {
+        continue;
+      }
+      const dx = x - notes[k].x;
+      const dy = y - notes[k].y;
+      if (Math.sqrt(dx * dx + dy * dy) < minD) {
+        return false;
+      }
+    }
+    return true;
+  }
+  for (pass = 0; pass < 24; pass++) {
+    for (i = 0; i < notes.length; i++) {
+      notes[i].x = Arcade.Beatmap.clamp_(notes[i].x, margin);
+      notes[i].y = Arcade.Beatmap.clamp_(notes[i].y, margin);
+      for (j = 0; j < i; j++) {
+        if (!needsGap(i, j, i, j)) {
+          continue;
+        }
+        let dx = notes[i].x - notes[j].x;
+        let dy = notes[i].y - notes[j].y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist >= minD) {
+          continue;
+        }
+        if (dist < 0.001) {
+          dx = 0.04;
+          dy = 0.03;
+          dist = 0.05;
+        }
+        const push = ((minD - dist) / dist) * 0.55;
+        notes[i].x = Arcade.Beatmap.clamp_(notes[i].x + dx * push, margin);
+        notes[i].y = Arcade.Beatmap.clamp_(notes[i].y + dy * push, margin);
+        notes[j].x = Arcade.Beatmap.clamp_(notes[j].x - dx * push, margin);
+        notes[j].y = Arcade.Beatmap.clamp_(notes[j].y - dy * push, margin);
+      }
+    }
+  }
+  for (i = 0; i < notes.length; i++) {
+    if (clearAt(i, notes[i].x, notes[i].y)) {
+      continue;
+    }
+    let placed = false;
+    let gx;
+    let gy;
+    for (gy = 0; gy < 6 && !placed; gy++) {
+      for (gx = 0; gx < 6 && !placed; gx++) {
+        const x = margin + (gx + 0.5) * ((1 - 2 * margin) / 6);
+        const y = margin + (gy + 0.5) * ((1 - 2 * margin) / 6);
+        if (clearAt(i, x, y)) {
+          notes[i].x = x;
+          notes[i].y = y;
+          placed = true;
+        }
+      }
+    }
+  }
+  return notes;
+};
+
+/**
+ * True when no two live or consecutive circles overlap.
+ * @param {!Array<!Object>} notes Notes.
+ * @param {string} band Age band.
+ * @param {number} sizePx Circle diameter.
+ * @param {number} approach Approach time.
+ * @returns {boolean} Spacing holds.
+ */
+Arcade.Beatmap.spacingOk = function(notes, band, sizePx, approach) {
+  const minD = Arcade.Beatmap.minDistance(band, sizePx) - 0.004;
+  let i;
+  let j;
+  for (i = 0; i < notes.length; i++) {
+    for (j = 0; j < i; j++) {
+      const consecutive = i === j + 1;
+      const overlap = Arcade.Beatmap.livesOverlap_(notes[i], notes[j], approach);
+      if (!consecutive && !overlap) {
+        continue;
+      }
+      const dx = notes[i].x - notes[j].x;
+      const dy = notes[i].y - notes[j].y;
+      if (Math.sqrt(dx * dx + dy * dy) < minD) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
 
 /**
  * Build a seeded beatmap for one Pop level.
@@ -431,6 +579,38 @@ Arcade.Beatmap.generate = function(seed, spec) {
       born: approach + m * beat * 3,
     });
   }
+
+  Arcade.Beatmap.separate(notes, band, size, approach);
+  if (!Arcade.Beatmap.spacingOk(notes, band, size, approach)) {
+    Arcade.Beatmap.separate(notes, band, size, approach);
+  }
+  notes.forEach(function(note) {
+    if (note.path) {
+      note.path[0] = note.x;
+      note.path[1] = note.y;
+    }
+  });
+  const mothMin = Arcade.Beatmap.minDistance(band, size) * 0.85;
+  moths.forEach(function(moth) {
+    let tries = 0;
+    while (tries < 24) {
+      let clear = true;
+      for (let n = 0; n < notes.length; n++) {
+        const dx = moth.x - notes[n].x;
+        const dy = moth.y - notes[n].y;
+        if (Math.sqrt(dx * dx + dy * dy) < mothMin) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) {
+        break;
+      }
+      moth.x = Arcade.Beatmap.clamp_(0.18 + rng() * 0.64, margin);
+      moth.y = Arcade.Beatmap.clamp_(0.2 + rng() * 0.55, margin);
+      tries++;
+    }
+  });
 
   return {
     seed: seed >>> 0,

@@ -5,17 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Keep going — Firefly Veld</title>
   <link rel="stylesheet" href="common/common.css">
+  <link rel="stylesheet" href="common/thinka-bot.css">
   <link rel="stylesheet" href="common/thinka_bonus.css">
   <link rel="stylesheet" href="arcade/veld.css">
   <style>
     body.bonus-veld {
       margin: 0;
       min-height: 100vh;
-      background: var(--night-0);
-      color: var(--paper-0);
+      background: var(--paper-0) var(--dots);
+      color: var(--ink);
       font-family: var(--f-text);
     }
-    main { width: min(960px, calc(100% - 32px)); margin: 24px auto; }
+    main { width: min(960px, calc(100% - 32px)); margin: 12px auto 24px; }
+    .bonus-bot { width: 56px; height: 70px; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     a.card, button.card {
       display: block; text-align: left; text-decoration: none; color: var(--ink);
@@ -23,19 +25,33 @@
       border-radius: var(--r-card); box-shadow: 0 var(--lift) 0 var(--ink);
       padding: 18px; font: inherit; cursor: pointer;
     }
-    .note { color: var(--paper-2); }
+    .note { color: var(--ink-2); }
+    h1, h2 { font-family: var(--f-display); font-weight: 800; }
     #veld {
-      position: relative; width: min(100%, 720px); aspect-ratio: 4 / 3;
-      background: var(--night-1); border: 3px solid var(--ink); border-radius: 18px;
+      position: relative; width: min(100%, 640px); aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: var(--night-0); border: var(--stroke) solid var(--ink);
+      border-radius: var(--r-card); box-shadow: 0 var(--lift) 0 var(--ink);
     }
+    #veld .veld-scene { position: absolute; inset: 0; }
     .dot {
       position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px;
       border-radius: 50%; background: var(--firefly); border: 3px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink); z-index: 2;
     }
+    .bonus-bot { width: 72px; height: 92px; }
   </style>
 </head>
-<body class="bonus-veld arcade-app arcade-app--pop" data-world="veld">
+<body class="bonus-veld arcade-app arcade-app--pop" data-world="veld" data-band="foundation">
+  <header class="hub-top veld-top">
+    <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
+    <p class="hub-tag">Firefly Veld · Keep going</p>
+    <div class="hub-tools">
+      <a class="tk-btn" href="index.html">Hub</a>
+    </div>
+  </header>
   <main>
+    <div class="bonus-bot" id="bonusBot"></div>
     <p class="note">Bonus · extra badges and XP only</p>
     <h1>Keep going</h1>
     <p class="note">Harder firefly patterns, fresh every time. Lesson stars stay as they are.</p>
@@ -60,6 +76,9 @@
     </section>
     <p><a class="card" href="index.html">I'm done</a></p>
   </main>
+  <script src="common/class_sync_core.js"></script>
+  <script src="common/class_sync.js"></script>
+  <script src="common/thinka-bot.js"></script>
   <script src="common/thinka_metrics.js"></script>
   <script src="common/thinka_bonus.js"></script>
   <script src="lessons/bonus-pointer.js"></script>
@@ -72,11 +91,15 @@
       document.getElementById('bonusPop').href += q;
       document.getElementById('bonusDrag').href += q;
       document.getElementById('bonusCombo').href += q;
+      if (window.ThinkaBot) {
+        ThinkaBot.mount(document.getElementById('bonusBot'), {pose: 'wave'});
+      }
       if (window.ThinkaMetrics) {
         ThinkaMetrics.saveLive({week: 2, part: 'bonus', status: 'bonus', scene: 'Keep going'});
       }
       var notes = [];
       var veld = document.getElementById('veld');
+      veld.innerHTML = '<div class="veld-scene" aria-hidden="true"><svg viewBox="0 0 800 600" width="100%" height="100%"><rect width="800" height="600" fill="#1B1530"/><circle cx="690" cy="78" r="28" fill="#FFE066" stroke="#241C35" stroke-width="4"/><path d="M0 360 C120 300 220 340 340 310 C480 270 560 330 800 290 L800 600 L0 600 Z" fill="#2A2147"/><path d="M0 430 C160 390 280 450 430 410 C580 370 680 430 800 400 L800 600 L0 600 Z" fill="#241C35"/><path d="M90 430 L118 250 L146 430 Z" fill="#1B1530"/><ellipse cx="118" cy="248" rx="78" ry="22" fill="#1B1530"/><path d="M620 450 L652 230 L684 450 Z" fill="#1B1530"/><ellipse cx="652" cy="228" rx="92" ry="24" fill="#1B1530"/><path d="M0 520 L40 470 L70 530 L110 455 L150 540 L190 480 L230 545 L280 460 L330 540 L380 490 L430 550 L490 470 L540 545 L600 485 L650 540 L710 465 L760 535 L800 500 L800 600 L0 600 Z" fill="#3A2F5E"/></svg></div>';
       document.getElementById('openCreator').onclick = function() {
         document.getElementById('creator').hidden = false;
       };
@@ -94,37 +117,123 @@
       });
       document.getElementById('clearPattern').onclick = function() {
         notes = [];
+        var keep = veld.querySelector('.veld-scene');
         veld.innerHTML = '';
+        if (keep) {
+          veld.appendChild(keep);
+        }
       };
+      function sessionToken() {
+        return window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.token;
+      }
+      function cacheClass(rows) {
+        try {
+          localStorage.setItem('thinkaClassPatterns_t1w2', JSON.stringify(rows || []));
+        } catch (e) {}
+      }
+      function sharePattern(pattern) {
+        var token = sessionToken();
+        if (!token) {
+          return;
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/class/api/patterns', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.send(JSON.stringify({token: token, pattern: pattern}));
+      }
       document.getElementById('savePattern').onclick = function() {
         if (!notes.length || !window.ThinkaBonus) return;
         var id = 'p' + Date.now();
-        ThinkaBonus.recordCreation('t1w2', {
+        var pattern = {
           id: id,
           prompt: 'Firefly pattern',
           answer: 'play',
           map: {notes: notes, moths: [], beatMs: 750, approachMs: 1800, seed: Date.now()}
-        });
+        };
+        ThinkaBonus.recordCreation('t1w2', pattern);
+        sharePattern(pattern);
         location.href = 'arcade.html?zone=pop&level=1&bonus=1&pattern=' + encodeURIComponent(id) + q;
       };
-      function paintList() {
+      function paintList(extra) {
         var box = document.getElementById('patternList');
         var list = (window.ThinkaBonus && ThinkaBonus.readCreations) ?
             ThinkaBonus.readCreations('t1w2') : [];
+        var seen = {};
         box.innerHTML = '';
-        list.forEach(function(p) {
-          if (!p.map) return;
+        function add(p) {
+          if (!p || !p.map || seen[p.id]) return;
+          seen[p.id] = true;
           var a = document.createElement('a');
           a.className = 'card';
           a.href = 'arcade.html?zone=pop&level=1&bonus=1&pattern=' + encodeURIComponent(p.id) + q;
-          a.textContent = (p.prompt || 'Firefly pattern') + ' · play';
+          a.textContent = (p.displayName ? p.displayName + ' · ' : '') +
+              (p.prompt || 'Firefly pattern') + ' · play';
           box.appendChild(a);
-        });
+        }
+        (extra || []).forEach(add);
+        list.forEach(add);
         if (!box.childNodes.length) {
           box.innerHTML = '<p class="note">No patterns yet. Make the first one.</p>';
         }
       }
-      paintList();
+      function loadClassPatterns(done) {
+        var token = sessionToken();
+        var url = token ? '/class/api/patterns?token=' + encodeURIComponent(token) : '';
+        if (!url) {
+          var xhrClasses = new XMLHttpRequest();
+          xhrClasses.open('GET', '/class/api/classes', true);
+          xhrClasses.onreadystatechange = function() {
+            if (xhrClasses.readyState !== 4) return;
+            try {
+              var data = JSON.parse(xhrClasses.responseText);
+              var id = data.classes && data.classes[0] && data.classes[0].id;
+              if (!id) {
+                done([]);
+                return;
+              }
+              fetchPatterns('/class/api/patterns?classId=' + encodeURIComponent(id), done);
+            } catch (e) {
+              done([]);
+            }
+          };
+          xhrClasses.onerror = function() { done([]); };
+          xhrClasses.send();
+          return;
+        }
+        fetchPatterns(url, done);
+      }
+      function fetchPatterns(url, done) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.onreadystatechange = function() {
+          if (xhr.readyState !== 4) return;
+          try {
+            var data = JSON.parse(xhr.responseText);
+            var rows = (data && data.patterns) || [];
+            cacheClass(rows);
+            done(rows);
+          } catch (e) {
+            done([]);
+          }
+        };
+        xhr.onerror = function() { done([]); };
+        xhr.send();
+      }
+      loadClassPatterns(function(rows) {
+        paintList(rows);
+        var play = params.get('play');
+        if (!play) {
+          return;
+        }
+        var i;
+        for (i = 0; i < rows.length; i++) {
+          if (rows[i].id === play) {
+            location.href = 'arcade.html?zone=pop&level=1&bonus=1&pattern=' +
+                encodeURIComponent(play) + q;
+            return;
+          }
+        }
+      });
     })();
   </script>
 </body>

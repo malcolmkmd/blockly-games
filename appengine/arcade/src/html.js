@@ -46,10 +46,45 @@ ${Arcade.html.overlays_()}
  * @param {string} backHtml Header control returning to the home screen.
  * @returns {string} HTML.
  */
+Arcade.html.veldHeader_ = function(ij, zone) {
+  let levels = '<nav class="veld-levels" aria-label="Levels">';
+  for (let i = 1; i <= ij.maxLevel; i++) {
+    const href = '?lang=' + ij.lang + '&zone=' + encodeURIComponent(zone.id) +
+        '&level=' + i;
+    if (i === ij.level) {
+      levels += '<span class="is-now">' + i + '</span>';
+    } else {
+      levels += '<a href="' + href + '">' + i + '</a>';
+    }
+  }
+  levels += '</nav>';
+  return `
+<header class="hub-top veld-top">
+  <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
+  <p class="hub-tag">Firefly Veld</p>
+  ${levels}
+  <div class="hub-tools">
+    <a class="tk-btn" href="arcade.html">Games</a>
+    <a class="tk-btn" href="index.html">Hub</a>
+  </div>
+</header>`;
+};
+
+/**
+ * Play screen for one zone and level.
+ * @param {!Object} ij Injected options, including level and maxLevel.
+ * @param {string} appName Escaped game title.
+ * @param {!Object} zone Zone record.
+ * @param {string} backHtml Header control returning to the home screen.
+ * @returns {string} HTML.
+ */
 Arcade.html.play = function(ij, appName, zone, backHtml) {
   const suffix = 'zone=' + encodeURIComponent(zone.id);
+  const veld = zone.id === 'pop' || zone.id === 'drag' || zone.id === 'combo';
+  const header = veld ? Arcade.html.veldHeader_(ij, zone) :
+      BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml);
   return `
-${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
+${header}
 <div class="arcade-page arcade-page--play arcade-page--${BlocklyGames.esc(zone.id)}">
   <div class="arcade-meta">
     <div class="arcade-meta-copy">
@@ -92,6 +127,7 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
       <button type="button" class="primary" id="arcadeStartButton">Start</button>
     </div>
     <div class="arcade-combo-count" id="arcadeComboCount" hidden>0x</div>
+    <div class="veld-bot" id="veldBot" hidden></div>
   </div>
   <p class="arcade-foot" id="arcadeFoot"></p>
 </div>

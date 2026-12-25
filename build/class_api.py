@@ -17,6 +17,9 @@ _IMPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/students/import$')
 _REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/report$')
 _TODAY = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/today$')
 _CONTROL = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/control$')
+_TEAMS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/teams$')
+_BOARDS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/boards$')
+_PROJECTOR = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/projector$')
 _ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret|end-session)$')
 
 
@@ -178,6 +181,37 @@ def handle(method, path, query, raw, store=None):
         status = 404 if 'not on this laptop' in err else 400
         return _error(status, err)
       return _json(200, {'ok': True, 'result': result})
+    matched = _TEAMS.match(path or '')
+    if matched and method == 'GET':
+      teams = store.get_teams(matched.group(1))
+      if teams is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'teams': teams})
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      teams, err = store.set_teams(matched.group(1), body)
+      if err:
+        return _error(404, err)
+      return _json(200, {'ok': True, 'teams': teams})
+    matched = _BOARDS.match(path or '')
+    if matched and method == 'GET':
+      boards = store.get_boards(matched.group(1))
+      if boards is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'boards': boards})
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      boards, err = store.set_boards(matched.group(1), body)
+      if err:
+        status = 404 if 'not on this laptop' in err else 400
+        return _error(status, err)
+      return _json(200, {'ok': True, 'boards': boards})
+    matched = _PROJECTOR.match(path or '')
+    if matched and method == 'GET':
+      view = store.projector(matched.group(1))
+      if view is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'projector': view})
     if path == '/class/api/today' and method == 'GET':
       token = ''
       got = query.get('token')

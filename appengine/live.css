@@ -182,6 +182,30 @@ body.thinka-live {
   font-weight: 700;
 }
 
+.live-panel {
+  margin: 12px 24px;
+  padding: 16px 18px;
+}
+
+.live-teams {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.live-team {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--paper-1);
+}
+
+.live-team ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
 .live-offline {
   padding: 24px;
   font-weight: 700;

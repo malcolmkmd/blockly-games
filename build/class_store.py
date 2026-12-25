@@ -228,6 +228,15 @@ def _looks_like_header(row):
   return first in ('firstname', 'first', 'name', 'learner', 'student')
 
 
+def team_lanes():
+  return [
+      {'id': 'sky', 'name': 'Sky', 'members': []},
+      {'id': 'fynbos', 'name': 'Fynbos', 'members': []},
+      {'id': 'protea', 'name': 'Protea', 'members': []},
+      {'id': 'sun', 'name': 'Sun', 'members': []},
+  ]
+
+
 def progress_key_ok(key):
   return isinstance(key, str) and bool(_KEY_RE.match(key)) and key not in PRIVATE_KEYS
 
@@ -470,6 +479,14 @@ def reward_summary(progress):
     badges.append('ten-bonus')
   if any(lamps):
     badges.append('signal-tower')
+  bench = parse_metric(progress.get('thinkaMetric_t1w1_exercise')) or {}
+  meta = bench.get('meta') or {}
+  try:
+    wrong = int(bench.get('wrongAttempts') or 0)
+  except (TypeError, ValueError):
+    wrong = 0
+  if bench.get('game') == 'bench' and int(meta.get('tickets') or 0) >= 6 and wrong == 0:
+    badges.append('bench-tech')
   for badge in saved.get('badges') or []:
     if badge not in badges:
       badges.append(badge)
@@ -1233,6 +1250,9 @@ class ClassStore(object):
           live['label'] = 'Signed in'
         keys = parse_metric(progress.get('thinkaMetric_keys')) or {}
         rewards = reward_summary(progress)
+        cart = parse_metric(progress.get('thinkaCart_t1')) or {}
+        cat = parse_metric(progress.get('thinkaCat_t1')) or {}
+        best = parse_metric(progress.get('thinkaBest_bench')) or {}
         students.append({
             'id': student['id'],
             'firstName': student['firstName'],
@@ -1251,6 +1271,11 @@ class ClassStore(object):
                 'wpm': keys.get('wpm') or '',
                 'accuracy': keys.get('accuracyPct') or keys.get('accuracy') or '',
             },
+            'cart': cart,
+            'cat': cat,
+            'bestScore': best.get('score') or 0,
+            'showName': str(progress.get('thinkaPref_showName') or '') == '1',
+            'boardsHidden': bool(student.get('boardsHidden')),
         })
       rank = {'needs_help': 0, 'working': 1, 'bonus': 2, 'done': 3, 'away': 4}
       students.sort(key=lambda row: (
@@ -1401,6 +1426,7 @@ class ClassStore(object):
           'w1_explainer', 'w1_exercise', 'w1_stars', 'w1_accuracy',
           'w1_attempts', 'w1_timeSec', 'w1_needsHelp',
       ])
+      header.append('t1w1_score_best')
       lines = [','.join(header)]
       for record in classes:
         students = [student for student in data['students'].values()
@@ -1460,9 +1486,130 @@ class ClassStore(object):
           cells.append(metric['attempts'] if metric['attempts'] else '')
           cells.append(metric['timeSec'] if metric['timeSec'] else '')
           cells.append('yes' if metric['needsHelp'] else '')
+          best = parse_metric(progress.get('thinkaBest_bench')) or {}
+          cells.append(best.get('score') if best.get('score') not in (None, '', 0) else '')
           lines.append(','.join(csv_cell(cell) for cell in cells))
       return '\ufeff' + '\n'.join(lines) + '\n'
     return self._view(read)
+
+
+  def get_teams(self, class_id):
+    def read(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None
+      teams = record.get('teams') or {'lanes': team_lanes(), 'raceOut': []}
+      return teams
+    return self._view(read)
+
+  def set_teams(self, class_id, fields):
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      members = [student for student in data['students'].values()
+                 if student.get('classId') == class_id]
+      if fields.get('auto'):
+        lanes = team_lanes()
+        ordered = sorted(members, key=lambda row: (int(row.get('grade') or 1), row['firstName']))
+        index = 0
+        for student in ordered:
+          lanes[index % 4]['members'].append(student['id'])
+          index += 1
+        record['teams'] = {'lanes': lanes, 'raceOut': list((record.get('teams') or {}).get('raceOut') or [])}
+        return record['teams'], None
+      lanes = fields.get('lanes') or (record.get('teams') or {}).get('lanes') or team_lanes()
+      race_out = fields.get('raceOut')
+      if race_out is None:
+        race_out = list((record.get('teams') or {}).get('raceOut') or [])
+      record['teams'] = {'lanes': lanes, 'raceOut': race_out}
+      return record['teams'], None
+    return self._mutate(change)
+
+  def get_boards(self, class_id):
+    def read(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None
+      boards = record.get('boards') or {'mode': 'teams'}
+      hidden = {}
+      for student in data['students'].values():
+        if student.get('classId') == class_id and student.get('boardsHidden'):
+          hidden[student['id']] = True
+      boards = dict(boards)
+      boards['hidden'] = hidden
+      return boards
+    return self._view(read)
+
+  def set_boards(self, class_id, fields):
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      mode = str(fields.get('mode') or 'teams')
+      if mode not in ('off', 'teams', 'names'):
+        return None, 'Pick Off, Teams, or Teams and names.'
+      record['boards'] = {'mode': mode}
+      hide_id = fields.get('hide')
+      show_id = fields.get('show')
+      if hide_id and hide_id in data['students']:
+        data['students'][hide_id]['boardsHidden'] = True
+      if show_id and show_id in data['students']:
+        data['students'][show_id]['boardsHidden'] = False
+      hidden = {}
+      for student in data['students'].values():
+        if student.get('classId') == class_id and student.get('boardsHidden'):
+          hidden[student['id']] = True
+      return {'mode': mode, 'hidden': hidden}, None
+    return self._mutate(change)
+
+  def projector(self, class_id):
+    report = self.report(class_id, {'games': [], 'lessons': []})
+    if report is None:
+      return None
+    teams = self.get_teams(class_id) or {'lanes': team_lanes()}
+    boards = self.get_boards(class_id) or {'mode': 'teams'}
+    students = {row['id']: row for row in report.get('students') or []}
+    lanes = []
+    tickets = 0
+    machines = []
+    for lane in teams.get('lanes') or []:
+      total = 0
+      names = []
+      for sid in lane.get('members') or []:
+        row = students.get(sid) or {}
+        total += int(row.get('bestScore') or 0)
+        exercise = ((row.get('metrics') or {}).get('t1w1') or {}).get('exercise') or {}
+        meta = exercise.get('meta') or {}
+        tickets += int(meta.get('tickets') or 0)
+        machine = (row.get('cart') or {}).get('machine')
+        if machine:
+          machines.append({
+              'kind': machine.get('kind') or '',
+              'cost': machine.get('cost') or 0,
+              'name': row.get('firstName') if (
+                  boards.get('mode') == 'names' and row.get('showName') and
+                  not row.get('boardsHidden') and int(row.get('grade') or 0) >= 7) else '',
+          })
+        if (boards.get('mode') == 'names' and row.get('showName') and
+            not row.get('boardsHidden') and int(row.get('grade') or 0) >= 7):
+          names.append(row.get('displayName') or row.get('firstName'))
+      lanes.append({
+          'id': lane.get('id'),
+          'name': lane.get('name'),
+          'score': total,
+          'count': len(lane.get('members') or []),
+          'names': names[:5],
+      })
+    return {
+        'week': 1,
+        'view': 'shift',
+        'mode': boards.get('mode') or 'teams',
+        'tickets': tickets,
+        'lanes': lanes,
+        'machines': machines,
+        'className': (report.get('class') or {}).get('name') or '',
+    }
 
   def backup_bytes(self):
     def read(data):

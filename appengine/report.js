@@ -68,6 +68,8 @@
         '<div class="report-who"><h2></h2><p></p></div>' +
         areas +
         '<div class="report-bonus"><strong>Extra challenges done</strong><p></p></div>' +
+        (grade >= 4 ? '<div class="report-bonus report-project"><strong>Term project</strong><p></p></div>' : '') +
+        (grade >= 8 ? '<div class="report-bonus report-cat"><strong>Computer applications foundations</strong><p></p></div>' : '') +
         '<p class="report-foot">Thinka extra-curricular coding club</p>' +
         '<button type="button" class="tk-btn no-print report-print-one">Print this page</button>';
     article.querySelector('.report-brand span').textContent = copy.header;
@@ -76,6 +78,12 @@
         (grade ? 'Grade ' + grade : 'Grade not set') +
         (klass && klass.name ? ' · ' + klass.name : '');
     article.querySelector('.report-bonus p').textContent = copy.bonusSentence(name, bonus);
+    if (grade >= 4 && article.querySelector('.report-project p')) {
+      article.querySelector('.report-project p').textContent = copy.projectSentence(name, student.cart);
+    }
+    if (grade >= 8 && article.querySelector('.report-cat p')) {
+      article.querySelector('.report-cat p').textContent = copy.catSentence(name, student.cat);
+    }
     article.querySelector('.report-print-one').onclick = function() {
       document.body.classList.add('print-one');
       var pages = document.querySelectorAll('.report-page');

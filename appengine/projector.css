@@ -1,0 +1,51 @@
+body.thinka-projector {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper-0) var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
+}
+
+.proj-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--paper-1);
+  border-bottom: 2px solid var(--ink);
+}
+
+.proj-bar h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 28px;
+}
+
+.proj-total {
+  margin: 18px 24px;
+  font: 800 28px/1 var(--f-display);
+}
+
+.proj-lanes,
+.proj-machines {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  padding: 0 24px 18px;
+}
+
+.proj-lane,
+.proj-machine {
+  background: var(--paper-1);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 14px;
+}
+
+.proj-lane b,
+.proj-machine b {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 22px;
+}

@@ -47,6 +47,22 @@
     return fill(bank[stars] || bank[1], name);
   }
 
+  function projectSentence(name, cart) {
+    var machine = cart && cart.machine;
+    if (!machine) {
+      return fill('{name} has not built a game machine yet.', name);
+    }
+    return fill('{name} built a game machine within a budget.', name);
+  }
+
+  function catSentence(name, cat) {
+    var systems = cat && Number(cat.systems);
+    if (!systems) {
+      return fill('{name} has not started the computer applications strand yet.', name);
+    }
+    return fill('{name} explored computer applications foundations: hardware, software and storage.', name);
+  }
+
   function bonusSentence(name, count) {
     var n = Number(count) || 0;
     if (n <= 0) {
@@ -64,6 +80,8 @@
     NOT_YET: NOT_YET,
     sentence: sentence,
     bonusSentence: bonusSentence,
+    projectSentence: projectSentence,
+    catSentence: catSentence,
     header: 'Term 1, 2027 · Extra-curricular coding and robotics'
   };
 })(typeof window !== 'undefined' ? window : global);

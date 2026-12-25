@@ -247,6 +247,7 @@ async function main() {
     await chrome.evaluate(cdp, "document.getElementById('currentPassword').value = 'thinka'");
     await chrome.click(cdp, '#gateForm button');
     await chrome.waitFor(cdp, "document.getElementById('classApp') && !document.getElementById('classApp').hidden");
+    await chrome.waitFor(cdp, "document.body.innerText.indexOf('Tuesday') !== -1");
     await chrome.clickText(cdp, '.class-pick', 'Tuesday');
     await chrome.waitFor(cdp, "document.getElementById('progressTable') && document.getElementById('progressTable').innerText.indexOf('Amahle') !== -1");
     await chrome.evaluate(cdp, "window.scrollTo(0, 0)");

@@ -95,6 +95,8 @@
       }
     }
     bar.innerHTML = '<span class="who-bar-name"></span>' +
+        (Number(session.grade) >= 4 ?
+          '<label class="who-show"><input type="checkbox" id="thinkaShowName"> Show my name on class boards</label>' : '') +
         '<button type="button" class="tk-btn who-done" id="thinkaDone">I\'m done</button>';
     bar.querySelector('.who-bar-name').textContent = session.displayName || session.firstName || '';
     document.getElementById('thinkaDone').addEventListener('click', function() {
@@ -104,6 +106,17 @@
         ThinkaClass.signOut();
       }
     });
+    var show = document.getElementById('thinkaShowName');
+    if (show) {
+      try {
+        show.checked = localStorage.getItem('thinkaPref_showName') === '1';
+      } catch (e) {}
+      show.onchange = function() {
+        try {
+          localStorage.setItem('thinkaPref_showName', show.checked ? '1' : '0');
+        } catch (err) {}
+      };
+    }
   }
 
   function paint() {

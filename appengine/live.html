@@ -27,8 +27,25 @@
       <a class="tk-btn" href="facilitator.html" id="liveCueLink">Cue card</a>
       <button type="button" class="tk-btn" id="liveEditClass" hidden>Edit class</button>
       <a class="tk-btn" href="report.html">Parent reports</a>
+      <button type="button" class="tk-btn" id="liveTeams">Teams</button>
+      <button type="button" class="tk-btn" id="liveBoards">Boards</button>
+      <a class="tk-btn" id="liveProjector" href="projector.html" target="_blank">Projector</a>
     </div>
   </header>
+  <section class="live-panel tk-card" id="liveTeamsPanel" hidden>
+    <h2 class="tk-h1">Teams</h2>
+    <p class="tk-small">Tables for the class board. Auto-balance mixes grades.</p>
+    <button type="button" class="tk-btn tk-btn--go" id="liveTeamsAuto">Auto-balance</button>
+    <div id="liveTeamsLanes" class="live-teams"></div>
+  </section>
+  <section class="live-panel tk-card" id="liveBoardsPanel" hidden>
+    <h2 class="tk-h1">Boards</h2>
+    <p class="tk-small">Named top 5 stays off until you turn it on. Grades 4–6 never show names.</p>
+    <button type="button" class="tk-btn" data-board="off">Off</button>
+    <button type="button" class="tk-btn tk-btn--go" data-board="teams">Teams</button>
+    <button type="button" class="tk-btn" data-board="names">Teams + names</button>
+    <div id="liveBoardHide"></div>
+  </section>
   <div class="live-pills" id="livePills"></div>
   <div class="live-layout">
     <main class="live-lanes" id="liveLanes"></main>

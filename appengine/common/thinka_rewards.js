@@ -15,7 +15,8 @@
     {id: 'brave-try', name: 'Brave try', how: 'Finish a lesson after a wrong try.', colour: '#FF6FA3'},
     {id: 'five-bonus', name: 'Five bonus jobs', how: 'Finish five extra challenges.', colour: '#FF5A1F'},
     {id: 'ten-bonus', name: 'Ten bonus jobs', how: 'Finish ten extra challenges.', colour: '#FFC233'},
-    {id: 'signal-tower', name: 'Signal tower', how: 'Light the Signal Tower.', colour: '#3FA9F5'}
+    {id: 'signal-tower', name: 'Signal tower', how: 'Light the Signal Tower.', colour: '#3FA9F5'},
+    {id: 'bench-tech', name: 'Bench tech', how: 'Fix six tickets with no wrong fix.', colour: '#C9772B'}
   ];
 
   var ICONS = {
@@ -30,7 +31,8 @@
     'brave-try': '<path d="M18 28c0-6 3-10 6-12 3 2 6 6 6 12" fill="#FFE3EE" stroke="#241C35" stroke-width="2.2"/><path d="M16 28h16v6H16z" fill="#FF6FA3" stroke="#241C35" stroke-width="2.2"/><path d="M24 12v4" stroke="#241C35" stroke-width="2.2" stroke-linecap="round"/><path d="M14 18l3 2M34 18l-3 2" stroke="#8B6CF6" stroke-width="2.2" stroke-linecap="round"/>',
     'five-bonus': '<circle cx="24" cy="24" r="13" fill="#FFE3D6" stroke="#241C35" stroke-width="2.2"/><path d="M24 14l2.2 4.6 5 .5-3.8 3.4 1.1 5L24 25.4 19.5 27.5l1.1-5-3.8-3.4 5-.5z" fill="#FF5A1F" stroke="#241C35" stroke-width="1.5"/><text x="24" y="36" text-anchor="middle" font-size="8" font-weight="700" fill="#241C35">5</text>',
     'ten-bonus': '<rect x="12" y="14" width="24" height="20" rx="4" fill="#FFF3CC" stroke="#241C35" stroke-width="2.2"/><path d="M18 14v-3h12v3" fill="#FFC233" stroke="#241C35" stroke-width="2"/><text x="24" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#241C35">10</text>',
-    'signal-tower': '<path d="M24 8l8 28H16z" fill="#DDF0FE" stroke="#241C35" stroke-width="2.2" stroke-linejoin="round"/><rect x="21" y="18" width="6" height="6" rx="1" fill="#FFC233" stroke="#241C35" stroke-width="1.6"/><path d="M14 36h20" stroke="#241C35" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="12" r="2.4" fill="#FF5A1F" stroke="#241C35" stroke-width="1.4"/>'
+    'signal-tower': '<path d="M24 8l8 28H16z" fill="#DDF0FE" stroke="#241C35" stroke-width="2.2" stroke-linejoin="round"/><rect x="21" y="18" width="6" height="6" rx="1" fill="#FFC233" stroke="#241C35" stroke-width="1.6"/><path d="M14 36h20" stroke="#241C35" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="12" r="2.4" fill="#FF5A1F" stroke="#241C35" stroke-width="1.4"/>',
+    'bench-tech': '<rect x="10" y="18" width="28" height="16" rx="3" fill="#F6E4D0" stroke="#241C35" stroke-width="2.2"/><path d="M16 18v-4h16v4" fill="#C9772B" stroke="#241C35" stroke-width="2"/><circle cx="24" cy="26" r="4" fill="#FFC233" stroke="#241C35" stroke-width="1.8"/>'
   };
 
   var LOCK = '<svg class="badge-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" fill="#F2EADB" stroke="#5B5170" stroke-width="1.8"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" fill="none" stroke="#5B5170" stroke-width="1.8"/></svg>';
@@ -135,6 +137,11 @@
     if (bonus >= 5) ids.push('five-bonus');
     if (bonus >= 10) ids.push('ten-bonus');
     if (lit) ids.push('signal-tower');
+    var bench = metric(1, 'exercise');
+    if (bench.game === 'bench' && bench.meta && Number(bench.meta.tickets) >= 6 &&
+        Number(bench.wrongAttempts || 0) === 0) {
+      ids.push('bench-tech');
+    }
     return ids;
   }
 

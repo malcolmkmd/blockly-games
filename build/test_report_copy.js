@@ -51,6 +51,10 @@ test('every sentence is short, warm, and plain', () => {
     });
     lines.push(copy.sentence(area.id, 0, 'Amahle'));
   });
+  lines.push(copy.projectSentence('Amahle', {machine: {kind: 'cabinet'}}));
+  lines.push(copy.projectSentence('Amahle', {}));
+  lines.push(copy.catSentence('Amahle', {systems: 3}));
+  lines.push(copy.catSentence('Amahle', {}));
   lines.forEach((line) => {
     assert.strictEqual(banned(line).join(','), '', line);
     assert.ok(line.split(/\s+/).length <= 30, line);

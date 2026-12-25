@@ -341,6 +341,19 @@ def test_http(path):
           status == 200 and child.get('grade') == 5 and child.get('bonusRounds') == 5 and
           'perfect-week' in ((child.get('rewards') or {}).get('badges') or []) and
           'five-bonus' in ((child.get('rewards') or {}).get('badges') or []))
+    status, body, _raw = api(port, 'POST', '/class/api/classes/%s/teams' % class_id, {'auto': True})
+    check('teams auto-balance', status == 200 and len((body.get('teams') or {}).get('lanes') or []) == 4)
+    status, body, _raw = api(port, 'POST', '/class/api/classes/%s/boards' % class_id, {'mode': 'teams'})
+    check('boards default to teams', status == 200 and body['boards']['mode'] == 'teams')
+    status, body, _raw = api(port, 'GET', '/class/api/classes/%s/projector' % class_id)
+    check('projector shift report', status == 200 and body['projector']['view'] == 'shift')
+    status, body, _raw = api(port, 'PUT', '/class/api/progress', {
+        'token': token,
+        'changes': {'thinkaCart_t1': '{"v":1,"machine":{"kind":"cabinet","cost":1200}}'}})
+    check('cart progress follows the child', status == 200)
+    status, body, _raw = api(port, 'GET', '/class/api/progress?token=' + token)
+    check('cart comes back on the other laptop',
+          status == 200 and 'cabinet' in str((body.get('progress') or {}).get('thinkaCart_t1') or ''))
     status, body, _raw = api(port, 'GET', '/class/api/export.csv?classId=' + class_id)
     check('csv download', status == 200 and 'Siya' in body)
     check('csv scores stay free of badge columns',

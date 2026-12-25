@@ -43,6 +43,16 @@
   margin-bottom: 6px;
 }
 
+.shelf-mini .badge-icon,
+.shelf-mini .badge-icon svg {
+  width: 36px;
+  height: 36px;
+}
+
+.shelf-mini .badge-lock {
+  display: none;
+}
+
 .badge-toast {
   position: fixed;
   right: 18px;

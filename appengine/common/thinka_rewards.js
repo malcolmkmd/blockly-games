@@ -245,6 +245,8 @@
     }, 4200);
   }
 
+  var shelfOpen = false;
+
   function paintShelf() {
     var host = document.getElementById('badgeShelf');
     if (!host) return;
@@ -256,10 +258,23 @@
     ensureToastCss();
     var snap = persist();
     host.hidden = false;
+    host.classList.toggle('is-open', shelfOpen);
     var earned = {};
+    var earnedCount = 0;
     snap.badges.forEach(function(id) { earned[id] = true; });
     var html = '<div class="shelf-head"><h2>Badge shelf</h2><p>' +
-        snap.points + ' points</p></div><div class="shelf-grid">';
+        snap.points + ' points</p></div><div class="shelf-row">';
+    BADGES.forEach(function(badge) {
+      if (!earned[badge.id]) return;
+      earnedCount++;
+      html += '<span class="shelf-mini" title="' + badge.name + '">' + icon(badge.id, true) + '</span>';
+    });
+    if (!earnedCount) {
+      html += '<span>No badges yet</span>';
+    }
+    var left = BADGES.length - earnedCount;
+    html += '<button type="button" class="tk-btn shelf-find" id="shelfFind">+' +
+        left + ' to find</button></div><div class="shelf-grid">';
     BADGES.forEach(function(badge) {
       var on = !!earned[badge.id];
       html += '<article class="shelf-badge' + (on ? ' is-earned' : ' is-locked') + '">' +
@@ -269,6 +284,13 @@
     });
     html += '</div>';
     host.innerHTML = html;
+    var find = document.getElementById('shelfFind');
+    if (find) {
+      find.onclick = function() {
+        shelfOpen = !shelfOpen;
+        paintShelf();
+      };
+    }
   }
 
   function watch() {

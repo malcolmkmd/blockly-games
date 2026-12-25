@@ -241,7 +241,7 @@
     renderStars('stars-featured', done, denom);
     var featLabel = $('progress-label-featured');
     if (featLabel) {
-      featLabel.textContent = done ? (done + ' / ' + denom) : 'New';
+      featLabel.textContent = done ? (done + ' / ' + denom) : 'Not tried yet';
     }
 
     var kicker = $('featuredKicker');
@@ -307,7 +307,7 @@
         }
       }
       if (label) {
-        label.textContent = done ? (done + ' / ' + denom) : 'New';
+        label.textContent = done ? (done + (done === 1 ? ' star' : ' stars')) : 'Not tried yet';
       }
       if (card) {
         card.href = withLang(card.getAttribute('href') || (app + '.html'));
@@ -326,6 +326,7 @@
       logo.href = withLang(logo.getAttribute('href') || 'index.html');
     }
     decorateFeatured(levelsDone);
+    paintPond();
     if (paintLessons()) {
       any = true;
     }
@@ -349,57 +350,66 @@
     return 'foundation';
   }
 
-  function paintLessons() {
-    var card = $('card-lessons');
-    if (!card) {
+  function currentWeek() {
+    var today = window.ThinkaClass && ThinkaClass.today;
+    if (today && today.week) {
+      return Number(today.week) || 1;
+    }
+    return 1;
+  }
+
+  function lessonPartDone(week, part) {
+    try {
+      return window.localStorage.getItem('thinkaLesson_t1w' + week + '_' + part) === '1' ||
+          window.localStorage.getItem('thinkaLesson_w' + week + '_' + part) === '1';
+    } catch (e) {
       return false;
     }
-    var band = lessonBand();
-    var need = band === 'senior' ? 3 : (band === 'intermediate' ? 2 : 1);
-    var level;
-    var exerciseReady = true;
-    for (level = 1; level <= need; level++) {
-      if (!stored('maze_g1_sequence', level)) {
-        exerciseReady = false;
-        break;
-      }
+  }
+
+  function paintPond() {
+    var tutor = 0;
+    var duck = 0;
+    var j;
+    for (j = 1; j <= MAX_LEVEL; j++) {
+      if (stored('pond-tutor', j)) tutor++;
+      if (stored('pond-duck', j)) duck++;
     }
-    try {
-      if (window.localStorage.getItem('thinkaLesson_t1w1_exercise') === '1') {
-        exerciseReady = true;
-      }
-    } catch (e) {
-      exerciseReady = false;
+    var done = tutor + duck;
+    var label = $('progress-label-pond');
+    var bar = $('progress-pond');
+    if (label) {
+      label.textContent = done ? (done + (done === 1 ? ' star' : ' stars')) : 'Not tried yet';
     }
-    var explainer = false;
-    var exercise = false;
-    try {
-      explainer = window.localStorage.getItem('thinkaLesson_t1w1_explainer') === '1';
-      exercise = window.localStorage.getItem('thinkaLesson_t1w1_exercise') === '1';
-    } catch (e2) {
-      explainer = false;
-      exercise = false;
+    if (bar) {
+      bar.style.width = (done / (MAX_LEVEL * 2) * 100) + '%';
     }
+    renderStars('stars-pond', done, MAX_LEVEL * 2);
+    var tutorLink = $('card-pond-tutor');
+    var duckLink = $('card-pond-duck');
+    if (tutorLink) tutorLink.href = withLang('pond-tutor.html');
+    if (duckLink) duckLink.href = withLang('pond-duck.html');
+  }
+
+  function paintLessons() {
+    var week = currentWeek();
+    var explainer = lessonPartDone(week, 'explainer');
+    var exercise = lessonPartDone(week, 'exercise');
     var done = (explainer ? 1 : 0) + (exercise ? 1 : 0);
-    card.href = withLang('lessons.html');
     var label = $('progress-label-lessons');
     if (label) {
-      label.textContent = done ? (done + ' / 2') : 'Week 1';
+      label.textContent = done === 0 ? 'Not tried yet' :
+          (done === 1 ? 'Half done' : 'Lesson finished');
     }
-    var tileLabel = $('progress-label-lessons-tile');
-    if (tileLabel) {
-      tileLabel.textContent = done ? (done + ' / 2') : 'Week 1';
+    var dots = $('lessonDots');
+    if (dots) {
+      dots.innerHTML =
+          '<i class="' + (explainer ? 'is-on' : '') + '" title="Explainer"></i>' +
+          '<i class="' + (exercise ? 'is-on' : '') + '" title="Exercise"></i>';
     }
-    var bar = $('progress-lessons');
-    if (bar) {
-      bar.style.width = (done / 2 * 100) + '%';
-      if (done >= 2) {
-        bar.classList.add('is-complete');
-        card.classList.add('thinka-card--done');
-      }
-    }
-    if (done === 0) {
-      card.classList.add('thinka-card--fresh');
+    var play = $('thinkaPlayNow');
+    if (play) {
+      play.textContent = done === 1 ? 'Keep going' : (done >= 2 ? 'Play again' : 'Start');
     }
     renderStars('stars-lessons', done, 2);
     return done > 0;
@@ -438,25 +448,56 @@
     window.location.reload();
   }
 
-  function workshopArt() {
-    return '<svg viewBox="0 0 420 280" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
-      '<rect width="420" height="280" fill="#F2EADB"/>' +
-      '<rect x="70" y="36" width="180" height="120" rx="10" fill="#fff" stroke="#241C35" stroke-width="4"/>' +
-      '<rect x="88" y="52" width="144" height="88" rx="6" fill="#DDF0FE"/>' +
-      '<rect x="50" y="156" width="220" height="28" rx="8" fill="#E6DBC6" stroke="#241C35" stroke-width="4"/>' +
-      '<rect x="280" y="70" width="90" height="70" rx="10" fill="#FFC233" stroke="#241C35" stroke-width="4"/>' +
-      '</svg>';
+  function worldArt(world) {
+    var scenes = {
+      workshop: '<rect width="420" height="280" fill="#F2EADB"/>' +
+        '<rect x="70" y="36" width="180" height="120" rx="10" fill="#fff" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="88" y="52" width="144" height="88" rx="6" fill="#DDF0FE"/>' +
+        '<rect x="50" y="156" width="220" height="28" rx="8" fill="#E6DBC6" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="280" y="70" width="90" height="70" rx="10" fill="#FFC233" stroke="#241C35" stroke-width="4"/>',
+      veld: '<rect width="420" height="280" fill="#1B1530"/>' +
+        '<circle cx="80" cy="70" r="8" fill="#FFC233"/><circle cx="160" cy="120" r="6" fill="#FFE3D6"/>' +
+        '<circle cx="250" cy="60" r="10" fill="#FF5A1F"/><circle cx="330" cy="140" r="7" fill="#FFC233"/>' +
+        '<path d="M0 210h420v70H0z" fill="#2A2147"/>',
+      market: '<rect width="420" height="280" fill="#FFF3CC"/>' +
+        '<rect x="40" y="90" width="140" height="120" rx="8" fill="#FF5A1F" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="220" y="70" width="150" height="140" rx="8" fill="#14B8A6" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="60" y="70" width="100" height="24" fill="#FFC233" stroke="#241C35" stroke-width="3"/>',
+      karoo: '<rect width="420" height="280" fill="#F6E4D0"/>' +
+        '<circle cx="330" cy="60" r="28" fill="#FFC233"/>' +
+        '<path d="M0 180c80-40 140 20 220-10s140 30 200 0v110H0z" fill="#C9772B"/>' +
+        '<circle cx="90" cy="200" r="16" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>' +
+        '<circle cx="160" cy="188" r="16" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>',
+      garden: '<rect width="420" height="280" fill="#DAF5E6"/>' +
+        '<circle cx="90" cy="150" r="36" fill="#1FA463" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="180" cy="120" r="44" fill="#FF6FA3" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="280" cy="160" r="40" fill="#8B6CF6" stroke="#241C35" stroke-width="4"/>',
+      coast: '<rect width="420" height="280" fill="#D5F6F1"/>' +
+        '<ellipse cx="140" cy="170" rx="90" ry="40" fill="#14B8A6" stroke="#241C35" stroke-width="4"/>' +
+        '<ellipse cx="290" cy="150" rx="70" ry="34" fill="#3FA9F5" stroke="#241C35" stroke-width="4"/>',
+      depot: '<rect width="420" height="280" fill="#E6DBC6"/>' +
+        '<rect x="60" y="70" width="180" height="130" rx="10" fill="#fff" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="270" y="100" width="90" height="100" rx="8" fill="#FF5A1F" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="120" cy="130" r="16" fill="#3FA9F5"/>'
+    };
+    return '<svg viewBox="0 0 420 280" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">' +
+        (scenes[world] || scenes.workshop) + '</svg>';
   }
 
   function paintToday() {
-    var week = 1;
+    var week = currentWeek();
     var lesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(week);
-    var today = window.ThinkaClass && ThinkaClass.today;
     var band = lessonBand();
-    if (today && today.week) {
-      week = Number(today.week) || 1;
-      lesson = ThinkaLessons.lessonByWeek(week) || lesson;
-    }
+    var world = (lesson && lesson.world) || 'workshop';
+    var worldName = {
+      workshop: 'The Workshop',
+      veld: 'Firefly Veld',
+      market: 'Market Lane',
+      karoo: 'Karoo Trails',
+      garden: 'Fynbos Garden',
+      coast: 'Tidepool Coast',
+      depot: 'Fix-it Depot'
+    };
     if (lesson && lesson.world) {
       document.body.setAttribute('data-world', lesson.world);
     }
@@ -467,11 +508,10 @@
     var art = $('todayArt');
     var bot = $('todayBot');
     if (name && lesson) {
-      name.textContent = lesson.concept;
+      name.textContent = 'Week ' + week + ' · ' + lesson.concept;
     }
     if (blurb && lesson) {
-      blurb.textContent = (lesson.world === 'workshop' ? 'The Workshop. ' : '') +
-          'Week ' + week + '.';
+      blurb.textContent = (worldName[world] || 'This week') + '.';
     }
     if (play) {
       if (lesson && lesson.ready) {
@@ -479,14 +519,14 @@
       } else {
         play.href = withLang('lessons.html?week=' + week);
       }
-      play.textContent = "Start Today's Lesson";
     }
     if (art) {
-      art.innerHTML = workshopArt();
+      art.innerHTML = worldArt(world);
     }
     if (bot && window.ThinkaBot) {
-      ThinkaBot.mount(bot, {id: 'hubBot', pose: 'wave'});
+      ThinkaBot.mount(bot, {id: 'hubBot', pose: 'point'});
     }
+    paintLessons();
     var map = $('termMap');
     if (map && window.THINKA_LESSONS) {
       map.innerHTML = '';
@@ -507,6 +547,7 @@
     fillLanguageMenu();
     paintProgress();
     paintToday();
+    paintLessons();
   }
 
   if (document.readyState === 'loading') {

@@ -133,7 +133,7 @@ async function main() {
     await cdp.go(browser, origin + '/index.html');
     await cdp.waitFor(browser, `document.getElementById('thinkaPlayNow')`);
     const hub = await cdp.evaluate(browser, `document.getElementById('thinkaPlayNow').textContent`);
-    assert.match(hub, /Start Today's Lesson/);
+    assert.match(hub, /Start|Keep going/);
     await cdp.go(browser, origin + '/lessons.html');
     await cdp.waitFor(browser, `document.body.innerText.indexOf('Knowing Your Computer')!==-1`);
     await playComputer(browser, 'foundation');

@@ -34,33 +34,26 @@
     </div>
   </header>
 
+  <h2 class="shelf-title" id="lessonHeading">This week's lesson</h2>
   <section class="today-card tk-card" id="thinkaToday">
     <div class="today-art" id="todayArt" aria-hidden="true"></div>
     <div class="today-copy">
-      <p class="tk-small" id="featuredKicker">Today</p>
-      <h1 class="tk-hero" id="featuredName">Knowing Your Computer</h1>
+      <p class="tk-small" id="featuredKicker">This week's lesson</p>
+      <h1 class="tk-hero" id="featuredName">Week 1 · Knowing Your Computer</h1>
       <p id="featuredBlurb">The Workshop. Meet the screen, keys and trackpad.</p>
+      <div class="lesson-dots" id="lessonDots" aria-label="Lesson progress"></div>
       <div class="today-bot" id="todayBot"></div>
-      <a class="tk-btn tk-btn--go" id="thinkaPlayNow" href="lesson-play.html?week=1">Start Today's Lesson</a>
-      <p class="tk-small" id="progress-label-lessons">Week 1</p>
+      <a class="tk-btn tk-btn--go" id="thinkaPlayNow" href="lesson-play.html?week=1">Start</a>
+      <p class="tk-small" id="progress-label-lessons">Not tried yet</p>
     </div>
   </section>
+  <a id="card-lessons" href="lessons.html" hidden>Lessons</a>
+  <span id="stars-lessons" hidden></span>
+  <span id="progress-lessons" hidden></span>
 
   <ol class="term-map" id="termMap" aria-label="Term 1 weeks"></ol>
 
   <section class="badge-shelf tk-card" id="badgeShelf" hidden></section>
-
-  <h2 class="shelf-title">This week's lesson</h2>
-  <main class="thinka-grid thinka-grid--lesson" id="thinkaLessonTile">
-    <a class="thinka-card thinka-card--lessons thinka-card--large" id="card-lessons" href="lessons.html" data-blurb="Week by week.">
-      <img class="thinka-card-icon" src="index/art/lessons.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Lessons</span>
-      <span class="thinka-card-progress"><span class="thinka-stars" id="stars-lessons"></span>
-        <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-lessons"></span></span>
-      </span>
-      <span class="thinka-card-progress-label" id="progress-label-lessons-tile">Week 1</span>
-    </a>
-  </main>
 
   <h2 class="shelf-title">Practice games</h2>
   <main class="thinka-grid" id="thinkaPractice">
@@ -138,20 +131,23 @@
       <span class="thinka-card-progress-bar" id="progress-music"></span>
       <span class="thinka-card-progress-label" id="progress-label-music"></span>
     </a>
-    <a class="thinka-card thinka-card--pond-tutor" id="card-pond-tutor" href="pond-tutor.html" data-app="pond-tutor" data-blurb="Blocks, then JavaScript.">
-      <img class="thinka-card-icon" src="index/art/pond-tutor.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Pond Tutor</span>
-      <span class="thinka-stars" id="stars-pond-tutor"></span>
-      <span class="thinka-card-progress-bar" id="progress-pond-tutor"></span>
-      <span class="thinka-card-progress-label" id="progress-label-pond-tutor"></span>
-    </a>
-    <a class="thinka-card thinka-card--pond-duck" id="card-pond-duck" href="pond-duck.html" data-app="pond-duck" data-blurb="Program the duck.">
+    <article class="thinka-card thinka-card--pond" id="card-pond">
       <img class="thinka-card-icon" src="index/art/pond-duck.svg" width="72" height="72" alt="">
       <span class="thinka-card-name">Pond</span>
-      <span class="thinka-stars" id="stars-pond-duck"></span>
-      <span class="thinka-card-progress-bar" id="progress-pond-duck"></span>
-      <span class="thinka-card-progress-label" id="progress-label-pond-duck"></span>
-    </a>
+      <span class="pond-modes">
+        <a id="card-pond-tutor" href="pond-tutor.html" data-app="pond-tutor">Tutor</a>
+        <a id="card-pond-duck" href="pond-duck.html" data-app="pond-duck">Duck</a>
+      </span>
+      <span class="thinka-stars" id="stars-pond"></span>
+      <span class="thinka-card-progress-bar" id="progress-pond"></span>
+      <span class="thinka-card-progress-label" id="progress-label-pond"></span>
+      <span id="stars-pond-tutor" hidden></span>
+      <span id="progress-pond-tutor" hidden></span>
+      <span id="progress-label-pond-tutor" hidden></span>
+      <span id="stars-pond-duck" hidden></span>
+      <span id="progress-pond-duck" hidden></span>
+      <span id="progress-label-pond-duck" hidden></span>
+    </article>
   </main>
 
   <footer class="thinka-foot">

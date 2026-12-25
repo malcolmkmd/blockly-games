@@ -187,9 +187,10 @@ test('explainer has no narration and the hub links it', () => {
   assert.match(play, /id="xpWipe"/);
   assert.doesNotMatch(play, /id="xpCelebrate"/);
   const index = read('appengine/index.html');
-  assert.match(index, /Start Today's Lesson/);
+  assert.match(index, /id="thinkaPlayNow"/);
+  assert.match(index, /This week's lesson/);
   const hub = read('appengine/index/hub.js');
-  assert.match(hub, /thinkaLesson_t1w1_explainer/);
+  assert.match(hub, /thinkaLesson_t1w/);
   const player = read('appengine/lessons/player.js');
   assert.match(player, /thinkaLesson_t1w/);
   const mazeMain = read('appengine/maze/src/main.js');

@@ -16,10 +16,11 @@ body.thinka-hub {
 .hub-top {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 28px;
+  gap: 12px;
+  padding: 8px 20px;
   background: var(--paper-1);
   border-bottom: var(--stroke, 2.5px) solid var(--ink);
+  flex-wrap: nowrap;
 }
 
 .hub-tag {
@@ -31,19 +32,26 @@ body.thinka-hub {
 .hub-tools {
   margin-left: auto;
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.hub-tools .tk-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
 }
 
 .today-card {
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   gap: 0;
-  margin: 24px 28px 12px;
+  margin: 8px 28px 8px;
   padding: 0;
   overflow: hidden;
   position: relative;
+  height: 274px;
 }
 
 .today-card::after {
@@ -57,42 +65,91 @@ body.thinka-hub {
 }
 
 .today-art {
-  min-height: 280px;
+  min-height: 0;
+  height: 100%;
   background: var(--paper-2);
   border-right: var(--stroke, 2.5px) solid var(--ink);
 }
 
+.today-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .today-copy {
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  padding: 12px 18px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "kicker kicker"
+    "title title"
+    "blurb blurb"
+    "dots bot"
+    "play bot"
+    "status status";
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.today-copy .tk-small:first-child { grid-area: kicker; }
+.today-copy .tk-hero { grid-area: title; }
+#featuredBlurb { grid-area: blurb; margin: 0; }
+.lesson-dots { grid-area: dots; }
+.today-bot { grid-area: bot; }
+#thinkaPlayNow { grid-area: play; }
+#progress-label-lessons { grid-area: status; margin: 0; }
+
+.today-copy .tk-hero {
+  font-size: 28px;
 }
 
 .today-bot {
-  width: 96px;
-  height: 120px;
+  width: 56px;
+  height: 70px;
+}
+
+#thinkaPlayNow {
+  justify-self: start;
+  min-width: 160px;
+}
+
+.lesson-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.lesson-dots i {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-2);
+}
+
+.lesson-dots i.is-on {
+  background: var(--ember);
 }
 
 .term-map {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   list-style: none;
-  margin: 8px 28px 20px;
+  margin: 4px 28px 8px;
   padding: 0;
   overflow: auto;
 }
 
 .term-map li {
   flex: 1;
-  min-width: 88px;
+  min-width: 64px;
   text-align: center;
   border: 2px solid var(--ink);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--paper-1);
-  padding: 8px 6px;
+  padding: 4px 6px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .term-map li.is-now {
@@ -101,8 +158,27 @@ body.thinka-hub {
 }
 
 .badge-shelf {
-  margin: 20px 28px 0;
-  padding: 16px 18px 18px;
+  margin: 8px 28px 0;
+  padding: 10px 14px;
+}
+
+.shelf-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shelf-find {
+  margin-left: auto;
+}
+
+.badge-shelf.is-open .shelf-grid {
+  display: grid;
+}
+
+.badge-shelf:not(.is-open) .shelf-grid {
+  display: none;
 }
 
 .shelf-head {
@@ -164,15 +240,16 @@ body.thinka-hub {
 }
 
 .shelf-title {
-  margin: 8px 28px;
+  margin: 8px 28px 6px;
   font-family: var(--f-display);
+  font-size: 22px;
 }
 
 .thinka-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 14px;
-  padding: 0 28px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 12px;
+  padding: 0 28px 16px;
   align-items: stretch;
 }
 
@@ -184,11 +261,11 @@ body.thinka-hub {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  height: 196px;
-  min-height: 196px;
+  gap: 4px;
+  height: 156px;
+  min-height: 156px;
   overflow: hidden;
-  padding: 14px 14px 16px;
+  padding: 10px 10px 10px;
   border: var(--stroke, 2.5px) solid var(--ink);
   border-radius: var(--r-card, 16px);
   background: var(--paper-1);
@@ -208,15 +285,32 @@ body.thinka-hub {
 }
 
 .thinka-card-icon {
-  width: 72px;
-  height: 72px;
-  flex: 0 0 72px;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
 }
 
 .thinka-card-name {
-  margin-top: 4px;
-  font-size: 20px;
-  line-height: 1.15;
+  margin-top: 2px;
+  min-height: 22px;
+  font-size: 18px;
+  line-height: 22px;
+}
+
+.pond-modes {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+}
+
+#card-pond {
+  height: auto;
+  min-height: 156px;
+}
+
+.pond-modes a {
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .thinka-card--large .thinka-card-name {
@@ -260,6 +354,43 @@ body.thinka-hub {
 .thinka-foot a {
   color: var(--ink);
   font-weight: 700;
+}
+
+@media (max-height: 800px) {
+  .today-card {
+    height: 274px;
+  }
+  .term-map {
+    display: none;
+  }
+  .badge-shelf {
+    padding: 8px 12px;
+  }
+  .shelf-head h2 {
+    font-size: 18px;
+  }
+  .today-copy .tk-hero {
+    font-size: 26px;
+  }
+  .term-map {
+    margin-bottom: 4px;
+  }
+  .thinka-card {
+    height: 142px;
+    min-height: 142px;
+  }
+  #card-pond {
+    height: 142px;
+    min-height: 142px;
+  }
+  .thinka-card-icon {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+  .thinka-stars {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {

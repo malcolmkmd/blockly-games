@@ -119,6 +119,7 @@
       week: weekNum,
       fast: query('fast') === '1',
       stay: query('stay') === '1',
+      wipe: !!(mod && mod.wipe),
       terms: terms || [],
       bands: lesson && lesson.bands,
       exerciseHref: (exerciseScenes && exerciseScenes.length) ? '' : (infoBand.exerciseHref || ''),

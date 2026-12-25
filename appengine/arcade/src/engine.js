@@ -104,7 +104,7 @@ Arcade.Engine.prototype.start = function(nowMs) {
  * @param {number=} nowMs Clock override.
  * @returns {number} Points awarded.
  */
-Arcade.Engine.prototype.hit = function(nowMs) {
+Arcade.Engine.prototype.hit = function(nowMs, points) {
   if (this.ended) {
     return 0;
   }
@@ -113,11 +113,12 @@ Arcade.Engine.prototype.hit = function(nowMs) {
   }
   this.streak++;
   this.bestStreak = Math.max(this.bestStreak, this.streak);
-  const points = Arcade.Scoring.hitPoints(this.streak);
-  this.base += points;
+  const awarded = (points === undefined || points === null) ?
+      Arcade.Scoring.hitPoints(this.streak) : Math.max(0, Math.round(points));
+  this.base += awarded;
   this.hits++;
   this.resolved++;
-  return points;
+  return awarded;
 };
 
 /**

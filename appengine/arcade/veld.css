@@ -1,0 +1,344 @@
+/**
+ * Firefly Veld — Signal & Paper playfields for Pop, Drag, and Combo.
+ * Self-contained until common/thinka-tokens.css lands. Then point these
+ * aliases at the shared tokens and drop the hex copies.
+ */
+body.arcade-app.arcade-app--pop,
+body.arcade-app.arcade-app--drag,
+body.arcade-app.arcade-app--combo {
+  color-scheme: dark;
+  background: var(--night-0);
+  color: var(--paper-0);
+  font-family: var(--f-text);
+}
+
+.arcade-app--pop .thinka-header,
+.arcade-app--drag .thinka-header,
+.arcade-app--combo .thinka-header {
+  background: var(--night-1);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.arcade-app--pop .arcade-page,
+.arcade-app--drag .arcade-page,
+.arcade-app--combo .arcade-page {
+  width: min(1100px, calc(100% - 1.6em));
+}
+
+.arcade-app--pop .arcade-kicker,
+.arcade-app--drag .arcade-kicker,
+.arcade-app--combo .arcade-kicker,
+.arcade-app--pop .arcade-level-title,
+.arcade-app--drag .arcade-level-title,
+.arcade-app--combo .arcade-level-title {
+  font-family: "Thinka Fredoka", "Thinka Nunito", sans-serif;
+  color: var(--paper-0);
+}
+
+.arcade-app--pop .arcade-hint,
+.arcade-app--drag .arcade-hint,
+.arcade-app--combo .arcade-hint,
+.arcade-app--pop .arcade-foot,
+.arcade-app--drag .arcade-foot,
+.arcade-app--combo .arcade-foot {
+  color: var(--paper-3);
+}
+
+.arcade-app--pop .arcade-stat,
+.arcade-app--drag .arcade-stat,
+.arcade-app--combo .arcade-stat {
+  background: var(--paper-1);
+  color: var(--ink);
+  border: var(--stroke) solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 var(--lift) 0 var(--ink);
+}
+
+.arcade-app--pop .arcade-stat-label,
+.arcade-app--drag .arcade-stat-label,
+.arcade-app--combo .arcade-stat-label {
+  color: var(--ink-2);
+}
+
+.arcade-app--pop .arcade-stat-value,
+.arcade-app--drag .arcade-stat-value,
+.arcade-app--combo .arcade-stat-value {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-app--pop .arcade-how,
+.arcade-app--drag .arcade-how,
+.arcade-app--combo .arcade-how,
+.arcade-app--pop .arcade-link,
+.arcade-app--drag .arcade-link,
+.arcade-app--combo .arcade-link {
+  background: var(--paper-1);
+  color: var(--ink);
+  border: var(--stroke) solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.arcade-page--pop .arcade-stage {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  max-height: min(72vh, 640px);
+  width: min(100%, calc(min(72vh, 640px) * 4 / 3));
+  margin-left: auto;
+  margin-right: auto;
+  background:
+    radial-gradient(circle at 88% 12%, var(--firefly) 0 18px, transparent 19px),
+    radial-gradient(circle at 86% 11%, var(--night-0) 0 16px, transparent 17px),
+    linear-gradient(var(--night-0), var(--night-1) 70%, var(--ink));
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.arcade-page--drag .arcade-stage,
+.arcade-page--combo .arcade-stage {
+  background:
+    radial-gradient(circle at 88% 12%, var(--firefly) 0 16px, transparent 17px),
+    linear-gradient(var(--night-0), var(--night-1));
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+}
+
+.arcade-page--pop .arcade-stage.is-wrong,
+.arcade-page--drag .arcade-stage.is-wrong,
+.arcade-page--combo .arcade-stage.is-wrong,
+.arcade-page--pop .arcade-stage.is-try,
+.arcade-page--drag .arcade-stage.is-try,
+.arcade-page--combo .arcade-stage.is-try {
+  border-color: var(--jac);
+  background: var(--night-1);
+}
+
+.arcade-hit,
+.arcade-approach,
+.arcade-slider-path,
+.arcade-slider-end,
+.arcade-follow,
+.arcade-moth,
+.arcade-combo-ring,
+.arcade-jar,
+.arcade-firefly {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.arcade-hit {
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--jac);
+  color: var(--ink);
+  font-family: "Thinka Fredoka", sans-serif;
+  font-weight: 800;
+  font-size: 1.4rem;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  z-index: 3;
+}
+
+.arcade-hit--gold,
+.arcade-hit--hold {
+  background: var(--firefly);
+}
+
+.arcade-hit--double {
+  background: var(--pro);
+}
+
+.arcade-hit--slider,
+.arcade-hit--spinner {
+  background: var(--sky);
+}
+
+.arcade-approach {
+  border-radius: 50%;
+  border: 4px solid var(--firefly);
+  pointer-events: none;
+  z-index: 2;
+  box-sizing: border-box;
+}
+
+.arcade-slider-path {
+  height: 18px;
+  border-radius: 999px;
+  background: var(--night-2);
+  border: 3px solid var(--ink);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.arcade-slider-end,
+.arcade-follow {
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--firefly);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.arcade-moth {
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--ink-3);
+  color: var(--paper-0);
+  font-weight: 800;
+  z-index: 3;
+}
+
+.arcade-combo-ring {
+  border-radius: 50%;
+  border: 4px solid var(--pro);
+  pointer-events: none;
+}
+
+.arcade-page--combo .arcade-combo {
+  border: 3px solid var(--ink);
+  background: var(--pro);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.arcade-page--combo .arcade-combo.is-armed {
+  background: var(--firefly);
+}
+
+.arcade-jar,
+.arcade-page--drag .arcade-slot {
+  border: 3px dashed var(--firefly);
+  background: rgba(255, 224, 102, 0.08);
+  border-radius: 18px 18px 28px 28px;
+}
+
+.arcade-page--drag .arcade-shape,
+.arcade-firefly {
+  border: 3px solid var(--ink);
+  background: var(--firefly);
+  box-shadow: 0 4px 0 var(--ink);
+  border-radius: 50%;
+}
+
+.arcade-page--drag .arcade-shape.is-placed {
+  background: var(--fyn);
+}
+
+.arcade-float {
+  font-family: "Thinka Fredoka", sans-serif;
+  font-weight: 800;
+  color: var(--sun);
+  text-shadow: 0 2px 0 var(--ink);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.arcade-float--bad {
+  color: var(--jac);
+}
+
+.arcade-combo-count {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  font-family: "Thinka Fredoka", sans-serif;
+  font-weight: 800;
+  font-size: 2.4rem;
+  color: var(--paper-0);
+  text-shadow: 0 3px 0 var(--ink);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.arcade-relax,
+.arcade-music {
+  min-height: 44px;
+}
+
+.arcade-how[hidden],
+.arcade-combo-count[hidden] {
+  display: none !important;
+}
+
+.arcade-page--drag .arcade-shape {
+  background: var(--firefly);
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.arcade-overlay-grade {
+  font-family: "Thinka Fredoka", sans-serif;
+  font-weight: 800;
+  font-size: 4.2rem;
+  line-height: 0.9;
+  color: var(--sun);
+  -webkit-text-stroke: 3px var(--ink);
+  text-align: center;
+}
+
+.arcade-overlay-counts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 0.6em 0;
+}
+
+.arcade-overlay-counts span {
+  background: var(--paper-2);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-weight: 700;
+}
+
+.arcade-timing {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 48px;
+  margin: 0.5em 0;
+}
+
+.arcade-timing i {
+  flex: 1;
+  background: var(--jac);
+  border: 1px solid var(--ink);
+  min-height: 2px;
+}
+
+.arcade-page--pop .arcade-stage-go,
+.arcade-page--drag .arcade-stage-go,
+.arcade-page--combo .arcade-stage-go {
+  color: var(--paper-0);
+}
+
+.arcade-page--pop .primary,
+.arcade-page--drag .primary,
+.arcade-page--combo .primary,
+.arcade-app--pop .primary,
+.arcade-app--drag .primary,
+.arcade-app--combo .primary {
+  background: var(--ember);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+@media (max-height: 800px) {
+  .arcade-page--pop .arcade-stage {
+    height: auto;
+    max-height: min(68vh, 560px);
+  }
+}
+
+@media (max-height: 700px) {
+  .arcade-page--pop .arcade-stage {
+    height: auto;
+    max-height: min(64vh, 500px);
+  }
+}

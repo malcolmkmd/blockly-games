@@ -353,36 +353,35 @@ Arcade.Levels.ZONES = {
   'pop': {
     id: 'pop',
     storage: 'arcade_pop',
-    title: 'Pop',
+    title: 'Firefly Pop',
     kicker: 'Aim',
     input: 'mouse',
-    blurb: 'Pop the bubbles before they float away.',
-    help: 'Bubbles appear one at a time. Click a bubble to pop it and score. ' +
-        'Let it float away and you lose the point. From level 5 there are ' +
-        'red bombs — leave those alone!',
+    blurb: 'Catch fireflies when the ring meets the glow.',
+    help: 'Wait for the ring to close, then click. Follow the numbers. ' +
+        'Hold lanterns, follow trails, and leave the moths alone.',
     explainer: {
-      goal: 'Pop the blue bubbles before they float away.',
+      goal: 'Click each firefly when its ring closes.',
       steps: [
         {
           kind: 'pointer',
-          text: 'Click or tap a bubble. Leave the red bombs alone.',
+          text: 'Click or tap when the ring closes. Leave the moths alone.',
         },
       ],
     },
     levels: Arcade.Levels.rows_([
-      'Giant bubbles',
-      'Big and slow',
-      'Big bubbles',
-      'A little smaller',
-      'Mind the bombs',
-      'Long stretch',
+      'First lights',
+      'Count the glow',
+      'Hold and trail',
+      'Double flowers',
+      'Gold and moths',
+      'Night chorus',
     ], [
-      'Huge bubbles and lots of time. Click the middle.',
-      'Still big and slow. Click before they float away.',
-      'Nice and big. Move the mouse, then click in the middle.',
-      'A little smaller now. Aim before you click.',
-      'Blue bubbles score. Red bombs cost you — do not click them.',
-      'Lots of bubbles, and each one stays up a while. Take your time.',
+      'Big fireflies. Click when the ring meets the circle.',
+      'Follow the numbers in each colour group.',
+      'Hold a lantern, then follow a trail with the pointer.',
+      'Some flowers need two clicks. Keep the timing.',
+      'Gold fireflies pay double. Leave the moths alone.',
+      'Spinners, trails, and a longer night. Stay with the beat.',
     ], {
       rounds: Arcade.Levels.POP_ROUNDS,
       size: Arcade.Levels.POP_SIZE,
@@ -398,19 +397,18 @@ Arcade.Levels.ZONES = {
   'drag': {
     id: 'drag',
     storage: 'arcade_drag',
-    title: 'Drag',
+    title: 'Firefly jars',
     kicker: 'Grab',
     input: 'mouse',
-    blurb: 'Drag each shape home before the timer runs out.',
-    help: 'Hold the mouse button down on a shape, drag it onto the matching ' +
-        'outline, then let go. Drop it in the wrong place and it springs ' +
-        'back. Finish before the clock empties.',
+    blurb: 'Hold and drag each firefly into its jar.',
+    help: 'Press and hold on a firefly, drag it onto the matching jar, then ' +
+        'let go. Later nights ask you to follow a glowing trail first.',
     explainer: {
-      goal: 'Drag each shape onto its matching outline.',
+      goal: 'Drag each firefly into its jar.',
       steps: [
         {
           kind: 'pointer',
-          text: 'Press and hold with the mouse or your finger, then drop the shape on its outline.',
+          text: 'Press and hold with the mouse or your finger, then drop the firefly in its jar.',
         },
       ],
     },
@@ -546,12 +544,11 @@ Arcade.Levels.ZONES = {
     title: 'Combo',
     kicker: 'Both',
     input: 'both',
-    blurb: 'Click the target, then press its letter.',
-    help: 'Each target has a letter on it. Click the target with the mouse ' +
-        'first, then press that letter on the keyboard. Both steps, in ' +
-        'order, before the timer runs out.',
+    blurb: 'Click when the ring closes, then press the letter.',
+    help: 'Wait for the approach ring, click the firefly, then press the ' +
+        'letter on it. Mouse first, then the key.',
     explainer: {
-      goal: 'Click the target, then press the letter on it.',
+      goal: 'Click the firefly, then press the letter on it.',
       steps: [
         {
           kind: 'pointer',

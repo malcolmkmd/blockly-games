@@ -61,6 +61,8 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
       <span class="arcade-how-mark" aria-hidden="true">?</span>
       How to play
     </button>
+    <button type="button" class="arcade-how arcade-music" id="arcadeMusic" hidden>♪ Music on</button>
+    <button type="button" class="arcade-how arcade-relax" id="arcadeRelax" hidden>Relax: off</button>
   </div>
   <div class="arcade-hud" id="arcadeHud">
     <div class="arcade-stat">
@@ -89,6 +91,7 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
       <p class="arcade-stage-go" id="arcadeStartCopy">Ready?</p>
       <button type="button" class="primary" id="arcadeStartButton">Start</button>
     </div>
+    <div class="arcade-combo-count" id="arcadeComboCount" hidden>0x</div>
   </div>
   <p class="arcade-foot" id="arcadeFoot"></p>
 </div>
@@ -167,8 +170,12 @@ ${BlocklyGames.html.dialog()}
   <div class="arcade-overlay-card" id="arcadeOverlayPanel" role="dialog"
       aria-modal="true" aria-labelledby="arcadeOverlayTitle">
     <h2 class="arcade-overlay-title" id="arcadeOverlayTitle"></h2>
+    <div class="arcade-overlay-grade" id="arcadeOverlayGrade" hidden></div>
     <div class="arcade-overlay-stars" id="arcadeOverlayStars"></div>
     <p class="arcade-overlay-copy" id="arcadeOverlayCopy"></p>
+    <div class="arcade-overlay-counts" id="arcadeOverlayCounts" hidden></div>
+    <div class="arcade-timing" id="arcadeOverlayTiming" hidden></div>
+    <p class="arcade-overlay-copy" id="arcadeOverlayTip" hidden></p>
     <form class="arcade-overlay-form" id="arcadeNameForm" hidden>
       <label for="arcadeNameInput">Your name</label>
       <input id="arcadeNameInput" autocomplete="off" autocorrect="off"

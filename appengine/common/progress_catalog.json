@@ -24,7 +24,9 @@
       "parts": [
         {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w2_explainer"},
         {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w2_exercise"}
-      ]
+      ],
+      "exerciseTrack": "arcade_pop",
+      "exerciseLevels": {"foundation": 2, "intermediate": 3, "senior": 3}
     },
     {
       "id": "t1w3",

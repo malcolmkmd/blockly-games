@@ -44,6 +44,7 @@ function load() {
   vm.runInContext(read('appengine/common/thinka_metrics.js'), sandbox);
   vm.runInContext(read('appengine/common/thinka_bonus.js'), sandbox);
   vm.runInContext(read('appengine/lessons/bonus-computer.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/bonus-pointer.js'), sandbox);
   return sandbox;
 }
 
@@ -101,6 +102,28 @@ test('framework files stay offline and documented for later weeks', () => {
   assert.doesNotMatch(js, /https?:\/\//);
   const week2Hint = read('appengine/lessons/bonus-computer.js');
   assert.match(week2Hint, /ThinkaBonus.register\('t1w1'/);
+});
+
+test('week 2 registers Firefly bonus play and keeps lesson stars', () => {
+  const world = load();
+  const track = world.ThinkaBonus.trackFor('t1w2');
+  assert.ok(track);
+  assert.strictEqual(typeof track.start, 'function');
+  const before = world.localStorage.getItem('thinkaMetric_t1w2_exercise');
+  world.ThinkaBonus.recordRound('t1w2', true);
+  world.ThinkaBonus.recordCreation('t1w2', {
+    id: 'p1', prompt: 'Firefly pattern', answer: 'play',
+    map: {notes: [{n: 1, x: 0.5, y: 0.5}], moths: []},
+  });
+  const bonus = world.ThinkaBonus.read('t1w2');
+  assert.ok(bonus.rounds >= 1);
+  assert.ok(bonus.xp >= 4);
+  assert.strictEqual(world.localStorage.getItem('thinkaMetric_t1w2_exercise'), before);
+  const page = read('appengine/bonus.html');
+  assert.match(page, /Keep going/);
+  assert.match(page, /Make your own/);
+  assert.match(page, /bonus=1/);
+  assert.doesNotMatch(page, /https?:\/\//);
 });
 
 console.log('\n' + passed + ' tests passed');

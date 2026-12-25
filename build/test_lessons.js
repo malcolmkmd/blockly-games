@@ -29,6 +29,7 @@ function loadLessons() {
   vm.runInContext(read('appengine/lessons/outline.js'), sandbox);
   vm.runInContext(read('appengine/lessons/sequence.js'), sandbox);
   vm.runInContext(read('appengine/lessons/computer.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/pointer.js'), sandbox);
   vm.runInContext(read('appengine/lessons/load.js'), sandbox);
   vm.runInContext(read('appengine/lessons/player.js'), sandbox);
   return sandbox;
@@ -57,6 +58,9 @@ test('term has eight weeks and week 1 is Knowing Your Computer', () => {
   assert.strictEqual(lessons[0].ready, true);
   assert.strictEqual(lessons[0].player, 'computer');
   assert.strictEqual(lessons[0].id, 't1w1');
+  assert.strictEqual(lessons[1].ready, true);
+  assert.strictEqual(lessons[1].player, 'pointer');
+  assert.strictEqual(lessons[1].id, 't1w2');
   assert.strictEqual(lessons[4].player, 'sequence');
   assert.strictEqual(lessons[4].id, 't1w5');
 });
@@ -99,6 +103,22 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'computer');
   world.location = {search: '?week=5'};
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'sequence');
+  world.location = {search: '?week=2'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'pointer');
+});
+
+test('week 2 pointer scenes cover each band and hand off to Pop', () => {
+  const bands = lessons[1].bands;
+  assert.strictEqual(bands.foundation.exerciseHref, 'arcade.html?zone=pop&level=1');
+  assert.strictEqual(bands.intermediate.exerciseHref, 'arcade.html?zone=pop&level=3');
+  assert.strictEqual(bands.senior.exerciseHref, 'arcade.html?zone=pop&level=4');
+  ['foundation', 'intermediate', 'senior'].forEach((band) => {
+    const ids = world.ThinkaPointer.scenes(band).map((scene) => scene.id);
+    assert.ok(ids.indexOf('move') !== -1);
+    assert.ok(ids.indexOf('drag') !== -1);
+    assert.ok(ids.indexOf('double') !== -1);
+  });
+  assert.strictEqual(world.ThinkaModules.pointer.id, 'pointer');
 });
 
 test('explainer stars follow the 1-3 mastery rubric', () => {

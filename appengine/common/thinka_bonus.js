@@ -543,6 +543,11 @@
       writeBonus(session.id, data);
     }
     liveBonus(session.week, 'start');
+    var track = trackFor(session.id);
+    if (track && typeof track.start === 'function') {
+      track.start(session);
+      return;
+    }
     paintChallenge();
   }
 

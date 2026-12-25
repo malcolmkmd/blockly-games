@@ -1,0 +1,105 @@
+/* Week 2 Firefly Veld explainer. Uses shared Signal & Paper tokens. */
+body.xp-page {
+  background: var(--night-0);
+  color: var(--paper-0);
+}
+.xp-bar { background: var(--night-1); }
+.xp-caption { color: var(--paper-0); }
+#xpRoot {
+  width: min(960px, calc(100% - 32px));
+  margin: 0 auto;
+}
+.pv-veld {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  background:
+    radial-gradient(circle at 88% 14%, #FFE066 0 16px, transparent 17px),
+    linear-gradient(#1B1530, #2A2147);
+  border: 3px solid #241C35;
+  border-radius: 22px;
+}
+.pv-fly {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  border: 3px solid #241C35;
+  background: #FFE066;
+  box-shadow: 0 4px 0 #241C35;
+  cursor: pointer;
+}
+.pv-fly.is-on { background: #1FA463; }
+.pv-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #FF5A1F;
+  pointer-events: none;
+}
+.pv-jar {
+  position: absolute;
+  right: 12%;
+  top: 28%;
+  width: 90px;
+  height: 110px;
+  border: 3px dashed #FFE066;
+  border-radius: 18px 18px 28px 28px;
+}
+.pv-flower {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 88px;
+  height: 88px;
+  margin: -44px 0 0 -44px;
+  border-radius: 50%;
+  border: 3px solid #241C35;
+  background: #FF6FA3;
+  font-size: 2rem;
+  cursor: pointer;
+}
+.pv-flower.is-open { background: #FFC233; }
+.pv-pad {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F2EADB;
+  color: #241C35;
+  border: 3px solid #241C35;
+  border-radius: 22px;
+  font-size: 1.4rem;
+}
+.pv-menu {
+  position: absolute;
+  left: 54%;
+  top: 50%;
+  background: #fff;
+  color: #241C35;
+  border: 3px solid #241C35;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.pv-scroll {
+  height: 240px;
+  overflow: auto;
+  background: #2A2147;
+  border: 3px solid #241C35;
+  border-radius: 16px;
+  padding: 16px;
+}
+.pv-scroll-inner { height: 520px; }
+.pv-moon { margin-top: 360px; color: #FFE066; font-size: 2rem; }
+.pv-edit {
+  background: #fff;
+  color: #241C35;
+  border: 3px solid #241C35;
+  border-radius: 16px;
+  padding: 24px;
+  font-size: 1.4rem;
+}
+.xp-hint { color: #8B6CF6; }

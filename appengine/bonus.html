@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keep going — Firefly Veld</title>
+  <link rel="stylesheet" href="common/common.css">
+  <link rel="stylesheet" href="common/thinka_bonus.css">
+  <link rel="stylesheet" href="arcade/veld.css">
+  <style>
+    body.bonus-veld {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--night-0);
+      color: var(--paper-0);
+      font-family: var(--f-text);
+    }
+    main { width: min(960px, calc(100% - 32px)); margin: 24px auto; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    a.card, button.card {
+      display: block; text-align: left; text-decoration: none; color: var(--ink);
+      background: var(--paper-1); border: var(--stroke) solid var(--ink);
+      border-radius: var(--r-card); box-shadow: 0 var(--lift) 0 var(--ink);
+      padding: 18px; font: inherit; cursor: pointer;
+    }
+    .note { color: var(--paper-2); }
+    #veld {
+      position: relative; width: min(100%, 720px); aspect-ratio: 4 / 3;
+      background: var(--night-1); border: 3px solid var(--ink); border-radius: 18px;
+    }
+    .dot {
+      position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+      border-radius: 50%; background: var(--firefly); border: 3px solid var(--ink);
+    }
+  </style>
+</head>
+<body class="bonus-veld arcade-app arcade-app--pop" data-world="veld">
+  <main>
+    <p class="note">Bonus · extra badges and XP only</p>
+    <h1>Keep going</h1>
+    <p class="note">Harder firefly patterns, fresh every time. Lesson stars stay as they are.</p>
+    <div class="cards">
+      <a class="card" id="bonusPop" href="arcade.html?zone=pop&level=6&bonus=1">Harder Firefly Pop</a>
+      <a class="card" id="bonusDrag" href="arcade.html?zone=drag&level=6&bonus=1">Harder jar drag</a>
+      <a class="card" id="bonusCombo" href="arcade.html?zone=combo&level=6&bonus=1">Harder Combo</a>
+      <button type="button" class="card" id="openCreator">Make your own firefly pattern</button>
+    </div>
+    <section id="creator" hidden>
+      <h2>Make your own</h2>
+      <p class="note">Tap the veld to place fireflies. Classmates can play the pattern.</p>
+      <div id="veld"></div>
+      <p>
+        <button type="button" class="card" id="savePattern">Save pattern</button>
+        <button type="button" class="card" id="clearPattern">Clear</button>
+      </p>
+    </section>
+    <section>
+      <h2>Class patterns</h2>
+      <div class="cards" id="patternList"></div>
+    </section>
+    <p><a class="card" href="index.html">I'm done</a></p>
+  </main>
+  <script src="common/thinka_metrics.js"></script>
+  <script src="common/thinka_bonus.js"></script>
+  <script src="lessons/bonus-pointer.js"></script>
+  <script>
+    (function() {
+      var params = new URLSearchParams(location.search);
+      var week = params.get('week') || '2';
+      var band = params.get('band') || '';
+      var q = '&lesson=' + encodeURIComponent(week) + (band ? '&band=' + encodeURIComponent(band) : '');
+      document.getElementById('bonusPop').href += q;
+      document.getElementById('bonusDrag').href += q;
+      document.getElementById('bonusCombo').href += q;
+      if (window.ThinkaMetrics) {
+        ThinkaMetrics.saveLive({week: 2, part: 'bonus', status: 'bonus', scene: 'Keep going'});
+      }
+      var notes = [];
+      var veld = document.getElementById('veld');
+      document.getElementById('openCreator').onclick = function() {
+        document.getElementById('creator').hidden = false;
+      };
+      veld.addEventListener('click', function(e) {
+        var r = veld.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width;
+        var y = (e.clientY - r.top) / r.height;
+        notes.push({n: notes.length + 1, x: x, y: y, kind: 'single', size: 72,
+          hitAt: 1800 + notes.length * 750, born: notes.length * 750, life: 1800, group: 0});
+        var d = document.createElement('div');
+        d.className = 'dot';
+        d.style.left = (x * 100) + '%';
+        d.style.top = (y * 100) + '%';
+        veld.appendChild(d);
+      });
+      document.getElementById('clearPattern').onclick = function() {
+        notes = [];
+        veld.innerHTML = '';
+      };
+      document.getElementById('savePattern').onclick = function() {
+        if (!notes.length || !window.ThinkaBonus) return;
+        var id = 'p' + Date.now();
+        ThinkaBonus.recordCreation('t1w2', {
+          id: id,
+          prompt: 'Firefly pattern',
+          answer: 'play',
+          map: {notes: notes, moths: [], beatMs: 750, approachMs: 1800, seed: Date.now()}
+        });
+        location.href = 'arcade.html?zone=pop&level=1&bonus=1&pattern=' + encodeURIComponent(id) + q;
+      };
+      function paintList() {
+        var box = document.getElementById('patternList');
+        var list = (window.ThinkaBonus && ThinkaBonus.readCreations) ?
+            ThinkaBonus.readCreations('t1w2') : [];
+        box.innerHTML = '';
+        list.forEach(function(p) {
+          if (!p.map) return;
+          var a = document.createElement('a');
+          a.className = 'card';
+          a.href = 'arcade.html?zone=pop&level=1&bonus=1&pattern=' + encodeURIComponent(p.id) + q;
+          a.textContent = (p.prompt || 'Firefly pattern') + ' · play';
+          box.appendChild(a);
+        });
+        if (!box.childNodes.length) {
+          box.innerHTML = '<p class="note">No patterns yet. Make the first one.</p>';
+        }
+      }
+      paintList();
+    })();
+  </script>
+</body>
+</html>

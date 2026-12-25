@@ -30,6 +30,7 @@ function loadModule(rel, sandbox) {
 
 const sandbox = {};
 loadModule('appengine/arcade/src/levels.js', sandbox);
+loadModule('appengine/arcade/src/beatmap.js', sandbox);
 loadModule('appengine/arcade/src/scoring.js', sandbox);
 loadModule('appengine/arcade/src/engine.js', sandbox);
 loadModule('appengine/arcade/src/board.js', sandbox);
@@ -735,9 +736,39 @@ test('Catch falls on a timer and Pop spawns across the stage height', () => {
   assert.match(main, /placeAt\(item\.el, item\.x, progress \* 0\.88\)/);
   // Basket travel is horizontal px/s against the stage width.
   assert.match(main, /\(level\.speed \* dt\) \/ stageWidth/);
-  assert.match(main, /spot = randomSpot\(level\.size\)/);
+  assert.match(main, /Arcade\.Beatmap\.generate/);
+  assert.match(main, /function popGrade_/);
+  assert.match(main, /POP_MUSIC_KEY/);
   assert.match(main,
       /const marginY = rect\.height \? Math\.min\(0\.45, \(sizePx \/ 2 \+ 8\) \/ rect\.height\) : 0\.1/);
+});
+
+test('Firefly Pop uses a 4:3 stage, fixed windows, and a seeded map', () => {
+  const style = read('appengine/arcade/veld.css');
+  assert.match(style, /\.arcade-page--pop \.arcade-stage \{[\s\S]*?aspect-ratio: 4 \/ 3;/);
+  const Beatmap = sandbox.Arcade.Beatmap;
+  assert.deepStrictEqual(plain(Beatmap.windowsFor('foundation')),
+      {perfect: 150, great: 300, ok: 450});
+  assert.deepStrictEqual(plain(Beatmap.windowsFor('senior')),
+      {perfect: 70, great: 140, ok: 200});
+  assert.strictEqual(Beatmap.judge(0, Beatmap.windowsFor('foundation'), false), 'Perfect');
+  assert.strictEqual(Beatmap.judge(200, Beatmap.windowsFor('foundation'), false), 'Great');
+  assert.strictEqual(Beatmap.judge(-500, Beatmap.windowsFor('foundation'), false), 'early');
+  assert.strictEqual(Beatmap.judge(800, Beatmap.windowsFor('foundation'), true), 'OK');
+  const a = Beatmap.generate(42, {level: 3, rounds: 8, size: 104, band: 'foundation', moths: 0});
+  const b = Beatmap.generate(42, {level: 3, rounds: 8, size: 104, band: 'foundation', moths: 0});
+  assert.strictEqual(a.notes.length, 8);
+  assert.deepStrictEqual(plain(a.notes.map((n) => n.kind)), plain(b.notes.map((n) => n.kind)));
+  assert.ok(a.notes.some((n) => n.kind === 'hold' || n.kind === 'slider'));
+  assert.strictEqual(Scoring.popHitPoints('Perfect', 25, false), 600);
+  assert.strictEqual(Scoring.popHitPoints('Perfect', 0, true), 600);
+  assert.strictEqual(Beatmap.grade(96, true), 'S');
+  assert.strictEqual(Beatmap.grade(96, false), 'A');
+  assert.strictEqual(Beatmap.sliderKept(6, 10), true);
+  assert.strictEqual(Beatmap.sliderKept(5, 10), false);
+  const page = read('appengine/arcade.html');
+  assert.match(page, /thinka-sfx\.js/);
+  assert.match(page, /thinka_bonus\.js/);
 });
 
 test('the page shell is offline-first', () => {

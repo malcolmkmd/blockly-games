@@ -135,11 +135,62 @@
         'Share (3 min): Which part tells the computer something? Which part shows the answer?'
       ]
     },
-    soon(2, 'Mouse and Trackpad', 'veld', cue(
-        'How does the computer know where you are pointing?',
-        'Fingers lifting off the trackpad mid-drag; clicking before the ring closes',
-        'What was harder, clicking or dragging? What helped?'
-    )),
+    {
+      week: 2,
+      id: 't1w2',
+      concept: 'Mouse and Trackpad',
+      world: 'veld',
+      ready: true,
+      player: 'pointer',
+      minutes: 20,
+      parts: PARTS,
+      bands: {
+        foundation: {
+          label: 'Foundation',
+          grades: 'Gr 1–3',
+          exerciseHref: 'arcade.html?zone=pop&level=1',
+          exerciseLabel: 'Firefly Pop 1–2',
+          exerciseNote: 'Relax is on',
+          earlyHref: 'arcade.html?zone=drag&level=1',
+          earlyLabel: 'Firefly jars',
+          levels: 2
+        },
+        intermediate: {
+          label: 'Intermediate',
+          grades: 'Gr 4–6',
+          exerciseHref: 'arcade.html?zone=pop&level=3',
+          exerciseLabel: 'Firefly Pop 3–5',
+          earlyHref: 'arcade.html?zone=combo&level=1',
+          earlyLabel: 'Combo',
+          levels: 3
+        },
+        senior: {
+          label: 'Senior',
+          grades: 'Gr 7–9',
+          exerciseHref: 'arcade.html?zone=pop&level=4',
+          exerciseLabel: 'Firefly Pop 4–6',
+          earlyHref: 'bonus.html?week=2',
+          earlyLabel: 'Keep going',
+          levels: 3,
+          terms: [
+            {word: 'pointer', meaning: 'Where you are pointing'},
+            {word: 'drag', meaning: 'Hold, move, then let go'}
+          ]
+        }
+      },
+      cueCard: cue(
+          'How does the computer know where you are pointing?',
+          'Fingers lifting off the trackpad mid-drag; clicking before the ring closes',
+          'What was harder, clicking or dragging? What helped?'
+      ),
+      teacherNotes: [
+        'Hook (2 min): How does the computer know where you are pointing?',
+        'Explainer (5 min): Move, click, drag, double-click. Intermediate adds right-click, lasso and scroll. Senior practises editor habits.',
+        'Exercise (10 min): Foundation Pop 1–2 with Relax, then Drag. Intermediate Pop 3–5 and Combo. Senior Pop 4–6 with grade letters.',
+        'Share (3 min): What was harder, clicking or dragging?',
+        'Early finishers: Keep going for harder generated patterns, or make a firefly pattern for a classmate.'
+      ]
+    },
     soon(3, 'Keyboard', 'market', cue(
         'Why are the letters not in A B C order?',
         'Looking down; one-finger hunting; slouching',

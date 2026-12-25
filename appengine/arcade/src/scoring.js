@@ -60,6 +60,34 @@ Arcade.Scoring.hitPoints = function(streak) {
 };
 
 /**
+ * Firefly Pop points: judgement base times the combo multiplier.
+ * Gold fireflies pay double. The multiplier lives here so tests can
+ * check it without opening a playfield.
+ * @param {string} label Perfect, Great, or OK.
+ * @param {number} combo Combo count after this hit.
+ * @param {boolean=} gold True for a golden firefly.
+ * @returns {number} Points.
+ */
+Arcade.Scoring.popHitPoints = function(label, combo, gold) {
+  let base = 50;
+  if (label === 'Perfect') {
+    base = 300;
+  } else if (label === 'Great') {
+    base = 100;
+  } else if (label === 'OK' || label === 'Good') {
+    base = 50;
+  } else {
+    return 0;
+  }
+  if (gold) {
+    base *= 2;
+  }
+  const n = Math.max(0, combo || 0);
+  const mult = Math.min(2, 1 + n / 25);
+  return Math.round(base * mult);
+};
+
+/**
  * Final score for a round.  Never negative: a rough round scores zero
  * rather than a discouraging minus number.
  * @param {!Object} stats Round stats: {base, misses, msLeft, done}.

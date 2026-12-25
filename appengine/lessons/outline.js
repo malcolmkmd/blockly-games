@@ -240,6 +240,10 @@
       world: 'market',
       ready: true,
       player: 'keyboard',
+      tracks: {
+        early: {grades: [1, 3], player: 'keyboard'},
+        studio: {grades: [4, 9], player: 'keyline', label: 'Stall Rush · Edit Golf'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: bandsForMarket(3, {
@@ -256,7 +260,9 @@
         'Hook (2 min): Ask why letters are not in A B C order.',
         'Explainer (5 min): Mirror the keys, find the glow, Space, Enter, Backspace, F and J, sit tall.',
         'Exercise (10 min): Market hunt, then Keys, Zap or Catch from the lesson.',
-        'Share (3 min): Which keys have bumps?'
+        'Share (3 min): Which keys have bumps?',
+        'Grades 4–6 (Stall Rush): Key Warm-up, eight customers with a patience clock, then name the game and cast the rival and collectible.',
+        'Grades 7–9 (Edit Golf): Text Navigation drills, six holes with a stroke par and the mouse parked, then the title, header and cast. Gr 8–9 add CAT Doc Lab.'
       ]
     },
     {

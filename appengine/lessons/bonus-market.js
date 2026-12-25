@@ -38,10 +38,22 @@
     };
   }
 
+  // Grades 4–9 keep going inside the keyline module (more customers or the
+  // back nine). Grades 1–3 keep the existing in-page challenges.
+  function startKeys(session) {
+    var grade = Number(session && session.grade) || 0;
+    if (grade >= 4) {
+      root.location.href = 'lesson-play.html?week=3&overtime=1&grade=' + grade + '&stay=1';
+      return;
+    }
+    ThinkaBonus.paintChallenge();
+  }
+
   if (root.ThinkaBonus) {
     ThinkaBonus.register('t1w3', {
       concept: 'Keyboard',
       generate: keysHarder,
+      start: startKeys,
       makeFields: [
         {id: 'prompt', label: 'Ask about a key'},
         {id: 'answer', label: 'The right key'}

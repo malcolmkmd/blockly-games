@@ -126,9 +126,21 @@
       'lessons/precision-bank.js',
       'lessons/art/precision-art.js',
       'lessons/precision.js'
+    ],
+    // Week 3 reuses the W2 sprite editor and Signal OS for the cast and Doc Lab.
+    keyline: [
+      'common/thinka_cart.js',
+      'lessons/kit.js',
+      'lessons/kit-os.js',
+      'lessons/precision-bank.js',
+      'lessons/art/precision-art.js',
+      'lessons/precision.js',
+      'lessons/keyline-bank.js',
+      'lessons/art/keyline-art.js',
+      'lessons/keyline.js'
     ]
   };
-  var MODULE_CSS = {precision: ['kit-os']};
+  var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision']};
 
   function loadFiles(list, done) {
     var i = 0;

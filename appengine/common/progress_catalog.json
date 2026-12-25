@@ -40,6 +40,10 @@
       "id": "t1w3",
       "label": "Week 3 · Keyboard",
       "world": "market",
+      "tracks": {
+        "early": {"grades": [1, 3], "player": "keyboard"},
+        "studio": {"grades": [4, 9], "player": "keyline"}
+      },
       "parts": [
         {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w3_explainer"},
         {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w3_exercise"}

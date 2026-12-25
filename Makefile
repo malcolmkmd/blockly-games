@@ -83,6 +83,8 @@ test:
 	node build/test_shortcuts.js
 	node build/test_precision.js
 	node build/test_w2_browser.js
+	node build/test_keyline.js
+	node build/test_w3_browser.js
 	node build/test_bonus.js
 	node build/test_report_copy.js
 	node build/test_rewards.js

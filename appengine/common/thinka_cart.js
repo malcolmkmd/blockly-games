@@ -8,7 +8,8 @@
  * carries the machine, world, hero and later the code to another laptop.
  *
  * Schema v2 (docs/plans/gr4-9-term1-plan.md §8.3): theme, palette,
- * sprites {hero, heroFrame2, sidekick, enemy, collectible}, soundPack,
+ * sprites {hero, heroFrame2, sidekick, enemy, collectible}, W3's title,
+ * tagline, controls + action, cast names and the Doc Lab brief, soundPack,
  * rules, snapshot. read() upgrades a v1 cart in place (hero → sprites.hero,
  * Karoo Dusk as the default world). The whole cart stays ≤ 40 KB.
  */
@@ -65,11 +66,14 @@
       title: '',
       tagline: '',
       controls: '',
+      action: '',
       machine: null,
       theme: 'karoo-dusk',
       palette: presetPalette('karoo-dusk'),
       sprites: emptySprites(),
+      cast: null,
       project: null,
+      docs: null,
       story: '',
       opening: null,
       soundPack: {pack: 'synth', swap: {}},

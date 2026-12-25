@@ -104,6 +104,7 @@ test('framework files stay offline and documented for later weeks', () => {
   assert.doesNotMatch(js, /https?:\/\//);
   const week2Hint = read('appengine/lessons/bonus-computer.js');
   assert.match(week2Hint, /ThinkaBonus.register\('t1w1'/);
+  assert.match(week2Hint, /overtime=1/);
 });
 
 test('week 2 registers Firefly bonus play and keeps lesson stars', () => {

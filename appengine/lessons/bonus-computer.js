@@ -50,10 +50,22 @@
     };
   }
 
+  function startTrack(session) {
+    var grade = Number(session && session.grade) || 1;
+    if (grade >= 4) {
+      root.location.href = 'lesson-play.html?week=1&overtime=1&grade=' + grade + '&stay=1';
+      return;
+    }
+    if (root.ThinkaBonus && ThinkaBonus.paintChallenge) {
+      ThinkaBonus.paintChallenge();
+    }
+  }
+
   if (root.ThinkaBonus) {
     ThinkaBonus.register('t1w1', {
       concept: 'Knowing Your Computer',
       generate: harder,
+      start: startTrack,
       makeFields: [
         {id: 'prompt', label: 'Ask about a computer part'},
         {id: 'answer', label: 'The right part'}

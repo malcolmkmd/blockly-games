@@ -70,6 +70,18 @@ test('machine budget cannot be marked done when over', () => {
   assert.match(src, /disabled/);
   assert.match(src, /R6 500/);
   assert.match(src, /T\$2 000/);
+  assert.match(src, /machineChassis/);
+  assert.match(src, /bn-budget/);
+});
+
+test('bench art draws real parts and the overtime path uses fresh tickets', () => {
+  const art = fs.readFileSync(path.join(ROOT, 'appengine/lessons/art/bench-art.js'), 'utf8');
+  const bench = fs.readFileSync(path.join(ROOT, 'appengine/lessons/bench.js'), 'utf8');
+  assert.match(art, /keyboard/);
+  assert.match(art, /ssd/);
+  assert.match(art, /chassis/);
+  assert.match(bench, /setupOvertime/);
+  assert.match(bench, /BenchFaults\.next/);
 });
 
 test('cart key syncs and stays under the save cap', () => {

@@ -774,6 +774,7 @@
     readCreations: readCreations,
     offerKeepGoing: offerKeepGoing,
     start: start,
+    paintChallenge: paintChallenge,
     hide: hide,
     rng: rng,
     addExtra: addExtra,

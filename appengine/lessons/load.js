@@ -190,6 +190,17 @@
     if (query('part') === 'exercise' && exerciseScenes && exerciseScenes.length) {
       root.ThinkaPlayer.startExercise();
     }
+    if (query('overtime') === '1' && grade >= 4 && root.ThinkaBench && ThinkaBench.setupOvertime) {
+      root.ThinkaPlayer.start({
+        scenes: [{id: 'overtime', caption: '', setup: ThinkaBench.setupOvertime}],
+        band: sceneBand,
+        grade: grade,
+        week: weekNum,
+        fast: query('fast') === '1',
+        stay: true,
+        lessonId: (lesson && lesson.id) || ('t1w' + weekNum)
+      });
+    }
   }
 
   function boot() {

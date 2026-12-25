@@ -306,7 +306,42 @@
       (lane.members || []).forEach(function(id) {
         var li = document.createElement('li');
         li.textContent = (byId[id] && byId[id].displayName) || id;
+        li.draggable = true;
+        li.setAttribute('data-student', id);
+        li.addEventListener('dragstart', function(event) {
+          event.dataTransfer.setData('text/plain', id);
+        });
         box.children[1].appendChild(li);
+      });
+      box.setAttribute('data-lane', lane.id);
+      box.addEventListener('dragover', function(event) {
+        event.preventDefault();
+        box.classList.add('is-drop');
+      });
+      box.addEventListener('dragleave', function() {
+        box.classList.remove('is-drop');
+      });
+      box.addEventListener('drop', function(event) {
+        var sid = event.dataTransfer.getData('text/plain');
+        var next;
+        event.preventDefault();
+        box.classList.remove('is-drop');
+        if (!sid) return;
+        next = lanes.map(function(row) {
+          return {
+            id: row.id,
+            name: row.name,
+            members: (row.members || []).filter(function(id) { return id !== sid; })
+          };
+        });
+        next.forEach(function(row) {
+          if (row.id === lane.id && row.members.indexOf(sid) === -1) {
+            row.members.push(sid);
+          }
+        });
+        request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/teams', {
+          lanes: next
+        }, function() { loadTeams(); });
       });
       host.appendChild(box);
     });

@@ -941,7 +941,8 @@
       paintMute();
     }
     renderDots();
-    if (lessonPartDone('exercise')) {
+    if (lessonPartDone('exercise') &&
+        String((root.location && root.location.search) || '').indexOf('overtime=1') === -1) {
       state.finished = true;
       persistLive('done');
       if (root.ThinkaBonus) {

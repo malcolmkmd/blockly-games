@@ -1,0 +1,2869 @@
+diff --git a/appengine/arcade.html b/appengine/arcade.html
+index 031d63a0..896a07f0 100644
+--- a/appengine/arcade.html
++++ b/appengine/arcade.html
+@@ -7,7 +7,9 @@
+   <meta name="description" content="Arcade is a Thinka skills game: mouse aim, drag and drop, and keyboard speed, with class high scores.">
+   <title>Thinka Games : Arcade</title>
+   <link rel="stylesheet" href="common/common.css">
++  <link rel="stylesheet" href="common/thinka-fx.css">
+   <link rel="stylesheet" href="arcade/style.css">
++  <script src="common/thinka-fx.js"></script>
+   <script src="common/class_sync_core.js"></script>
+   <script src="common/class_sync.js"></script>
+   <script src="common/thinka_metrics.js"></script>
+diff --git a/appengine/arcade/src/html.js b/appengine/arcade/src/html.js
+index 7cc2e994..32ee2caf 100644
+--- a/appengine/arcade/src/html.js
++++ b/appengine/arcade/src/html.js
+@@ -61,6 +61,7 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
+       <span class="arcade-how-mark" aria-hidden="true">?</span>
+       How to play
+     </button>
++    <button type="button" class="arcade-how" id="arcadeMusic" hidden>♪ Music</button>
+   </div>
+   <div class="arcade-hud" id="arcadeHud">
+     <div class="arcade-stat">
+@@ -68,13 +69,17 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, backHtml)}
+       <span class="arcade-stat-value" id="arcadeScore">0</span>
+     </div>
+     <div class="arcade-stat">
+-      <span class="arcade-stat-label">Streak</span>
++      <span class="arcade-stat-label" id="arcadeStreakLabel">Streak</span>
+       <span class="arcade-stat-value" id="arcadeStreak">0</span>
+     </div>
+     <div class="arcade-stat">
+-      <span class="arcade-stat-label">Left</span>
++      <span class="arcade-stat-label" id="arcadeLeftLabel">Left</span>
+       <span class="arcade-stat-value" id="arcadeLeft">0</span>
+     </div>
++    <div class="arcade-stat arcade-stat--acc" id="arcadeAccStat" hidden>
++      <span class="arcade-stat-label">Accuracy</span>
++      <span class="arcade-stat-value" id="arcadeAcc">100%</span>
++    </div>
+     <div class="arcade-stat arcade-stat--best">
+       <span class="arcade-stat-label">Best</span>
+       <span class="arcade-stat-value" id="arcadeBest">-</span>
+diff --git a/appengine/arcade/src/levels.js b/appengine/arcade/src/levels.js
+index e175d640..837359e3 100644
+--- a/appengine/arcade/src/levels.js
++++ b/appengine/arcade/src/levels.js
+@@ -356,33 +356,32 @@ Arcade.Levels.ZONES = {
+     title: 'Pop',
+     kicker: 'Aim',
+     input: 'mouse',
+-    blurb: 'Pop the bubbles before they float away.',
+-    help: 'Bubbles appear one at a time. Click a bubble to pop it and score. ' +
+-        'Let it float away and you lose the point. From level 5 there are ' +
+-        'red bombs — leave those alone!',
++    blurb: 'Click the numbered circles when the ring closes.',
++    help: 'Numbered circles appear with a shrinking ring. Click or tap when ' +
++        'the ring meets the circle. Later levels add doubles, holds, and sliders.',
+     explainer: {
+-      goal: 'Pop the blue bubbles before they float away.',
++      goal: 'Click each numbered circle when the ring closes.',
+       steps: [
+         {
+           kind: 'pointer',
+-          text: 'Click or tap a bubble. Leave the red bombs alone.',
++          text: 'Click or tap the circle as the ring shrinks onto it.',
+         },
+       ],
+     },
+     levels: Arcade.Levels.rows_([
+-      'Giant bubbles',
+-      'Big and slow',
+-      'Big bubbles',
+-      'A little smaller',
+-      'Mind the bombs',
+-      'Long stretch',
++      'Giant circles',
++      'Follow the line',
++      'Arcs and stars',
++      'Double and hold',
++      'Trace the path',
++      'Mix it up',
+     ], [
+-      'Huge bubbles and lots of time. Click the middle.',
+-      'Still big and slow. Click before they float away.',
+-      'Nice and big. Move the mouse, then click in the middle.',
+-      'A little smaller now. Aim before you click.',
+-      'Blue bubbles score. Red bombs cost you — do not click them.',
+-      'Lots of bubbles, and each one stays up a while. Take your time.',
++      'Big slow circles. Click when the ring closes.',
++      'Circles land in a line. Keep the combo going.',
++      'Arcs and star shapes. Watch the numbers.',
++      'Some circles need two clicks. Some need a hold.',
++      'Trace the short paths, and grab the gold bubbles.',
++      'A new mix every time. Stay accurate for a high grade.',
+     ], {
+       rounds: Arcade.Levels.POP_ROUNDS,
+       size: Arcade.Levels.POP_SIZE,
+diff --git a/appengine/arcade/src/main.js b/appengine/arcade/src/main.js
+index 7d786383..613a312e 100644
+--- a/appengine/arcade/src/main.js
++++ b/appengine/arcade/src/main.js
+@@ -167,6 +167,12 @@ function initPlay(zone) {
+   text('arcadeHint', level.hint);
+   text('arcadeFoot', zone.input === 'mouse' ? 'Mouse game' :
+       (zone.input === 'keys' ? 'Keyboard game' : 'Mouse and keyboard game'));
++  const musicBtn = BlocklyGames.getElementById('arcadeMusic');
++  if (musicBtn && zone.id === 'pop') {
++    musicBtn.hidden = false;
++    paintPopMusicButton_();
++    BlocklyGames.bindClick(musicBtn, togglePopMusic_);
++  }
+   if (window['ThinkaMetrics']) {
+     window['ThinkaMetrics']['exerciseOpen']({
+       'week': window['ThinkaMetrics']['lessonWeek']() || 1,
+@@ -732,6 +738,19 @@ function paintHud(nowMs) {
+   text('arcadeScore', String(stats.score));
+   text('arcadeStreak', String(stats.streak));
+   text('arcadeLeft', String(Math.max(0, stats.rounds - stats.resolved)));
++  if (Arcade.zone && Arcade.zone.id === 'pop') {
++    const comboLabel = BlocklyGames.getElementById('arcadeStreakLabel');
++    if (comboLabel) {
++      comboLabel.textContent = 'Combo';
++    }
++    const mult = 1 + Math.min(3, Math.floor((stats.streak || 0) / 4));
++    text('arcadeStreak', stats.streak ? (stats.streak + ' \u00d7' + mult) : '0');
++    const accStat = BlocklyGames.getElementById('arcadeAccStat');
++    if (accStat) {
++      accStat.hidden = false;
++    }
++    text('arcadeAcc', Math.round(stats.accuracy || 0) + '%');
++  }
+   const clock = BlocklyGames.getElementById('arcadeClock');
+   if (clock) {
+     const pct = stats.budgetMs ?
+@@ -902,9 +921,12 @@ function showResult(stats) {
+   } else {
+     title = 'Good try!';
+   }
+-  const copy = stats.score + ' points \u00b7 ' + stats.hits + ' of ' +
++  const grade = Arcade.zone && Arcade.zone.id === 'pop' ?
++      popGrade_(stats.accuracy) : '';
++  const copy = (grade ? 'Grade ' + grade + ' \u00b7 ' : '') +
++      stats.score + ' points \u00b7 ' + stats.hits + ' of ' +
+       stats.rounds + ' \u00b7 ' + Math.round(stats.accuracy) + '% accurate' +
+-      (stats.bestStreak > 1 ? ' \u00b7 best streak ' + stats.bestStreak : '');
++      (stats.bestStreak > 1 ? ' \u00b7 best combo ' + stats.bestStreak : '');
+ 
+   let primary = 'Play again';
+   let go = again;
+@@ -920,6 +942,9 @@ function showResult(stats) {
+   }
+   const replaySecondary = mastered && !next;
+ 
++  if (stats.stars && window['ThinkaFx']) {
++    window['ThinkaFx']['celebrate'](stats.stars);
++  }
+   showOverlay({
+     title: title,
+     copy: copy,
+@@ -1445,6 +1470,9 @@ function flashMiss() {
+     return;
+   }
+   el.classList.add('is-wrong');
++  if (window['ThinkaFx']) {
++    window['ThinkaFx']['shake'](el);
++  }
+   window.setTimeout(function() {
+     el.classList.remove('is-wrong');
+   }, 170);
+@@ -1461,6 +1489,11 @@ function floatLabel(fx, fy, label, good) {
+   const el = addToStage('arcade-float' + (good ? '' : ' arcade-float--bad'));
+   el.textContent = label;
+   placeAt(el, fx, fy);
++  if (good && window['ThinkaFx'] && stage()) {
++    const box = stage().getBoundingClientRect();
++    window['ThinkaFx']['burst'](
++        box.left + fx * box.width, box.top + fy * box.height, '#FACC15');
++  }
+   window.setTimeout(function() {
+     if (el.parentNode) {
+       el.parentNode.removeChild(el);
+@@ -1494,95 +1527,487 @@ function makeController(zoneId) {
+ }
+ 
+ /**
+- * Pop: click the bubbles, leave the bombs.
++ * Letter grade from accuracy, shown on the Pop result card.
++ * @param {number} accuracy Percent 0-100.
++ * @returns {string} S, A, B, or C.
++ */
++function popGrade_(accuracy) {
++  const acc = accuracy || 0;
++  if (acc >= 95) {
++    return 'S';
++  }
++  if (acc >= 90) {
++    return 'A';
++  }
++  if (acc >= 75) {
++    return 'B';
++  }
++  return 'C';
++}
++
++const POP_MUSIC_KEY = 'arcade_pop_music';
++let popMusicWanted_ = true;
++let popAudio_ = null;
++let popMusicTimer_ = 0;
++
++function popMusicOn_() {
++  try {
++    const raw = window.localStorage[POP_MUSIC_KEY];
++    if (raw === 'off') {
++      return false;
++    }
++  } catch (e) {
++    // Storage blocked: keep the default.
++  }
++  return popMusicWanted_;
++}
++
++function paintPopMusicButton_() {
++  const btn = BlocklyGames.getElementById('arcadeMusic');
++  if (!btn) {
++    return;
++  }
++  const on = popMusicOn_();
++  btn.textContent = on ? '♪ Music on' : '♪ Music off';
++  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
++}
++
++function togglePopMusic_() {
++  popMusicWanted_ = !popMusicOn_();
++  try {
++    window.localStorage[POP_MUSIC_KEY] = popMusicWanted_ ? 'on' : 'off';
++  } catch (e) {
++    // Ignore quota / SecurityError.
++  }
++  paintPopMusicButton_();
++  if (popMusicWanted_) {
++    startPopMusic_();
++  } else {
++    stopPopMusic_();
++  }
++}
++
++function startPopMusic_() {
++  if (!popMusicOn_()) {
++    return;
++  }
++  const Ctx = window.AudioContext || window.webkitAudioContext;
++  if (!Ctx) {
++    return;
++  }
++  if (!popAudio_) {
++    popAudio_ = new Ctx();
++  }
++  if (popAudio_.state === 'suspended' && popAudio_.resume) {
++    popAudio_.resume();
++  }
++  stopPopMusic_();
++  const melody = [392, 494, 587, 494, 440, 523, 659, 523];
++  let step = 0;
++  const beat = function() {
++    if (!popAudio_ || !popMusicOn_()) {
++      return;
++    }
++    const now = popAudio_.currentTime;
++    const osc = popAudio_.createOscillator();
++    const gain = popAudio_.createGain();
++    osc.type = 'triangle';
++    osc.frequency.value = melody[step % melody.length];
++    gain.gain.value = 0.035;
++    osc.connect(gain);
++    gain.connect(popAudio_.destination);
++    osc.start(now);
++    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
++    osc.stop(now + 0.18);
++    if (step % 2 === 0) {
++      const bass = popAudio_.createOscillator();
++      const bassGain = popAudio_.createGain();
++      bass.type = 'sine';
++      bass.frequency.value = 196;
++      bassGain.gain.value = 0.03;
++      bass.connect(bassGain);
++      bassGain.connect(popAudio_.destination);
++      bass.start(now);
++      bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
++      bass.stop(now + 0.22);
++    }
++    step++;
++    popMusicTimer_ = window.setTimeout(beat, 420);
++  };
++  beat();
++}
++
++function stopPopMusic_() {
++  if (popMusicTimer_) {
++    window.clearTimeout(popMusicTimer_);
++    popMusicTimer_ = 0;
++  }
++}
++
++/**
++ * Place Pop notes in a level pattern, with a little jitter so replays differ.
++ * @param {number} lv Level number.
++ * @param {number} i Note index.
++ * @param {number} total Note count.
++ * @param {number} sizePx Circle size.
++ * @returns {{x: number, y: number}} Stage fractions.
++ */
++function popPatternSpot_(lv, i, total, sizePx) {
++  const t = total <= 1 ? 0 : i / (total - 1);
++  const jitter = function() {
++    return (Math.random() - 0.5) * 0.07;
++  };
++  const spin = Math.random() * Math.PI * 2;
++  if (lv <= 1) {
++    return randomSpot(sizePx);
++  }
++  if (lv === 2) {
++    return {x: 0.16 + t * 0.68 + jitter(), y: 0.28 + (i % 2) * 0.36 + jitter()};
++  }
++  if (lv === 3) {
++    if (i % 2 === 0) {
++      const ang = t * Math.PI * 1.6 - 0.4 + spin * 0.15;
++      return {x: 0.5 + Math.cos(ang) * 0.3 + jitter(), y: 0.5 + Math.sin(ang) * 0.28 + jitter()};
++    }
++    const ang = (i / Math.max(1, total)) * Math.PI * 2 + spin;
++    const r = i % 4 < 2 ? 0.18 : 0.32;
++    return {x: 0.5 + Math.cos(ang) * r + jitter(), y: 0.5 + Math.sin(ang) * r + jitter()};
++  }
++  if (lv === 4) {
++    const ang = (i / Math.max(1, total)) * Math.PI * 2 + spin;
++    const r = i % 2 ? 0.18 : 0.32;
++    return {x: 0.5 + Math.cos(ang) * r + jitter(), y: 0.5 + Math.sin(ang) * r + jitter()};
++  }
++  if (lv === 5) {
++    return {
++      x: 0.18 + ((i * 3) % 5) * 0.16 + jitter(),
++      y: 0.22 + ((i * 2) % 4) * 0.18 + jitter(),
++    };
++  }
++  return randomSpot(sizePx);
++}
++
++/**
++ * Pop: osu-style numbered hit circles with approach rings.
+  * @returns {!Object} Controller.
+  */
+ function popController() {
+   const level = Arcade.level;
+   const engine = Arcade.engine;
+-  // Good bubbles are the scoring chances; bombs are extra distractors.
+-  const queue = [];
++  const lv = BlocklyGames.LEVEL;
++  const notes = [];
+   for (let i = 0; i < level.rounds; i++) {
+-    queue.push(false);
++    const spot = popPatternSpot_(lv, i, level.rounds, level.size);
++    let kind = 'single';
++    if (lv >= 4 && i % 5 === 3) {
++      kind = 'double';
++    } else if (lv >= 4 && i % 6 === 5) {
++      kind = 'hold';
++    } else if (lv >= 5 && i % 5 === 2) {
++      kind = 'slider';
++    } else if (lv >= 5 && i % 7 === 6) {
++      kind = 'gold';
++    }
++    const x = Math.max(0.12, Math.min(0.88, spot.x));
++    const y = Math.max(0.16, Math.min(0.84, spot.y));
++    const note = {
++      'n': i + 1,
++      'x': x,
++      'y': y,
++      'kind': kind,
++      'size': level.size,
++      'life': level.life,
++    };
++    if (kind === 'slider') {
++      const ang = Math.random() * Math.PI * 2;
++      const len = 0.16 + Math.random() * 0.08;
++      note['x2'] = Math.max(0.14, Math.min(0.86, x + Math.cos(ang) * len));
++      note['y2'] = Math.max(0.18, Math.min(0.82, y + Math.sin(ang) * len));
++    }
++    notes.push(note);
++  }
++  const bombs = [];
++  for (let b = 0; b < (level.bombs || 0); b++) {
++    const spot = randomSpot(level.size * 0.7);
++    bombs.push({'x': spot.x, 'y': spot.y, 'size': level.size * 0.7});
++  }
++
++  const live = [];
++  let next = 0;
++  let startedAt = 0;
++  let holdNote = null;
++  const gap = Math.max(380, level.life * 0.38);
++  const tighten = Math.max(0.55, 1 - (lv - 1) * 0.08);
++  const windows = {
++    perfect: Math.max(140, level.life * 0.10 * tighten),
++    great: Math.max(240, level.life * 0.18 * tighten),
++    good: Math.max(360, level.life * 0.30 * tighten),
++  };
++
++  function dropEl(el) {
++    if (el && el.parentNode) {
++      el.parentNode.removeChild(el);
++    }
+   }
+-  for (let i = 0; i < (level.bombs || 0); i++) {
+-    queue.push(true);
++
++  function clearLive(note) {
++    dropEl(note && note.el);
++    dropEl(note && note.ring);
++    dropEl(note && note.path);
++    dropEl(note && note.end);
+   }
+-  shuffle(queue);
+ 
+-  let current = null;
+-  let isBomb = false;
+-  let expiresAt = 0;
+-  let spot = {x: 0.5, y: 0.5};
++  function placeSliderPath_(path, x1, y1, x2, y2) {
++    const box = stage().getBoundingClientRect();
++    const dx = (x2 - x1) * box.width;
++    const dy = (y2 - y1) * box.height;
++    const len = Math.sqrt(dx * dx + dy * dy);
++    const ang = Math.atan2(dy, dx) * 180 / Math.PI;
++    path.style.left = (x1 * 100) + '%';
++    path.style.top = (y1 * 100) + '%';
++    path.style.width = len + 'px';
++    path.style.transform = 'translate(0, -50%) rotate(' + ang + 'deg)';
++  }
+ 
+-  function clear() {
+-    if (current && current.parentNode) {
+-      current.parentNode.removeChild(current);
++  function pointerFrac_(e) {
++    const box = stage().getBoundingClientRect();
++    return {
++      x: box.width ? (e.clientX - box.left) / box.width : 0,
++      y: box.height ? (e.clientY - box.top) / box.height : 0,
++    };
++  }
++
++  function nearEnd_(note, fx, fy) {
++    const dx = fx - note['x2'];
++    const dy = fy - note['y2'];
++    return Math.sqrt(dx * dx + dy * dy) < 0.12;
++  }
++
++  function spawnNote(note, now) {
++    const el = addToStage('arcade-hit arcade-hit--' + note.kind, 'button');
++    el.type = 'button';
++    el.style.width = note.size + 'px';
++    el.style.height = note.size + 'px';
++    el.textContent = String(note.n);
++    el.setAttribute('aria-label', 'Circle ' + note.n);
++    placeAt(el, note.x, note.y);
++    const ring = addToStage('arcade-approach');
++    ring.style.width = note.size + 'px';
++    ring.style.height = note.size + 'px';
++    placeAt(ring, note.x, note.y);
++    note.el = el;
++    note.ring = ring;
++    if (note.kind === 'slider') {
++      const path = addToStage('arcade-slider-path');
++      placeSliderPath_(path, note.x, note.y, note['x2'], note['y2']);
++      const end = addToStage('arcade-slider-end');
++      const endSize = Math.round(note.size * 0.62);
++      end.style.width = endSize + 'px';
++      end.style.height = endSize + 'px';
++      placeAt(end, note['x2'], note['y2']);
++      note.path = path;
++      note.end = end;
++      el.setAttribute('aria-label', 'Slider ' + note.n);
++    } else if (note.kind === 'hold') {
++      el.setAttribute('aria-label', 'Hold circle ' + note.n);
++    } else if (note.kind === 'double') {
++      el.setAttribute('aria-label', 'Double circle ' + note.n);
+     }
+-    current = null;
++    note.born = now;
++    note.hitAt = now + note.life * 0.72;
++    note.clicks = 0;
++    note.holding = false;
++    note.reached = false;
++    live.push(note);
++    el.addEventListener('pointerdown', function(e) {
++      onNoteDown(e, note);
++    });
++    el.addEventListener('pointerup', function(e) {
++      onNoteUp(e, note);
++    });
+   }
+ 
+-  function spawn(now) {
+-    if (!queue.length) {
+-      return;
++  function spawnBomb(bomb) {
++    const el = addToStage('arcade-hit arcade-hit--bomb', 'button');
++    el.type = 'button';
++    el.style.width = bomb.size + 'px';
++    el.style.height = bomb.size + 'px';
++    el.textContent = '!';
++    placeAt(el, bomb.x, bomb.y);
++    bomb.el = el;
++    el.addEventListener('pointerdown', function(e) {
++      e.preventDefault();
++      engine.penalty(Date.now());
++      floatLabel(bomb.x, bomb.y, 'bomb', false);
++      flashMiss();
++      if (el.parentNode) {
++        el.parentNode.removeChild(el);
++      }
++    });
++  }
++
++  function judge(note, now) {
++    const dt = Math.abs(now - note.hitAt);
++    if (dt <= windows.perfect) {
++      return 'Perfect';
++    }
++    if (dt <= windows.great) {
++      return 'Great';
++    }
++    if (dt <= windows.good) {
++      return 'Good';
++    }
++    return '';
++  }
++
++  function succeed(note, now, label) {
++    const points = engine.hit(now);
++    const tag = note.kind === 'gold' ? 'Gold ' + label : label;
++    floatLabel(note.x, note.y, tag + ' +' + points, true);
++    clearLive(note);
++    const idx = live.indexOf(note);
++    if (idx !== -1) {
++      live.splice(idx, 1);
++    }
++  }
++
++  function fail(note, now) {
++    engine.miss(now);
++    floatLabel(note.x, note.y, 'Miss', false);
++    flashMiss();
++    clearLive(note);
++    const idx = live.indexOf(note);
++    if (idx !== -1) {
++      live.splice(idx, 1);
+     }
+-    isBomb = queue.shift();
+-    spot = randomSpot(level.size);
+-    current = addToStage(
+-        'arcade-bubble' + (isBomb ? ' arcade-bubble--bomb' : ''), 'button');
+-    current.type = 'button';
+-    current.style.width = level.size + 'px';
+-    current.style.height = level.size + 'px';
+-    current.setAttribute('aria-label', isBomb ? 'Bomb, do not click' : 'Bubble');
+-    placeAt(current, spot.x, spot.y);
+-    expiresAt = now + level.life;
+-    current.addEventListener('pointerdown', onPointer);
+   }
+ 
+-  function onPointer(e) {
++  function onNoteDown(e, note) {
+     e.preventDefault();
+-    if (!current) {
++    const now = Date.now();
++    if (note.kind === 'hold') {
++      note.holding = true;
++      holdNote = note;
++      return;
++    }
++    if (note.kind === 'double') {
++      note.clicks++;
++      if (note.clicks < 2) {
++        floatLabel(note.x, note.y, 'again', true);
++        return;
++      }
++    }
++    if (note.kind === 'slider') {
++      note.holding = true;
++      holdNote = note;
++      try {
++        note.el.setPointerCapture(e.pointerId);
++      } catch (err) {
++        // Capture is optional; stage move still tracks the drag.
++      }
++      return;
++    }
++    if (now < note.hitAt - windows.good) {
++      // Too early for young kids: leave the circle up.
++      return;
++    }
++    const label = judge(note, now) || 'Good';
++    succeed(note, now, label);
++  }
++
++  function onNoteUp(e, note) {
++    if (!note.holding) {
+       return;
+     }
+     const now = Date.now();
+-    if (isBomb) {
+-      engine.penalty(now);
+-      floatLabel(spot.x, spot.y, '-' + Arcade.Scoring.MISS_PENALTY, false);
+-      flashMiss();
++    note.holding = false;
++    holdNote = null;
++    if (note.kind === 'hold' && now >= note.hitAt - windows.good) {
++      succeed(note, now, 'Hold');
++    } else if (note.kind === 'slider' && note.reached) {
++      succeed(note, now, 'Slider');
+     } else {
+-      const points = engine.hit(now);
+-      floatLabel(spot.x, spot.y, '+' + points, true);
++      fail(note, now);
++    }
++  }
++
++  function onStageMove(e) {
++    if (!holdNote || holdNote.kind !== 'slider' || !holdNote.holding) {
++      return;
+     }
+-    clear();
+-    if (!engine.isComplete()) {
+-      spawn(now);
++    const pos = pointerFrac_(e);
++    if (nearEnd_(holdNote, pos.x, pos.y)) {
++      holdNote.reached = true;
++      succeed(holdNote, Date.now(), 'Slider');
++      holdNote = null;
+     }
+   }
+ 
++  function onStageUp() {
++    if (!holdNote) {
++      return;
++    }
++    onNoteUp(null, holdNote);
++  }
++
+   return {
+     setup: function() {
+-      spawn(Date.now());
++      startedAt = Date.now();
++      startPopMusic_();
++      const stageEl = stage();
++      if (stageEl) {
++        stageEl.addEventListener('pointermove', onStageMove);
++        stageEl.addEventListener('pointerup', onStageUp);
++        stageEl.addEventListener('pointercancel', onStageUp);
++      }
++      for (let i = 0; i < bombs.length; i++) {
++        spawnBomb(bombs[i]);
++      }
+     },
+     update: function(now) {
+-      if (!current) {
+-        if (!engine.isComplete()) {
+-          spawn(now);
+-        }
+-        return;
++      while (next < notes.length && startedAt + next * gap <= now) {
++        spawnNote(notes[next], now);
++        next++;
+       }
+-      if (now >= expiresAt) {
+-        if (!isBomb) {
+-          // A bubble that floats away costs a chance.
+-          engine.miss(now);
+-          floatLabel(spot.x, spot.y, 'miss', false);
++      for (let i = live.length - 1; i >= 0; i--) {
++        const note = live[i];
++        const age = now - note.born;
++        const scale = Math.max(1, 2.15 - (age / (note.life * 0.72)) * 1.15);
++        if (note.ring) {
++          note.ring.style.transform =
++              'translate(-50%, -50%) scale(' + scale + ')';
+         }
+-        clear();
+-        if (!engine.isComplete()) {
+-          spawn(now);
++        if (note.kind === 'hold' && note.holding && now >= note.hitAt) {
++          succeed(note, now, 'Hold');
++          holdNote = null;
++          continue;
++        }
++        if (note.kind === 'slider' && note.holding && note.reached) {
++          succeed(note, now, 'Slider');
++          holdNote = null;
++          continue;
++        }
++        if (now > note.hitAt + windows.good) {
++          fail(note, now);
+         }
+       }
+     },
+-    teardown: clear,
++    teardown: function() {
++      stopPopMusic_();
++      holdNote = null;
++      const stageEl = stage();
++      if (stageEl) {
++        stageEl.removeEventListener('pointermove', onStageMove);
++        stageEl.removeEventListener('pointerup', onStageUp);
++        stageEl.removeEventListener('pointercancel', onStageUp);
++      }
++      while (live.length) {
++        clearLive(live.pop());
++      }
++      if (stageEl) {
++        stageEl.textContent = '';
++      }
++    },
+   };
+ }
+ 
+diff --git a/appengine/arcade/style.css b/appengine/arcade/style.css
+index 82e927a2..1fd848aa 100644
+--- a/appengine/arcade/style.css
++++ b/appengine/arcade/style.css
+@@ -276,6 +276,7 @@ body.arcade-app {
+ 
+ .arcade-hud {
+   display: flex;
++  flex-wrap: wrap;
+   gap: 0.6em;
+   margin: 0.8em 0 0.5em;
+ }
+@@ -293,6 +294,10 @@ body.arcade-app {
+   border-color: rgba(250, 204, 21, 0.4);
+ }
+ 
++.arcade-stat--acc {
++  border-color: rgba(96, 165, 250, 0.45);
++}
++
+ .arcade-stat-label {
+   display: block;
+   font-size: 0.75rem;
+@@ -336,13 +341,55 @@ body.arcade-app {
+   aspect-ratio: 16 / 9;
+   min-height: 19em;
+   border-radius: var(--thinka-radius);
+-  background: var(--thinka-surface);
+-  border: 2px solid rgba(248, 250, 252, 0.12);
++  background:
++    radial-gradient(circle at 18% 20%, rgba(96, 165, 250, 0.28), transparent 36%),
++    radial-gradient(circle at 82% 78%, rgba(255, 90, 31, 0.18), transparent 34%),
++    linear-gradient(180deg, #0D1F3C 0%, #0A1628 100%);
++  border: 3px solid rgba(96, 165, 250, 0.28);
++  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.08), 0 12px 24px rgba(0, 0, 0, 0.28);
+   overflow: hidden;
+   touch-action: none;
+   cursor: crosshair;
+ }
+ 
++.arcade-page--pop {
++  width: min(1080px, calc(100% - 1.4em));
++}
++
++.arcade-page--pop .arcade-stage {
++  aspect-ratio: 4 / 3;
++  width: min(100%, calc(min(72vh, 36em) * 4 / 3));
++  height: auto;
++  max-height: min(72vh, 36em);
++  margin-left: auto;
++  margin-right: auto;
++  background:
++    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.55), transparent 32%),
++    radial-gradient(circle at 82% 80%, rgba(255, 90, 31, 0.18), transparent 30%),
++    linear-gradient(180deg, #7DD3FC 0%, #FDE68A 46%, #86EFAC 100%);
++  border-color: #FF5A1F;
++}
++.arcade-page--drag .arcade-stage {
++  background:
++    radial-gradient(circle at 80% 20%, rgba(250, 204, 21, 0.18), transparent 36%),
++    linear-gradient(180deg, #1a2744 0%, #0A1628 100%);
++}
++.arcade-page--catch .arcade-stage {
++  background:
++    radial-gradient(circle at 50% 0%, rgba(96, 165, 250, 0.3), transparent 42%),
++    linear-gradient(180deg, #102848 0%, #0A1628 100%);
++}
++.arcade-page--zap .arcade-stage {
++  background:
++    radial-gradient(circle at 50% 40%, rgba(45, 212, 191, 0.16), transparent 40%),
++    linear-gradient(180deg, #0f2a32 0%, #0A1628 100%);
++}
++.arcade-page--combo .arcade-stage {
++  background:
++    radial-gradient(circle at 30% 70%, rgba(244, 114, 182, 0.2), transparent 38%),
++    linear-gradient(180deg, #2a1630 0%, #0A1628 100%);
++}
++
+ .arcade-stage:focus {
+   outline: none;
+   border-color: var(--thinka-orange);
+@@ -391,36 +438,112 @@ body.arcade-app {
+   transform: translate(-50%, -50%);
+ }
+ 
++.arcade-hit,
++.arcade-approach {
++  position: absolute;
++  transform: translate(-50%, -50%);
++}
++
++.arcade-hit {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  padding: 0;
++  border-radius: 50%;
++  border: 5px solid #0A1628;
++  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 14%, #93C5FD 36%, #2563EB 74%);
++  color: #FFF7ED;
++  font-family: var(--thinka-display);
++  font-size: 1.8rem;
++  font-weight: 700;
++  box-shadow: 0 8px 0 rgba(10, 22, 40, 0.22);
++  cursor: pointer;
++  z-index: 2;
++}
++
++.arcade-hit--gold {
++  background: radial-gradient(circle at 32% 28%, #FFFBEB 0 14%, #FDE68A 40%, #F59E0B 76%);
++}
++
++.arcade-hit--hold,
++.arcade-hit--double {
++  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 14%, #FBCFE8 38%, #DB2777 76%);
++  color: #FFF7ED;
++}
++
++.arcade-hit--slider {
++  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 14%, #BBF7D0 38%, #16A34A 76%);
++}
++
++.arcade-hit--bomb {
++  background: radial-gradient(circle at 32% 28%, #FEE2E2 0 12%, #F87171 40%, #B91C1C 76%);
++  color: #FFF7ED;
++}
++
++.arcade-approach {
++  border-radius: 50%;
++  border: 5px solid #FF5A1F;
++  pointer-events: none;
++  z-index: 1;
++}
++
++.arcade-slider-path {
++  position: absolute;
++  height: 18px;
++  border-radius: 999px;
++  background: rgba(22, 163, 74, 0.42);
++  border: 3px solid #0A1628;
++  transform-origin: 0 50%;
++  pointer-events: none;
++  z-index: 0;
++}
++
++.arcade-slider-end {
++  position: absolute;
++  transform: translate(-50%, -50%);
++  border-radius: 50%;
++  border: 4px solid #0A1628;
++  background: radial-gradient(circle at 32% 28%, #FFFFFF 0 16%, #BBF7D0 40%, #16A34A 78%);
++  pointer-events: none;
++  z-index: 1;
++}
++
+ .arcade-bubble {
+   padding: 0;
+   border-radius: 50%;
+-  border: 3px solid rgba(248, 250, 252, 0.8);
+-  background: radial-gradient(circle at 34% 30%, #BFDBFE, #3B82F6 70%);
+-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
++  border: 4px solid #F8FAFC;
++  background:
++    radial-gradient(circle at 32% 28%, #FFFFFF 0 12%, #BFDBFE 28%, #3B82F6 72%);
++  box-shadow: 0 8px 0 rgba(10, 22, 40, 0.28), 0 10px 18px rgba(0, 0, 0, 0.28);
+   cursor: pointer;
++  animation: arcade-bob 1.1s ease-in-out infinite;
+ }
+ 
+ .arcade-bubble--bomb {
+-  border-color: #FCA5A5;
+-  background: radial-gradient(circle at 34% 30%, #FCA5A5, #B91C1C 70%);
+-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
++  border-color: #FECACA;
++  background:
++    radial-gradient(circle at 32% 28%, #FEE2E2 0 10%, #F87171 32%, #B91C1C 74%);
++  box-shadow: 0 8px 0 rgba(10, 22, 40, 0.28), 0 10px 18px rgba(0, 0, 0, 0.28);
+ }
+ 
+ .arcade-combo {
+   padding: 0;
+   border-radius: 50%;
+-  border: 3px solid rgba(248, 250, 252, 0.85);
+-  background: radial-gradient(circle at 34% 30%, #FBCFE8, #DB2777 70%);
++  border: 4px solid #FFF7ED;
++  background:
++    radial-gradient(circle at 32% 28%, #FCE7F3 0 12%, #F472B6 40%, #DB2777 76%);
+   color: var(--thinka-text-strong);
+-  font-family: var(--thinka-mono);
+-  font-size: 1.6rem;
++  font-family: var(--thinka-display);
++  font-size: 1.7rem;
+   font-weight: 700;
+   cursor: pointer;
++  box-shadow: 0 8px 0 rgba(10, 22, 40, 0.28);
++  animation: arcade-bob 1.15s ease-in-out infinite;
+ }
+ 
+ .arcade-combo.is-armed {
+   border-color: var(--thinka-yellow);
+-  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35);
++  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.4), 0 8px 0 rgba(10, 22, 40, 0.28);
+ }
+ 
+ .arcade-keycap {
+@@ -429,18 +552,21 @@ body.arcade-app {
+   justify-content: center;
+   width: 7rem;
+   height: 7rem;
+-  border-radius: 20px;
+-  background: var(--thinka-panel);
++  border-radius: 24px;
++  background: linear-gradient(180deg, #1b3358 0%, #12243f 100%);
+   border: 4px solid #2DD4BF;
+-  color: #2DD4BF;
+-  font-family: var(--thinka-mono);
++  color: #F8FAFC;
++  font-family: var(--thinka-display);
+   font-size: 3.4rem;
+   font-weight: 700;
++  box-shadow: 0 8px 0 #0A1628;
++  animation: arcade-bob 1s ease-in-out infinite;
+ }
+ 
+ .arcade-keycap.is-hit {
+   border-color: var(--thinka-mint);
+   color: var(--thinka-mint);
++  transform: translate(-50%, -50%) scale(0.92);
+ }
+ 
+ .arcade-keybar {
+@@ -461,22 +587,25 @@ body.arcade-app {
+ .arcade-drop {
+   width: 34px;
+   height: 34px;
+-  border-radius: 50%;
+-  background: radial-gradient(circle at 35% 30%, #FEF08A, #FACC15 70%);
+-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
++  background: #FACC15;
++  clip-path: polygon(50% 2%, 62% 36%, 98% 36%, 69% 58%, 80% 94%, 50% 72%,
++      20% 94%, 31% 58%, 2% 36%, 38% 36%);
++  box-shadow: none;
+ }
+ 
+ .arcade-drop--bad {
+-  background: radial-gradient(circle at 35% 30%, #94A3B8, #475569 70%);
+-  box-shadow: none;
++  background: #64748B;
++  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
++  filter: none;
+ }
+ 
+ .arcade-basket {
+-  height: 26px;
+-  border-radius: 0 0 16px 16px;
+-  background: var(--thinka-orange);
+-  border: 3px solid #FFB199;
+-  border-top-width: 6px;
++  height: 28px;
++  border-radius: 8px 8px 18px 18px;
++  background: linear-gradient(180deg, #FF8A3D 0%, #FF5A1F 100%);
++  border: 3px solid #0A1628;
++  border-top-width: 7px;
++  box-shadow: 0 6px 0 rgba(10, 22, 40, 0.28);
+ }
+ 
+ /* Clipped shapes (triangle, star, ...) lose their border to the clip path,
+@@ -535,13 +664,18 @@ body.arcade-app {
+   border-radius: 0;
+ }
+ 
+-.arcade-shape.arcade-shape--circle { background: #60A5FA; }
+-.arcade-shape.arcade-shape--square { background: #FACC15; }
+-.arcade-shape.arcade-shape--triangle { background: #4ADE80; }
+-.arcade-shape.arcade-shape--star { background: #F472B6; }
+-.arcade-shape.arcade-shape--diamond { background: #C084FC; }
+-.arcade-shape.arcade-shape--heart { background: #FB7185; }
+-.arcade-shape.arcade-shape--hexagon { background: #2DD4BF; }
++.arcade-shape.arcade-shape--circle { background: radial-gradient(circle at 32% 28%, #DBEAFE, #3B82F6 70%); }
++.arcade-shape.arcade-shape--square { background: radial-gradient(circle at 32% 28%, #FEF08A, #F59E0B 72%); }
++.arcade-shape.arcade-shape--triangle { background: radial-gradient(circle at 32% 28%, #BBF7D0, #16A34A 72%); }
++.arcade-shape.arcade-shape--star { background: radial-gradient(circle at 32% 28%, #FBCFE8, #DB2777 72%); }
++.arcade-shape.arcade-shape--diamond { background: radial-gradient(circle at 32% 28%, #E9D5FF, #7C3AED 72%); }
++.arcade-shape.arcade-shape--heart { background: radial-gradient(circle at 32% 28%, #FECDD3, #E11D48 72%); }
++.arcade-shape.arcade-shape--hexagon { background: radial-gradient(circle at 32% 28%, #99F6E4, #0F766E 72%); }
++
++@keyframes arcade-bob {
++  0%, 100% { transform: translate(-50%, -50%) scale(1); }
++  50% { transform: translate(-50%, -54%) scale(1.04); }
++}
+ 
+ .arcade-float {
+   pointer-events: none;
+@@ -567,6 +701,11 @@ body.arcade-app {
+   .arcade-float { animation-duration: 0.01s; }
+   .arcade-zone-card { transition: none; }
+   .arcade-clock-bar { transition: none; }
++  .arcade-bubble,
++  .arcade-combo,
++  .arcade-keycap {
++    animation: none;
++  }
+ }
+ 
+ /* ------------------------------------------------------------- Champions */
+@@ -1009,12 +1148,17 @@ body.arcade-app {
+     height: min(42vh, 22em);
+     margin-top: 0.4em;
+   }
+-  /* Pop and Catch only. Pieces are placed as fractions of the stage,
++  /* Catch only. Pieces are placed as fractions of the stage,
+      so the extra height scales the playfield without a pixel fall speed. */
+-  .arcade-page--pop .arcade-stage,
+   .arcade-page--catch .arcade-stage {
+     height: calc(min(42vh, 22em) + 20px);
+   }
++  .arcade-page--pop .arcade-stage {
++    aspect-ratio: 4 / 3;
++    width: min(100%, calc(min(62vh, 28em) * 4 / 3));
++    height: auto;
++    max-height: min(62vh, 28em);
++  }
+   .arcade-stage-go {
+     font-size: 1.45rem;
+   }
+@@ -1039,8 +1183,13 @@ body.arcade-app {
+   .arcade-stage {
+     height: min(38vh, 18em);
+   }
+-  .arcade-page--pop .arcade-stage,
+   .arcade-page--catch .arcade-stage {
+     height: calc(min(38vh, 18em) + 20px);
+   }
++  .arcade-page--pop .arcade-stage {
++    aspect-ratio: 4 / 3;
++    width: min(100%, calc(min(58vh, 24em) * 4 / 3));
++    height: auto;
++    max-height: min(58vh, 24em);
++  }
+ }
+diff --git a/appengine/common/common.css b/appengine/common/common.css
+index fbc2b040..bc40b2e4 100644
+--- a/appengine/common/common.css
++++ b/appengine/common/common.css
+@@ -225,7 +225,7 @@ html[dir="RTL"] .farSide {
+   letter-spacing: 0.1em;
+ }
+ .mazeStarOn {
+-  color: #fc3;
++  color: #FACC15;
+ }
+ .mazeStarCaption {
+   color: var(--thinka-muted);
+diff --git a/appengine/common/thinka-fx.css b/appengine/common/thinka-fx.css
+new file mode 100644
+index 00000000..abaf66b7
+--- /dev/null
++++ b/appengine/common/thinka-fx.css
+@@ -0,0 +1,131 @@
++/**
++ * Shared Thinka visual effects: stars, buttons, confetti, particles.
++ * Offline-first. Honours prefers-reduced-motion. Caps particle counts.
++ */
++
++.thinka-fx-layer {
++  position: fixed;
++  inset: 0;
++  pointer-events: none;
++  z-index: 80;
++  overflow: hidden;
++}
++
++.thinka-fx-bit {
++  position: absolute;
++  top: 0;
++  left: 0;
++  width: 10px;
++  height: 14px;
++  border-radius: 3px;
++  will-change: transform, opacity;
++  animation: thinka-fx-fall var(--dur, 1.4s) ease-in forwards;
++}
++
++.thinka-fx-bit.is-star {
++  width: 12px;
++  height: 12px;
++  border-radius: 2px;
++  clip-path: polygon(50% 0, 62% 35%, 100% 35%, 70% 57%, 82% 100%, 50% 72%,
++      18% 100%, 30% 57%, 0 35%, 38% 35%);
++}
++
++.thinka-fx-spark {
++  position: absolute;
++  width: 8px;
++  height: 8px;
++  margin: -4px 0 0 -4px;
++  border-radius: 50%;
++  pointer-events: none;
++  animation: thinka-fx-spark 0.55s ease-out forwards;
++}
++
++.thinka-stars {
++  display: flex;
++  justify-content: center;
++  gap: 0.28em;
++  margin: 0.35em 0 0.2em;
++}
++
++.thinka-star {
++  font-size: 2rem;
++  line-height: 1;
++  color: rgba(248, 250, 252, 0.22);
++  transform: scale(0.86);
++}
++
++.thinka-star.is-on {
++  color: #FACC15;
++  text-shadow: 0 2px 0 #E03A00, 0 6px 12px rgba(250, 204, 21, 0.35);
++  transform: scale(1);
++  animation: thinka-star-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
++}
++
++.thinka-star.is-on:nth-child(2) { animation-delay: 0.08s; }
++.thinka-star.is-on:nth-child(3) { animation-delay: 0.16s; }
++
++.thinka-complete {
++  border-radius: 28px !important;
++  border: 3px solid #FF5A1F !important;
++  box-shadow: 0 18px 40px rgba(10, 22, 40, 0.45) !important;
++}
++
++button.primary,
++.thinka-btn {
++  border-radius: 999px;
++  font-family: "Thinka Fredoka", "Gill Sans", "Trebuchet MS", sans-serif;
++  font-weight: 700;
++  transition: transform 0.14s ease, box-shadow 0.14s ease;
++}
++
++button.primary:hover:not(:disabled),
++.thinka-btn:hover:not(:disabled) {
++  transform: translateY(-1px);
++}
++
++button.primary:active:not(:disabled),
++.thinka-btn:active:not(:disabled) {
++  transform: translateY(1px) scale(0.98);
++}
++
++@keyframes thinka-fx-fall {
++  0% { transform: translate3d(0, -12px, 0) rotate(0deg); opacity: 1; }
++  100% { transform: translate3d(var(--dx, 0), 110vh, 0) rotate(var(--rot, 180deg)); opacity: 0.15; }
++}
++
++@keyframes thinka-fx-spark {
++  0% { transform: translate(0, 0) scale(1); opacity: 1; }
++  100% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.2); opacity: 0; }
++}
++
++@keyframes thinka-star-pop {
++  0% { transform: scale(0.4); }
++  70% { transform: scale(1.18); }
++  100% { transform: scale(1); }
++}
++
++@keyframes thinka-shake {
++  0%, 100% { transform: translateX(0); }
++  25% { transform: translateX(-4px); }
++  75% { transform: translateX(4px); }
++}
++
++.thinka-shake {
++  animation: thinka-shake 0.22s ease;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .thinka-fx-layer,
++  .thinka-fx-spark,
++  .thinka-shake,
++  .thinka-star.is-on {
++    animation: none !important;
++  }
++  .thinka-fx-layer {
++    display: none;
++  }
++  button.primary,
++  .thinka-btn {
++    transition: none;
++  }
++}
+diff --git a/appengine/common/thinka-fx.js b/appengine/common/thinka-fx.js
+new file mode 100644
+index 00000000..9bd2da3a
+--- /dev/null
++++ b/appengine/common/thinka-fx.js
+@@ -0,0 +1,150 @@
++/**
++ * Shared Thinka visual effects. Safe to load on every game page.
++ * Caps particles, skips motion when the OS asks for reduced motion.
++ */
++(function(root) {
++  'use strict';
++
++  var COLORS = ['#FF5A1F', '#FF4500', '#FACC15', '#60A5FA', '#3B82F6',
++    '#4ADE80', '#F472B6', '#FFFFFF'];
++  var MAX_CONFETTI = 42;
++  var MAX_SPARKS = 14;
++  var layer = null;
++
++  function reduced() {
++    try {
++      return !!(root.matchMedia &&
++          root.matchMedia('(prefers-reduced-motion: reduce)').matches);
++    } catch (e) {
++      return false;
++    }
++  }
++
++  function ensureLayer() {
++    if (layer && layer.parentNode) {
++      return layer;
++    }
++    layer = document.createElement('div');
++    layer.className = 'thinka-fx-layer';
++    layer.setAttribute('aria-hidden', 'true');
++    document.body.appendChild(layer);
++    return layer;
++  }
++
++  function rand(min, max) {
++    return min + Math.random() * (max - min);
++  }
++
++  function confetti(opts) {
++    if (reduced() || !document.body) {
++      return;
++    }
++    opts = opts || {};
++    var count = Math.min(MAX_CONFETTI, opts.count || 36);
++    var host = ensureLayer();
++    var i;
++    for (i = 0; i < count; i++) {
++      (function(n) {
++        var bit = document.createElement('span');
++        bit.className = 'thinka-fx-bit' + (n % 5 === 0 ? ' is-star' : '');
++        bit.style.left = rand(4, 96) + '%';
++        bit.style.background = COLORS[n % COLORS.length];
++        bit.style.setProperty('--dx', rand(-80, 80) + 'px');
++        bit.style.setProperty('--rot', rand(-220, 220) + 'deg');
++        bit.style.setProperty('--dur', rand(1.1, 1.8) + 's');
++        bit.style.animationDelay = rand(0, 0.25) + 's';
++        host.appendChild(bit);
++        root.setTimeout(function() {
++          if (bit.parentNode) {
++            bit.parentNode.removeChild(bit);
++          }
++        }, 2100);
++      })(i);
++    }
++  }
++
++  function burst(x, y, color) {
++    if (reduced() || !document.body) {
++      return;
++    }
++    var host = ensureLayer();
++    var i;
++    var n = MAX_SPARKS;
++    for (i = 0; i < n; i++) {
++      (function(k) {
++        var spark = document.createElement('span');
++        var ang = (Math.PI * 2 * k) / n;
++        var dist = rand(18, 42);
++        spark.className = 'thinka-fx-spark';
++        spark.style.left = x + 'px';
++        spark.style.top = y + 'px';
++        spark.style.background = color || COLORS[k % COLORS.length];
++        spark.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
++        spark.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
++        host.appendChild(spark);
++        root.setTimeout(function() {
++          if (spark.parentNode) {
++            spark.parentNode.removeChild(spark);
++          }
++        }, 600);
++      })(i);
++    }
++  }
++
++  function burstFromEvent(ev, color) {
++    if (!ev) {
++      return;
++    }
++    var x = ev.clientX;
++    var y = ev.clientY;
++    if (x == null && ev.target && ev.target.getBoundingClientRect) {
++      var box = ev.target.getBoundingClientRect();
++      x = box.left + box.width / 2;
++      y = box.top + box.height / 2;
++    }
++    burst(x || 0, y || 0, color);
++  }
++
++  function shake(el) {
++    if (!el || reduced()) {
++      return;
++    }
++    el.classList.remove('thinka-shake');
++    void el.offsetWidth;
++    el.classList.add('thinka-shake');
++    root.setTimeout(function() {
++      el.classList.remove('thinka-shake');
++    }, 240);
++  }
++
++  function paintStars(container, earned) {
++    if (!container) {
++      return;
++    }
++    container.textContent = '';
++    container.classList.add('thinka-stars');
++    var i;
++    for (i = 1; i <= 3; i++) {
++      var star = document.createElement('span');
++      star.className = 'thinka-star' + (i <= earned ? ' is-on' : '');
++      star.textContent = '\u2605';
++      container.appendChild(star);
++    }
++  }
++
++  function celebrate(stars) {
++    if (stars) {
++      confetti({count: 28 + stars * 4});
++    }
++  }
++
++  root.ThinkaFx = {
++    reduced: reduced,
++    confetti: confetti,
++    burst: burst,
++    burstFromEvent: burstFromEvent,
++    shake: shake,
++    paintStars: paintStars,
++    celebrate: celebrate
++  };
++})(window);
+diff --git a/appengine/keys.html b/appengine/keys.html
+index 5fd21099..aafbe023 100644
+--- a/appengine/keys.html
++++ b/appengine/keys.html
+@@ -7,7 +7,9 @@
+   <meta name="description" content="Keys is a Thinka typing game: lessons, races, and coding words for classroom kids.">
+   <title>Thinka Games : Keys</title>
+   <link rel="stylesheet" href="common/common.css">
++  <link rel="stylesheet" href="common/thinka-fx.css">
+   <link rel="stylesheet" href="keys/style.css">
++  <script src="common/thinka-fx.js"></script>
+   <script src="common/class_sync_core.js"></script>
+   <script src="common/class_sync.js"></script>
+   <script src="common/thinka_metrics.js"></script>
+diff --git a/appengine/keys/src/html.js b/appengine/keys/src/html.js
+index 5aee7d1b..b55cec68 100644
+--- a/appengine/keys/src/html.js
++++ b/appengine/keys/src/html.js
+@@ -31,14 +31,26 @@ Keys.html.ROWS = [
+  * @type {!Object<string, string>}
+  */
+ Keys.html.HOME_ZONE = {
+-  'a': 'pinky',
+-  's': 'ring',
+-  'd': 'middle',
+-  'f': 'index',
+-  'j': 'index',
+-  'k': 'middle',
+-  'l': 'ring',
+-  ';': 'pinky',
++  'a': 'pinky', 's': 'ring', 'd': 'middle', 'f': 'index',
++  'j': 'index', 'k': 'middle', 'l': 'ring', ';': 'pinky',
++};
++
++/**
++ * Finger colour for every letter key, so Lessons can hint the whole board.
++ * @type {!Object<string, string>}
++ */
++Keys.html.FINGER = {
++  'q': 'pinky', 'a': 'pinky', 'z': 'pinky', '1': 'pinky', '`': 'pinky',
++  'w': 'ring', 's': 'ring', 'x': 'ring', '2': 'ring',
++  'e': 'middle', 'd': 'middle', 'c': 'middle', '3': 'middle',
++  'r': 'index', 'f': 'index', 'v': 'index', 't': 'index', 'g': 'index',
++  'b': 'index', '4': 'index', '5': 'index',
++  'y': 'index', 'h': 'index', 'n': 'index', 'u': 'index', 'j': 'index',
++  'm': 'index', '6': 'index', '7': 'index',
++  'i': 'middle', 'k': 'middle', ',': 'middle', '8': 'middle',
++  'o': 'ring', 'l': 'ring', '.': 'ring', '9': 'ring',
++  'p': 'pinky', ';': 'pinky', '/': 'pinky', '0': 'pinky',
++  '-': 'pinky', '=': 'pinky', '[': 'pinky', ']': 'pinky', '\'': 'pinky',
+ };
+ 
+ /**
+@@ -139,7 +151,7 @@ Keys.html.keyboard_ = function() {
+     }
+     for (let i = 0; i < row.length; i++) {
+       const ch = row[i];
+-      const zone = Keys.html.HOME_ZONE[ch] || '';
++      const zone = Keys.html.FINGER[ch] || Keys.html.HOME_ZONE[ch] || '';
+       const zoneClass = zone ? ' keys-kb-key--' + zone : '';
+       html += `<button type="button" class="keys-kb-key${zoneClass}" data-key="${BlocklyGames.esc(ch)}">${BlocklyGames.esc(ch === '\'' ? '\'' : ch)}</button>`;
+     }
+@@ -161,14 +173,17 @@ Keys.html.keyboard_ = function() {
+  */
+ Keys.html.carSvg_ = function() {
+   return `
+-<svg class="keys-car-svg" viewBox="0 0 88 48" width="88" height="48" aria-hidden="true">
+-  <rect x="10" y="18" width="62" height="16" rx="8" fill="#FF4500"/>
+-  <rect x="28" y="8" width="28" height="14" rx="6" fill="#FFB199"/>
+-  <circle cx="26" cy="36" r="8" fill="#121F12"/>
+-  <circle cx="26" cy="36" r="3.5" fill="#F8FAFC"/>
+-  <circle cx="62" cy="36" r="8" fill="#121F12"/>
+-  <circle cx="62" cy="36" r="3.5" fill="#F8FAFC"/>
+-  <circle cx="70" cy="22" r="3" fill="#FACC15"/>
++<svg class="keys-car-svg" viewBox="0 0 96 52" width="96" height="52" aria-hidden="true">
++  <ellipse cx="48" cy="46" rx="30" ry="4" fill="rgba(10,22,40,0.35)"/>
++  <rect x="8" y="22" width="74" height="18" rx="9" fill="#FF5A1F" stroke="#0A1628" stroke-width="3"/>
++  <path d="M28 22 L36 10 H62 L72 22 Z" fill="#60A5FA" stroke="#0A1628" stroke-width="3"/>
++  <rect x="40" y="13" width="18" height="8" rx="3" fill="#DBEAFE"/>
++  <circle cx="28" cy="40" r="8" fill="#0A1628"/>
++  <circle cx="28" cy="40" r="3.4" fill="#F8FAFC"/>
++  <circle cx="68" cy="40" r="8" fill="#0A1628"/>
++  <circle cx="68" cy="40" r="3.4" fill="#F8FAFC"/>
++  <circle cx="78" cy="28" r="3.2" fill="#FACC15"/>
++  <rect x="10" y="26" width="8" height="5" rx="2" fill="#FACC15"/>
+ </svg>`;
+ };
+ 
+diff --git a/appengine/keys/src/main.js b/appengine/keys/src/main.js
+index 3739393b..faeb812f 100644
+--- a/appengine/keys/src/main.js
++++ b/appengine/keys/src/main.js
+@@ -387,11 +387,15 @@ function applyChar(ch) {
+   paintPrompt();
+   paintStats();
+   paintKeyboard();
++  flashKey_(ch, result.ok);
+   paintRacer();
+   const board = BlocklyGames.getElementById('keysBoard');
+   if (board) {
+     board.classList.toggle('is-wrong', !result.ok && !result.done);
+     if (!result.ok && !result.done) {
++      if (window['ThinkaFx']) {
++        window['ThinkaFx']['shake'](board);
++      }
+       window.setTimeout(function() {
+         board.classList.remove('is-wrong');
+       }, 180);
+@@ -459,6 +463,38 @@ function paintStats() {
+ /**
+  * Light the target key (and Shift when needed).
+  */
++/**
++ * Squash the on-screen key that was just pressed.
++ * @param {string} ch Character typed.
++ * @param {boolean} ok True when it matched.
++ * @private
++ */
++function flashKey_(ch, ok) {
++  const kb = BlocklyGames.getElementById('keysKeyboard');
++  if (!kb) {
++    return;
++  }
++  const key = String(ch || '').toLowerCase();
++  const nodes = kb.querySelectorAll('[data-key]');
++  let el = null;
++  for (let i = 0; i < nodes.length; i++) {
++    const value = nodes[i].getAttribute('data-key');
++    if (value === key || value === ch) {
++      el = nodes[i];
++      break;
++    }
++  }
++  if (!el) {
++    return;
++  }
++  el.classList.remove('is-down', 'is-miss');
++  void el.offsetWidth;
++  el.classList.add(ok ? 'is-down' : 'is-miss');
++  window.setTimeout(function() {
++    el.classList.remove('is-down', 'is-miss');
++  }, 160);
++}
++
+ function paintKeyboard() {
+   const kb = BlocklyGames.getElementById('keysKeyboard');
+   if (!kb || !Keys.engine) {
+@@ -568,6 +604,9 @@ function finishLevel() {
+   const copy = 'Accuracy ' + Math.round(stats.accuracy) +
+       '% · ' + Math.round(stats.wpm) + ' WPM · ' +
+       stats.errors + (stats.errors === 1 ? ' miss' : ' misses');
++  if (stars && window['ThinkaFx']) {
++    window['ThinkaFx']['celebrate'](stars);
++  }
+   showOverlay({
+     title: hasNext ? 'Nice typing!' : 'Mode complete!',
+     copy: copy,
+diff --git a/appengine/keys/style.css b/appengine/keys/style.css
+index 3fb302d1..8a41f79e 100644
+--- a/appengine/keys/style.css
++++ b/appengine/keys/style.css
+@@ -202,19 +202,37 @@ body.keys-app {
+   border: 2px solid rgba(255, 69, 0, 0.35);
+ }
+ 
++.keys-track {
++  background:
++    linear-gradient(180deg, #0A1628 0%, #0D1F3C 55%, #123056 100%);
++  border: 3px solid rgba(96, 165, 250, 0.45);
++  box-shadow: 0 10px 22px rgba(10, 22, 40, 0.35);
++}
++
+ .keys-track-lane {
+   position: relative;
+-  height: 64px;
++  height: 72px;
+   border-radius: 999px;
+   background:
++    linear-gradient(180deg, #1e3a5f 0%, #0f2744 100%),
+     repeating-linear-gradient(
+       90deg,
+-      rgba(248, 250, 252, 0.08) 0 16px,
+-      rgba(248, 250, 252, 0.02) 16px 32px);
+-  box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.2);
++      rgba(250, 204, 21, 0.0) 0 18px,
++      rgba(250, 204, 21, 0.55) 18px 28px,
++      rgba(250, 204, 21, 0.0) 28px 46px);
++  box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.28);
+   overflow: hidden;
+ }
+ 
++.keys-racer {
++  animation: keys-car-bob 0.7s ease-in-out infinite;
++}
++
++@keyframes keys-car-bob {
++  0%, 100% { transform: translateX(-12%) translateY(0); }
++  50% { transform: translateX(-12%) translateY(-2px); }
++}
++
+ .keys-racer {
+   position: absolute;
+   top: 8px;
+@@ -335,11 +353,13 @@ body.keys-app {
+ .keys-keyboard {
+   display: flex;
+   flex-direction: column;
+-  gap: 0.35em;
+-  padding: 0.7em 0.5em 0.8em;
+-  border-radius: 22px;
+-  background: #07110a;
+-  border: 1px solid rgba(248, 250, 252, 0.08);
++  gap: 0.4em;
++  padding: 0.85em 0.55em 0.95em;
++  border-radius: 26px;
++  background:
++    linear-gradient(180deg, #12243f 0%, #0A1628 100%);
++  border: 3px solid rgba(96, 165, 250, 0.28);
++  box-shadow: 0 12px 24px rgba(10, 22, 40, 0.35);
+ }
+ 
+ .keys-keyboard--compact {
+@@ -355,17 +375,30 @@ body.keys-app {
+ 
+ .keys-kb-key {
+   box-sizing: border-box;
+-  min-width: 2.05em;
+-  min-height: 2.35em;
++  min-width: 2.15em;
++  min-height: 2.5em;
+   padding: 0 0.25em;
+-  border-radius: 8px;
+-  border: 1px solid rgba(248, 250, 252, 0.1);
+-  background: var(--thinka-panel);
++  border-radius: 12px;
++  border: 2px solid rgba(248, 250, 252, 0.12);
++  background: linear-gradient(180deg, #1b3358 0%, #12243f 100%);
+   color: var(--thinka-text);
+-  font-family: var(--thinka-font);
+-  font-size: 0.92rem;
++  font-family: var(--thinka-display);
++  font-size: 0.95rem;
+   font-weight: 700;
+   cursor: pointer;
++  box-shadow: 0 3px 0 #0A1628;
++  transition: transform 0.08s ease, background 0.08s ease;
++}
++
++.keys-kb-key.is-down {
++  transform: translateY(2px) scale(0.96);
++  box-shadow: 0 1px 0 #0A1628;
++  background: #FF5A1F;
++}
++
++.keys-kb-key.is-miss {
++  background: #F87171;
++  transform: translateY(1px);
+ }
+ 
+ .keys-kb-key--mod {
+@@ -380,18 +413,24 @@ body.keys-app {
+   min-width: min(22em, 70%);
+ }
+ 
+-.keys-kb-key--pinky { box-shadow: inset 0 -3px 0 #F472B6; }
+-.keys-kb-key--ring { box-shadow: inset 0 -3px 0 #C084FC; }
+-.keys-kb-key--middle { box-shadow: inset 0 -3px 0 #60A5FA; }
+-.keys-kb-key--index { box-shadow: inset 0 -3px 0 #FACC15; }
++.keys-kb-key--pinky { box-shadow: 0 3px 0 #0A1628, inset 0 -4px 0 #F472B6; }
++.keys-kb-key--ring { box-shadow: 0 3px 0 #0A1628, inset 0 -4px 0 #C084FC; }
++.keys-kb-key--middle { box-shadow: 0 3px 0 #0A1628, inset 0 -4px 0 #60A5FA; }
++.keys-kb-key--index { box-shadow: 0 3px 0 #0A1628, inset 0 -4px 0 #FACC15; }
+ 
+ .keys-kb-key.is-target,
+ .keys-kb-key.is-shift {
+   background: var(--thinka-orange);
+   color: var(--thinka-text-strong);
+   border-color: #FFB199;
+-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+-  transform: translateY(-1px);
++  box-shadow: 0 3px 0 #9A2A00, 0 0 0 3px rgba(250, 204, 21, 0.35);
++  transform: translateY(-2px);
++  animation: keys-target-pulse 0.9s ease-in-out infinite;
++}
++
++@keyframes keys-target-pulse {
++  0%, 100% { transform: translateY(-2px) scale(1); }
++  50% { transform: translateY(-3px) scale(1.04); }
+ }
+ 
+ .keys-tap {
+@@ -467,6 +506,18 @@ body.keys-app {
+   padding-bottom: 0.4em;
+ }
+ 
++@media (prefers-reduced-motion: reduce) {
++  .keys-racer,
++  .keys-kb-key.is-target,
++  .keys-kb-key.is-shift,
++  .keys-board.is-wrong {
++    animation: none;
++  }
++  .keys-kb-key {
++    transition: none;
++  }
++}
++
+ @media (max-width: 820px) {
+   .keys-modes {
+     grid-template-columns: 1fr;
+diff --git a/appengine/maze.html b/appengine/maze.html
+index 53aa5d66..86a0904b 100644
+--- a/appengine/maze.html
++++ b/appengine/maze.html
+@@ -7,7 +7,9 @@
+   <meta name="description" content="Maze is an introduction to loops and conditionals. It starts simply, but every level is more challenging than the last.">
+   <title>Thinka Games : Maze</title>
+   <link rel="stylesheet" href="common/common.css">
++  <link rel="stylesheet" href="common/thinka-fx.css">
+   <link rel="stylesheet" href="maze/style.css">
++  <script src="common/thinka-fx.js"></script>
+   <script src="common/class_sync_core.js"></script>
+   <script src="common/class_sync.js"></script>
+   <script src="common/thinka_metrics.js"></script>
+diff --git a/appengine/maze/astro.png b/appengine/maze/astro.png
+index be6d9bf6..7baa40b0 100644
+Binary files a/appengine/maze/astro.png and b/appengine/maze/astro.png differ
+diff --git a/appengine/maze/marker.png b/appengine/maze/marker.png
+index 914b02a4..d27c79ce 100644
+Binary files a/appengine/maze/marker.png and b/appengine/maze/marker.png differ
+diff --git a/appengine/maze/panda.png b/appengine/maze/panda.png
+index 5deef002..e570ddb7 100644
+Binary files a/appengine/maze/panda.png and b/appengine/maze/panda.png differ
+diff --git a/appengine/maze/pegman.png b/appengine/maze/pegman.png
+index 6f180945..363e3e07 100644
+Binary files a/appengine/maze/pegman.png and b/appengine/maze/pegman.png differ
+diff --git a/appengine/maze/src/main.js b/appengine/maze/src/main.js
+index 926864f1..fcdaaf6c 100644
+--- a/appengine/maze/src/main.js
++++ b/appengine/maze/src/main.js
+@@ -43,7 +43,7 @@ const CRASH_FALL = 3;
+ const SKINS = [
+   // sprite: 4x sheet of 21 avatar frames (logical 49x52, shown at 1029x52).
+   // tiles: 4x sheet of 20 map tiles (logical 50x50, shown at 250x200).
+-  // background: An optional 400x450 background image, or false.
++  // theme: CSS backdrop class. Garden on early stages, space later.
+   // look: Colour of sonar-like look icon.
+   // winSound: List of sounds (in various formats) to play when the player wins.
+   // crashSound: List of sounds (in various formats) for player crashes.
+@@ -51,35 +51,44 @@ const SKINS = [
+   {
+     sprite: 'maze/pegman.png',
+     tiles: 'maze/tiles_pegman.png',
+-    background: false,
+-    look: '#000',
++    'theme': 'garden',
++    look: '#0A1628',
+     winSound: ['maze/win.mp3', 'maze/win.ogg'],
+     crashSound: ['maze/fail_pegman.mp3', 'maze/fail_pegman.ogg'],
+     crashType: CRASH_STOP,
+   },
+   {
+-    sprite: 'maze/astro.png',
++    sprite: 'maze/pegman.png',
+     tiles: 'maze/tiles_astro.png',
+-    background: 'maze/bg_astro.jpg',
+-    // Coma star cluster, photo by George Hatfield, used with permission.
+-    look: '#fff',
++    'theme': 'space',
++    look: '#FACC15',
+     winSound: ['maze/win.mp3', 'maze/win.ogg'],
+     crashSound: ['maze/fail_astro.mp3', 'maze/fail_astro.ogg'],
+     crashType: CRASH_SPIN,
+   },
+   {
+-    sprite: 'maze/panda.png',
++    sprite: 'maze/pegman.png',
+     tiles: 'maze/tiles_panda.png',
+-    background: 'maze/bg_panda.jpg',
+-    // Spring canopy, photo by Rupert Fleetingly, CC licensed for reuse.
+-    look: '#000',
++    'theme': 'orchard',
++    look: '#0A1628',
+     winSound: ['maze/win.mp3', 'maze/win.ogg'],
+     crashSound: ['maze/fail_panda.mp3', 'maze/fail_panda.ogg'],
+     crashType: CRASH_FALL,
+   },
+ ];
+-const SKIN_ID =
+-    BlocklyGames.getIntegerParamFromUrl('skin', 0, SKINS.length - 1);
++/**
++ * Use the URL skin when the selector set one. Otherwise pick Garden for
++ * stages 1-4 and Space station for later stages.
++ * @returns {number} Skin index.
++ */
++function defaultSkinId_() {
++  if (BlocklyGames.getStringParamFromUrl('skin', '') !== '') {
++    return BlocklyGames.getIntegerParamFromUrl('skin', 0, SKINS.length - 1);
++  }
++  const stage = BlocklyGames.getIntegerParamFromUrl('stage', 1, 9);
++  return stage >= 5 ? 1 : 0;
++}
++const SKIN_ID = defaultSkinId_();
+ const SKIN = SKINS[SKIN_ID];
+ 
+ const SquareType = Maze.Levels.SquareType;
+@@ -268,25 +277,7 @@ function drawMap() {
+   const scale = Math.max(ROWS, COLS) * SQUARE_SIZE;
+   svg.setAttribute('viewBox', '0 0 ' + scale + ' ' + scale);
+ 
+-  // Draw the outer square.
+-  Blockly.utils.dom.createSvgElement('rect', {
+-      'height': MAZE_HEIGHT,
+-      'width': MAZE_WIDTH,
+-      'fill': '#F1EEE7',
+-      'stroke-width': 1,
+-      'stroke': '#CCB',
+-    }, svg);
+-
+-  if (SKIN.background) {
+-    const tile = Blockly.utils.dom.createSvgElement('image', {
+-        'height': MAZE_HEIGHT,
+-        'width': MAZE_WIDTH,
+-        'x': 0,
+-        'y': 0,
+-      }, svg);
+-    tile.setAttributeNS(Blockly.utils.dom.XLINK_NS, 'xlink:href',
+-        SKIN.background);
+-  }
++  drawBackdrop_(svg);
+ 
+   // Draw the tiles making up the maze map.
+ 
+@@ -347,15 +338,7 @@ function drawMap() {
+   }
+ 
+   drawCollectibles_(svg);
+-
+-  // Add finish marker.
+-  const finishMarker = Blockly.utils.dom.createSvgElement('image', {
+-      'id': 'finish',
+-      'height': 34,
+-      'width': 20,
+-    }, svg);
+-  finishMarker.setAttributeNS(Blockly.utils.dom.XLINK_NS, 'xlink:href',
+-      'maze/marker.png');
++  drawGoal_(svg);
+ 
+   // Pegman's clipPath element, whose (x, y) is reset by displayPegman
+   const pegmanClip = Blockly.utils.dom.createSvgElement('clipPath', {
+@@ -378,6 +361,93 @@ function drawMap() {
+       SKIN.sprite);
+ }
+ 
++/**
++ * Paint a warm sky-to-ground gradient behind the transparent tiles.
++ * @param {!Element} svg The maze's SVG element.
++ * @private
++ */
++function drawBackdrop_(svg) {
++  const themes = {
++    'garden': ['#7DD3FC', '#FDE68A', '#86EFAC'],
++    'space': ['#0A1628', '#1E3A8A', '#1D4ED8'],
++    'orchard': ['#FDBA74', '#FDE68A', '#BBF7D0'],
++  };
++  const stops = themes[SKIN['theme']] || themes['garden'];
++  let defs = BlocklyGames.getElementById('mazeArtDefs');
++  if (!defs) {
++    defs = Blockly.utils.dom.createSvgElement('defs', {
++        'id': 'mazeArtDefs'
++      }, svg);
++  }
++  const grad = Blockly.utils.dom.createSvgElement('linearGradient', {
++      'id': 'mazeSkyGrad',
++      'x1': '0%',
++      'y1': '0%',
++      'x2': '0%',
++      'y2': '100%',
++    }, defs);
++  Blockly.utils.dom.createSvgElement('stop', {
++      'offset': '0%',
++      'stop-color': stops[0],
++    }, grad);
++  Blockly.utils.dom.createSvgElement('stop', {
++      'offset': '42%',
++      'stop-color': stops[1],
++    }, grad);
++  Blockly.utils.dom.createSvgElement('stop', {
++      'offset': '100%',
++      'stop-color': stops[2],
++    }, grad);
++  Blockly.utils.dom.createSvgElement('rect', {
++      'height': MAZE_HEIGHT,
++      'width': MAZE_WIDTH,
++      'fill': 'url(#mazeSkyGrad)',
++    }, svg);
++  svg.setAttribute('class', 'maze-theme-' + SKIN['theme']);
++}
++
++/**
++ * Big glowing portal and flag so the goal is obvious at a glance.
++ * @param {!Element} svg The maze's SVG element.
++ * @private
++ */
++function drawGoal_(svg) {
++  const goal = Blockly.utils.dom.createSvgElement('g', {
++      'id': 'finish',
++      'class': 'maze-goal',
++    }, svg);
++  Blockly.utils.dom.createSvgElement('circle', {
++      'class': 'maze-goal-glow',
++      'r': 22,
++      'fill': '#FACC15',
++      'opacity': 0.35,
++    }, goal);
++  Blockly.utils.dom.createSvgElement('circle', {
++      'class': 'maze-goal-ring',
++      'r': 16,
++      'fill': '#FF5A1F',
++      'stroke': '#FFF7ED',
++      'stroke-width': 3,
++    }, goal);
++  Blockly.utils.dom.createSvgElement('circle', {
++      'r': 8,
++      'fill': '#FACC15',
++    }, goal);
++  Blockly.utils.dom.createSvgElement('rect', {
++      'x': 14,
++      'y': -28,
++      'width': 3.5,
++      'height': 30,
++      'rx': 1.5,
++      'fill': '#0A1628',
++    }, goal);
++  Blockly.utils.dom.createSvgElement('polygon', {
++      'class': 'maze-goal-flag',
++      'points': '17.5,-27 36,-20 17.5,-13',
++      'fill': '#FF5A1F',
++    }, goal);
++}
++
+ /**
+  * Draw a gem on every collectible square.  Drawn as SVG rather than an image
+  * so the maze needs no extra artwork.
+@@ -385,9 +455,12 @@ function drawMap() {
+  * @private
+  */
+ function drawCollectibles_(svg) {
+-  const defs = Blockly.utils.dom.createSvgElement('defs', {
+-      'id': 'mazeArtDefs'
+-    }, svg);
++  let defs = BlocklyGames.getElementById('mazeArtDefs');
++  if (!defs) {
++    defs = Blockly.utils.dom.createSvgElement('defs', {
++        'id': 'mazeArtDefs'
++      }, svg);
++  }
+   const grad = Blockly.utils.dom.createSvgElement('linearGradient', {
+       'id': 'mazeGemGrad',
+       'x1': '0%',
+@@ -1114,10 +1187,10 @@ function reset(first) {
+ 
+   // Move the finish icon into position.
+   const finishIcon = BlocklyGames.getElementById('finish');
+-  finishIcon.setAttribute('x', SQUARE_SIZE * (finish_.x + 0.5) -
+-      finishIcon.getAttribute('width') / 2);
+-  finishIcon.setAttribute('y', SQUARE_SIZE * (finish_.y + 0.6) -
+-      finishIcon.getAttribute('height'));
++  const finishX = SQUARE_SIZE * (finish_.x + 0.5);
++  const finishY = SQUARE_SIZE * (finish_.y + 0.55);
++  finishIcon.setAttribute('transform',
++      'translate(' + finishX + ',' + finishY + ')');
+ 
+   // Make 'look' icon invisible and promote to top.
+   const lookIcon = BlocklyGames.getElementById('look');
+@@ -1443,6 +1516,9 @@ function animate() {
+       }
+       setTimeout(function() {
+         showStars_(action[2]);
++        if (window['ThinkaFx']) {
++          window['ThinkaFx']['celebrate'](action[2]);
++        }
+         BlocklyCode.congratulations();
+       }, 1000);
+   }
+@@ -1474,11 +1550,15 @@ function showStars_(stars) {
+     return;
+   }
+   container.textContent = '';
+-  for (let i = 1; i <= 3; i++) {
+-    const star = document.createElement('span');
+-    star.className = i <= stars ? 'mazeStar mazeStarOn' : 'mazeStar';
+-    star.textContent = '\u2605';
+-    container.appendChild(star);
++  if (window['ThinkaFx'] && window['ThinkaFx']['paintStars']) {
++    window['ThinkaFx']['paintStars'](container, stars);
++  } else {
++    for (let i = 1; i <= 3; i++) {
++      const star = document.createElement('span');
++      star.className = i <= stars ? 'mazeStar mazeStarOn' : 'mazeStar';
++      star.textContent = '\u2605';
++      container.appendChild(star);
++    }
+   }
+   const caption = document.createElement('div');
+   caption.className = 'mazeStarCaption';
+@@ -1551,6 +1631,10 @@ function schedule(startPos, endPos) {
+  * @param {boolean} forward True if forward, false if backward.
+  */
+ function scheduleFail(forward) {
++  const vis = BlocklyGames.getElementById('visualization');
++  if (window['ThinkaFx'] && vis) {
++    window['ThinkaFx']['shake'](vis);
++  }
+   let deltaX = 0;
+   let deltaY = 0;
+   switch (pegmanD) {
+diff --git a/appengine/maze/style.css b/appengine/maze/style.css
+index 8e7e1b3f..97f85816 100644
+--- a/appengine/maze/style.css
++++ b/appengine/maze/style.css
+@@ -64,7 +64,45 @@ img[src$="help_down.png"] {
+ 
+ #svgMaze {
+   overflow: hidden;
+-  border-radius: 8px;
++  border-radius: 18px;
++  box-shadow: 0 10px 24px rgba(10, 22, 40, 0.28);
++  background: #86EFAC;
++}
++
++#svgMaze.maze-theme-garden { background: #86EFAC; }
++#svgMaze.maze-theme-space { background: #1D4ED8; }
++#svgMaze.maze-theme-orchard { background: #BBF7D0; }
++
++.maze-goal-glow {
++  transform-origin: 0 0;
++  animation: maze-goal-pulse 1.2s ease-in-out infinite;
++}
++
++.maze-goal-flag {
++  transform-origin: 17.5px -20px;
++  animation: maze-goal-wave 1.1s ease-in-out infinite;
++}
++
++@keyframes maze-goal-pulse {
++  0%, 100% { transform: scale(1); opacity: 0.28; }
++  50% { transform: scale(1.18); opacity: 0.5; }
++}
++
++@keyframes maze-goal-wave {
++  0%, 100% { transform: rotate(-8deg); }
++  50% { transform: rotate(10deg); }
++}
++
++#visualization.maze-fail {
++  animation: thinka-shake 0.22s ease;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .maze-goal-glow,
++  .maze-goal-flag,
++  #visualization.maze-fail {
++    animation: none;
++  }
+ }
+ 
+ /* Gems the player has to walk over. */
+diff --git a/appengine/maze/tiles_astro.png b/appengine/maze/tiles_astro.png
+index 67910935..7c931765 100644
+Binary files a/appengine/maze/tiles_astro.png and b/appengine/maze/tiles_astro.png differ
+diff --git a/appengine/maze/tiles_panda.png b/appengine/maze/tiles_panda.png
+index c2ff81dc..822d22af 100644
+Binary files a/appengine/maze/tiles_panda.png and b/appengine/maze/tiles_panda.png differ
+diff --git a/appengine/maze/tiles_pegman.png b/appengine/maze/tiles_pegman.png
+index b1d76731..e28d9cf1 100644
+Binary files a/appengine/maze/tiles_pegman.png and b/appengine/maze/tiles_pegman.png differ
+diff --git a/appengine/reboot.html b/appengine/reboot.html
+index 7081c726..a45b7b1a 100644
+--- a/appengine/reboot.html
++++ b/appengine/reboot.html
+@@ -27,13 +27,15 @@
+  *  1. THEME TOKENS + CRT SHELL
+  * ============================================================== */
+ :root{
+-  --bg:        #070a07;
+-  --panel:     rgba(18, 38, 18, 0.35);
+-  --green:     #33ff33;
+-  --green-mid: #1faa1f;
+-  --green-dim: #14501a;
+-  --amber:     #ffb000;
+-  --red:       #ff4d4d;
++  --bg:        #071018;
++  --panel:     rgba(13, 31, 60, 0.55);
++  --green:     #5dffb0;
++  --green-mid: #34d399;
++  --green-dim: #1f6b52;
++  --amber:     #FACC15;
++  --red:       #ff6b6b;
++  --orange:    #FF5A1F;
++  --sky:       #60A5FA;
+   --font: "Courier New", Consolas, "DejaVu Sans Mono", monospace;
+ }
+ 
+@@ -42,7 +44,7 @@
+ html, body{
+   height: 100%;
+   margin: 0;
+-  background: #030503;
++  background: #05080f;
+   color: var(--green);
+   font-family: var(--font);
+   font-size: clamp(14px, 0.75vw + 1.05vh, 22px);
+@@ -64,7 +66,9 @@ html, body{
+   flex-direction: column;
+   gap: 0.5rem;
+   background:
+-    radial-gradient(ellipse at 50% 40%, #0e1c0e 0%, #060906 65%, #020302 100%);
++    radial-gradient(ellipse at 50% 18%, rgba(96,165,250,0.16) 0%, transparent 42%),
++    radial-gradient(ellipse at 80% 90%, rgba(255,90,31,0.12) 0%, transparent 38%),
++    radial-gradient(ellipse at 50% 40%, #0d1f3c 0%, #071018 62%, #05080f 100%);
+ }
+ 
+ /* Scanline + vignette overlay. Purely decorative, never eats clicks. */
+@@ -116,9 +120,11 @@ html, body{
+   row-gap: 0.3rem;
+   gap: 0.8rem;
+   font-size: 0.95em;
+-  padding: 0.35rem 0.6rem;
+-  border: 1px solid var(--green-dim);
+-  background: var(--panel);
++  padding: 0.45rem 0.75rem;
++  border: 2px solid rgba(96,165,250,0.35);
++  border-radius: 16px;
++  background: linear-gradient(180deg, rgba(13,31,60,0.92), rgba(10,22,40,0.88));
++  box-shadow: 0 8px 18px rgba(0,0,0,0.28);
+   white-space: nowrap;
+ }
+ #hud .brand{ color: var(--green); letter-spacing: 0.08em; }
+@@ -159,11 +165,13 @@ html, body{
+   width: 27%;
+   min-width: 190px;
+   max-width: 340px;
+-  border: 1px solid var(--green-dim);
+-  background: var(--panel);
++  border: 2px solid rgba(96,165,250,0.28);
++  border-radius: 18px;
++  background: linear-gradient(180deg, rgba(13,31,60,0.88), rgba(10,22,40,0.82));
+   display: flex;
+   flex-direction: column;
+   min-height: 0;
++  box-shadow: 0 10px 20px rgba(0,0,0,0.24);
+ }
+ #face{
+   padding: 0.5rem;
+@@ -206,9 +214,10 @@ html, body{
+ 
+ /* Task header: objective + countdown */
+ #taskbar{
+-  border: 1px solid var(--green-dim);
+-  background: var(--panel);
+-  padding: 0.35rem 0.6rem;
++  border: 2px solid rgba(96,165,250,0.28);
++  border-radius: 14px;
++  background: rgba(13,31,60,0.8);
++  padding: 0.4rem 0.7rem;
+   display: flex;
+   align-items: center;
+   gap: 0.7rem;
+@@ -222,13 +231,14 @@ html, body{
+   flex: 1;
+   min-height: 0;
+   overflow: hidden;
+-  border: 1px solid var(--green-dim);
++  border: 2px solid rgba(96,165,250,0.3);
++  border-radius: 18px;
+   background:
+-    linear-gradient(rgba(51,255,51,0.03), rgba(51,255,51,0.03)),
++    linear-gradient(rgba(96,165,250,0.05), rgba(93,255,176,0.03)),
+     repeating-linear-gradient(90deg,
+-      rgba(51,255,51,0.04) 0 1px, transparent 1px 42px),
++      rgba(96,165,250,0.06) 0 1px, transparent 1px 42px),
+     repeating-linear-gradient(0deg,
+-      rgba(51,255,51,0.04) 0 1px, transparent 1px 42px);
++      rgba(93,255,176,0.05) 0 1px, transparent 1px 42px);
+ }
+ 
+ /* Persistent key-hint strip under the stage. */
+@@ -291,12 +301,13 @@ kbd.hot{ border-color: var(--amber); color: var(--amber); background: rgba(255,1
+   font-size: 0.78em;
+   font-weight: bold;
+   letter-spacing: 0.12em;
+-  color: #041404;
+-  background: var(--green);
+-  border: 2px solid var(--amber);
+-  padding: 0.28rem 0.65rem;
++  color: #0A1628;
++  background: var(--amber);
++  border: 2px solid var(--orange);
++  border-radius: 999px;
++  padding: 0.32rem 0.75rem;
+   cursor: pointer;
+-  box-shadow: 0 0 10px rgba(51, 255, 51, 0.45);
++  box-shadow: 0 0 10px rgba(250, 204, 21, 0.4);
+ }
+ #musicToggle[aria-pressed="true"]{ animation: musicpulse 2.6s ease-in-out infinite; }
+ @keyframes musicpulse{
+@@ -335,9 +346,10 @@ kbd.hot{ border-color: var(--amber); color: var(--amber); background: rgba(255,1
+   font-family: inherit;
+   font-size: 1em;
+   color: var(--green);
+-  background: rgba(51,255,51,0.06);
+-  border: 1px solid var(--green);
+-  padding: 0.4rem 0.9rem;
++  background: rgba(96,165,250,0.08);
++  border: 2px solid var(--green);
++  border-radius: 999px;
++  padding: 0.45rem 1rem;
+   cursor: pointer;
+   letter-spacing: 0.06em;
+ }
+@@ -592,7 +604,9 @@ input.typebox{
+   gap: 1rem;
+   padding: 2rem;
+   text-align: center;
+-  background: rgba(3,6,3,0.94);
++  background:
++    radial-gradient(ellipse at 50% 20%, rgba(96,165,250,0.16), transparent 46%),
++    rgba(5,8,15,0.95);
+ }
+ #overlay.show{ display: flex; }
+ #overlay > *{ flex: 0 0 auto; max-width: 100%; }
+@@ -914,10 +928,17 @@ table.stats td.v{ color: var(--amber); text-align: right; }
+   #hud{ padding-right: 9rem; }
+   #musicToggle{ letter-spacing: 0.06em; padding: 0.22rem 0.45rem; }
+ }
++
++@media (prefers-reduced-motion: reduce){
++  #rollbar, #crt.shake, #crt.shake-hard, #face.critical,
++  #musicToggle[aria-pressed="true"]{ animation: none !important; }
++}
+ </style>
++<link rel="stylesheet" href="common/thinka-fx.css">
+ </head>
+ <body>
+ 
++<script src="common/thinka-fx.js"></script>
+ <div id="crt">
+ 
+   <!-- ---------------- HUD ---------------- -->
+@@ -4877,6 +4898,7 @@ function showCelebration(part){
+ 
+   overlay.innerHTML = '';
+   overlay.classList.add('show');
++  if (window.ThinkaFx) ThinkaFx.celebrate(3);
+ 
+   const art = el('pre', 'trophy', TROPHY);
+   overlay.appendChild(art);
+diff --git a/appengine/src/lib-code.js b/appengine/src/lib-code.js
+index b55707aa..e675aa0f 100644
+--- a/appengine/src/lib-code.js
++++ b/appengine/src/lib-code.js
+@@ -166,6 +166,13 @@ BlocklyCode.congratulations = function() {
+       BlocklyCode.congratulationsKeyDown_, true);
+ 
+   BlocklyGames.getElementById('dialogDoneText').textContent = levelMsg;
++  const dialog = BlocklyGames.getElementById('dialog');
++  if (dialog) {
++    dialog.classList.add('thinka-complete');
++  }
++  if (window['ThinkaFx'] && window['ThinkaFx']['celebrate']) {
++    window['ThinkaFx']['celebrate'](3);
++  }
+ };
+ 
+ /**
+diff --git a/build/generate_maze_art.py b/build/generate_maze_art.py
+index f67bf39e..630779c4 100644
+--- a/build/generate_maze_art.py
++++ b/build/generate_maze_art.py
+@@ -115,77 +115,45 @@ def line(draw, x0, y0, x1, y1, fill, width):
+ # ---------------------------------------------------------------------------
+ 
+ PALETTES = {
++    # Garden / Park
+     'pegman': {
+-        'grass': (72, 158, 86),
+-        'grass2': (56, 132, 70),
+-        'grass3': (92, 176, 98),
+-        'path': (255, 214, 72),
+-        'path_edge': (214, 160, 28),
+-        'path_inner': (255, 232, 130),
+-        'line': (255, 255, 255),
+-        'wall': (228, 214, 186),
+-        'wall2': (206, 188, 154),
+-        'wall_edge': (176, 154, 118),
+-        'tuft': (46, 118, 58),
++        'path': (255, 214, 92),
++        'path_edge': (255, 90, 31),
++        'path_inner': (255, 244, 196),
++        'wall': (46, 168, 78),
++        'wall_hi': (110, 214, 112),
++        'wall_lo': (22, 112, 52),
++        'accent': (250, 204, 21),
++        'shadow': (10, 22, 40, 70),
+     },
++    # Space station
+     'astro': {
+-        'grass': (38, 78, 92),
+-        'grass2': (28, 60, 74),
+-        'grass3': (52, 98, 108),
+-        'path': (226, 232, 240),
+-        'path_edge': (148, 164, 184),
+-        'path_inner': (248, 250, 252),
+-        'line': (120, 150, 176),
+-        'wall': (58, 72, 86),
+-        'wall2': (42, 54, 66),
+-        'wall_edge': (24, 36, 46),
+-        'tuft': (70, 120, 132),
+-        'joint': (168, 180, 196),
+-        'bolt': (92, 108, 124),
++        'path': (96, 165, 250),
++        'path_edge': (255, 90, 31),
++        'path_inner': (191, 219, 254),
++        'wall': (18, 42, 78),
++        'wall_hi': (59, 130, 246),
++        'wall_lo': (10, 22, 40),
++        'accent': (250, 204, 21),
++        'shadow': (0, 0, 0, 90),
+     },
++    # Orchard crates, still Thinka colours, for the third selector slot.
+     'panda': {
+-        'grass': (54, 122, 62),
+-        'grass2': (40, 98, 50),
+-        'grass3': (78, 148, 72),
+-        'path': (214, 186, 108),
+-        'path_edge': (150, 112, 52),
+-        'path_inner': (232, 210, 140),
+-        'line': (120, 86, 40),
+-        'wall': (62, 96, 48),
+-        'wall2': (44, 76, 38),
+-        'wall_edge': (30, 58, 28),
+-        'tuft': (34, 86, 40),
+-        'node': (196, 164, 84),
++        'path': (255, 228, 150),
++        'path_edge': (224, 122, 28),
++        'path_inner': (255, 248, 220),
++        'wall': (196, 122, 48),
++        'wall_hi': (232, 168, 84),
++        'wall_lo': (122, 68, 24),
++        'accent': (74, 222, 128),
++        'shadow': (10, 22, 40, 70),
+     },
+ }
+ 
+ 
+ def fill_ground(tile, pal, rng, kind):
+-    d = ImageDraw.Draw(tile)
+-    base = pal['wall'] if kind == 'wall' else pal['grass']
+-    shade = pal['wall2'] if kind == 'wall' else pal['grass2']
+-    lite = pal['wall_edge'] if kind == 'wall' else pal['grass3']
+-    d.rectangle([0, 0, tile.size[0], tile.size[1]], fill=P(base))
+-    # Sparse specks so PNG compresses; still enough texture at 4x.
+-    step = px(2.5)
+-    for y in range(0, tile.size[1], step):
+-        for x in range(0, tile.size[0], step):
+-            n = rng.random()
+-            if n < 0.12:
+-                d.point((x, y), fill=P(shade))
+-            elif n > 0.92:
+-                d.point((x, y), fill=P(lite))
+-
+-
+-def grass_tufts(draw, pal, rng, count=7):
+-    for _ in range(count):
+-        x = rng.uniform(4, TILE - 4)
+-        y = rng.uniform(4, TILE - 4)
+-        h = rng.uniform(2.2, 4.5)
+-        w = rng.uniform(0.7, 1.4)
+-        ellipse(draw, x, y, w, h * 0.35, P(pal['tuft']))
+-        line(draw, x, y, x - 0.6, y - h, P(pal['tuft']), 0.8)
+-        line(draw, x, y, x + 0.7, y - h * 0.85, P(pal['grass3']), 0.7)
++    # Ground is painted by the SVG backdrop so tiles stay clean.
++    return
+ 
+ 
+ def path_dirs(code):
+@@ -199,135 +167,74 @@ def path_dirs(code):
+ 
+ 
+ def draw_path_layer(tile, dirs, pal, skin):
+-    """Paint a connected path (or pipe / bamboo) into the tile."""
++    """Paint a smooth rounded track with a soft rim. No texture."""
+     layer = Image.new('RGBA', tile.size, (0, 0, 0, 0))
+     d = ImageDraw.Draw(layer)
+     cx = cy = TILE / 2
+-    half = 11.5  # path half-width in logical px
++    half = 13.2
+ 
+     def arm(direction, color, h):
+         if direction == 'N':
+-            rrect(d, cx - h, 0, cx + h, cy + 1, 0, color)
++            rrect(d, cx - h, -1, cx + h, cy + 1, 0, color)
+         elif direction == 'S':
+-            rrect(d, cx - h, cy - 1, cx + h, TILE, 0, color)
++            rrect(d, cx - h, cy - 1, cx + h, TILE + 1, 0, color)
+         elif direction == 'W':
+-            rrect(d, 0, cy - h, cx + 1, cy + h, 0, color)
++            rrect(d, -1, cy - h, cx + 1, cy + h, 0, color)
+         elif direction == 'E':
+-            rrect(d, cx - 1, cy - h, TILE, cy + h, 0, color)
++            rrect(d, cx - 1, cy - h, TILE + 1, cy + h, 0, color)
+ 
+-    # Edge, fill, inner highlight.
++    # Soft outer glow, then rim, fill, and a light inner lane.
+     for color, h in (
+-            (P(pal['path_edge']), half + 1.6),
++            (P(*(pal['path_edge'] + (70,))), half + 3.4),
++            (P(pal['path_edge']), half + 1.8),
+             (P(pal['path']), half),
+-            (P(pal['path_inner']), half - 3.2)):
++            (P(pal['path_inner']), half - 4.0)):
+         circle(d, cx, cy, h, color)
+         for direction in dirs:
+             arm(direction, color, h)
+ 
+-    # Caps on dead ends so the path doesn't look chopped off.
+     if len(dirs) == 1:
+         only = next(iter(dirs))
+-        ox, oy = {'N': (0, 6), 'S': (0, -6), 'W': (6, 0), 'E': (-6, 0)}[only]
++        ox, oy = {'N': (0, 7), 'S': (0, -7), 'W': (7, 0), 'E': (-7, 0)}[only]
++        circle(d, cx + ox, cy + oy, half + 1.8, P(pal['path_edge']))
+         circle(d, cx + ox, cy + oy, half, P(pal['path']))
+-        circle(d, cx + ox, cy + oy, half - 3.2, P(pal['path_inner']))
+-
+-    if skin == 'astro':
+-        # Pipe joint + bolts.
+-        circle(d, cx, cy, half + 2.4, P(pal['joint']))
+-        circle(d, cx, cy, half - 1.5, P(pal['path_inner']))
+-        circle(d, cx, cy, 3.2, P(pal['bolt']))
+-        for ang in (45, 135, 225, 315):
+-            rad = math.radians(ang)
+-            circle(d, cx + math.cos(rad) * 7.5, cy + math.sin(rad) * 7.5,
+-                   1.15, P(pal['bolt']))
+-        for direction in dirs:
+-            end = {
+-                'N': (cx, 3.5), 'S': (cx, TILE - 3.5),
+-                'W': (3.5, cy), 'E': (TILE - 3.5, cy),
+-            }[direction]
+-            if len(dirs) == 1:
+-                circle(d, *end, half + 1.2, P(pal['joint']))
+-                circle(d, *end, half - 2, P(pal['path_inner']))
+-    elif skin == 'panda':
+-        # Bamboo nodes along each arm.
+-        for direction in list(dirs) + ['C']:
+-            spots = {
+-                'N': [(cx, 12), (cx, 24)],
+-                'S': [(cx, 38), (cx, 26)],
+-                'W': [(12, cy), (24, cy)],
+-                'E': [(38, cy), (26, cy)],
+-                'C': [(cx, cy)],
+-            }[direction]
+-            for x, y in spots:
+-                if direction in 'NS' or direction == 'C':
+-                    rrect(d, x - 12, y - 2.1, x + 12, y + 2.1, 1.2,
+-                          P(pal['node']))
+-                if direction in 'WE' or direction == 'C':
+-                    rrect(d, x - 2.1, y - 12, x + 2.1, y + 12, 1.2,
+-                          P(pal['node']))
+-        circle(d, cx, cy, 6.5, P(pal['node']))
+-        circle(d, cx, cy, 4.2, P(pal['path_inner']))
+-    else:
+-        # Dashed centre line.
+-        dash, gap = 5.5, 4.0
+-
+-        def dashes(x0, y0, x1, y1):
+-            length = math.hypot(x1 - x0, y1 - y0)
+-            if length < 1:
+-                return
+-            dx, dy = (x1 - x0) / length, (y1 - y0) / length
+-            t = 1.5
+-            on = True
+-            while t < length - 1.5:
+-                n = dash if on else gap
+-                if on:
+-                    line(d, x0 + dx * t, y0 + dy * t,
+-                         x0 + dx * min(t + n, length - 1),
+-                         y0 + dy * min(t + n, length - 1),
+-                         P(pal['line']), 1.5)
+-                t += n
+-                on = not on
+-
+-        if 'N' in dirs:
+-            dashes(cx, 0, cx, cy)
+-        if 'S' in dirs:
+-            dashes(cx, cy, cx, TILE)
+-        if 'W' in dirs:
+-            dashes(0, cy, cx, cy)
+-        if 'E' in dirs:
+-            dashes(cx, cy, TILE, cy)
++        circle(d, cx + ox, cy + oy, half - 4.0, P(pal['path_inner']))
+ 
+     tile.alpha_composite(layer)
+ 
+ 
+ def draw_wall(tile, pal, rng, skin, variant):
+     d = ImageDraw.Draw(tile)
++    shadow = pal['shadow']
+     if skin == 'astro':
+-        rrect(d, 5, 5, 45, 45, 6, P(pal['wall']), P(pal['wall_edge']), 1.4)
+-        rrect(d, 8, 8, 42, 22, 3, P(pal['wall2']))
+-        for i in range(3):
+-            for j in range(2):
+-                circle(d, 14 + i * 11, 14 + j * 22, 1.3, P(pal['bolt']))
+-        if variant % 2:
+-            circle(d, 25, 33, 7, P(pal['grass3']))
++        # Raised tech panel.
++        ellipse(d, 26, 42, 16, 4.2, shadow)
++        rrect(d, 6, 8, 44, 42, 8, P(pal['wall_lo']))
++        rrect(d, 6, 5, 44, 38, 8, P(pal['wall']))
++        rrect(d, 10, 9, 40, 18, 4, P(pal['wall_hi']))
++        rrect(d, 12, 22, 38, 33, 3, P(pal['wall_lo']))
++        circle(d, 16, 27.5, 2.1, P(pal['accent']))
++        circle(d, 25, 27.5, 2.1, P(255, 90, 31))
++        circle(d, 34, 27.5, 2.1, P(96, 165, 250))
+     elif skin == 'panda':
+-        # Leafy hedge block.
+-        rrect(d, 4, 6, 46, 46, 10, P(pal['wall']))
+-        for _ in range(12):
+-            circle(d, rng.uniform(8, 42), rng.uniform(10, 40),
+-                   rng.uniform(4, 8),
+-                   P(pal['grass3'] if rng.random() > 0.5 else pal['grass']))
++        # Wooden crate with a friendly lid.
++        ellipse(d, 26, 43, 16, 4, shadow)
++        rrect(d, 7, 12, 43, 42, 5, P(pal['wall_lo']))
++        rrect(d, 7, 8, 43, 38, 5, P(pal['wall']))
++        rrect(d, 7, 8, 43, 16, 4, P(pal['wall_hi']))
++        line(d, 10, 24, 40, 24, P(pal['wall_lo']), 1.6)
++        line(d, 25, 16, 25, 38, P(pal['wall_lo']), 1.6)
++        circle(d, 25, 28, 3.2, P(pal['accent']))
+     else:
+-        # Garden stone.
+-        inset = 3.5 + (variant % 3)
+-        rrect(d, inset, inset + 1, TILE - inset, TILE - inset + 1,
+-              6, P(pal['wall_edge']))
+-        rrect(d, inset + 1.2, inset - 0.4, TILE - inset - 0.4,
+-              TILE - inset - 1, 6, P(pal['wall']))
+-        rrect(d, inset + 3, inset + 1.5, TILE - inset - 8, inset + 8,
+-              3, lerp(pal['wall'], (255, 255, 255), 0.25))
+-        if variant in (1, 4):
+-            ellipse(d, 18, 32, 8, 4, P(pal['tuft']))
++        # Round garden bush with a highlight and soft shadow.
++        ellipse(d, 26, 43, 15, 4.2, shadow)
++        circle(d, 25, 28, 16.5, P(pal['wall_lo']))
++        circle(d, 18, 26, 11, P(pal['wall']))
++        circle(d, 32, 25, 11.5, P(pal['wall']))
++        circle(d, 25, 20, 11, P(pal['wall_hi']))
++        circle(d, 21, 18, 3.4, P(255, 255, 255, 70))
++        if variant % 2:
++            circle(d, 30, 30, 2.4, P(pal['accent']))
+ 
+ 
+ def build_tiles(skin):
+@@ -338,17 +245,11 @@ def build_tiles(skin):
+         tile = new_tile()
+         dirs = path_dirs(code)
+         if code.startswith('null'):
+-            if code == 'null0':
+-                fill_ground(tile, pal, rng, 'grass')
+-                grass_tufts(ImageDraw.Draw(tile), pal, rng, 9)
+-            else:
+-                fill_ground(tile, pal, rng, 'wall')
++            if code != 'null0':
+                 draw_wall(tile, pal, rng, skin, int(code[-1]))
+         else:
+-            fill_ground(tile, pal, rng, 'grass')
+-            grass_tufts(ImageDraw.Draw(tile), pal, rng, 4)
+             draw_path_layer(tile, dirs, pal, skin)
+-        sheet.paste(tile, (col * TILE * DRAW, row * TILE * DRAW))
++        sheet.paste(tile, (col * TILE * DRAW, row * TILE * DRAW), tile)
+     return down(sheet, 5 * TILE, 4 * TILE)
+ 
+ 
+@@ -385,6 +286,7 @@ def pose_params(phase, pose):
+ 
+ 
+ def draw_pegman(frame, direction, phase, pose='walk', gray=False):
++    """Thinka robot avatar. Same 49x52 frame as the old Pegman sheet."""
+     d = ImageDraw.Draw(frame)
+     cx = FRAME_W / 2
+     if pose == 'crash':
+@@ -392,85 +294,79 @@ def draw_pegman(frame, direction, phase, pose='walk', gray=False):
+     ll, rr, la, ra, bounce = pose_params(phase, pose)
+ 
+     if gray:
+-        head, body, dark, limb = (
+-            P(200, 202, 210), P(150, 152, 162),
+-            P(108, 110, 120), P(136, 138, 148))
+-        eye = P(70, 72, 80)
++        body, arm, face, dark, accent = (
++            P(168, 172, 182), P(148, 152, 162), P(226, 228, 234),
++            P(70, 74, 84), P(190, 194, 202))
++        eye = P(50, 54, 62)
+     else:
+-        head, body, dark, limb = (
+-            P(255, 200, 36), P(255, 132, 16),
+-            P(196, 84, 8), P(255, 148, 28))
+-        eye = P(48, 36, 24)
++        body, arm, face, dark, accent = (
++            P(255, 90, 31), P(255, 138, 61), P(255, 247, 237),
++            P(31, 41, 55), P(250, 204, 21))
++        eye = P(17, 24, 39)
+ 
+-    shine = lerp(head, (255, 255, 255), 0.35)
+-    body_hi = lerp(body, (255, 220, 120), 0.28)
+-    base_y = 46.8 - bounce
+-    shadow(d, cx, 48.4)
++    base_y = 46.6 - bounce
++    shadow(d, cx, 48.5, 1.05)
+ 
+     if pose == 'crash':
+         sign = -1 if phase == 0 else 1
+-        line(d, cx - sign * 6, 41, cx - sign * 16, 45, limb, 3.4)
+-        ellipse(d, cx + sign * 1, 41, 12, 7, dark)
+-        ellipse(d, cx + sign * 1, 40, 11.2, 6.2, body)
+-        circle(d, cx + sign * 13, 33, 8.6, dark)
+-        circle(d, cx + sign * 13, 32.2, 8.0, head)
+-        circle(d, cx + sign * 15.4, 31.4, 1.6, eye)
+-        circle(d, cx + sign * 15.8, 31.0, 0.5, P(255, 255, 255))
++        rrect(d, cx - 11, 34, cx + 10, 45, 6, dark)
++        rrect(d, cx - 10.2, 33.2, cx + 9.2, 43.8, 5.5, body)
++        hx0, hx1 = sorted((cx + sign * 4, cx + sign * 16))
++        fx0, fx1 = sorted((cx + sign * 6, cx + sign * 14.4))
++        rrect(d, hx0, 26, hx1, 38, 5, body)
++        rrect(d, fx0, 28.2, fx1, 35.4, 3.5, face)
++        circle(d, cx + sign * 11.4, 31.4, 1.5, eye)
+         return
+ 
+-    hip_y = base_y - 11
+-    if direction == 'E':
+-        line(d, cx - 1.5, hip_y, cx - 4 + ll * 0.35, base_y, dark, 3.8)
+-        line(d, cx + 1.5, hip_y, cx + 5 + rr * 0.45, base_y, limb, 4.0)
+-    elif direction == 'W':
+-        line(d, cx + 1.5, hip_y, cx + 4 + rr * 0.35, base_y, dark, 3.8)
+-        line(d, cx - 1.5, hip_y, cx - 5 + ll * 0.45, base_y, limb, 4.0)
+-    else:
+-        line(d, cx - 3.6, hip_y, cx - 3.6 + ll, base_y, dark, 3.8)
+-        line(d, cx + 3.6, hip_y, cx + 3.6 + rr, base_y, limb, 3.8)
++    # Legs
++    hip_y = base_y - 9.2
++    rrect(d, cx - 7.2 + ll * 0.15, hip_y, cx - 2.2 + ll * 0.15, base_y, 2.4, dark)
++    rrect(d, cx + 2.2 + rr * 0.15, hip_y, cx + 7.2 + rr * 0.15, base_y, 2.4, dark)
+ 
+-    top = 18.2 - bounce
+-    bw = 6.2 if direction in ('E', 'W') else 7.6
+-    rrect(d, cx - bw, top, cx + bw, base_y - 10.5, 6.2, dark)
+-    rrect(d, cx - bw + 0.7, top + 0.5, cx + bw - 0.5, base_y - 11.2, 5.6, body)
+-    rrect(d, cx - bw + 1.6, top + 1.4, cx + bw - 2.4, top + 8, 3.5, body_hi)
++    # Body
++    top = 20.4 - bounce
++    rrect(d, cx - 9.4, top, cx + 9.4, base_y - 8.4, 6.4, dark)
++    rrect(d, cx - 8.6, top + 0.6, cx + 8.6, base_y - 9.1, 5.8, body)
++    rrect(d, cx - 5.4, top + 3.2, cx + 5.4, top + 11.4, 3.6, face)
++    circle(d, cx, top + 14.2, 2.1, accent)
+ 
+-    shoulder = top + 5.5
++    # Arms
++    shoulder = top + 5.2
+     if pose in ('dance_a', 'dance_b'):
+-        line(d, cx - 6, shoulder, cx - 12, shoulder - 8, limb, 3.3)
+-        line(d, cx + 6, shoulder, cx + 12, shoulder - 8, limb, 3.3)
+-    elif direction == 'N':
+-        line(d, cx - 6, shoulder, cx - 9 + la * 0.2, shoulder + 10, limb, 3.2)
+-        line(d, cx + 6, shoulder, cx + 9 + ra * 0.2, shoulder + 10, limb, 3.2)
+-    elif direction == 'S':
+-        line(d, cx - 7, shoulder, cx - 10 + la * 0.2, shoulder + 11, limb, 3.3)
+-        line(d, cx + 7, shoulder, cx + 10 + ra * 0.2, shoulder + 11, limb, 3.3)
++        rrect(d, cx - 14.5, shoulder - 8, cx - 8.4, shoulder + 4, 3.2, arm)
++        rrect(d, cx + 8.4, shoulder - 8, cx + 14.5, shoulder + 4, 3.2, arm)
+     elif direction == 'E':
+-        line(d, cx + 2, shoulder, cx + 12, shoulder + 8, limb, 3.4)
++        rrect(d, cx + 6.4, shoulder, cx + 13.6, shoulder + 11, 3.1, arm)
++    elif direction == 'W':
++        rrect(d, cx - 13.6, shoulder, cx - 6.4, shoulder + 11, 3.1, arm)
+     else:
+-        line(d, cx - 2, shoulder, cx - 12, shoulder + 8, limb, 3.4)
++        rrect(d, cx - 14.2, shoulder + la * 0.08, cx - 8.6, shoulder + 12, 3.1, arm)
++        rrect(d, cx + 8.6, shoulder + ra * 0.08, cx + 14.2, shoulder + 12, 3.1, arm)
+ 
+-    hy = 13.0 - bounce
+-    circle(d, cx, hy, 8.7, dark)
+-    circle(d, cx, hy - 0.3, 8.1, head)
+-    circle(d, cx - 2.4, hy - 2.8, 2.6, shine)
++    # Head + antenna
++    hy = 13.4 - bounce
++    rrect(d, cx - 8.6, hy - 7.4, cx + 8.6, hy + 8.2, 6.2, dark)
++    rrect(d, cx - 7.8, hy - 6.7, cx + 7.8, hy + 7.4, 5.6, body)
++    rrect(d, cx - 5.4, hy - 3.6, cx + 5.4, hy + 4.6, 3.4, face)
++    rrect(d, cx - 1.3, hy - 11.4, cx + 1.3, hy - 6.6, 1.2, accent)
++    circle(d, cx, hy - 13.2, 2.5, accent)
+ 
+     show_face = direction == 'S' or pose in ('dance_a', 'dance_b', 'idle')
+     if show_face:
+-        circle(d, cx - 2.7, hy - 0.2, 1.55, eye)
+-        circle(d, cx + 2.7, hy - 0.2, 1.55, eye)
+-        circle(d, cx - 2.2, hy - 0.7, 0.55, P(255, 255, 255))
+-        circle(d, cx + 3.2, hy - 0.7, 0.55, P(255, 255, 255))
+-        d.arc([px(cx - 3.3), px(hy + 0.8), px(cx + 3.3), px(hy + 5.4)],
+-              25, 160, fill=P(140, 70, 16), width=px(1.2))
++        circle(d, cx - 2.5, hy - 0.2, 1.45, eye)
++        circle(d, cx + 2.5, hy - 0.2, 1.45, eye)
++        circle(d, cx - 2.1, hy - 0.7, 0.5, P(255, 255, 255))
++        circle(d, cx + 2.9, hy - 0.7, 0.5, P(255, 255, 255))
++        d.arc([px(cx - 3.2), px(hy + 0.6), px(cx + 3.2), px(hy + 5.2)],
++              20, 160, fill=eye, width=px(1.15))
+     elif direction == 'E':
+-        circle(d, cx + 3.3, hy, 1.55, eye)
+-        circle(d, cx + 3.8, hy - 0.5, 0.5, P(255, 255, 255))
++        circle(d, cx + 2.8, hy - 0.1, 1.45, eye)
++        circle(d, cx + 3.2, hy - 0.6, 0.5, P(255, 255, 255))
+     elif direction == 'W':
+-        circle(d, cx - 3.3, hy, 1.55, eye)
+-        circle(d, cx - 2.8, hy - 0.5, 0.5, P(255, 255, 255))
++        circle(d, cx - 2.8, hy - 0.1, 1.45, eye)
++        circle(d, cx - 2.4, hy - 0.6, 0.5, P(255, 255, 255))
+     else:
+-        ellipse(d, cx, hy + 1.8, 5, 2.8, lerp(head, dark, 0.25))
++        rrect(d, cx - 4.4, hy - 1.2, cx + 4.4, hy + 2.4, 2, lerp(body, dark, 0.2))
+ 
+ 
+ def draw_astro(frame, direction, phase, pose='walk', gray=False):
+@@ -649,33 +545,30 @@ def build_marker():
+     im = Image.new('RGBA', (w * DRAW, h * DRAW), (0, 0, 0, 0))
+     d = ImageDraw.Draw(im)
+     # Pole.
+-    rrect(d, 3.2, 2, 5.4, 32.5, 1, P(90, 96, 108))
+-    rrect(d, 3.5, 2, 5.0, 32.5, 1, P(140, 148, 168))
+-    circle(d, 4.3, 2.2, 1.7, P(255, 208, 64))
+-    circle(d, 3.8, 1.7, 0.7, P(255, 255, 255, a=120))
++    rrect(d, 3.0, 2, 5.6, 32.5, 1.2, P(10, 22, 40))
++    rrect(d, 3.4, 2, 5.2, 32.5, 1.1, P(96, 165, 250))
++    circle(d, 4.3, 2.2, 1.9, P(250, 204, 21))
++    circle(d, 3.8, 1.7, 0.7, P(255, 255, 255, a=140))
+     # Flag.
+     flag = [
+         (px(5.4), px(3.2)),
+-        (px(18.4), px(8.0)),
++        (px(18.6), px(8.0)),
+         (px(5.4), px(13.2)),
+     ]
+-    d.polygon(flag, fill=P(232, 56, 64))
+-    # Lighter inner fold.
++    d.polygon(flag, fill=P(255, 69, 0))
+     d.polygon([
+         (px(5.4), px(4.4)),
+-        (px(15.6), px(8.0)),
++        (px(15.8), px(8.0)),
+         (px(5.4), px(12.0)),
+-    ], fill=P(255, 92, 86))
+-    # Star.
++    ], fill=P(255, 90, 31))
+     star_c = (11.2, 8.0)
+     pts = []
+     for i in range(10):
+         ang = math.radians(-90 + i * 36)
+-        r = 2.15 if i % 2 == 0 else 0.9
++        r = 2.25 if i % 2 == 0 else 0.95
+         pts.append((px(star_c[0] + math.cos(ang) * r),
+                    px(star_c[1] + math.sin(ang) * r)))
+-    d.polygon(pts, fill=P(255, 228, 96))
+-    # Base.
++    d.polygon(pts, fill=P(250, 204, 21))
+     ellipse(d, 4.3, 32.4, 5.5, 1.8, P(0, 0, 0, a=50))
+     return down(im, w, h)
+ 
+diff --git a/build/test_arcade.js b/build/test_arcade.js
+index ee4560da..406224c8 100644
+--- a/build/test_arcade.js
++++ b/build/test_arcade.js
+@@ -710,7 +710,7 @@ test('Arcade is a first-class game in the hub and the build', () => {
+       'json/qqq.json needs Games.arcade');
+ });
+ 
+-test('Pop and Catch stages are 20px taller than the shared playfield', () => {
++test('Catch stays 20px taller; Pop uses a 4:3 kid-friendly stage', () => {
+   const style = read('appengine/arcade/style.css');
+   const short = style.match(/@media \(max-height: 800px\) \{([\s\S]*?)\n\}/);
+   const shorter = style.match(/@media \(max-height: 700px\) \{([\s\S]*?)\n\}/);
+@@ -718,11 +718,13 @@ test('Pop and Catch stages are 20px taller than the shared playfield', () => {
+   assert.ok(shorter, 'shorter-screen stage rule missing');
+   assert.match(short[1], /height: min\(42vh, 22em\);/);
+   assert.match(short[1],
+-      /\.arcade-page--pop \.arcade-stage,\s*\.arcade-page--catch \.arcade-stage \{\s*height: calc\(min\(42vh, 22em\) \+ 20px\);/);
++      /\.arcade-page--catch \.arcade-stage \{\s*height: calc\(min\(42vh, 22em\) \+ 20px\);/);
++  assert.match(style, /\.arcade-page--pop \.arcade-stage \{[\s\S]*?aspect-ratio: 4 \/ 3;/);
++  assert.match(style, /\.arcade-page--pop \.arcade-stage \{[\s\S]*?width: min\(100%, calc\(min\(72vh, 36em\) \* 4 \/ 3\)\);/);
+   assert.doesNotMatch(short[1], /arcade-page--(?:drag|zap|combo)/);
+   assert.match(shorter[1], /height: min\(38vh, 18em\);/);
+   assert.match(shorter[1],
+-      /\.arcade-page--pop \.arcade-stage,\s*\.arcade-page--catch \.arcade-stage \{\s*height: calc\(min\(38vh, 18em\) \+ 20px\);/);
++      /\.arcade-page--catch \.arcade-stage \{\s*height: calc\(min\(38vh, 18em\) \+ 20px\);/);
+   assert.doesNotMatch(shorter[1], /arcade-page--(?:drag|zap|combo)/);
+ });
+ 
+@@ -736,6 +738,13 @@ test('Catch falls on a timer and Pop spawns across the stage height', () => {
+   // Basket travel is horizontal px/s against the stage width.
+   assert.match(main, /\(level\.speed \* dt\) \/ stageWidth/);
+   assert.match(main, /spot = randomSpot\(level\.size\)/);
++  assert.match(main, /arcade-approach/);
++  assert.match(main, /function popGrade_/);
++  assert.match(main, /arcade-slider-path/);
++  assert.match(main, /arcadeAcc/);
++  assert.match(main, /POP_MUSIC_KEY/);
++  assert.match(read('appengine/arcade/src/html.js'), /id="arcadeAcc"/);
++  assert.match(read('appengine/arcade/src/html.js'), /id="arcadeMusic"/);
+   assert.match(main,
+       /const marginY = rect\.height \? Math\.min\(0\.45, \(sizePx \/ 2 \+ 8\) \/ rect\.height\) : 0\.1/);
+ });
+@@ -747,6 +756,8 @@ test('the page shell is offline-first', () => {
+   assert.doesNotMatch(home, /Twenty levels/);
+ 
+   assert.match(page, /arcade\/style\.css/);
++  assert.match(page, /common\/thinka-fx\.css/);
++  assert.match(page, /common\/thinka-fx\.js/);
+   assert.match(page, /common\/boot\.js/);
+   assert.doesNotMatch(page, /fonts\.googleapis/);
+   assert.doesNotMatch(page, /https?:\/\//);
+diff --git a/build/test_keys.js b/build/test_keys.js
+index 07fd3ed6..ccb6b076 100644
+--- a/build/test_keys.js
++++ b/build/test_keys.js
+@@ -144,6 +144,8 @@ test('hub and Makefile register Keys as a first-class game', () => {
+   assert.match(index, /id="card-keys"/);
+   assert.match(index, /keys\.html/);
+   assert.match(page, /keys\/style\.css/);
++  assert.match(page, /common\/thinka-fx\.css/);
++  assert.match(page, /common\/thinka-fx\.js/);
+   assert.match(page, /common\/boot\.js/);
+   assert.doesNotMatch(page, /fonts\.googleapis/);
+ });
+diff --git a/build/test_reboot.js b/build/test_reboot.js
+index 0f14b92b..30046468 100644
+--- a/build/test_reboot.js
++++ b/build/test_reboot.js
+@@ -28,11 +28,11 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+ 
+ test('the game is one self-contained file', () => {
+   assert.strictEqual(fs.existsSync(GAME), true, 'appengine/reboot.html missing');
+-  // Exactly one inline script, one inline style, and nothing fetched.
+-  assert.strictEqual((html.match(/<script/g) || []).length, 1);
++  // One inline game script plus the shared local FX helper. No CDN.
++  assert.strictEqual((html.match(/<script/g) || []).length, 2);
+   assert.strictEqual((html.match(/<style>/g) || []).length, 1);
+-  assert.doesNotMatch(html, /<script[^>]+src=/);
+-  assert.doesNotMatch(html, /<link[^>]+stylesheet/);
++  assert.match(html, /<script src="common\/thinka-fx\.js"><\/script>/);
++  assert.match(html, /<link rel="stylesheet" href="common\/thinka-fx\.css">/);
+   assert.doesNotMatch(html, /https?:\/\/(?!www\.w3\.org)/);
+   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|ajax\.googleapis/);
+ });
+@@ -153,7 +153,7 @@ function loadMusicPure() {
+ 
+ test('the score module parses inside the one game file', () => {
+   // Reboot stays a single offline file: the score is plain JS, not a fetch.
+-  assert.strictEqual((html.match(/<script/g) || []).length, 1);
++  assert.strictEqual((html.match(/<script(?![^>]+src=)/g) || []).length, 1);
+   assert.doesNotMatch(html, /\.(mp3|ogg|wav|m4a)/i);
+   assert.doesNotMatch(script, /new Audio\(/);
+   new Function(script);
+diff --git a/build/test_thinka_theme.js b/build/test_thinka_theme.js
+index be17e49f..4ffc436f 100644
+--- a/build/test_thinka_theme.js
++++ b/build/test_thinka_theme.js
+@@ -157,6 +157,21 @@ test('congratulations JS snippet stays on light paper', () => {
+   assert.match(css, /#containerCode \.kwd \{/);
+ });
+ 
++test('shared Thinka FX ships locally for wave-1 games', () => {
++  const js = read('appengine/common/thinka-fx.js');
++  const css = read('appengine/common/thinka-fx.css');
++  assert.match(js, /ThinkaFx/);
++  assert.match(js, /prefers-reduced-motion/);
++  assert.match(js, /MAX_CONFETTI/);
++  assert.match(css, /prefers-reduced-motion/);
++  assert.doesNotMatch(js, /https?:\/\//);
++  for (const page of ['maze.html', 'arcade.html', 'keys.html', 'reboot.html']) {
++    const html = read('appengine/' + page);
++    assert.match(html, /common\/thinka-fx\.css/, page);
++    assert.match(html, /common\/thinka-fx\.js/, page);
++  }
++});
++
+ test('teacher unlock dialog ids are unchanged', () => {
+   const src = read('appengine/src/html.js');
+   assert.match(src, /id="dialogTeacherUnlock"/);

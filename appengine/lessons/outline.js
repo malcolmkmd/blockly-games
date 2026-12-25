@@ -6,7 +6,8 @@
 /**
  * Term 1 2027: eight weeks, ids t1wN. Week 1 is Knowing Your Computer.
  * Week 5 keeps the sequencing explainer for Grades 1–3; Grades 4–9 get
- * the route module. Later weeks register
+ * the route module. Week 6 keeps the algorithm lesson for Grades 1–3;
+ * Grades 4–9 get the planner module. Later weeks register
  * ThinkaModules['<slug>'] and set ready: true.
  */
 (function(root) {
@@ -339,6 +340,14 @@
       world: 'garden',
       ready: true,
       player: 'algorithm',
+      // Gr 1–3 keep the algorithm lesson. Grades 4–6 are the Arcade Crew
+      // (Fynbos Garden bot + rules), Grades 7–9 the Studio Crew (Gr 7 jump
+      // relays + chase(e); Gr 8–9 the CAT Seed Bank + score()).
+      tracks: {
+        early: {grades: [1, 3], player: 'algorithm'},
+        arcade: {grades: [4, 6], player: 'planner', crew: 'arcade', label: 'Fynbos Garden · Rules'},
+        studio: {grades: [7, 9], player: 'planner', crew: 'studio', label: 'Relays · Seed Bank · rules in code'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: bandsForMarket(6, {
@@ -355,7 +364,10 @@
         'Hook (2 min): Sandwich steps. Is there more than one way?',
         'Explainer (5 min): Recipe order, trace the path, pick the shorter plan.',
         'Exercise (10 min): Plan then run, then the garden maze.',
-        'Share (3 min): Are both plans algorithms?'
+        'Share (3 min): Are both plans algorithms?',
+        'Grades 4–6 (Arcade Crew, Fynbos Garden): be the comparators of a sorting network, pick the one rule that works in two gardens, then three garden-bot puzzles where one plan must pass every test garden (Gr 4 one if on 8×6, Gr 5 if/else and move n on 10×7, Gr 6 else if and and on 12×8 with Peek at the code). Then choose the game rules (win, rival, power-up, scoring) with a live preview of their own Level 1. Cart v0.2.',
+        'Grades 7–9 (Studio Crew): linear then binary search on the Seed Bank. Gr 7: three Signal Relays with jumps (filter zeros, max of two, countdown) then write the rival as chase(e, hero). Gr 8–9: the CAT Desk Seed Bank, three customer requests answered with queries (Gr 8 AND, field types and a sort; Gr 9 OR, ranges, contains and Count), a design round (data types and the primary key), then score() in the Signal Console (Gr 8 points per item, Gr 9 a multiplier and the power-up). The preview plays their own Level 1 with their code. Cart v0.2.',
+        'Projector moment: Higher/Lower rematch, the whole class against the facilitator.'
       ]
     },
     {

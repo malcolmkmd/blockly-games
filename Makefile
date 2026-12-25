@@ -94,6 +94,8 @@ test: test-levels
 	node build/test_w4_browser.js
 	node build/test_route.js
 	node build/test_w5_browser.js
+	node build/test_planner.js
+	node build/test_w6_browser.js
 	node build/test_bonus.js
 	node build/test_report_copy.js
 	node build/test_rewards.js

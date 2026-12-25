@@ -165,10 +165,26 @@
       'lessons/route-bank.js',
       'lessons/art/route-art.js',
       'lessons/route.js'
+    ],
+    // Week 6 runs ThinkaSolver for the garden bot, draws the child's W5 Level
+    // 1 (route bank and art) for the rules preview, the W2 palette and hero,
+    // the W3 cast, and Signal OS for the CAT Seed Bank.
+    planner: [
+      'common/thinka_cart.js',
+      'common/thinka_solver.js',
+      'lessons/kit.js',
+      'lessons/kit-os.js',
+      'lessons/precision-bank.js',
+      'lessons/keyline-bank.js',
+      'lessons/route-bank.js',
+      'lessons/art/route-art.js',
+      'lessons/planner-bank.js',
+      'lessons/art/planner-art.js',
+      'lessons/planner.js'
     ]
   };
   var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision'], rush: ['kit-os', 'precision', 'keyline'],
-    route: ['kit-os', 'precision', 'keyline']};
+    route: ['kit-os', 'precision', 'keyline'], planner: ['kit-os', 'precision', 'keyline', 'route']};
 
   function loadFiles(list, done) {
     var i = 0;

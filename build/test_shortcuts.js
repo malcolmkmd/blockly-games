@@ -3,7 +3,7 @@
  * Signal OS shortcut whitelist. Chrome will not let a page block
  * Ctrl+W/T/N/Tab, Alt+Tab, Alt+F4 or the Windows key, so no lesson may
  * ever ask for them. Checks the kit's lists, bindKeys(), and every
- * shortcut string in the Week 2 sources.
+ * shortcut string in the Week 2, 4, 5 and 6 sources.
  * Run: node build/test_shortcuts.js
  */
 'use strict';
@@ -131,6 +131,28 @@ test('every shortcut string in the Week 5 sources (Karoo Trails, Relays, Network
   (keys[1].match(/^\s{6}(\w+):/gm) || []).map((k) => k.trim().replace(':', '')).forEach((k) => {
     assert.ok(OS.isAllowed(k), 'route binds ' + k);
   });
+});
+
+test('every shortcut string in the Week 6 sources (Fynbos Garden, jump relays, Seed Bank) is whitelisted', () => {
+  ['appengine/lessons/planner.js', 'appengine/lessons/planner-bank.js', 'appengine/lessons/art/planner-art.js'].forEach((rel) => {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    shortcutStrings(src).forEach((combo) => {
+      assert.ok(OS.isAllowed(combo), rel + ' uses ' + combo);
+    });
+    NEVER.filter((combo) => combo.indexOf('+') !== -1).forEach((combo) => {
+      assert.strictEqual(src.indexOf("'" + combo + "'"), -1, rel + ' mentions ' + combo);
+    });
+  });
+  // The gardens and the Seed Bank bind only Enter (run), Delete (remove a block) and Escape, and never inside a text field.
+  const planner = fs.readFileSync(path.join(ROOT, 'appengine/lessons/planner.js'), 'utf8');
+  const blocks = planner.match(/onKeys\(ctx, \{([\s\S]*?)\n {4}\}\);/g) || [];
+  assert.ok(blocks.length >= 2, 'the garden and the Seed Bank bind keys through onKeys');
+  blocks.forEach((block) => {
+    (block.match(/^\s{6}(\w+):/gm) || []).map((k) => k.trim().replace(':', '')).forEach((k) => {
+      assert.ok(['Enter', 'Delete', 'Escape'].indexOf(k) !== -1 && OS.isAllowed(k), 'planner binds ' + k);
+    });
+  });
+  assert.ok(/t\.tagName === 'TEXTAREA' \|\| t\.tagName === 'INPUT' \|\| t\.tagName === 'SELECT'/.test(planner), 'keys never fire inside a text field');
 });
 
 test('speedrun hints only teach whitelisted keys', () => {

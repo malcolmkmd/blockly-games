@@ -35,9 +35,21 @@
     start: startRoute,
     makeFields: [{id: 'prompt', label: 'Ask about order'}, {id: 'answer', label: 'The answer'}]
   });
+  // Grades 4–9 keep going inside the planner module (a tier-4 garden or an
+  // extra Seed Bank request). Grades 1–3 keep the in-page challenge.
+  function startPlanner(session) {
+    var grade = Number(session && session.grade) || 0;
+    if (grade >= 4) {
+      root.location.href = 'lesson-play.html?week=6&overtime=1&grade=' + grade + '&stay=1';
+      return;
+    }
+    ThinkaBonus.paintChallenge();
+  }
+
   ThinkaBonus.register('t1w6', {
     concept: 'Algorithms',
     generate: pack('First you', 'Plan', ['Plan', 'Guess', 'Skip']),
+    start: startPlanner,
     makeFields: [{id: 'prompt', label: 'Ask about a plan'}, {id: 'answer', label: 'The answer'}]
   });
   ThinkaBonus.register('t1w7', {

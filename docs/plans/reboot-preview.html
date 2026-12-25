@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1366">
+<title>Reboot revamp preview · Fix-it Depot</title>
+<!--
+  Static mock for docs/plans/reboot-revamp.md. Self-contained: inline CSS, SVG and JS.
+  Fonts load from the bundled repo copies by relative path. Nothing is fetched from the network.
+  Designed for 1366×900. Three tabs: Play screen, Job map, Weekly bonus.
+-->
+<style>
+@font-face { font-family: "Bricolage Grotesque"; src: url("../../appengine/common/fonts/bricolage-800.woff2") format("woff2"); font-weight: 800; }
+@font-face { font-family: "Andika"; src: url("../../appengine/common/fonts/andika-400.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Andika"; src: url("../../appengine/common/fonts/andika-700.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../appengine/common/fonts/jetbrains-700.woff2") format("woff2"); font-weight: 700; }
+
+:root {
+  --paper-0: #FBF6EC; --paper-1: #FFFFFF; --paper-2: #F2EADB; --paper-3: #E6DBC6;
+  --ink: #241C35; --ink-2: #5B5170; --ink-3: #8E86A0;
+  --ember: #FF5A1F; --ember-deep: #D9400B; --ember-tint: #FFE3D6; --ember-belly: #FF8A5A;
+  --sky: #3FA9F5; --sky-tint: #DDF0FE; --jac: #8B6CF6; --jac-tint: #ECE6FF; --jac-deep: #6E4FE0;
+  --fyn: #1FA463; --fyn-tint: #DAF5E6; --sun: #FFC233; --sun-tint: #FFF3CC;
+  --pro: #FF6FA3; --pro-tint: #FFE3EE; --tide: #14B8A6; --tide-tint: #D5F6F1;
+  --ochre: #C9772B; --ochre-tint: #F6E4D0;
+  --night-0: #1B1530; --night-1: #2A2147; --night-2: #3A2F5E; --firefly: #FFE066;
+  --w-bg: var(--night-1); --w-ground: var(--night-2);
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-text: "Andika", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  /* Intermediate band (Grade 4–6) is the mock's default. */
+  --stroke: 2.5px; --lift: 4px; --r-card: 16px; --r-chip: 10px; --tap: 52px;
+  --t-tap: 90ms; --t-quick: 160ms; --t-move: 240ms;
+  --ease-snap: cubic-bezier(.2,.9,.3,1.35); --ease-out: cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  width: 1366px; min-height: 900px; margin: 0 auto;
+  font-family: var(--f-text); font-size: 19px; color: var(--ink);
+  background: var(--w-bg);
+}
+
+/* ---------- mock tabs (not part of the game) ---------- */
+.mock-tabs {
+  height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px;
+  background: var(--paper-0); border-bottom: 2px solid var(--ink); font-size: 14px;
+}
+.mock-tabs b { font-family: var(--f-display); margin-right: 10px; }
+.mock-tabs button {
+  font: 700 14px var(--f-text); color: var(--ink); background: var(--paper-1);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 2px 12px; cursor: pointer;
+}
+.mock-tabs button[aria-selected="true"] { background: var(--ember); }
+.mock-tabs .note { margin-left: auto; color: var(--ink-2); }
+.view { display: none; position: relative; height: 868px; overflow: hidden; }
+.view.on { display: block; }
+
+/* ---------- depot backdrop: pegboard on Night Shift ---------- */
+.depot {
+  background:
+    radial-gradient(var(--night-2) 2px, transparent 2.2px) 0 0 / 28px 28px,
+    var(--w-bg);
+}
+.bench-strip {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 168px;
+  background: var(--ochre); border-top: 6px solid var(--ink);
+}
+.bench-strip::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18px; background: #B3661F;
+}
+
+/* ---------- cards and buttons ---------- */
+.card {
+  background: var(--paper-1); border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card); box-shadow: 0 var(--lift) 0 var(--ink);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--tap); padding: 0 22px; font: 700 19px var(--f-text); color: var(--ink);
+  background: var(--paper-1); border: var(--stroke) solid var(--ink); border-radius: 999px;
+  box-shadow: 0 var(--lift) 0 var(--ink); cursor: pointer;
+  transition: transform var(--t-tap) var(--ease-out), box-shadow var(--t-tap) var(--ease-out);
+}
+.btn:active { transform: translateY(var(--lift)); box-shadow: 0 0 0 var(--ink); }
+.btn--go { background: var(--ember); }
+.btn--help { background: var(--pro-tint); }
+.btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 800; margin: 0; line-height: 1.15; }
+
+/* ---------- HUD ---------- */
+.hud {
+  position: absolute; left: 16px; right: 16px; top: 12px; height: 64px;
+  display: flex; align-items: center; gap: 12px; z-index: 5;
+}
+.hud .card { height: 56px; display: flex; align-items: center; padding: 0 16px; gap: 10px; }
+.badge-world { font-family: var(--f-display); font-size: 20px; }
+.badge-world .dot {
+  width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--ink);
+  background: var(--night-1); display: grid; place-items: center;
+}
+.badge-world small { font-family: var(--f-text); font-weight: 700; font-size: 16px; color: var(--ink-2); }
+.trace-card { flex: 1; justify-content: center; }
+.trace { position: relative; display: flex; align-items: center; gap: 0; }
+.trace .seg { width: 46px; height: 6px; background: var(--paper-3); border-radius: 3px; }
+.trace .seg.on { background: var(--ember); }
+.trace .node {
+  width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--ink);
+  background: var(--paper-1); display: grid; place-items: center;
+  font: 800 13px var(--f-display);
+}
+.trace .node.done { background: var(--ember); }
+.trace .node.now { background: var(--sun); animation: pulse 1.6s ease-in-out infinite; }
+.trace .node.opt { border-style: dashed; color: var(--ink-2); }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+.xp-chip { font-family: var(--f-display); font-size: 20px; background: var(--sun-tint) !important; }
+.icon-btn { width: 56px; justify-content: center; padding: 0 !important; cursor: pointer; }
+
+/* ---------- play screen ---------- */
+.ticket {
+  position: absolute; left: 32px; top: 96px; width: 300px; padding: 16px 18px;
+  transform: rotate(-1.5deg); background: var(--paper-0) !important;
+}
+.ticket .kicker { font: 700 15px var(--f-text); color: var(--ink-2); letter-spacing: .04em; }
+.ticket h2 { font-size: 28px; margin: 4px 0 8px; }
+.ticket p { margin: 0; font-size: 17px; line-height: 1.4; }
+.ticket .rush {
+  display: inline-block; margin-top: 10px; padding: 2px 10px; border-radius: 999px;
+  background: var(--sun-tint); border: 2px solid var(--ink); font-size: 15px; font-weight: 700;
+}
+.patch {
+  position: absolute; left: 408px; top: 104px; width: 560px; height: 470px; padding: 22px;
+  background: var(--paper-2) !important;
+}
+.patch-screen {
+  height: 170px; border-radius: 14px; border: 3px solid var(--ink); background: var(--paper-1);
+  display: flex; align-items: center; justify-content: center; gap: 22px; position: relative;
+}
+.patch-screen .eye { width: 26px; height: 40px; border-radius: 13px; background: var(--ink); }
+.patch-screen .eye.sleepy { height: 10px; border-radius: 5px; margin-top: 18px; }
+.patch-screen .mouth {
+  position: absolute; left: 50%; bottom: 34px; width: 46px; height: 8px; margin-left: -23px;
+  border-radius: 4px; background: var(--ink);
+}
+.patch-screen .label {
+  position: absolute; left: 14px; top: 10px; font: 800 15px var(--f-display); color: var(--ink-2);
+}
+.fans { display: flex; gap: 18px; margin-top: 22px; }
+.fan {
+  flex: 1; height: 130px; border-radius: 14px; border: 2.5px solid var(--ink);
+  background: var(--paper-1); display: grid; place-items: center; position: relative;
+}
+.fan svg { width: 86px; height: 86px; }
+.fan .tag {
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--fyn); border: 2px solid var(--ink); display: grid; place-items: center;
+}
+.fan .name { position: absolute; bottom: 6px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.restart {
+  margin-top: 20px; height: 82px; border-radius: 14px; border: 2.5px dashed var(--ink);
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  font: 800 22px var(--f-display); background: var(--paper-1);
+}
+.restart .lamp {
+  width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--paper-3);
+  transition: background var(--t-quick);
+}
+.restart.lit { border-style: solid; background: var(--fyn-tint); }
+.restart.lit .lamp { background: var(--fyn); }
+
+.bot-spot { position: absolute; left: 70px; bottom: 150px; width: 150px; height: 190px; z-index: 3; }
+.chip {
+  position: absolute; left: 40px; bottom: 352px; max-width: 330px; z-index: 4;
+  padding: 10px 16px; font-weight: 700; font-size: 19px; line-height: 1.3;
+  background: var(--paper-1); border: var(--stroke) solid var(--ink); border-radius: 16px 16px 16px 4px;
+  box-shadow: 0 var(--lift) 0 var(--ink);
+  transition: background var(--t-quick);
+}
+.chip.mistake { background: var(--jac-tint); }
+.chip .kc { font-family: var(--f-mono); font-size: 16px; padding: 0 6px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper-1); }
+
+.keystrip {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 4;
+  display: flex; align-items: flex-end; gap: 10px; padding: 14px 18px 18px;
+}
+.keystrip .lbl { position: absolute; top: -30px; left: 0; font: 700 16px var(--f-text); color: var(--paper-0); }
+.kcap {
+  min-width: 80px; height: 72px; padding: 0 14px; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--paper-1); box-shadow: 0 6px 0 var(--ink);
+  display: grid; place-items: center; font: 700 20px var(--f-mono); cursor: pointer; user-select: none;
+  transition: transform 60ms, box-shadow 60ms, background 60ms;
+}
+.kcap.wide { min-width: 220px; }
+.kcap.enter { min-width: 120px; }
+.kcap.want { outline: 4px dashed var(--ember); outline-offset: 4px; }
+.kcap.down { transform: translateY(6px); box-shadow: 0 0 0 var(--ink); background: var(--ember); }
+.kcap.dim { color: var(--ink-3); }
+.plus { font: 800 34px var(--f-display); color: var(--paper-0); align-self: center; }
+
+.side-help {
+  position: absolute; right: 32px; top: 104px; width: 330px; padding: 16px 18px;
+}
+.side-help h3 { font-size: 20px; margin-bottom: 8px; }
+.ladder { list-style: none; margin: 0; padding: 0; font-size: 16px; line-height: 1.35; }
+.ladder li { display: flex; gap: 10px; margin: 8px 0; }
+.ladder .n {
+  flex: 0 0 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink);
+  display: grid; place-items: center; font: 800 13px var(--f-display); background: var(--jac-tint);
+}
+.mock-hint {
+  position: absolute; right: 32px; top: 470px; width: 330px; font-size: 15px; color: var(--paper-0);
+  line-height: 1.4;
+}
+.mock-hint b { color: var(--sun); }
+
+/* ---------- end-of-job card ---------- */
+.dim {
+  position: absolute; inset: 0; background: rgba(36, 28, 53, 0.4); z-index: 8;
+  display: none; align-items: flex-end; justify-content: center;
+}
+.dim.on { display: flex; }
+.endcard {
+  width: 640px; margin-bottom: 70px; padding: 26px 30px 28px; text-align: center; position: relative;
+  animation: slideup var(--t-move) var(--ease-snap);
+}
+@keyframes slideup { from { transform: translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+.endcard .bot-mini { position: absolute; left: -110px; bottom: -10px; width: 120px; height: 150px; }
+.stars { display: flex; justify-content: center; align-items: center; gap: 0; margin: 14px 0 8px; }
+.stars .wire { width: 40px; height: 6px; background: var(--paper-3); border-radius: 3px; }
+.stars .wire.on { background: var(--ember); }
+.stars svg { width: 64px; height: 64px; }
+.stars .star.pop { animation: starpop var(--t-quick) var(--ease-snap); }
+@keyframes starpop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.endcard p { margin: 4px 0 16px; font-size: 19px; }
+.stats { display: flex; justify-content: center; gap: 18px; font-size: 15px; color: var(--ink-2); margin-bottom: 18px; }
+.stats b { font-family: var(--f-display); color: var(--ink); font-size: 18px; }
+.endcard .row { display: flex; justify-content: center; gap: 14px; }
+.xp-float { position: absolute; right: 26px; top: 18px; font: 800 22px var(--f-display); color: var(--ember-deep); }
+
+/* ---------- job map ---------- */
+.map-wrap { position: absolute; left: 24px; right: 24px; top: 92px; bottom: 16px; }
+.shelf { padding: 14px 18px 16px; margin-bottom: 18px; }
+.shelf-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.shelf-head h2 { font-size: 24px; }
+.shelf-head span { font-size: 16px; color: var(--ink-2); }
+.weeks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+.wk {
+  position: relative; min-height: 78px; border-radius: 12px; border: 2.5px solid var(--ink);
+  background: var(--paper-1); padding: 8px 10px 8px 14px; font-size: 14px; line-height: 1.25; overflow: hidden;
+}
+.wk::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--wc); }
+.wk b { display: block; font-family: var(--f-display); font-size: 15px; }
+.wk.locked { border-style: dashed; background: var(--paper-2); color: var(--ink-2); }
+.wk.new { box-shadow: 0 0 0 4px var(--sun); animation: pulse 1.8s ease-in-out infinite; }
+.wk .stamp {
+  position: absolute; right: 6px; bottom: 6px; font: 800 12px var(--f-display); padding: 1px 6px;
+  border: 2px solid var(--fyn); color: var(--fyn); border-radius: 6px; transform: rotate(-8deg); background: var(--paper-1);
+}
+.chapters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.chap { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 96px; }
+.chap.locked { border-style: dashed; background: var(--paper-2); box-shadow: none; }
+.chap .num {
+  flex: 0 0 46px; height: 46px; border-radius: 12px; border: 2.5px solid var(--ink);
+  display: grid; place-items: center; font: 800 22px var(--f-display); background: var(--paper-2);
+}
+.chap.done .num { background: var(--ember); }
+.chap.cur .num { background: var(--sun); }
+.chap .info { flex: 0 0 150px; min-width: 0; }
+.chap .info h3 { font-size: 17px; }
+.chap .info small { font-size: 13px; color: var(--ink-2); line-height: 1.25; display: block; }
+.chap .jobs { display: flex; align-items: center; flex-wrap: nowrap; flex: 1; min-width: 0; }
+.chap .jobs .seg { width: 10px; flex: 0 0 10px; height: 5px; background: var(--paper-3); }
+.chap .jobs .job { flex: 0 0 40px; }
+.chap .jobs .tag { white-space: nowrap; font-size: 12px; }
+.chap .jobs .seg.on { background: var(--ember); }
+.job {
+  width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--paper-1);
+  display: grid; place-items: center; font: 800 12px var(--f-display); position: relative; cursor: default;
+}
+.job.done { background: var(--ember); }
+.job.now { background: var(--sun); animation: pulse 1.6s ease-in-out infinite; }
+.job.lock { border-style: dashed; background: var(--paper-2); color: var(--ink-3); }
+.job.opt { border-radius: 10px; transform: rotate(45deg) scale(.82); }
+.job.opt span { transform: rotate(-45deg); }
+.job .pick {
+  position: absolute; top: -22px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font: 700 11px var(--f-text); background: var(--sky-tint); border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 4px;
+}
+.seg-ctl { display: inline-flex; border: 2.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--paper-1); }
+.seg-ctl button { font: 700 15px var(--f-text); border: 0; background: transparent; padding: 0 14px; height: 44px; cursor: pointer; color: var(--ink); white-space: nowrap; }
+.seg-ctl button[aria-pressed="true"] { background: var(--ember); }
+.legend { display: flex; gap: 18px; align-items: center; font-size: 14px; color: var(--paper-0); margin-top: 12px; }
+.legend i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); vertical-align: -4px; margin-right: 6px; }
+
+/* ---------- weekly bonus ---------- */
+.child-screen {
+  position: absolute; left: 24px; top: 20px; width: 800px; height: 828px; overflow: hidden;
+  border-radius: 18px; border: 3px solid var(--ink); background: var(--night-0);
+}
+.child-screen .lesson-bg {
+  position: absolute; inset: 0; padding: 28px 32px;
+  background: radial-gradient(var(--night-2) 2px, transparent 2.2px) 0 0 / 28px 28px, var(--night-0);
+  color: var(--paper-0);
+}
+.lesson-bg h2 { font-size: 30px; }
+.lesson-bg .done-pill {
+  display: inline-flex; gap: 8px; align-items: center; margin-top: 10px; padding: 4px 14px;
+  border-radius: 999px; background: var(--fyn); color: var(--ink); border: 2px solid var(--ink); font-weight: 700;
+}
+.offer-dim { position: absolute; inset: 0; background: rgba(36,28,53,0.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 140px; }
+.offer { width: 700px; padding: 18px 26px 16px; text-align: center; }
+.offer h2 { font-size: 28px; margin-top: 2px; }
+.offer > p { margin: 6px 0 14px; font-size: 17px; }
+.offer .bot-top { width: 66px; height: 82px; margin: -4px auto 0; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: left; }
+.choice { padding: 14px 16px 16px; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.choice h3 { font-size: 22px; }
+.choice p { margin: 0; font-size: 16px; line-height: 1.35; color: var(--ink-2); }
+.choice .art { height: 92px; overflow: hidden; border-radius: 12px; border: 2px solid var(--ink); display: grid; place-items: center; }
+.choice.depot .art { background: var(--night-1); }
+.choice.keep .art { background: var(--paper-2); }
+.choice .meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.tag {
+  font: 700 13px var(--f-text); padding: 2px 8px; border-radius: 999px; border: 2px solid var(--ink); background: var(--paper-1);
+}
+.tag.xp { background: var(--sun-tint); }
+.tag.band { background: var(--sky-tint); }
+.choice .btn { margin-top: 4px; }
+.offer .done-link { margin-top: 14px; font-size: 16px; color: var(--ink-2); text-decoration: underline; }
+.bonus-end {
+  position: absolute; left: 24px; bottom: 16px; width: 748px; padding: 14px 18px; display: flex; gap: 16px; align-items: center;
+  background: var(--paper-0) !important;
+}
+.bonus-end h3 { font-size: 20px; }
+.bonus-end p { margin: 2px 0 0; font-size: 15px; color: var(--ink-2); }
+.patchbadge { width: 74px; height: 80px; flex: 0 0 74px; }
+.caption-small { position: absolute; left: 50px; bottom: 140px; color: var(--paper-0); font-size: 15px; }
+
+.board {
+  position: absolute; right: 24px; top: 20px; width: 498px; height: 828px; padding: 16px;
+  background: var(--paper-0) !important; overflow-y: auto;
+}
+.board h2 { font-size: 22px; }
+.board .sub { font-size: 15px; color: var(--ink-2); margin: 2px 0 12px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+  border: 2px solid var(--ink); font-weight: 700; font-size: 15px;
+}
+.pill.help { background: var(--pro); } .pill.work { background: var(--sky-tint); }
+.pill.bonus { background: var(--sun); } .pill.done { background: var(--fyn-tint); }
+.pill.away { background: var(--paper-2); border-style: dashed; }
+.tiles { display: flex; flex-direction: column; gap: 6px; }
+.tile {
+  display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center;
+  padding: 6px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper-1);
+}
+.tile .mono {
+  width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--ink);
+  display: grid; place-items: center; font: 800 17px var(--f-display);
+}
+.tile .who { font-weight: 700; font-size: 17px; }
+.tile .where { font-size: 14px; color: var(--ink-2); }
+.tile .st { font-weight: 700; font-size: 14px; padding: 2px 10px; border-radius: 999px; border: 2px solid var(--ink); white-space: nowrap; }
+.tile.is-help { border-color: var(--ink); box-shadow: 0 0 0 3px var(--pro); }
+.st.bonus { background: var(--sun); } .st.help { background: var(--pro); } .st.work { background: var(--sky-tint); } .st.done { background: var(--fyn-tint); }
+.rules { margin-top: 14px; padding: 12px 14px; border: 2px dashed var(--ink); border-radius: 12px; font-size: 14px; line-height: 1.45; background: var(--paper-1); }
+.rules b { font-family: var(--f-display); font-size: 15px; }
+.rules ol { margin: 6px 0 0; padding-left: 20px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-weight: 700; font-size: 15px; }
+.switch { width: 54px; height: 30px; border-radius: 999px; border: 2.5px solid var(--ink); background: var(--fyn); position: relative; }
+.switch::after { content: ""; position: absolute; right: 3px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--paper-1); border: 2px solid var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<nav class="mock-tabs" role="tablist">
+  <b>Reboot revamp · mock</b>
+  <button role="tab" aria-selected="true" data-view="v-play">1 · Play screen</button>
+  <button role="tab" aria-selected="false" data-view="v-map">2 · Job map</button>
+  <button role="tab" aria-selected="false" data-view="v-bonus">3 · Weekly bonus</button>
+  <span class="note">Static mock for reboot-revamp.md · Fix-it Depot · Intermediate band · 1366×900</span>
+</nav>
+
+<!-- =============================================================== -->
+<!-- 1. PLAY SCREEN: job 3.6 "Restart combo"                         -->
+<!-- =============================================================== -->
+<section class="view depot on" id="v-play" data-band="intermediate">
+  <header class="hud">
+    <div class="card badge-world">
+      <span class="dot" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M14 4a5 5 0 0 0-4.7 6.6L4 16l4 4 5.4-5.3A5 5 0 0 0 20 10l-3 1-3-3 1-3z" fill="var(--sun)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/></svg></span>
+      <span>Fix-it Depot · 3.6 <small>Restart combo</small></span>
+    </div>
+    <div class="card trace-card" aria-label="Chapter 3 progress: job 6 of 7">
+      <div class="trace" id="hudTrace"></div>
+    </div>
+    <div class="card xp-chip" title="XP">★ 340</div>
+    <button class="btn btn--help" type="button" style="height:56px">✋ Need help</button>
+    <div class="card icon-btn" title="Music off in class" aria-label="Music off">
+      <svg width="26" height="26" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="18" r="2.6" fill="var(--paper-3)" stroke="var(--ink)" stroke-width="2"/><circle cx="17" cy="16" r="2.6" fill="var(--paper-3)" stroke="var(--ink)" stroke-width="2"/><path d="M3 3l18 18" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </div>
+  </header>
+
+  <div class="card ticket">
+    <div class="kicker">JOB TICKET · CHAPTER 3 · OVERHEAT</div>
+    <h2>Restart combo</h2>
+    <p>All three fans are stopped. Now restart PATCH: <b>hold Ctrl, then tap Enter.</b></p>
+    <span class="rush">Rush ribbon under 20s (optional)</span>
+  </div>
+
+  <div class="card patch" aria-label="PATCH, the building computer, on the workbench">
+    <div class="patch-screen" id="patchFace">
+      <span class="label">PATCH</span>
+      <span class="eye sleepy"></span><span class="eye sleepy"></span>
+      <span class="mouth"></span>
+    </div>
+    <div class="fans">
+      <div class="fan"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/><path d="M30 30 Q30 8 42 12 Q38 24 30 30 Q52 30 48 42 Q36 38 30 30 Q30 52 18 48 Q22 36 30 30 Q8 30 12 18 Q24 22 30 30" fill="var(--sky)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="30" cy="30" r="5" fill="var(--sun)" stroke="var(--ink)" stroke-width="2.5"/></svg><span class="tag"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="name">Fan A · stopped</span></div>
+      <div class="fan"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/><path d="M30 30 Q30 8 42 12 Q38 24 30 30 Q52 30 48 42 Q36 38 30 30 Q30 52 18 48 Q22 36 30 30 Q8 30 12 18 Q24 22 30 30" fill="var(--sky)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" transform="rotate(25 30 30)"/><circle cx="30" cy="30" r="5" fill="var(--sun)" stroke="var(--ink)" stroke-width="2.5"/></svg><span class="tag"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="name">Fan B · stopped</span></div>
+      <div class="fan"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/><path d="M30 30 Q30 8 42 12 Q38 24 30 30 Q52 30 48 42 Q36 38 30 30 Q30 52 18 48 Q22 36 30 30 Q8 30 12 18 Q24 22 30 30" fill="var(--sky)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" transform="rotate(50 30 30)"/><circle cx="30" cy="30" r="5" fill="var(--sun)" stroke="var(--ink)" stroke-width="2.5"/></svg><span class="tag"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="name">Fan C · stopped</span></div>
+    </div>
+    <div class="restart" id="restartPanel"><span class="lamp"></span><span id="restartText">Restart: waiting</span></div>
+  </div>
+
+  <div class="card side-help">
+    <h3>Stuck? The hint ladder</h3>
+    <ol class="ladder">
+      <li><span class="n">1</span><span><b>Nudge:</b> Thinka Bot holds up a card: "Hold Ctrl first."</span></li>
+      <li><span class="n">2</span><span><b>Show:</b> ghost key-caps press Ctrl, then Enter, on the strip below.</span></li>
+      <li><span class="n">3</span><span><b>Do it with me:</b> Ctrl stays lit for you. You tap Enter.</span></li>
+    </ol>
+    <p style="font-size:14px;color:var(--ink-2);margin:10px 0 0">Shows by itself after 2 wrong tries or 20 seconds. Each rung counts as a hint for stars.</p>
+  </div>
+  <p class="mock-hint"><b>Try it:</b> press <b>Ctrl + Enter</b> (or click the key-caps). Press <b>Enter</b> alone to see the mistake chip. On a Mac the strip says Cmd.</p>
+
+  <div class="bench-strip"></div>
+  <div class="bot-spot" id="botPlay"></div>
+  <div class="chip" id="playChip">Hold <span class="kc" data-mod>Ctrl</span>, then tap <span class="kc">Enter</span>.</div>
+
+  <div class="card keystrip" style="background:var(--night-2)" aria-label="Live key strip">
+    <span class="lbl">Keys you are holding light up</span>
+    <div class="kcap want" id="kCtrl" data-key="ctrl">Ctrl</div>
+    <div class="kcap dim" id="kShift" data-key="shift">Shift</div>
+    <div class="kcap dim" id="kAlt" data-key="alt">Alt</div>
+    <div class="kcap wide dim" id="kSpace" data-key="space">Space</div>
+    <span class="plus" aria-hidden="true">+</span>
+    <div class="kcap enter want" id="kEnter" data-key="enter">Enter ↵</div>
+  </div>
+
+  <div class="dim" id="endDim">
+    <div class="card endcard" role="dialog" aria-label="Job done">
+      <div class="bot-mini" id="botEnd"></div>
+      <span class="xp-float">+15 XP</span>
+      <h2 style="font-size:30px">PATCH restarted!</h2>
+      <div class="stars" id="endStars"></div>
+      <p id="endLine">Fixed with no hints. Rush ribbon earned.</p>
+      <div class="stats"><span>Time <b>0:12</b></span><span>Tries <b>1</b></span><span>Hints <b>0</b></span><span><b style="color:var(--sun);-webkit-text-stroke:1px var(--ink)">▲</b> Rush</span></div>
+      <div class="row">
+        <button class="btn" type="button" id="againBtn">↺ Try again</button>
+        <button class="btn btn--go" type="button" id="nextBtn">Next job: 3.7 →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<!-- 2. JOB MAP                                                       -->
+<!-- =============================================================== -->
+<section class="view depot" id="v-map">
+  <header class="hud">
+    <div class="card badge-world">
+      <span class="dot" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M14 4a5 5 0 0 0-4.7 6.6L4 16l4 4 5.4-5.3A5 5 0 0 0 20 10l-3 1-3-3 1-3z" fill="var(--sun)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/></svg></span>
+      <span>Fix-it Depot · <small>Job map</small></span>
+    </div>
+    <div class="card" style="flex:1;justify-content:center;gap:14px">
+      <span style="font-weight:700;font-size:15px;color:var(--ink-2);white-space:nowrap">Track by grade:</span>
+      <div class="seg-ctl" role="group" aria-label="Track">
+        <button type="button" data-band="gentle" aria-pressed="false">Gentle 3–4</button>
+        <button type="button" data-band="standard" aria-pressed="true">Standard 5–6</button>
+        <button type="button" data-band="fast" aria-pressed="false">Fast lane 7–9</button>
+      </div>
+    </div>
+    <div class="card xp-chip">★ 340</div>
+    <div class="card" style="font-weight:700">🔧 Workbench</div>
+  </header>
+
+  <div class="map-wrap">
+    <div class="card shelf">
+      <div class="shelf-head">
+        <h2>Bonus shelf</h2>
+        <span>One Depot Bonus job a week. It unlocks when you finish that week's class task. XP and badges only, never stars.</span>
+      </div>
+      <div class="weeks" id="weeks"></div>
+    </div>
+    <div class="chapters" id="chapters"></div>
+    <div class="legend">
+      <span><i style="background:var(--ember)"></i>Done</span>
+      <span><i style="background:var(--sun)"></i>Now</span>
+      <span><i style="background:var(--paper-1)"></i>Open</span>
+      <span><i style="background:var(--paper-2);border-style:dashed"></i>Locked (name still shown)</span>
+      <span><i style="border-radius:4px;transform:rotate(45deg) scale(.8)"></i>Extra job ◇ (optional)</span>
+      <span style="margin-left:auto">Chapters = old acts I–X, so the hub still counts <b>reboot1…reboot10</b>.</span>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<!-- 3. WEEKLY BONUS                                                  -->
+<!-- =============================================================== -->
+<section class="view depot" id="v-bonus">
+  <div class="child-screen" aria-label="Thandi's laptop, Grade 6">
+    <div class="lesson-bg">
+      <div style="font-size:15px;opacity:.8">Thandi · Grade 6 · Week 2 · Firefly Veld</div>
+      <h2>Firefly Pop 5 done!</h2>
+      <span class="done-pill">✓ Class task done · ★★★</span>
+    </div>
+    <div class="offer-dim">
+      <div class="card offer" role="dialog" aria-label="Keep going">
+        <div class="bot-top" id="botOffer"></div>
+        <h2>You finished early. Pick one!</h2>
+        <p>Bonus play earns XP and badges. Your stars stay exactly as they are.</p>
+        <div class="choices">
+          <div class="card choice keep">
+            <div class="art">
+              <svg width="140" height="84" viewBox="0 0 160 96" aria-hidden="true">
+                <rect x="10" y="14" width="64" height="70" rx="10" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>
+                <rect x="86" y="14" width="64" height="70" rx="10" fill="var(--jac-tint)" stroke="var(--ink)" stroke-width="3"/>
+                <text x="42" y="62" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="var(--ink)">?</text>
+                <path d="M104 50h28M118 36v28" stroke="var(--jac-deep)" stroke-width="6" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h3>Keep going</h3>
+            <p>Harder firefly puzzles from Thinka Bot, then make one for a friend.</p>
+            <div class="meta"><span class="tag xp">+4 XP a puzzle</span><span class="tag band">Every grade</span></div>
+            <button class="btn" type="button">Keep going</button>
+          </div>
+          <div class="card choice depot">
+            <div class="art">
+              <svg width="130" height="86" viewBox="0 0 170 112" aria-hidden="true">
+                <circle cx="24" cy="24" r="4" fill="var(--firefly)"/><circle cx="146" cy="30" r="3" fill="var(--firefly)"/><circle cx="138" cy="88" r="4" fill="var(--firefly)"/>
+                <path d="M85 6v12" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+                <path d="M70 18h30l6 10H64z" fill="var(--ember)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+                <rect x="60" y="28" width="50" height="60" rx="10" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="3"/>
+                <path d="M72 58 q6-14 13 0 t13 0" fill="none" stroke="var(--jac)" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 5"/>
+                <rect x="64" y="88" width="42" height="10" rx="4" fill="var(--ember)" stroke="var(--ink)" stroke-width="3"/>
+                <path d="M106 66 q22 -4 30 18" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+                <path d="M106 66 q22 -4 30 18" fill="none" stroke="var(--ember)" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="136" cy="84" r="5" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="2.5"/>
+              </svg>
+            </div>
+            <h3>Depot Bonus</h3>
+            <p>A firefly lantern just arrived broken. Re-wire it with careful drags, then double-click to test.</p>
+            <div class="meta"><span class="tag xp">+15 XP · badge</span><span class="tag band">Grade 4–9</span><span class="tag">3 stages</span></div>
+            <button class="btn btn--go" type="button">Fix the lantern →</button>
+          </div>
+        </div>
+        <div class="done-link">I'm done (sign out)</div>
+      </div>
+    </div>
+    <div class="card bonus-end">
+      <svg class="patchbadge" viewBox="0 0 74 80" aria-hidden="true">
+        <path d="M37 4l31 18v36L37 76 6 58V22z" fill="var(--ember)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M37 11l25 14.5v29L37 69 12 54.5v-29z" fill="none" stroke="var(--paper-1)" stroke-width="2" stroke-dasharray="4 4"/>
+        <path d="M45 28a8 8 0 0 0-7.5 10.5L29 47l4 4 8.5-8.5A8 8 0 0 0 52 35l-5 1.5-3.5-3.5z" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>
+      <div style="flex:1">
+        <h3>After the job: Lantern fixed! +15 XP</h3>
+        <p>New badge: <b>Depot Regular</b> (1 of 3 stitches). Saved in <code>thinkaBonus_t1w2</code>, not in your lesson stars.</p>
+      </div>
+      <button class="btn" type="button" style="min-height:44px">Another machine</button>
+      <button class="btn btn--go" type="button" style="min-height:44px">I'm done</button>
+    </div>
+  </div>
+
+  <aside class="card board" aria-label="Facilitator live board">
+    <h2>Live class · Week 2</h2>
+    <div class="sub">Firefly Veld · Exercise · 0:14 · mixed Grade 2, 5, 6, 7</div>
+    <div class="pills">
+      <span class="pill help">✋ Needs help 1</span>
+      <span class="pill work">▶ Working 11</span>
+      <span class="pill bonus">🔧 Bonus 4</span>
+      <span class="pill done">✓ Done 3</span>
+      <span class="pill away">◌ Not signed in 2</span>
+    </div>
+    <div class="tiles">
+      <div class="tile is-help"><span class="mono" style="background:var(--pro-tint)">L</span><div><div class="who">Lerato M.</div><div class="where">Firefly Pop 2 · stuck 3 times</div></div><span class="st help">Needs help</span></div>
+      <div class="tile"><span class="mono" style="background:var(--sun-tint)">T</span><div><div class="who">Thandi K. · Gr 6</div><div class="where">Reboot · W2 lantern · stage 1 of 3</div></div><span class="st bonus">Bonus</span></div>
+      <div class="tile"><span class="mono" style="background:var(--sky-tint)">P</span><div><div class="who">Pieter V. · Gr 7</div><div class="where">Reboot · W2 lantern · stage 3 of 3</div></div><span class="st bonus">Bonus</span></div>
+      <div class="tile"><span class="mono" style="background:var(--fyn-tint)">A</span><div><div class="who">Amahle D. · Gr 2</div><div class="where">Keep going · round 4 (no Reboot for Grade 1–3)</div></div><span class="st bonus">Bonus</span></div>
+      <div class="tile"><span class="mono" style="background:var(--jac-tint)">S</span><div><div class="who">Sipho N. · Gr 5</div><div class="where">Firefly Pop 4 · Combo 1</div></div><span class="st work">Working</span></div>
+      <div class="tile"><span class="mono" style="background:var(--tide-tint)">N</span><div><div class="who">Naledi B. · Gr 5</div><div class="where">Class task done · signed out</div></div><span class="st done">Done</span></div>
+    </div>
+    <div class="toggle-row"><span>Reboot bonus for this class (Grade 4–9)</span><span class="switch" aria-label="On"></span></div>
+    <div class="toggle-row" style="font-weight:400"><span>Child drawer: <b>Unlock bonus</b> for one child without the class task</span><button class="btn" type="button" style="min-height:36px;font-size:15px;padding:0 12px">Unlock</button></div>
+    <div class="rules">
+      <b>When the Depot Bonus card appears</b>
+      <ol>
+        <li>Grade 4–9 (intermediate or senior band).</li>
+        <li>This week's class task is done: the bonus offer stamped <code>unlockedAt</code>, or <code>thinkaMetric_t1w2_exercise</code> (JSON) says the task is finished. Or the facilitator tapped Unlock.</li>
+        <li>The week has been taught. Future weeks never show.</li>
+        <li>Reboot bonus is on for the class.</li>
+      </ol>
+      Writes only <code>thinkaBonus_t1wN</code> (XP, badges, <code>levels</code>, <code>unlockedAt</code>). Never <code>thinkaMetric_*</code>, never a <code>_stars</code> or <code>_accuracy</code> column.
+    </div>
+  </aside>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Thinka Bot: same SVG and pose classes as common/thinka-bot.js ---------- */
+  function botSvg(pose) {
+    return '<svg class="tb tb--' + pose + '" viewBox="0 -8 120 158" role="img" aria-label="Thinka Bot" style="width:100%;height:100%;overflow:visible">' +
+      '<g class="tb-move">' +
+      '<g class="tb-sparks"><path d="M14 40l2.2 4.4 4.8.4-3.6 3.2 1.1 4.7L14 50.2 9.5 52.7l1.1-4.7-3.6-3.2 4.8-.4z" fill="var(--sun)"/><path d="M106 34l2.4 4.8 5.2.4-3.9 3.5 1.2 5.1L106 45.2l-4.9 2.6 1.2-5.1-3.9-3.5 5.2-.4z" fill="var(--sun)"/></g>' +
+      '<circle cx="60" cy="134" r="13" fill="var(--ink)"/><circle cx="60" cy="134" r="5" fill="var(--sun)"/>' +
+      '<path class="tb-arm-l" d="M31 100 Q19 106 17 118" fill="none" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>' +
+      '<path class="tb-arm-l-fill" d="M31 100 Q19 106 17 118" fill="none" stroke="var(--ember)" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M31 86Q31 77 41 77H79Q89 77 89 86V112Q89 128 73 128H47Q31 128 31 112Z" fill="var(--ember)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>' +
+      '<rect x="43" y="92" width="34" height="25" rx="12" fill="var(--ember-belly)"/>' +
+      '<path d="M52 99H68M60 99V111" stroke="var(--sun)" stroke-width="4" stroke-linecap="round"/>' +
+      '<path class="tb-arm-r" d="M89 100 Q101 106 103 118" fill="none" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>' +
+      '<path class="tb-arm-r-fill" d="M89 100 Q101 106 103 118" fill="none" stroke="var(--ember)" stroke-width="6" stroke-linecap="round"/>' +
+      '<g class="tb-card"><rect x="96" y="50" width="22" height="26" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="2.5" transform="rotate(10 107 63)"/><path d="M103 58h9M103 64h9M103 70h5" stroke="var(--jac)" stroke-width="2.5" stroke-linecap="round" transform="rotate(10 107 63)"/></g>' +
+      '<path d="M60 26V12" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<g class="tb-spark"><path d="M60 -2l3.2 6.4 7 .6-5.2 4.6 1.6 6.8L60 12.2l-6.6 3.2 1.6-6.8-5.2-4.6 7-.6z" fill="var(--sun)" stroke="var(--ink)" stroke-width="1.6"/></g>' +
+      '<g class="tb-bulb"><circle cx="60" cy="6" r="8" fill="var(--sun)" stroke="var(--ink)" stroke-width="2.5"/></g>' +
+      '<rect x="19" y="25" width="82" height="58" rx="19" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<rect x="27" y="33" width="66" height="42" rx="12" fill="var(--paper-2)"/>' +
+      '<g class="tb-eyes tb-eyes-normal"><rect x="43" y="44" width="10" height="16" rx="5" fill="var(--ink)"/><rect x="67" y="44" width="10" height="16" rx="5" fill="var(--ink)"/></g>' +
+      '<g class="tb-eyes tb-eyes-happy"><path d="M41 56q7-10 14 0M65 56q7-10 14 0" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></g>' +
+      '<g class="tb-eyes tb-eyes-look"><rect x="47" y="45" width="9" height="15" rx="4.5" fill="var(--ink)"/><rect x="71" y="45" width="9" height="15" rx="4.5" fill="var(--ink)"/></g>' +
+      '<g class="tb-eyes tb-eyes-up"><rect x="40" y="41" width="9" height="13" rx="4.5" fill="var(--ink)"/><rect x="64" y="41" width="9" height="13" rx="4.5" fill="var(--ink)"/></g>' +
+      '<g class="tb-eyes tb-eyes-squish"><path d="M43 46l9 6.5-9 6.5M77 46l-9 6.5 9 6.5" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<g class="tb-eyes tb-eyes-star"><path d="M48 44l2.4 4.8 5.2.4-3.9 3.5 1.2 5.1L48 55.2l-4.9 2.6 1.2-5.1-3.9-3.5 5.2-.4z" fill="var(--sun)"/><path d="M72 44l2.4 4.8 5.2.4-3.9 3.5 1.2 5.1L72 55.2l-4.9 2.6 1.2-5.1-3.9-3.5 5.2-.4z" fill="var(--sun)"/></g>' +
+      '<path class="tb-mouth tb-mouth-smile" d="M52 65q8 7 16 0" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle class="tb-mouth tb-mouth-o" cx="60" cy="67" r="3.4" fill="var(--ink)"/>' +
+      '<path class="tb-mouth tb-mouth-wobble" d="M51 68q4.5-3 9 0t9 0" fill="none" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<path class="tb-mouth tb-mouth-open" d="M50 64q10 12 20 0z" fill="var(--ink)"/>' +
+      '<g class="tb-dots"><circle cx="82" cy="40" r="2.6" fill="var(--jac)"/><circle cx="88" cy="46" r="2.6" fill="var(--jac)" opacity=".7"/><circle cx="84" cy="53" r="2.6" fill="var(--jac)" opacity=".45"/></g>' +
+      '</g></svg>';
+  }
+  var poseCss = document.createElement('style');
+  poseCss.textContent =
+    '.tb-eyes,.tb-mouth,.tb-dots,.tb-card,.tb-bulb,.tb-sparks{display:none}' +
+    '.tb--point .tb-eyes-look,.tb--point .tb-mouth-smile,.tb--think .tb-eyes-up,.tb--think .tb-mouth-o,.tb--think .tb-dots,' +
+    '.tb--hint .tb-eyes-up,.tb--hint .tb-mouth-o,.tb--hint .tb-card,.tb--hint .tb-bulb,.tb--bump .tb-eyes-squish,.tb--bump .tb-mouth-wobble,' +
+    '.tb--encourage .tb-eyes-happy,.tb--encourage .tb-mouth-smile,.tb--cheer .tb-eyes-happy,.tb--cheer .tb-mouth-open,.tb--cheer .tb-sparks,' +
+    '.tb--proud .tb-eyes-star,.tb--proud .tb-mouth-open,.tb--proud .tb-sparks,.tb--idle .tb-eyes-normal,.tb--idle .tb-mouth-smile{display:inline}' +
+    '.tb--hint .tb-spark{display:none}' +
+    '.tb-move{transform-origin:50% 100%}' +
+    '.tb--idle .tb-move,.tb--think .tb-move{animation:tbbob 2.4s ease-in-out infinite}' +
+    '.tb--cheer .tb-move,.tb--proud .tb-move{animation:tbhop .9s var(--ease-snap) 1}' +
+    '.tb--bump .tb-move{animation:tbbump .2s var(--ease-out)}' +
+    '.tb--point .tb-arm-r,.tb--point .tb-arm-r-fill,.tb--proud .tb-arm-r,.tb--proud .tb-arm-r-fill{d:path("M89 100 Q104 97 117 95")}' +
+    '.tb--think .tb-arm-r,.tb--think .tb-arm-r-fill{d:path("M89 104 Q104 100 95 86")}' +
+    '.tb--encourage .tb-arm-r,.tb--encourage .tb-arm-r-fill{d:path("M89 100 Q104 98 104 84")}' +
+    '.tb--cheer .tb-arm-l,.tb--cheer .tb-arm-l-fill{d:path("M31 98 Q15 88 13 72")}' +
+    '.tb--cheer .tb-arm-r,.tb--cheer .tb-arm-r-fill{d:path("M89 98 Q105 88 107 72")}' +
+    '@keyframes tbbob{50%{transform:translateY(-3px)}}' +
+    '@keyframes tbhop{40%{transform:translateY(-12px)}}' +
+    '@keyframes tbbump{40%{transform:translateX(-8px) scale(1.04,.94)}}';
+  document.head.appendChild(poseCss);
+
+  function mountBot(id, pose) {
+    var host = document.getElementById(id);
+    host.innerHTML = botSvg(pose);
+    return host.firstChild;
+  }
+  var lastPose = 0;
+  function setPose(svg, pose) {
+    var now = Date.now();
+    if (now - lastPose < 400 && pose !== 'encourage') return;
+    lastPose = now;
+    svg.setAttribute('class', 'tb tb--' + pose);
+    if (pose === 'bump') setTimeout(function () { setPose(svg, 'encourage'); }, 600);
+  }
+
+  /* ---------- tabs ---------- */
+  var tabs = document.querySelectorAll('.mock-tabs button');
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', String(t === b)); });
+      document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('on', v.id === b.dataset.view); });
+    });
+  });
+
+  /* ---------- star SVG ---------- */
+  function star(filled) {
+    return '<svg class="star" viewBox="0 0 48 48"><path d="M24 4l6 12.6 13.8 1.8-10.1 9.6 2.6 13.7L24 35l-12.3 6.7 2.6-13.7L4.2 18.4 18 16.6z" fill="' +
+      (filled ? 'var(--sun)' : 'var(--paper-1)') + '" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg>';
+  }
+
+  /* =================== 1. play screen =================== */
+  var trace = document.getElementById('hudTrace');
+  var jobs3 = [['3.1', 'done'], ['3.2', 'done'], ['3.3', 'done'], ['3.4', 'done'], ['3.5', 'done'], ['3.6', 'now'], ['3.7', 'opt']];
+  jobs3.forEach(function (j, i) {
+    if (i) trace.insertAdjacentHTML('beforeend', '<span class="seg' + (j[1] === 'done' || j[1] === 'now' ? ' on' : '') + '"></span>');
+    trace.insertAdjacentHTML('beforeend', '<span class="node ' + j[1] + '" title="Job ' + j[0] + '">' + (j[1] === 'done' ? '✓' : j[0].split('.')[1]) + '</span>');
+  });
+
+  var isMac = /mac/i.test(navigator.platform || navigator.userAgent) && !/windows/i.test(navigator.userAgent);
+  var MOD = isMac ? 'Cmd' : 'Ctrl';
+  document.getElementById('kCtrl').textContent = MOD;
+  document.querySelectorAll('[data-mod]').forEach(function (n) { n.textContent = MOD; });
+
+  var bot = mountBot('botPlay', 'point');
+  var chip = document.getElementById('playChip');
+  var held = { ctrl: false, shift: false, alt: false, space: false, enter: false };
+  var byId = function (id) { return document.getElementById(id); };
+  var caps = { ctrl: byId('kCtrl'), shift: byId('kShift'), alt: byId('kAlt'), space: byId('kSpace'), enter: byId('kEnter') };
+  var solved = false, wrong = 0;
+
+  function paintKeys() {
+    Object.keys(caps).forEach(function (k) { caps[k].classList.toggle('down', held[k]); });
+    if (held.ctrl && !held.enter && !solved) setPose(bot, 'think');
+  }
+  function mistake() {
+    wrong++;
+    chip.classList.add('mistake');
+    chip.innerHTML = 'Almost! Hold <span class="kc">' + MOD + '</span> first, then tap <span class="kc">Enter</span>.';
+    setPose(bot, 'bump');
+    var panel = document.getElementById('restartPanel');
+    panel.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 200 });
+  }
+  function success() {
+    if (solved) return;
+    solved = true;
+    var panel = document.getElementById('restartPanel');
+    panel.classList.add('lit');
+    document.getElementById('restartText').textContent = 'Restart: running';
+    document.getElementById('patchFace').innerHTML = '<span class="label">PATCH</span><span class="eye"></span><span class="eye"></span><span class="mouth" style="height:14px;border-radius:0 0 14px 14px"></span>';
+    chip.classList.remove('mistake');
+    chip.textContent = 'PATCH is back on!';
+    setPose(bot, 'cheer');
+    setTimeout(showEnd, 520);
+  }
+  function showEnd() {
+    var n = wrong <= 1 ? 3 : (wrong <= 4 ? 2 : 1);
+    var box = document.getElementById('endStars');
+    box.innerHTML = '';
+    for (var i = 0; i < 3; i++) {
+      box.insertAdjacentHTML('beforeend', '<span class="wire"></span>' + star(false));
+    }
+    document.getElementById('endLine').textContent = wrong === 0
+      ? 'Fixed with no hints. Rush ribbon earned.'
+      : 'Fixed after ' + wrong + (wrong === 1 ? ' try again' : ' tries again') + '. Try it with no slips for 3 stars.';
+    document.getElementById('endDim').classList.add('on');
+    var endBot = mountBot('botEnd', n === 3 ? 'proud' : 'cheer');
+    var wires = box.querySelectorAll('.wire'), stars = box.querySelectorAll('.star');
+    for (var s = 0; s < n; s++) {
+      (function (k) {
+        setTimeout(function () {
+          wires[k].classList.add('on');
+          stars[k].outerHTML = star(true).replace('class="star"', 'class="star pop"');
+        }, 200 + k * 200);
+      })(s);
+    }
+    document.getElementById('nextBtn').focus();
+  }
+  function reset() {
+    solved = false; wrong = 0;
+    document.getElementById('endDim').classList.remove('on');
+    document.getElementById('restartPanel').classList.remove('lit');
+    document.getElementById('restartText').textContent = 'Restart: waiting';
+    document.getElementById('patchFace').innerHTML = '<span class="label">PATCH</span><span class="eye sleepy"></span><span class="eye sleepy"></span><span class="mouth"></span>';
+    chip.classList.remove('mistake');
+    chip.innerHTML = 'Hold <span class="kc">' + MOD + '</span>, then tap <span class="kc">Enter</span>.';
+    setPose(bot, 'point');
+  }
+  document.getElementById('againBtn').addEventListener('click', reset);
+  document.getElementById('nextBtn').addEventListener('click', reset);
+
+  function keyName(e) {
+    if (e.key === 'Control' || e.key === 'Meta') return 'ctrl';
+    if (e.key === 'Shift') return 'shift';
+    if (e.key === 'Alt') return 'alt';
+    if (e.key === ' ') return 'space';
+    if (e.key === 'Enter') return 'enter';
+    return '';
+  }
+  function playOn() { return document.getElementById('v-play').classList.contains('on'); }
+  window.addEventListener('keydown', function (e) {
+    if (!playOn()) return;
+    var k = keyName(e);
+    if (!k) return;
+    e.preventDefault();
+    if (document.getElementById('endDim').classList.contains('on')) {
+      if (k === 'enter') reset();
+      return;
+    }
+    held[k] = true;
+    held.ctrl = held.ctrl || e.ctrlKey || e.metaKey;
+    paintKeys();
+    if (k === 'enter') { if (held.ctrl) success(); else mistake(); }
+  });
+  window.addEventListener('keyup', function (e) {
+    var k = keyName(e);
+    if (!k) return;
+    held[k] = false;
+    if (!e.ctrlKey && !e.metaKey) held.ctrl = false;
+    paintKeys();
+  });
+  window.addEventListener('blur', function () { Object.keys(held).forEach(function (k) { held[k] = false; }); paintKeys(); });
+  // Clicking the key-caps works too, so the mock can be tried on a touch screen.
+  Object.keys(caps).forEach(function (k) {
+    caps[k].addEventListener('click', function () {
+      if (k === 'enter') { if (held.ctrl) success(); else mistake(); return; }
+      held[k] = !held[k];
+      paintKeys();
+    });
+  });
+
+  /* =================== 2. job map =================== */
+  // [id, bands (g/s/f), optional]
+  var CH = [
+    ['Morning check', 'click · drag · type', [['1.1','gsf'],['1.2','gs'],['1.3','sf',1],['1.4','gs'],['1.5','gsf'],['1.6','gsf']]],
+    ['Something goes wrong', 'catch · Esc · Tab', [['2.1','gsf'],['2.2','gs'],['2.3','gsf'],['2.4','sf',1],['2.5','gsf'],['2.6','gsf'],['2.7','gs']]],
+    ['Overheat', 'arrows · Space · combos', [['3.1','gsf'],['3.2','gsf'],['3.3','sf',1],['3.4','gsf'],['3.5','gs'],['3.6','gsf'],['3.7','sf',1]]],
+    ['The core', 'mouse + keys · your choice', [['4.1','gsf'],['4.2','sf',1],['4.3','gsf']]],
+    ["NANA's drive", 'folders · Shift · Ctrl · F2', [['5.1','gsf'],['5.2','gsf'],['5.3','gsf'],['5.4','sf'],['5.5','sf'],['5.6','sf',1],['5.7','gsf']]],
+    ['Make a backup', 'Ctrl + A C V Z S', [['6.1','gsf'],['6.2','gsf'],['6.3','gsf'],['6.4','sf'],['6.5','sf',1]]],
+    ['The old manual', 'scroll · find', [['7.1','gsf'],['7.2','sf'],['7.3','sf',1],['7.4','gsf'],['7.5','sf']]],
+    ['The keypad', 'numbers · symbols', [['8.1','gsf'],['8.2','sf',1],['8.3','gsf'],['8.4','sf']]],
+    ['Fix the message', 'cursor · Home · End', [['9.1','gsf'],['9.2','sf'],['9.3','gsf'],['9.4','sf',1],['9.5','f',1]]],
+    ['Both machines', 'copy · paste · goodnight', [['10.1','gsf'],['10.2','sf'],['10.3','gsf']]]
+  ];
+  var DONE_CH = 2;             // chapters 1-2 done
+  var DONE_IN_3 = ['3.1', '3.2', '3.3', '3.4', '3.5'];
+  var NOW = '3.6';
+
+  function renderMap(band) {
+    var b = band[0];
+    var host = document.getElementById('chapters');
+    host.innerHTML = '';
+    CH.forEach(function (ch, ci) {
+      var n = ci + 1;
+      var state = n <= DONE_CH ? 'done' : (n === 3 ? 'cur' : 'locked');
+      var list = ch[2].filter(function (j) { return j[1].indexOf(b) !== -1 && !(b === 'g' && j[2]); });
+      var core = list.filter(function (j) { return !j[2]; }).length;
+      var html = '<div class="card chap ' + state + '"><span class="num">' + n + '</span>' +
+        '<div class="info"><h3>' + ch[0] + '</h3><small>' + ch[1] + ' · ' + core + ' core' + (list.length > core ? ' + ' + (list.length - core) + ' ◇' : '') + '</small></div><div class="jobs">';
+      list.forEach(function (j, i) {
+        var st = state === 'done' ? 'done' : (state === 'locked' ? 'lock' : (DONE_IN_3.indexOf(j[0]) !== -1 ? 'done' : (j[0] === NOW ? 'now' : 'open')));
+        if (i) html += '<span class="seg' + (st === 'done' || st === 'now' ? ' on' : '') + '"></span>';
+        var pick = (n === 3 && (j[0] === '3.2' || j[0] === '3.4') && b !== 'f') ? '<span class="pick">you picked</span>' : '';
+        if (n === 4 && j[0] === '4.3') pick = '<span class="pick">big choice</span>';
+        html += '<span class="job ' + st + (j[2] ? ' opt' : '') + '" title="Job ' + j[0] + (j[2] ? ' (extra)' : '') + '"><span>' + (st === 'done' ? '✓' : j[0]) + '</span>' + pick + '</span>';
+      });
+      if (b === 'f' && state !== 'done') html += '<span class="seg"></span><span class="tag" style="margin-left:4px">Skip test</span>';
+      html += '</div></div>';
+      host.insertAdjacentHTML('beforeend', html);
+    });
+  }
+  document.querySelectorAll('.seg-ctl button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.seg-ctl button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === btn)); });
+      renderMap(btn.dataset.band);
+    });
+  });
+  renderMap('standard');
+
+  var WEEKS = [
+    ['W1', 'Laptop in pieces', 'var(--ember)', 'done'],
+    ['W2', 'Firefly lantern', 'var(--jac)', 'done'],
+    ['W3', 'Stall sign', 'var(--tide)', 'new'],
+    ['W4', 'Shop till', 'var(--pro)', 'locked'],
+    ['W5', 'Windpump steps', 'var(--ochre)', 'locked'],
+    ['W6', 'Watering robot', 'var(--fyn)', 'locked'],
+    ['W7', 'Lighthouse lamp', 'var(--sky)', 'locked'],
+    ['W8', "PATCH's program", 'var(--sun)', 'locked']
+  ];
+  var wk = document.getElementById('weeks');
+  WEEKS.forEach(function (w) {
+    var sub = w[3] === 'done' ? '+15 XP' : (w[3] === 'new' ? 'New! Ready' : w[0].replace('W', 'Week ') + ' first');
+    wk.insertAdjacentHTML('beforeend',
+      '<div class="wk ' + w[3] + '" style="--wc:' + w[2] + '"><b>' + w[0] + ' · ' + w[1] + '</b>' + sub +
+      (w[3] === 'done' ? '<span class="stamp">FIXED</span>' : '') + '</div>');
+  });
+
+  /* =================== 3. bonus =================== */
+  mountBot('botOffer', 'proud');
+})();
+</script>
+</body>
+</html>

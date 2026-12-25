@@ -186,6 +186,8 @@
     if (play && play.stop) {
       play.stop();
     }
+    document.body.classList.add('is-map');
+    document.body.classList.remove('is-play');
     shell('Job map');
     var main = $('depotMain');
     var range = chapterRange();
@@ -235,7 +237,7 @@
         html += '<button type="button" class="job' + (stamped ? ' done' : '') +
             (job.optional ? ' opt' : '') + (unlocked ? '' : ' lock') +
             '" data-job="' + job.id + '"' + (unlocked ? '' : ' disabled') +
-            ' title="' + job.title + '"><span>' + job.id + '</span></button>';
+            ' title="' + job.id + ' ' + job.title + '"><span>' + job.id + '</span></button>';
       });
       html += '</div></article>';
     });
@@ -252,6 +254,8 @@
     });
     if ($('openBench')) {
       $('openBench').onclick = function() {
+        document.body.classList.add('is-map');
+        document.body.classList.remove('is-play');
         shell('Workbench');
         RebootWorkbench.open($('depotMain'));
       };
@@ -270,6 +274,8 @@
     }
     var seed = (Date.now() % 100000) || 1;
     var pack = RebootJobs.content(job, seed);
+    document.body.classList.add('is-play');
+    document.body.classList.remove('is-map');
     shell(job.id + ' ' + job.title, job);
     play = RebootEngine.play(job, pack, {
       stage: $('depotMain'),

@@ -111,6 +111,19 @@
     return face;
   }
 
+  function dressCombo(bench, job) {
+    var fans = el('div', 'fan-row');
+    ['Fan A', 'Fan B', 'Fan C'].forEach(function(name) {
+      var fan = el('div', 'fan is-stop', name);
+      fans.appendChild(fan);
+    });
+    var restart = el('div', 'restart-panel');
+    restart.appendChild(el('span', 'lamp'));
+    restart.appendChild(el('span', null, job && job.id === '10.3' ? 'Goodnight' : 'Restart PATCH'));
+    bench.appendChild(fans);
+    bench.appendChild(restart);
+  }
+
   function makeDraggable(node, onDrop) {
     var startX = 0;
     var startY = 0;
@@ -188,18 +201,18 @@
     if (job.optional || job.rushSeconds) {
       ticket.appendChild(el('span', 'rush-ribbon', 'Rush ribbon under ' + (job.rushSeconds || 90) + 's (optional)'));
     }
-    var bench = el('div', 'bench');
+    var bench = el('div', 'bench' + (job.type === 'combo' ? ' is-combo' : ''));
     bench.appendChild(machine(chapter.machine));
+    if (job.type === 'combo') {
+      dressCombo(bench, job);
+    }
     layout.appendChild(ticket);
     layout.appendChild(bench);
     stage.appendChild(layout);
-    var chip = el('p', 'speech-chip', job.copy || job.title);
+    var chip = el('p', 'speech-chip');
     chip.id = 'jobChip';
+    chip.hidden = true;
     stage.appendChild(chip);
-    if (job.type === 'combo' || job.type === 'clip' || job.type === 'type' || job.type === 'tab' ||
-        job.type === 'choice' || job.type === 'copycode' || job.type === 'edit' || job.type === 'find') {
-      stage.appendChild(keyStrip(job.keys || null));
-    }
     pose('point');
 
     function miss(reason) {
@@ -207,8 +220,7 @@
       bench.classList.remove('is-wrong');
       void bench.offsetWidth;
       bench.classList.add('is-wrong');
-      chip.classList.add('is-miss');
-      chip.textContent = reason || 'Try that again.';
+      chip.hidden = true;
       pose('bump');
       if (hooks.onMiss) {
         hooks.onMiss(reason || 'Try that again.', wrong);
@@ -261,6 +273,7 @@
       }
       if (rung === 3 && bench.dataset.assist !== '1') {
         bench.dataset.assist = '1';
+        bench.classList.add('is-assist');
         var go = bench.querySelector('[data-assist]');
         if (go) {
           go.click();
@@ -269,6 +282,10 @@
     }
 
     render(job, pack, bench, {miss: miss, finish: finish, chip: chip, hint: hint});
+    if (job.type === 'combo' || job.type === 'clip' || job.type === 'type' || job.type === 'tab' ||
+        job.type === 'choice' || job.type === 'copycode' || job.type === 'edit' || job.type === 'find') {
+      bench.appendChild(keyStrip(job.keys || null));
+    }
     return {hint: hint, wrong: function() { return wrong; }, stop: clearPlay};
   }
 
@@ -342,7 +359,7 @@
       var col = i % 4;
       var row = Math.floor(i / 4);
       bolt.style.left = (12 + col * 20) + '%';
-      bolt.style.top = (38 + row * 24) + '%';
+      bolt.style.top = (46 + row * 22) + '%';
       bolt.setAttribute('aria-label', 'Bolt ' + (i + 1));
       if (i === 0) {
         bolt.dataset.assist = '1';
@@ -431,8 +448,10 @@
     shelf.onclick = function() { take(row.querySelector('.part.is-picked'), true); };
     bin.onclick = function() { take(row.querySelector('.part.is-picked'), false); };
     bench.appendChild(row);
-    bench.appendChild(shelf);
-    bench.appendChild(bin);
+    var targets = el('div', 'target-row');
+    targets.appendChild(shelf);
+    targets.appendChild(bin);
+    bench.appendChild(targets);
     var assist = el('button', 'tk-btn', 'Sort the first one');
     assist.dataset.assist = '1';
     assist.onclick = function() {
@@ -495,7 +514,6 @@
     var prompt = el('p', 'type-prompt mono', broken);
     var input = el('input', 'type-in mono');
     input.value = broken;
-    bench.appendChild(el('p', null, job.copy));
     bench.appendChild(prompt);
     bench.appendChild(input);
     input.focus();
@@ -544,6 +562,8 @@
 
   function popups(job, bench, api) {
     var left = job.count || 5;
+    var stack = el('div', 'note-stack');
+    bench.appendChild(stack);
     for (var i = 0; i < left; i++) {
       var stubborn = job.stubborn || (job.mixed && i % 2 === 1);
       var win = el('div', 'note' + (stubborn ? ' is-stubborn' : ''), stubborn ? 'Locked' : 'Note');
@@ -561,13 +581,13 @@
         }
       };
       win.appendChild(close);
-      bench.appendChild(win);
+      stack.appendChild(win);
     }
     on(document, 'keydown', function(e) {
       if (e.key !== 'Escape') {
         return;
       }
-      var stuck = bench.querySelector('.note.is-stubborn');
+      var stuck = stack.querySelector('.note.is-stubborn');
       if (stuck) {
         stuck.remove();
         left -= 1;
@@ -579,7 +599,7 @@
     var assist = el('button', 'tk-btn', 'Close one with me');
     assist.dataset.assist = '1';
     assist.onclick = function() {
-      var note = bench.querySelector('.note');
+      var note = stack.querySelector('.note');
       if (note) {
         note.remove();
         left -= 1;
@@ -797,7 +817,6 @@
 
   function combo(job, bench, api) {
     var need = job.keys || ['Ctrl', 'Enter'];
-    bench.appendChild(el('p', null, 'Hold ' + need.join(' + ') + '. The key strip lights up.'));
     on(document, 'keydown', function(e) {
       var ok = need.every(function(name) {
         if (name === 'Ctrl') {
@@ -819,6 +838,10 @@
       }
       if (ok && e.key === 'Enter') {
         e.preventDefault();
+        var panel = bench.querySelector('.restart-panel');
+        if (panel) {
+          panel.classList.add('is-lit');
+        }
         api.finish();
       }
     });

@@ -119,6 +119,9 @@ test('the kinder ending and the workbench are in the game', () => {
   assert.match(bonus, /week8/);
   assert.match(mainSrc, /chapterRange/);
   assert.match(read('appengine/arcade.html'), /reboot_bonus\.js/);
+  assert.match(read('appengine/reboot/reboot.css'), /hint-chip\[hidden\]/);
+  assert.match(read('appengine/reboot/reboot.css'), /flex-wrap:\s*nowrap/);
+  assert.match(engine, /dressCombo/);
 });
 
 test('seeded jobs stay deterministic and Gentle hides extras', () => {

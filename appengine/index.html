@@ -14,6 +14,7 @@
   <script src="common/thinka-bot.js?v=signal-paper"></script>
   <script src="common/thinka_metrics.js?v=thinka-lessons"></script>
   <script src="common/thinka_rewards.js?v=thinka-rewards"></script>
+  <script src="common/class_wizard.js?v=thinka-class"></script>
   <script src="common/term-calendar.js?v=thinka-lessons"></script>
   <script src="lessons/outline.js?v=thinka-lessons"></script>
   <script src="index/hub.js?v=signal-paper"></script>
@@ -25,6 +26,7 @@
     <p class="hub-tag" id="subtitle">Coding club</p>
     <div class="thinka-bar-tools hub-tools">
       <a class="tk-btn tk-btn--ghost" href="live.html">Live board</a>
+      <button type="button" class="tk-btn tk-btn--ghost" id="editClass" hidden>Edit class</button>
       <a class="tk-btn tk-btn--ghost" href="report.html">Parent reports</a>
       <a class="tk-btn tk-btn--ghost" href="facilitator.html">Cue cards</a>
       <a class="tk-btn tk-btn--ghost" href="about.html">Educators</a>
@@ -48,35 +50,26 @@
 
   <section class="badge-shelf tk-card" id="badgeShelf" hidden></section>
 
-  <h2 class="shelf-title">Games</h2>
-  <main class="thinka-grid" id="thinkaGames">
-    <a class="thinka-card thinka-card--lessons" id="card-lessons" href="lessons.html" data-blurb="Week by week.">
+  <h2 class="shelf-title">This week's lesson</h2>
+  <main class="thinka-grid thinka-grid--lesson" id="thinkaLessonTile">
+    <a class="thinka-card thinka-card--lessons thinka-card--large" id="card-lessons" href="lessons.html" data-blurb="Week by week.">
       <img class="thinka-card-icon" src="index/art/lessons.svg" width="72" height="72" alt="">
       <span class="thinka-card-name">Lessons</span>
       <span class="thinka-card-progress"><span class="thinka-stars" id="stars-lessons"></span>
         <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-lessons"></span></span>
       </span>
+      <span class="thinka-card-progress-label" id="progress-label-lessons-tile">Week 1</span>
     </a>
-    <a class="thinka-card thinka-card--race" id="card-race" href="race.html" data-app="race" data-blurb="Class Wi-Fi race. Double-click Start Class to host.">
-      <img class="thinka-card-icon" src="index/art/race.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Race</span>
-      <span class="thinka-stars" id="stars-race"></span>
-      <span class="thinka-card-progress-bar" id="progress-race"></span>
-      <span class="thinka-card-progress-label" id="progress-label-race"></span>
-    </a>
+  </main>
+
+  <h2 class="shelf-title">Practice games</h2>
+  <main class="thinka-grid" id="thinkaPractice">
     <a class="thinka-card thinka-card--arcade" id="card-arcade" href="arcade.html" data-app="arcade" data-blurb="Aim, drag and type.">
       <img class="thinka-card-icon" src="index/art/arcade.svg" width="72" height="72" alt="">
       <span class="thinka-card-name">Arcade</span>
       <span class="thinka-stars" id="stars-arcade"></span>
       <span class="thinka-card-progress-bar" id="progress-arcade"></span>
       <span class="thinka-card-progress-label" id="progress-label-arcade"></span>
-    </a>
-    <a class="thinka-card thinka-card--reboot" id="card-reboot" href="reboot.html" data-app="reboot" data-blurb="Wake two old computers.">
-      <img class="thinka-card-icon" src="index/art/reboot.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Reboot</span>
-      <span class="thinka-stars" id="stars-reboot"></span>
-      <span class="thinka-card-progress-bar" id="progress-reboot"></span>
-      <span class="thinka-card-progress-label" id="progress-label-reboot"></span>
     </a>
     <a class="thinka-card thinka-card--keys" id="card-keys" href="keys.html" data-app="keys" data-blurb="Type to learn.">
       <img class="thinka-card-icon" src="index/art/keys.svg" width="72" height="72" alt="">
@@ -85,19 +78,37 @@
       <span class="thinka-card-progress-bar" id="progress-keys"></span>
       <span class="thinka-card-progress-label" id="progress-label-keys"></span>
     </a>
-    <a class="thinka-card thinka-card--puzzle" id="card-puzzle" href="puzzle.html" data-app="puzzle" data-blurb="Snap the pieces.">
-      <img class="thinka-card-icon" src="index/art/puzzle.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Puzzle</span>
-      <span class="thinka-stars" id="stars-puzzle"></span>
-      <span class="thinka-card-progress-bar" id="progress-puzzle"></span>
-      <span class="thinka-card-progress-label" id="progress-label-puzzle"></span>
-    </a>
     <a class="thinka-card thinka-card--maze" id="card-maze" href="maze.html" data-app="maze" data-blurb="Find the path.">
       <img class="thinka-card-icon" src="index/art/maze.svg" width="72" height="72" alt="">
       <span class="thinka-card-name">Maze</span>
       <span class="thinka-stars" id="stars-maze"></span>
       <span class="thinka-card-progress-bar" id="progress-maze"></span>
       <span class="thinka-card-progress-label" id="progress-label-maze"></span>
+    </a>
+    <a class="thinka-card thinka-card--reboot" id="card-reboot" href="reboot.html" data-app="reboot" data-blurb="Wake two old computers.">
+      <img class="thinka-card-icon" src="index/art/reboot.svg" width="72" height="72" alt="">
+      <span class="thinka-card-name">Reboot</span>
+      <span class="thinka-stars" id="stars-reboot"></span>
+      <span class="thinka-card-progress-bar" id="progress-reboot"></span>
+      <span class="thinka-card-progress-label" id="progress-label-reboot"></span>
+    </a>
+  </main>
+
+  <h2 class="shelf-title">Free play</h2>
+  <main class="thinka-grid" id="thinkaGames">
+    <a class="thinka-card thinka-card--race" id="card-race" href="race.html" data-app="race" data-blurb="Class Wi-Fi race. Double-click Start Class to host.">
+      <img class="thinka-card-icon" src="index/art/race.svg" width="72" height="72" alt="">
+      <span class="thinka-card-name">Race</span>
+      <span class="thinka-stars" id="stars-race"></span>
+      <span class="thinka-card-progress-bar" id="progress-race"></span>
+      <span class="thinka-card-progress-label" id="progress-label-race"></span>
+    </a>
+    <a class="thinka-card thinka-card--puzzle" id="card-puzzle" href="puzzle.html" data-app="puzzle" data-blurb="Snap the pieces.">
+      <img class="thinka-card-icon" src="index/art/puzzle.svg" width="72" height="72" alt="">
+      <span class="thinka-card-name">Puzzle</span>
+      <span class="thinka-stars" id="stars-puzzle"></span>
+      <span class="thinka-card-progress-bar" id="progress-puzzle"></span>
+      <span class="thinka-card-progress-label" id="progress-label-puzzle"></span>
     </a>
     <a class="thinka-card thinka-card--bird" id="card-bird" href="bird.html" data-app="bird" data-blurb="Fly home.">
       <img class="thinka-card-icon" src="index/art/bird.svg" width="72" height="72" alt="">

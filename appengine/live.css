@@ -114,12 +114,46 @@ body.thinka-live {
   margin-top: 8px;
 }
 
-.live-badge {
-  width: 14px;
-  height: 16px;
-  background: var(--sun);
-  border: 1.5px solid var(--ink);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+.live-kid.is-dup {
+  box-shadow: 0 0 0 3px var(--ember), 0 3px 0 var(--ink);
+}
+
+.live-dup {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ember-tint);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.live-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 40;
+  width: min(360px, 92vw);
+  height: 100vh;
+  overflow: auto;
+  border-radius: 0;
+}
+
+.live-drawer[hidden] {
+  display: none;
+}
+
+.live-session {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-2);
 }
 
 .cue-panel ol {

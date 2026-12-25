@@ -172,15 +172,23 @@ body.thinka-hub {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 14px;
-  padding: 0 28px 28px;
+  padding: 0 28px 20px;
+  align-items: stretch;
+}
+
+.thinka-grid--lesson {
+  grid-template-columns: 1fr;
 }
 
 .thinka-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: 110px;
-  padding: 14px;
+  align-items: flex-start;
+  gap: 6px;
+  height: 196px;
+  min-height: 196px;
+  overflow: hidden;
+  padding: 14px 14px 16px;
   border: var(--stroke, 2.5px) solid var(--ink);
   border-radius: var(--r-card, 16px);
   background: var(--paper-1);
@@ -188,6 +196,49 @@ body.thinka-hub {
   text-decoration: none;
   color: var(--ink);
   font-weight: 700;
+}
+
+.thinka-card--large {
+  height: 168px;
+  min-height: 168px;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+}
+
+.thinka-card-icon {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+}
+
+.thinka-card-name {
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.thinka-card--large .thinka-card-name {
+  margin-top: 0;
+  font-size: 28px;
+}
+
+.thinka-card-progress-label,
+.thinka-stars {
+  min-height: 18px;
+}
+
+.thinka-card-progress-label {
+  margin-top: auto;
+}
+
+.thinka-card-progress-bar {
+  display: block;
+  height: 6px;
+  width: 0;
+  background: var(--ember);
+  border-radius: 99px;
 }
 
 .thinka-card:active {

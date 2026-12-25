@@ -76,6 +76,23 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     raw = self.rfile.read(length) if length else b''
     status, content_type, body, extra = class_api.handle(
         self.command, parsed.path, parse_qs(parsed.query), raw)
+    if parsed.path == '/class/api/ping' and status == 200:
+      try:
+        payload = json.loads(body.decode('utf-8'))
+      except (ValueError, UnicodeDecodeError):
+        payload = None
+      if isinstance(payload, dict):
+        port = self.server.server_address[1]
+        info = HUB.info(port)
+        urls = info.get('urls') or []
+        join = 'http://127.0.0.1:%d/' % port
+        if urls:
+          join = urls[0].split('/race.html')[0] + '/'
+        payload['join'] = join
+        payload['joins'] = [
+            (url.split('/race.html')[0] + '/') for url in urls
+        ] or [join]
+        body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
     self.send_response(status)
     self.send_header('Content-Type', content_type)
     self.send_header('Content-Length', str(len(body)))

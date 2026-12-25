@@ -1,0 +1,125 @@
+#thinkaWizard {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: auto;
+  padding: 28px 6% 40px;
+  background: var(--paper-0) var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
+}
+
+#thinkaWizard[hidden] {
+  display: none;
+}
+
+.wizard-card {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px;
+  background: var(--paper-1);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.wizard-steps {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard-steps li {
+  flex: 1;
+  text-align: center;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-2);
+  font-weight: 700;
+}
+
+.wizard-steps li.is-on {
+  background: var(--ember-tint);
+  box-shadow: 0 0 0 3px var(--ember);
+}
+
+.wizard-card h1 {
+  margin: 0 0 8px;
+  font-family: var(--f-display);
+}
+
+.wizard-card label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 700;
+}
+
+.wizard-card input,
+.wizard-card select,
+.wizard-card textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper-2);
+  font: inherit;
+}
+
+.wizard-card textarea {
+  min-height: 120px;
+}
+
+.wizard-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.wizard-row label {
+  flex: 1;
+  min-width: 140px;
+}
+
+.wizard-kids {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard-kids li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--paper-3);
+  font-weight: 700;
+}
+
+.wizard-join {
+  margin: 16px 0;
+  padding: 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--sun-tint);
+  font-family: var(--f-display);
+  font-size: 28px;
+  word-break: break-all;
+}
+
+.wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.wizard-error {
+  color: var(--jac-deep, #5B3FD6);
+  font-weight: 700;
+}

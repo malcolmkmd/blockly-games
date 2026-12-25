@@ -266,17 +266,43 @@ def test_http(path):
   try:
     status, body, _raw = api(port, 'GET', '/class/api/ping')
     check('ping lists animals', status == 200 and body.get('ok') and 'owl' in body.get('animals'))
-    status, body, _raw = api(port, 'POST', '/class/api/classes', {'name': 'Monday', 'grade': 3})
-    check('http create class', status == 200 and body['class']['name'] == 'Monday')
+    check('ping shows the address children open', status == 200 and str(body.get('join') or '').startswith('http'))
+    status, body, _raw = api(port, 'POST', '/class/api/classes', {
+        'name': 'Monday', 'grade': 3, 'day': 'Monday'})
+    check('http create class', status == 200 and body['class']['name'] == 'Monday' and
+          body['class'].get('day') == 'Monday')
     class_id = body['class']['id']
     status, body, _raw = api(port, 'POST', '/class/api/classes/%s/students' % class_id,
-                             {'firstName': 'Siya', 'surnameInitial': 'D'})
-    check('http add student', status == 200 and body['student']['displayName'] == 'Siya D')
+                             {'firstName': 'Siya', 'surnameInitial': 'D', 'grade': 5})
+    check('http add student', status == 200 and body['student']['displayName'] == 'Siya D' and
+          body['student'].get('grade') == 5)
     student_id = body['student']['id']
     status, body, _raw = api(port, 'POST', '/class/api/signin', {
-        'classId': class_id, 'studentId': student_id})
+        'classId': class_id, 'studentId': student_id, 'deviceId': 'laptop-a'})
     check('http sign-in', status == 200 and body.get('token'))
     token = body['token']
+    status, body, _raw = api(port, 'POST', '/class/api/signin', {
+        'classId': class_id, 'studentId': student_id, 'deviceId': 'laptop-b'})
+    check('same child can sign in on a second laptop', status == 200 and body.get('token'))
+    other = body['token']
+    status, body, _raw = api(port, 'GET', '/class/api/classes/%s/report' % class_id)
+    child = (body.get('students') or [{}])[0]
+    check('live report flags two laptops',
+          status == 200 and child.get('duplicate') and len(child.get('sessions') or []) == 2)
+    session_id = child['sessions'][0]['id']
+    status, body, _raw = api(port, 'POST', '/class/api/students/%s/end-session' % student_id, {
+        'sessionId': session_id})
+    check('teacher can end the other session', status == 200 and body.get('ok'))
+    status, body, _raw = api(port, 'GET', '/class/api/classes/%s/report' % class_id)
+    child = (body.get('students') or [{}])[0]
+    check('ending one session leaves the other laptop',
+          status == 200 and not child.get('duplicate') and len(child.get('sessions') or []) == 1)
+    status, body, _raw = api(port, 'GET', '/class/api/progress?token=' + token)
+    first_alive = status == 200
+    status, body, _raw = api(port, 'GET', '/class/api/progress?token=' + other)
+    second_alive = status == 200
+    check('exactly one of the two laptop tokens still works', first_alive != second_alive)
+    token = token if first_alive else other
     status, body, _raw = api(port, 'PUT', '/class/api/progress', {
         'token': token, 'changes': {'bird1': 'done'}})
     check('http put progress', status == 200 and body.get('saved') == 1)
@@ -312,7 +338,7 @@ def test_http(path):
     status, body, _raw = api(port, 'GET', '/class/api/classes/%s/report' % class_id)
     child = (body.get('students') or [{}])[0]
     check('report carries grade, bonus count, and badges',
-          status == 200 and child.get('grade') == 3 and child.get('bonusRounds') == 5 and
+          status == 200 and child.get('grade') == 5 and child.get('bonusRounds') == 5 and
           'perfect-week' in ((child.get('rewards') or {}).get('badges') or []) and
           'five-bonus' in ((child.get('rewards') or {}).get('badges') or []))
     status, body, _raw = api(port, 'GET', '/class/api/export.csv?classId=' + class_id)

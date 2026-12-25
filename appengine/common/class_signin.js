@@ -112,7 +112,13 @@
     var person;
     var letters = {};
     ensureRoot();
+    root.hidden = false;
     if (!classes.length && !currentClass) {
+      if (window.ThinkaWizard) {
+        root.innerHTML = '';
+        root.hidden = true;
+        return;
+      }
       root.innerHTML = '<div class="who-top"><a class="who-logo" href="index.html">thinka<i>.</i></a></div>' +
           '<div class="who-empty"><strong>Ask your teacher</strong>Your class is not on this laptop yet.</div>';
       return;
@@ -254,9 +260,20 @@
     if (!student || !currentClass) {
       return;
     }
+    var deviceId = '';
+    try {
+      deviceId = localStorage.getItem('thinkaDeviceId') || '';
+      if (!deviceId) {
+        deviceId = 'd_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem('thinkaDeviceId', deviceId);
+      }
+    } catch (e) {
+      deviceId = '';
+    }
     request('POST', '/class/api/signin', {
       classId: currentClass.id,
-      studentId: student.id
+      studentId: student.id,
+      deviceId: deviceId
     }, function(status, data) {
       if (!data || !data.ok) {
         paint();

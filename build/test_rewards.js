@@ -71,4 +71,31 @@ test('hub has a badge shelf for signed-in children', () => {
   assert.match(hub, /thinka_rewards\.js/);
 });
 
+test('each badge has its own illustrated icon', () => {
+  const rewards = load({});
+  const icons = rewards.BADGES.map((badge) => rewards.icon(badge.id, true));
+  assert.strictEqual(icons.length, 12);
+  assert.ok(icons.every((html) => html.indexOf('<svg') !== -1));
+  assert.ok(rewards.icon('first-lamp', false).indexOf('badge-lock') !== -1);
+  assert.notStrictEqual(rewards.icon('first-lamp', true), rewards.icon('typing-speed', true));
+});
+
+test('hub groups lesson, practice and free play tiles', () => {
+  const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'appengine/index/hub.js'), 'utf8');
+  assert.match(hub, /This week's lesson/);
+  assert.match(hub, /Practice games/);
+  assert.match(hub, /Free play/);
+  assert.doesNotMatch(js, /Start Class/);
+});
+
+test('first-run wizard and duplicate drawer are on the teacher pages', () => {
+  const live = fs.readFileSync(path.join(ROOT, 'appengine/live.html'), 'utf8');
+  const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
+  assert.match(live, /class_wizard\.js/);
+  assert.match(hub, /class_wizard\.js/);
+  assert.match(hub, /editClass/);
+  assert.match(live, /liveDrawer/);
+});
+
 console.log('\n' + passed + ' tests passed');

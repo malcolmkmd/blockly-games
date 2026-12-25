@@ -18,6 +18,23 @@
     {id: 'signal-tower', name: 'Signal tower', how: 'Light the Signal Tower.', colour: '#3FA9F5'}
   ];
 
+  var ICONS = {
+    'first-lamp': '<path d="M24 10c-6 0-10 4.4-10 10 0 3.6 1.8 6.2 4.2 8.1V32h11.6v-3.9C32.2 26.2 34 23.6 34 20c0-5.6-4-10-10-10z" fill="#FFC233" stroke="#241C35" stroke-width="2.4"/><rect x="19" y="33" width="10" height="5" rx="1.5" fill="#FBF6EC" stroke="#241C35" stroke-width="2"/><path d="M24 6v3M14 12l2 2M34 12l-2 2" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"/>',
+    'computer-care': '<rect x="10" y="12" width="28" height="18" rx="3" fill="#DDF0FE" stroke="#241C35" stroke-width="2.4"/><rect x="14" y="16" width="20" height="10" rx="1.5" fill="#3FA9F5"/><path d="M16 34h16" stroke="#241C35" stroke-width="2.4" stroke-linecap="round"/><path d="M24 20.5c1.6-2.4 5-.6 3.4 1.8L24 26l-3.4-3.7C19 19.9 22.4 18.1 24 20.5z" fill="#FF6FA3" stroke="#241C35" stroke-width="1.4"/>',
+    'steady-mouse': '<rect x="16" y="10" width="16" height="26" rx="8" fill="#ECE6FF" stroke="#241C35" stroke-width="2.4"/><path d="M24 10v10" stroke="#241C35" stroke-width="2.2"/><circle cx="24" cy="18" r="2" fill="#8B6CF6"/><path d="M24 36c0 4 4 6 8 4" fill="none" stroke="#241C35" stroke-width="2.2" stroke-linecap="round"/>',
+    'typing-speed': '<rect x="8" y="16" width="32" height="18" rx="3" fill="#D5F6F1" stroke="#241C35" stroke-width="2.4"/><path d="M13 22h4M20 22h4M27 22h4M34 22h2M13 28h22" stroke="#14B8A6" stroke-width="2.2" stroke-linecap="round"/><path d="M30 10l6 4-6 4" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    'trail-maker': '<circle cx="14" cy="30" r="5" fill="#F6E4D0" stroke="#241C35" stroke-width="2.2"/><circle cx="24" cy="22" r="5" fill="#C9772B" stroke="#241C35" stroke-width="2.2"/><circle cx="34" cy="14" r="5" fill="#FFC233" stroke="#241C35" stroke-width="2.2"/><path d="M18 27l3-3M28 19l3-3" stroke="#241C35" stroke-width="2" stroke-linecap="round"/>',
+    'loop-maker': '<path d="M16 24a8 8 0 1 1 3 6.2" fill="none" stroke="#8B6CF6" stroke-width="3.2" stroke-linecap="round"/><path d="M16 30l-1-7 7 2" fill="#8B6CF6" stroke="#241C35" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="14" fill="none" stroke="#241C35" stroke-width="2.2"/>',
+    'bug-fixer': '<ellipse cx="24" cy="25" rx="8" ry="10" fill="#DAF5E6" stroke="#241C35" stroke-width="2.2"/><circle cx="24" cy="16" r="4" fill="#1FA463" stroke="#241C35" stroke-width="2"/><path d="M12 20l6 3M36 20l-6 3M12 30h6M36 30h-6M24 35v5" stroke="#241C35" stroke-width="2.1" stroke-linecap="round"/><path d="M30 12l6-4" stroke="#FF5A1F" stroke-width="2.4" stroke-linecap="round"/>',
+    'perfect-week': '<path d="M24 9l3.2 6.6 7.2.7-5.4 4.8 1.6 7.1L24 24.8 17.4 28.2l1.6-7.1-5.4-4.8 7.2-.7z" fill="#FFC233" stroke="#241C35" stroke-width="2.2"/><path d="M12 34h24" stroke="#241C35" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="34" r="2" fill="#FF5A1F"/><circle cx="24" cy="34" r="2" fill="#FF5A1F"/><circle cx="32" cy="34" r="2" fill="#FF5A1F"/>',
+    'brave-try': '<path d="M18 28c0-6 3-10 6-12 3 2 6 6 6 12" fill="#FFE3EE" stroke="#241C35" stroke-width="2.2"/><path d="M16 28h16v6H16z" fill="#FF6FA3" stroke="#241C35" stroke-width="2.2"/><path d="M24 12v4" stroke="#241C35" stroke-width="2.2" stroke-linecap="round"/><path d="M14 18l3 2M34 18l-3 2" stroke="#8B6CF6" stroke-width="2.2" stroke-linecap="round"/>',
+    'five-bonus': '<circle cx="24" cy="24" r="13" fill="#FFE3D6" stroke="#241C35" stroke-width="2.2"/><path d="M24 14l2.2 4.6 5 .5-3.8 3.4 1.1 5L24 25.4 19.5 27.5l1.1-5-3.8-3.4 5-.5z" fill="#FF5A1F" stroke="#241C35" stroke-width="1.5"/><text x="24" y="36" text-anchor="middle" font-size="8" font-weight="700" fill="#241C35">5</text>',
+    'ten-bonus': '<rect x="12" y="14" width="24" height="20" rx="4" fill="#FFF3CC" stroke="#241C35" stroke-width="2.2"/><path d="M18 14v-3h12v3" fill="#FFC233" stroke="#241C35" stroke-width="2"/><text x="24" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#241C35">10</text>',
+    'signal-tower': '<path d="M24 8l8 28H16z" fill="#DDF0FE" stroke="#241C35" stroke-width="2.2" stroke-linejoin="round"/><rect x="21" y="18" width="6" height="6" rx="1" fill="#FFC233" stroke="#241C35" stroke-width="1.6"/><path d="M14 36h20" stroke="#241C35" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="12" r="2.4" fill="#FF5A1F" stroke="#241C35" stroke-width="1.4"/>'
+  };
+
+  var LOCK = '<svg class="badge-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" fill="#F2EADB" stroke="#5B5170" stroke-width="1.8"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" fill="none" stroke="#5B5170" stroke-width="1.8"/></svg>';
+
   function store() {
     try {
       return root.localStorage;
@@ -129,6 +146,13 @@
     return null;
   }
 
+  function icon(id, earned) {
+    var art = ICONS[id] || ICONS['first-lamp'];
+    var cls = 'badge-icon' + (earned ? ' is-earned' : ' is-locked');
+    return '<span class="' + cls + '"><svg viewBox="0 0 48 48" aria-hidden="true">' +
+        art + '</svg>' + (earned ? '' : LOCK) + '</span>';
+  }
+
   function snapshot() {
     var saved = readKey('thinkaRewards') || {};
     var kept = Array.isArray(saved.badges) ? saved.badges.slice() : [];
@@ -137,20 +161,88 @@
     });
     var points = lessonPoints() + bonusPoints();
     if (Number(saved.points) > points) points = Number(saved.points);
-    return {points: points, badges: kept, bonusRounds: bonusRounds()};
+    var seen = Array.isArray(saved.seen) ? saved.seen.slice() : null;
+    return {points: points, badges: kept, bonusRounds: bonusRounds(), seen: seen};
   }
 
   function persist() {
     var local = store();
     var snap = snapshot();
+    var fresh = [];
+    if (snap.seen == null) {
+      snap.seen = snap.badges.slice();
+    } else {
+      snap.badges.forEach(function(id) {
+        if (snap.seen.indexOf(id) === -1) {
+          fresh.push(id);
+          snap.seen.push(id);
+        }
+      });
+    }
     if (local) {
       local.setItem('thinkaRewards', JSON.stringify({
         points: snap.points,
         badges: snap.badges,
+        seen: snap.seen,
         updatedAt: Math.floor(Date.now() / 1000)
       }));
     }
+    snap.fresh = fresh;
+    if (fresh.length) {
+      showToast(fresh[0]);
+    }
     return snap;
+  }
+
+  function ensureToastCss() {
+    if (typeof document === 'undefined' || !document.createElement ||
+        document.getElementById('thinkaRewardCss')) {
+      return;
+    }
+    var link = document.createElement('link');
+    link.id = 'thinkaRewardCss';
+    link.rel = 'stylesheet';
+    var path = (typeof location !== 'undefined' && location.pathname) || '';
+    var prefix = path.indexOf('/lessons/') !== -1 ? '../' : '';
+    link.href = prefix + 'common/thinka_rewards.css?v=thinka-rewards';
+    if (document.head) {
+      document.head.appendChild(link);
+    }
+  }
+
+  function showToast(id) {
+    if (typeof document === 'undefined' || !document.body) {
+      return;
+    }
+    var badge = badgeById(id);
+    if (!badge) {
+      return;
+    }
+    ensureToastCss();
+    var host = document.getElementById('thinkaBadgeToast');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'thinkaBadgeToast';
+      host.className = 'badge-toast';
+      host.setAttribute('role', 'status');
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+    }
+    var bot = '';
+    if (root.ThinkaBot && ThinkaBot.svg) {
+      bot = ThinkaBot.svg('badgeToastBot', 'cheer');
+    }
+    host.innerHTML = '<div class="badge-toast-card">' +
+        '<div class="badge-toast-bot">' + bot + '</div>' +
+        icon(id, true) +
+        '<div><strong>New badge</strong><span>' + badge.name + '</span></div></div>';
+    host.hidden = false;
+    host.classList.add('is-on');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(function() {
+      host.classList.remove('is-on');
+      host.hidden = true;
+    }, 4200);
   }
 
   function paintShelf() {
@@ -161,6 +253,7 @@
       host.hidden = true;
       return;
     }
+    ensureToastCss();
     var snap = persist();
     host.hidden = false;
     var earned = {};
@@ -169,8 +262,8 @@
         snap.points + ' points</p></div><div class="shelf-grid">';
     BADGES.forEach(function(badge) {
       var on = !!earned[badge.id];
-      html += '<article class="shelf-badge' + (on ? ' is-earned' : '') + '">' +
-          '<span class="shelf-patch" style="--badge:' + badge.colour + '"></span>' +
+      html += '<article class="shelf-badge' + (on ? ' is-earned' : ' is-locked') + '">' +
+          icon(badge.id, on) +
           '<strong>' + badge.name + '</strong>' +
           '<span>' + (on ? 'Earned' : badge.how) + '</span></article>';
     });
@@ -178,23 +271,38 @@
     host.innerHTML = html;
   }
 
+  function watch() {
+    persist();
+    paintShelf();
+  }
+
   root.ThinkaRewards = {
     BADGES: BADGES,
     snapshot: snapshot,
     persist: persist,
     paintShelf: paintShelf,
-    badgeById: badgeById
+    badgeById: badgeById,
+    icon: icon,
+    showToast: showToast,
+    watch: watch
   };
 
   function boot() {
-    if (!document.getElementById('badgeShelf')) return;
-    persist();
-    paintShelf();
+    if (typeof document === 'undefined') {
+      return;
+    }
+    ensureToastCss();
+    watch();
+    if (typeof setInterval === 'function') {
+      setInterval(watch, 2500);
+    }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
   }
 })(typeof window !== 'undefined' ? window : global);

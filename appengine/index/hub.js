@@ -307,8 +307,7 @@
         }
       }
       if (label) {
-        label.textContent = app === 'race' ? 'Start Class' :
-            (done ? (done + ' / ' + denom) : 'New');
+        label.textContent = done ? (done + ' / ' + denom) : 'New';
       }
       if (card) {
         card.href = withLang(card.getAttribute('href') || (app + '.html'));
@@ -386,6 +385,10 @@
     var label = $('progress-label-lessons');
     if (label) {
       label.textContent = done ? (done + ' / 2') : 'Week 1';
+    }
+    var tileLabel = $('progress-label-lessons-tile');
+    if (tileLabel) {
+      tileLabel.textContent = done ? (done + ' / 2') : 'Week 1';
     }
     var bar = $('progress-lessons');
     if (bar) {

@@ -108,7 +108,7 @@
         var card = document.createElement('article');
         var live = student.live || {};
         card.className = 'live-kid is-' + row[1];
-        card.innerHTML = '<strong></strong><span></span><span></span><span class="live-badges"></span>';
+        card.innerHTML = '<strong></strong><span></span><span></span><span class="live-badges"></span><span class="live-dup" hidden></span>';
         card.children[0].textContent = student.displayName;
         card.children[1].textContent = live.label || row[0];
         card.children[2].textContent = live.location || '';
@@ -118,12 +118,58 @@
           icon.className = 'live-badge';
           icon.title = id.replace(/-/g, ' ');
           icon.setAttribute('aria-label', id.replace(/-/g, ' '));
+          if (window.ThinkaRewards && ThinkaRewards.icon) {
+            icon.innerHTML = ThinkaRewards.icon(id, true);
+          }
           card.children[3].appendChild(icon);
+        });
+        if (student.duplicate) {
+          var count = (student.sessions || []).length || 2;
+          card.classList.add('is-dup');
+          card.children[4].hidden = false;
+          card.children[4].textContent = 'On ' + count + ' laptops';
+        }
+        card.addEventListener('click', function() {
+          openDrawer(student);
         });
         section.querySelector('.live-grid').appendChild(card);
       });
       host.appendChild(section);
     });
+  }
+
+  function openDrawer(student) {
+    var drawer = $('liveDrawer');
+    var sessions = student.sessions || [];
+    if (!drawer) {
+      return;
+    }
+    drawer.hidden = false;
+    $('liveDrawerTitle').textContent = student.displayName || 'Child';
+    $('liveDrawerNote').textContent = student.duplicate ?
+        'This child is signed in on two laptops. End the other session if that was a mistake.' :
+        'One laptop is signed in.';
+    var host = $('liveDrawerSessions');
+    host.innerHTML = '';
+    sessions.forEach(function(session, index) {
+      var row = document.createElement('div');
+      row.className = 'live-session';
+      row.innerHTML = '<strong></strong><button type="button" class="tk-btn">End this session</button>';
+      row.children[0].textContent = 'Laptop ' + (index + 1);
+      row.children[1].onclick = function(event) {
+        event.stopPropagation();
+        request('POST', '/class/api/students/' + encodeURIComponent(student.id) + '/end-session', {
+          sessionId: session.id
+        }, function() {
+          drawer.hidden = true;
+          load();
+        });
+      };
+      host.appendChild(row);
+    });
+    if (!sessions.length) {
+      host.textContent = 'Not signed in.';
+    }
   }
 
   function fillPicker(classes) {
@@ -220,6 +266,12 @@
         sessionStorage.setItem('thinkaLiveClass', classId);
       } catch (err) {}
       load();
+    };
+  }
+
+  if ($('liveDrawerClose')) {
+    $('liveDrawerClose').onclick = function() {
+      $('liveDrawer').hidden = true;
     };
   }
 

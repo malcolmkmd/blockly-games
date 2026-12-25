@@ -6,6 +6,7 @@
   <title>Live board — Thinka</title>
   <link rel="stylesheet" href="common/common.css">
   <link rel="stylesheet" href="live.css">
+  <link rel="stylesheet" href="common/thinka_rewards.css">
 </head>
 <body class="thinka-live adult" data-thinka-gate="off">
   <header class="live-bar">
@@ -24,6 +25,7 @@
       <button type="button" class="tk-btn" id="liveUnlock">Unlock next</button>
       <button type="button" class="tk-btn" id="liveNext">Next</button>
       <a class="tk-btn" href="facilitator.html" id="liveCueLink">Cue card</a>
+      <button type="button" class="tk-btn" id="liveEditClass" hidden>Edit class</button>
       <a class="tk-btn" href="report.html">Parent reports</a>
     </div>
   </header>
@@ -38,7 +40,16 @@
       <div id="livePatterns" class="live-patterns"></div>
     </aside>
   </div>
+  <aside class="live-drawer tk-card" id="liveDrawer" hidden>
+    <button type="button" class="tk-btn" id="liveDrawerClose">Close</button>
+    <h2 class="tk-h1" id="liveDrawerTitle">Child</h2>
+    <p id="liveDrawerNote"></p>
+    <div id="liveDrawerSessions"></div>
+  </aside>
   <p class="live-offline" id="liveOffline" hidden>Double-click Start Class, then open this page again.</p>
+  <script src="common/thinka-bot.js"></script>
+  <script src="common/thinka_rewards.js"></script>
+  <script src="common/class_wizard.js"></script>
   <script src="src/thinka.config.js"></script>
   <script src="lessons/outline.js"></script>
   <script src="common/term-calendar.js"></script>

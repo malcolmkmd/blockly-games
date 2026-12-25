@@ -34,6 +34,11 @@ _MAX_VALUE = 200000
 _MAX_KEYS = 4000
 _MAX_STUDENTS = 80
 _MAX_NAME = 24
+_SESSION_FRESH = 75
+_DAYS = (
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+    'Friday', 'Saturday', 'Sunday',
+)
 
 
 def default_data_file():
@@ -137,6 +142,20 @@ def clean_grade(value):
   if grade < 1 or grade > 9:
     return None
   return grade
+
+
+def clean_day(value):
+  if value is None:
+    return ''
+  if not isinstance(value, str):
+    return None
+  text = ' '.join(value.split())
+  if not text:
+    return ''
+  titled = text[:1].upper() + text[1:].lower()
+  if titled in _DAYS:
+    return titled
+  return None
 
 
 def clean_class_name(value):
@@ -674,6 +693,7 @@ class ClassStore(object):
             'id': record['id'],
             'name': record['name'],
             'grade': record['grade'],
+            'day': record.get('day') or '',
             'pinRequired': bool(record.get('pinRequired')),
             'signIn': record.get('signIn') or 'tap',
             'secretKind': required_kind(record),
@@ -684,11 +704,14 @@ class ClassStore(object):
       return rows
     return self._view(read)
 
-  def create_class(self, name, grade, pin_required=False):
+  def create_class(self, name, grade, pin_required=False, day=''):
     cleaned = clean_class_name(name)
     grade = clean_grade(grade)
+    day = clean_day(day if day is not None else '')
     if not cleaned or grade is None:
       return None, 'Type a class name and a grade from 1 to 9.'
+    if day is None:
+      return None, 'Pick the day this class meets.'
     pin_required = bool(pin_required)
 
     def add(data):
@@ -699,6 +722,7 @@ class ClassStore(object):
           'id': cid,
           'name': cleaned,
           'grade': grade,
+          'day': day,
           'pinRequired': pin_required,
           'signIn': 'tap',
           'today': None,
@@ -724,10 +748,33 @@ class ClassStore(object):
         if grade is None:
           return None, 'Grade must be from 1 to 9.'
         record['grade'] = grade
+      if 'day' in fields:
+        day = clean_day(fields.get('day'))
+        if day is None:
+          return None, 'Pick the day this class meets.'
+        record['day'] = day
       if 'pinRequired' in fields:
         record['pinRequired'] = bool(fields.get('pinRequired'))
       return dict(record), None
     return self._mutate(change)
+
+  def _active_sessions(self, data, student_id):
+    now = int(time.time())
+    rows = []
+    for token, info in (data.get('tokens') or {}).items():
+      if info.get('studentId') != student_id:
+        continue
+      seen = int(info.get('lastSeen') or info.get('issued') or 0)
+      if now - seen > _SESSION_FRESH:
+        continue
+      rows.append({
+          'id': info.get('sid') or ('s' + token[:8]),
+          'device': info.get('deviceId') or '',
+          'issued': int(info.get('issued') or 0),
+          'lastSeen': seen,
+      })
+    rows.sort(key=lambda row: (row['issued'], row['id']))
+    return rows
 
   def list_students(self, class_id):
     def read(data):
@@ -738,7 +785,11 @@ class ClassStore(object):
       for student in data['students'].values():
         if student.get('classId') != class_id:
           continue
-        rows.append(self._public_student(student, record))
+        row = self._public_student(student, record)
+        sessions = self._active_sessions(data, student['id'])
+        row['signedIn'] = bool(sessions)
+        row['sessionCount'] = len(sessions)
+        rows.append(row)
       rows.sort(key=lambda row: (row['firstName'].lower(), row['id']))
       return rows
     return self._view(read)
@@ -748,6 +799,7 @@ class ClassStore(object):
         'id': record['id'],
         'name': record['name'],
         'grade': record['grade'],
+        'day': record.get('day') or '',
         'pinRequired': bool(record.get('pinRequired')),
         'signIn': record.get('signIn') or 'tap',
         'secretKind': required_kind(record),
@@ -769,11 +821,14 @@ class ClassStore(object):
         'signedIn': False,
     }
 
-  def add_student(self, class_id, first_name, surname_initial=''):
+  def add_student(self, class_id, first_name, surname_initial='', grade=None):
     first = clean_name(first_name)
     initial = clean_initial(surname_initial)
     if not first or initial is None:
       return None, 'Type a first name. The surname initial is one letter.'
+    wanted_grade = None if grade in (None, '') else clean_grade(grade)
+    if grade not in (None, '') and wanted_grade is None:
+      return None, 'Grade must be from 1 to 9.'
 
     def add(data):
       record = data['classes'].get(class_id)
@@ -791,7 +846,7 @@ class ClassStore(object):
           'classId': class_id,
           'firstName': first,
           'surnameInitial': initial,
-          'grade': int(record.get('grade') or 1),
+          'grade': int(wanted_grade or record.get('grade') or 1),
           'secretKind': '',
           'secretSalt': '',
           'secretHash': '',
@@ -821,8 +876,13 @@ class ClassStore(object):
           break
         first = clean_name(row[0] if row else '')
         initial_raw = row[1] if len(row) > 1 else ''
+        grade_raw = row[2] if len(row) > 2 else ''
+        if (not grade_raw) and str(initial_raw).strip().isdigit():
+          grade_raw = initial_raw
+          initial_raw = ''
         initial = clean_initial(initial_raw)
-        if not first or initial is None:
+        grade = clean_grade(grade_raw) if str(grade_raw).strip() else int(record.get('grade') or 1)
+        if not first or initial is None or grade is None:
           errors.append('Line %d skipped.' % index)
           continue
         sid = 's_' + secrets.token_hex(4)
@@ -833,7 +893,7 @@ class ClassStore(object):
             'classId': class_id,
             'firstName': first,
             'surnameInitial': initial,
-            'grade': int(record.get('grade') or 1),
+            'grade': int(grade),
             'secretKind': '',
             'secretSalt': '',
             'secretHash': '',
@@ -898,11 +958,22 @@ class ClassStore(object):
     got = _hash_secret(secret, salt)
     return hmac.compare_digest(got, digest)
 
-  def _issue(self, data, student, record):
+  def _issue(self, data, student, record, device_id=''):
+    device_id = str(device_id or '')[:80]
+    if device_id:
+      stale = [token for token, info in data['tokens'].items()
+               if info.get('studentId') == student['id'] and
+               info.get('deviceId') == device_id]
+      for token in stale:
+        data['tokens'].pop(token, None)
     token = secrets.token_urlsafe(24)
+    now = int(time.time())
     data['tokens'][token] = {
         'studentId': student['id'],
-        'issued': int(time.time()),
+        'issued': now,
+        'lastSeen': now,
+        'deviceId': device_id,
+        'sid': 'n_' + secrets.token_hex(4),
     }
     return {
         'ok': True,
@@ -919,7 +990,7 @@ class ClassStore(object):
         'progress': dict(student.get('progress') or {}),
     }
 
-  def sign_in(self, class_id, student_id, picture=None, pin=None):
+  def sign_in(self, class_id, student_id, picture=None, pin=None, device_id=''):
     def attempt(data):
       record = data['classes'].get(class_id)
       student = data['students'].get(student_id)
@@ -927,7 +998,7 @@ class ClassStore(object):
         return {'ok': False, 'error': 'missing'}, None
       kind = required_kind(record)
       if kind == '':
-        return self._issue(data, student, record), None
+        return self._issue(data, student, record, device_id), None
       provided = canonical_picture(picture) if kind == 'picture' else canonical_pin(pin if pin is not None else '')
       has = bool(student.get('secretHash')) and student.get('secretKind') == kind
       if not has:
@@ -938,10 +1009,10 @@ class ClassStore(object):
               'secretKind': kind,
           }, None
         self._set_secret(student, kind, provided)
-        return self._issue(data, student, record), None
+        return self._issue(data, student, record, device_id), None
       if not provided or not self._check_secret(student, provided):
         return {'ok': False, 'error': 'again', 'secretKind': kind}, None
-      return self._issue(data, student, record), None
+      return self._issue(data, student, record, device_id), None
     result, _err = self._mutate(attempt)
     return result
 
@@ -951,6 +1022,25 @@ class ClassStore(object):
       return {'ok': True}
     if not token:
       return {'ok': True}
+    return self._mutate(drop)
+
+  def end_session(self, student_id, session_id):
+    def drop(data):
+      student = data['students'].get(student_id)
+      if not student:
+        return None, 'That student is not on this laptop.'
+      found = None
+      for token, info in list(data['tokens'].items()):
+        if info.get('studentId') != student_id:
+          continue
+        sid = info.get('sid') or ('s' + token[:8])
+        if sid == session_id:
+          found = token
+          break
+      if not found:
+        return None, 'That laptop is already signed out.'
+      data['tokens'].pop(found, None)
+      return {'ok': True, 'id': session_id}, None
     return self._mutate(drop)
 
   def _student_for_token(self, data, token):
@@ -1015,13 +1105,20 @@ class ClassStore(object):
       return row, None
     return self._mutate(write)
 
+  def _touch(self, data, token):
+    info = data['tokens'].get(token or '')
+    if info:
+      info['lastSeen'] = int(time.time())
+    return info
+
   def get_progress(self, token):
     def read(data):
       student = self._student_for_token(data, token)
       if not student:
         return None
+      self._touch(data, token)
       return dict(student.get('progress') or {})
-    return self._view(read)
+    return self._mutate(read)
 
   def put_progress(self, token, changes):
     if not isinstance(changes, dict):
@@ -1126,6 +1223,11 @@ class ClassStore(object):
             lesson_cells[lesson['id'] + '_' + part_id] = bool(flag)
           metrics[lesson['id']] = lesson_metrics(progress, lesson)
         live = live_status(progress)
+        sessions = self._active_sessions(data, student['id'])
+        if sessions and (live.get('status') or 'away') == 'away':
+          live = dict(live)
+          live['status'] = 'working'
+          live['label'] = 'Signed in'
         keys = parse_metric(progress.get('thinkaMetric_keys')) or {}
         rewards = reward_summary(progress)
         students.append({
@@ -1140,6 +1242,8 @@ class ClassStore(object):
             'live': live,
             'bonusRounds': rewards['bonusRounds'],
             'rewards': rewards,
+            'sessions': sessions,
+            'duplicate': len(sessions) > 1,
             'keys': {
                 'wpm': keys.get('wpm') or '',
                 'accuracy': keys.get('accuracyPct') or keys.get('accuracy') or '',
@@ -1181,13 +1285,14 @@ class ClassStore(object):
       student = self._student_for_token(data, token)
       if not student:
         return None
+      self._touch(data, token)
       record = data['classes'].get(student.get('classId')) or {}
       return {
           'classId': record.get('id'),
           'grade': int(student.get('grade') or record.get('grade') or 1),
           'today': record.get('today'),
       }
-    return self._view(read)
+    return self._mutate(read)
 
   def set_today(self, class_id, fields):
     def change(data):

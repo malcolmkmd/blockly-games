@@ -429,8 +429,8 @@
   var gateOff = document.documentElement.getAttribute('data-thinka-gate') === 'off';
   if (!session && !gateOff) {
     var style = document.createElement('style');
-    style.textContent = 'html.thinka-maybe-gate body > *:not(#thinkaWho){visibility:hidden !important}' +
-        'html.thinka-maybe-gate #thinkaWho{visibility:visible !important}';
+    style.textContent = 'html.thinka-maybe-gate body > *:not(#thinkaWho):not(#thinkaWizard){visibility:hidden !important}' +
+        'html.thinka-maybe-gate #thinkaWho,html.thinka-maybe-gate #thinkaWizard{visibility:visible !important}';
     document.head.appendChild(style);
     document.documentElement.classList.add('thinka-maybe-gate');
   }
@@ -480,6 +480,18 @@
       return;
     }
     loadSignin();
+    loadRewards();
+  }
+
+  function loadRewards() {
+    if (document.getElementById('thinkaRewardsScript')) {
+      return;
+    }
+    var prefix = (location.pathname || '').indexOf('/lessons/') !== -1 ? '../' : '';
+    var script = document.createElement('script');
+    script.id = 'thinkaRewardsScript';
+    script.src = prefix + 'common/thinka_rewards.js?v=thinka-rewards';
+    document.head.appendChild(script);
   }
 
   if (document.readyState === 'loading') {

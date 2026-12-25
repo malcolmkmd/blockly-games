@@ -17,7 +17,7 @@ _IMPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/students/import$')
 _REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/report$')
 _TODAY = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/today$')
 _CONTROL = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/control$')
-_ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret)$')
+_ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret|end-session)$')
 
 
 def get_store():
@@ -87,7 +87,8 @@ def handle(method, path, query, raw, store=None):
     if path == '/class/api/classes' and method == 'POST':
       body = _read_json(raw)
       record, err = store.create_class(
-          body.get('name'), body.get('grade'), body.get('pinRequired'))
+          body.get('name'), body.get('grade'), body.get('pinRequired'),
+          body.get('day') or '')
       if err:
         return _error(400, err)
       return _json(200, {'ok': True, 'class': record})
@@ -108,7 +109,8 @@ def handle(method, path, query, raw, store=None):
     if matched and method == 'POST':
       body = _read_json(raw)
       student, err = store.add_student(
-          matched.group(1), body.get('firstName'), body.get('surnameInitial'))
+          matched.group(1), body.get('firstName'), body.get('surnameInitial'),
+          body.get('grade'))
       if err:
         status = 404 if 'not on this laptop' in err else 400
         return _error(status, err)
@@ -134,6 +136,8 @@ def handle(method, path, query, raw, store=None):
         student, err = store.move_student(student_id, body.get('classId') or '')
       elif action == 'remove':
         student, err = store.remove_student(student_id)
+      elif action == 'end-session':
+        student, err = store.end_session(student_id, body.get('sessionId') or '')
       else:
         student, err = store.reset_secret(student_id)
       if err:
@@ -145,7 +149,8 @@ def handle(method, path, query, raw, store=None):
           body.get('classId') or '',
           body.get('studentId') or '',
           picture=body.get('picture'),
-          pin=body.get('pin'))
+          pin=body.get('pin'),
+          device_id=body.get('deviceId') or '')
       status = 200 if result.get('ok') or result.get('needsSecret') or result.get('error') == 'again' else 404
       if result.get('error') == 'missing':
         status = 404

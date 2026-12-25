@@ -30,6 +30,9 @@
   }
 
   function robotSvg(id) {
+    if (root.ThinkaBot) {
+      return ThinkaBot.svg(id || 'xpRobot', 'asleep');
+    }
     return '<svg id="' + (id || 'xpRobot') + '" class="xp-robot face-asleep" viewBox="0 0 160 190" width="100%" height="100%" aria-label="Robot">' +
       '<g class="xp-arm xp-arm-l"><rect x="12" y="78" width="28" height="62" rx="14" fill="#FF8A3D"/></g>' +
       '<g class="xp-arm xp-arm-r"><rect x="120" y="78" width="28" height="62" rx="14" fill="#FF8A3D"/></g>' +
@@ -58,6 +61,10 @@
   function setFace(name) {
     var el = $('xpRobot');
     if (!el) {
+      return;
+    }
+    if (root.ThinkaBot) {
+      ThinkaBot.setPose(el, name);
       return;
     }
     el.setAttribute('class', 'xp-robot face-' + name);
@@ -545,7 +552,7 @@
     scene = state.scenes[state.index] || {};
     api.saveLive({
       week: state.week,
-      part: 'explainer',
+      part: state.part || 'explainer',
       scene: scene.id || '',
       sceneIndex: state.index + 1,
       sceneTotal: state.scenes.length,
@@ -609,7 +616,9 @@
     scope.setAttribute('data-scene', scene.id);
     $('xpNext').hidden = true;
     $('xpHint').textContent = '';
-    $('xpCelebrate').hidden = true;
+    if ($('xpWipe')) {
+      $('xpWipe').hidden = true;
+    }
     $('xpCaption').textContent = scene.caption || '';
     renderDots();
     paintHelp();
@@ -698,7 +707,7 @@
         }
       },
       finish: function() {
-        var celebrate;
+        var wipe;
         var dots;
         try {
           window.localStorage.setItem(state.progressKey, '1');
@@ -709,22 +718,29 @@
         state.needsHelp = false;
         paintHelp();
         persistExplainer(true);
-        persistLive('done');
+        persistLive(state.exerciseScenes ? 'working' : 'done');
         $('xpHint').textContent = '';
         $('xpNext').hidden = true;
-        celebrate = $('xpCelebrate');
-        if (celebrate) {
-          celebrate.hidden = false;
+        wipe = $('xpWipe');
+        if (wipe) {
+          wipe.hidden = false;
         }
         dots = document.querySelectorAll('.xp-dot');
         if (dots.length) {
           dots[dots.length - 1].className = 'xp-dot is-done';
         }
-        if (!state.stay && state.exerciseHref) {
-          window.setTimeout(function() {
+        window.setTimeout(function() {
+          if (wipe) {
+            wipe.hidden = true;
+          }
+          if (state.exerciseScenes && state.exerciseScenes.length) {
+            startExercise();
+            return;
+          }
+          if (!state.stay && state.exerciseHref) {
             window.location.href = state.exerciseHref;
-          }, state.fast ? 80 : 1500);
-        }
+          }
+        }, state.fast ? 40 : 600);
       }
     };
   }
@@ -749,7 +765,9 @@
       bands: opts.bands || null,
       lessonLevels: Number(opts.lessonLevels) >= 1 ? Number(opts.lessonLevels) : 1,
       progressKey: opts.progressKey ||
-          ('thinkaLesson_w' + week + '_explainer'),
+          ('thinkaLesson_t1w' + week + '_explainer'),
+      exerciseScenes: opts.exerciseScenes || null,
+      lessonId: opts.lessonId || ('t1w' + week),
       exerciseHref: '',
       index: 0,
       api: null,
@@ -790,13 +808,9 @@
       term.innerHTML = html;
       term.hidden = false;
     }
-    var cheer = $('xpCelebrateBot');
-    if (cheer) {
-      cheer.innerHTML = robotSvg('xpCheer');
-      var face = $('xpCheer');
-      if (face) {
-        face.setAttribute('class', 'xp-robot face-cheer');
-      }
+    var wipe = $('xpWipe');
+    if (wipe && !wipe.querySelector('svg')) {
+      wipe.innerHTML = '<svg viewBox="0 0 1366 900" preserveAspectRatio="none"><path d="M40 450 H1326"/></svg>';
     }
     installInput($('xpRoot'));
     $('xpReplay').addEventListener('click', function() {
@@ -826,8 +840,53 @@
     runScene();
   }
 
+  function startExercise() {
+    var key;
+    if (!state || !state.exerciseScenes) {
+      return;
+    }
+    state.scenes = state.exerciseScenes;
+    state.index = 0;
+    state.finished = false;
+    state.part = 'exercise';
+    key = root.ThinkaLessons ?
+        ThinkaLessons.progressKey(state.week, 'exercise') :
+        ('thinkaLesson_t1w' + state.week + '_exercise');
+    state.progressKey = key;
+    persistLive('working');
+    renderDots();
+    runScene();
+  }
+
+  function finishExercise() {
+    try {
+      window.localStorage.setItem(
+          root.ThinkaLessons ? ThinkaLessons.progressKey(state.week, 'exercise') :
+              ('thinkaLesson_t1w' + state.week + '_exercise'),
+          '1');
+    } catch (err) {
+      // Ignore.
+    }
+    persistLive('done');
+    if (root.ThinkaBonus) {
+      ThinkaBonus.offerKeepGoing({
+        week: state.week,
+        lessonId: state.lessonId,
+        band: state.band,
+        grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || 1,
+        onDone: function() {
+          if (root.ThinkaClass && ThinkaClass.finishAndSignOut && ThinkaClass.session) {
+            ThinkaClass.finishAndSignOut();
+          }
+        }
+      });
+    }
+  }
+
   root.ThinkaPlayer = {
     start: start,
+    startExercise: startExercise,
+    finishExercise: finishExercise,
     SYMBOL: SYMBOL,
     stepMs: stepMs,
     explainerStars: function(wrongAttempts, hintsUsed) {

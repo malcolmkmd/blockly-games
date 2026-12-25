@@ -10,7 +10,9 @@
   var PRIVATE = {
     'thinkaTeacherPassword': 1,
     'thinkaStudentSession': 1,
-    'thinkaSyncQueue': 1
+    'thinkaSyncQueue': 1,
+    'thinkaDeviceId': 1,
+    'thinkaMigrated_t1': 1
   };
 
   exp.PRIVATE_KEYS = PRIVATE;

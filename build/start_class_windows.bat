@@ -50,8 +50,9 @@ exit /b %STATUS%
 
 :missing
 echo.
-echo Thinka needs Python 3 to host the class race.
+echo Thinka needs Python 3 to host the class.
 echo Solo games do not need Python. Double-click START HERE - Thinka Games.
+echo After Python is installed, double-click Start Class again. The live board opens by itself.
 echo.
 echo Install Python 3 for free from:
 echo     https://www.python.org/downloads/

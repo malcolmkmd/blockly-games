@@ -4,13 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Ten-week term. Only week 1 has a player. Add a later week by dropping
- * lessons/<slug>.js that registers ThinkaModules['<slug>'], setting
- * ready: true, and pointing player at that slug.
- *
- * ThinkaLessons is the shared band and exercise-link helper. The explainer
- * player, the lessons page, and the hub all use it so a later week inherits
- * the same hand-off into its exercise.
+ * Term 1 2027: eight weeks, ids t1wN. Week 1 is Knowing Your Computer.
+ * Week 5 keeps the sequencing explainer. Later weeks register
+ * ThinkaModules['<slug>'] and set ready: true.
  */
 (function(root) {
   var BANDS = ['foundation', 'intermediate', 'senior'];
@@ -22,75 +18,175 @@
     {id: 'share', minutes: 3, label: 'Share'}
   ];
 
-  function soon(week, concept) {
+  function cue(hook, watch, wrap) {
+    return [
+      {id: 'hook', label: 'Hook question', text: hook},
+      {id: 'watch', label: 'What to watch for', text: watch},
+      {id: 'wrap', label: 'Wrap-up prompt', text: wrap}
+    ];
+  }
+
+  function soon(week, concept, world, cues) {
     return {
       week: week,
+      id: 't1w' + week,
       concept: concept,
+      world: world,
       ready: false,
       minutes: 20,
-      parts: PARTS
+      parts: PARTS,
+      cueCard: cues
+    };
+  }
+
+  function bandsForComputer() {
+    return {
+      foundation: {
+        label: 'Foundation',
+        grades: 'Gr 1–3',
+        exerciseHref: 'lesson-play.html?week=1&part=exercise',
+        exerciseLabel: 'Workshop Hunt',
+        earlyHref: 'lesson-play.html?week=1&part=exercise',
+        earlyLabel: 'Keep going',
+        levels: 1
+      },
+      intermediate: {
+        label: 'Intermediate',
+        grades: 'Gr 4–6',
+        exerciseHref: 'lesson-play.html?week=1&part=exercise',
+        exerciseLabel: 'Parts Quiz',
+        earlyHref: 'lesson-play.html?week=1&part=exercise',
+        earlyLabel: 'Keep going',
+        levels: 1
+      },
+      senior: {
+        label: 'Senior',
+        grades: 'Gr 7–9',
+        exerciseHref: 'lesson-play.html?week=1&part=exercise',
+        exerciseLabel: 'Spec Sheet',
+        earlyHref: 'lesson-play.html?week=1&part=exercise',
+        earlyLabel: 'Keep going',
+        levels: 1,
+        terms: [
+          {word: 'input', meaning: 'What you tell the computer'},
+          {word: 'output', meaning: 'What the computer shows you'}
+        ]
+      }
+    };
+  }
+
+  function bandsForSequence() {
+    return {
+      foundation: {
+        label: 'Foundation',
+        grades: 'Gr 1–3',
+        exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
+        exerciseLabel: 'Maze 1',
+        exerciseNote: 'In pairs',
+        earlyHref: 'maze.html?stage=1&unit=sequence&level=2',
+        earlyLabel: 'Next mazes',
+        levels: 1
+      },
+      intermediate: {
+        label: 'Intermediate',
+        grades: 'Gr 4–6',
+        exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
+        exerciseLabel: 'Maze 1–2',
+        earlyHref: 'maze.html?stage=1&unit=sequence&level=3',
+        earlyLabel: 'Next mazes',
+        levels: 2
+      },
+      senior: {
+        label: 'Senior',
+        grades: 'Gr 7–9',
+        exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
+        exerciseLabel: 'Maze 1–3',
+        earlyHref: 'maze.html?stage=1&unit=sequence&level=4',
+        earlyLabel: 'Next mazes',
+        levels: 3,
+        terms: [
+          {word: 'sequence', meaning: 'Steps in order'},
+          {word: 'algorithm', meaning: 'Steps that solve it'}
+        ]
+      }
     };
   }
 
   root.THINKA_LESSONS = [
     {
       week: 1,
+      id: 't1w1',
+      concept: 'Knowing Your Computer',
+      world: 'workshop',
+      ready: true,
+      player: 'computer',
+      minutes: 20,
+      parts: PARTS,
+      bands: bandsForComputer(),
+      cueCard: cue(
+          'What do you think is inside a laptop?',
+          'Laptops carried or closed with one hand; anyone who cannot find their name tile',
+          'Which part did you use to tell the computer something? Which part showed you the answer?'
+      ),
+      teacherNotes: [
+        'Hook (2 min): Ask what is inside a laptop.',
+        'Explainer (5 min): Wake Thinka Bot, then meet the screen, keys and trackpad.',
+        'Exercise (10 min): Foundation hunts for parts. Intermediate sorts input and output. Senior reads a spec sheet.',
+        'Share (3 min): Which part tells the computer something? Which part shows the answer?'
+      ]
+    },
+    soon(2, 'Mouse and Trackpad', 'veld', cue(
+        'How does the computer know where you are pointing?',
+        'Fingers lifting off the trackpad mid-drag; clicking before the ring closes',
+        'What was harder, clicking or dragging? What helped?'
+    )),
+    soon(3, 'Keyboard', 'market', cue(
+        'Why are the letters not in A B C order?',
+        'Looking down; one-finger hunting; slouching',
+        'Which keys have bumps? Why do you think they are there?'
+    )),
+    soon(4, 'Typing', 'market', cue(
+        'Is the mouse or the keyboard quicker? When?',
+        'Speed over accuracy; Caps Lock left on instead of Shift',
+        'Tell your partner one shortcut you used today.'
+    )),
+    {
+      week: 5,
+      id: 't1w5',
       concept: 'Sequencing',
+      world: 'karoo',
       ready: true,
       player: 'sequence',
       minutes: 20,
       parts: PARTS,
-      bands: {
-        foundation: {
-          label: 'Foundation',
-          grades: 'Gr 1–3',
-          exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
-          exerciseLabel: 'Maze 1',
-          exerciseNote: 'In pairs',
-          earlyHref: 'maze.html?stage=1&unit=sequence&level=2',
-          earlyLabel: 'Next mazes',
-          levels: 1
-        },
-        intermediate: {
-          label: 'Intermediate',
-          grades: 'Gr 4–6',
-          exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
-          exerciseLabel: 'Maze 1–2',
-          earlyHref: 'maze.html?stage=1&unit=sequence&level=3',
-          earlyLabel: 'Next mazes',
-          levels: 2
-        },
-        senior: {
-          label: 'Senior',
-          grades: 'Gr 7–9',
-          exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
-          exerciseLabel: 'Maze 1–3',
-          earlyHref: 'maze.html?stage=1&unit=sequence&level=4',
-          earlyLabel: 'Next mazes',
-          levels: 3,
-          terms: [
-            {word: 'sequence', meaning: 'Steps in order'},
-            {word: 'algorithm', meaning: 'Steps that solve it'}
-          ]
-        }
-      },
+      bands: bandsForSequence(),
+      cueCard: cue(
+          'How would you tell a friend the way to the tuck shop, one step at a time?',
+          'Pressing Run before every step is placed. Ask them to point at each step first',
+          'What happened when you swapped two steps?'
+      ),
       teacherNotes: [
-        'Hook (2 min): Show the robot unplugged. Ask who tells it what to do.',
-        'Explainer (5 min): Play the five scenes. The last scene opens the maze on its own. Foundation uses fewer, bigger steps. Senior pauses on the words sequence and algorithm.',
+        'Hook (2 min): Ask how to tell a friend the way, one step at a time.',
+        'Explainer (5 min): Play the five scenes. The last scene opens the maze on its own.',
         'Exercise (10 min): Foundation pairs play Maze level 1. Intermediate plays levels 1–2. Senior plays levels 1–3.',
-        'Share (3 min): One pair shows their steps. Ask what happens if the order changes.',
-        'Early finishers continue to the next Maze levels in Sequencing.'
+        'Share (3 min): What happens if the order changes?'
       ]
     },
-    soon(2, 'Algorithms'),
-    soon(3, 'Loops'),
-    soon(4, 'Events'),
-    soon(5, 'Conditionals'),
-    soon(6, 'Debugging'),
-    soon(7, 'Variables'),
-    soon(8, 'Functions'),
-    soon(9, 'Sensors and robots'),
-    soon(10, 'How computers work and internet safety')
+    soon(6, 'Algorithms', 'garden', cue(
+        'What are the steps to make a sandwich? Is there more than one way?',
+        'Guess-and-run loops. Ask them to show the plan with a finger first',
+        'Two different plans both reached the goal. Are both algorithms?'
+    )),
+    soon(7, 'Loops', 'coast', cue(
+        'Say clap six times, then say repeat six times: clap. Which was easier?',
+        'Moves placed under the repeat block instead of inside it',
+        'It works with eight blocks and with two. Why might two be better?'
+    )),
+    soon(8, 'Debugging', 'depot', cue(
+        'Have you ever followed instructions that had a mistake in them?',
+        'Deleting everything, or changing several blocks at once. One change, then run',
+        'Why do we predict where it stops before we press Run?'
+    ))
   ];
 
   function memory(kind) {
@@ -148,7 +244,7 @@
       try {
         local.setItem(BAND_KEY, name);
       } catch (err) {
-        // Ignore quota errors. The page still uses the band for this visit.
+        // Ignore quota errors.
       }
     }
     session = memory('sessionStorage');
@@ -156,7 +252,7 @@
       try {
         session.setItem(BAND_KEY, name);
       } catch (err2) {
-        // sessionStorage is optional. localStorage is the returning copy.
+        // sessionStorage is optional.
       }
     }
   }
@@ -203,7 +299,18 @@
     if (!(weekNum >= 1)) {
       weekNum = 1;
     }
-    return 'thinkaLesson_w' + weekNum + '_' + (part || 'explainer');
+    return 'thinkaLesson_t1w' + weekNum + '_' + (part || 'explainer');
+  }
+
+  function lessonByWeek(week) {
+    var list = root.THINKA_LESSONS || [];
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].week === Number(week)) {
+        return list[i];
+      }
+    }
+    return null;
   }
 
   root.ThinkaLessons = {
@@ -211,6 +318,7 @@
     resolveBand: resolveBand,
     rememberBand: rememberBand,
     exerciseUrl: exerciseUrl,
-    progressKey: progressKey
+    progressKey: progressKey,
+    lessonByWeek: lessonByWeek
   };
 })(typeof window !== 'undefined' ? window : globalThis);

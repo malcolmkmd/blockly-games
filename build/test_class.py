@@ -60,9 +60,9 @@ def test_store(path):
   check('roster file survives a new store', again.list_classes() == [])
   created, err = store.create_class('Tuesday', 2, pin_required=True)
   check('grade 2 is created', created and not err and created['grade'] == 2)
-  check('grades 1-3 stay on pictures', created['secretKind'] == 'picture')
+  check('classes sign in by tapping a name', created['secretKind'] == '' and created.get('signIn') == 'tap')
   older, err = store.create_class('Friday', 7, True)
-  check('older class can require a PIN', older and older['secretKind'] == 'pin')
+  check('older class still signs in by tapping a name', older and older['secretKind'] == '')
   bad, err = store.create_class('', 3)
   check('empty class name is refused', bad is None and err)
   grade, err = store.create_class('Nope', 0)
@@ -79,30 +79,24 @@ def test_store(path):
         imported and len(imported['added']) == 2 and imported['errors'])
   names = [row['firstName'] for row in store.list_students(created['id'])]
   check('students are listed', names == ['Amahle', 'Lerato', 'Pieter', 'Thabo'])
-  needs = store.sign_in(created['id'], amahle['id'])
-  check('picture password is chosen on first sign-in',
-        needs and needs.get('needsSecret') and needs.get('secretKind') == 'picture')
-  wrong_shape = store.sign_in(created['id'], amahle['id'], picture=['lion'])
-  check('one animal is not enough to set the password', wrong_shape.get('needsSecret'))
-  first = store.sign_in(created['id'], amahle['id'], picture=['lion', 'owl'])
-  check('two animals sign Amahle in', first.get('ok') and first.get('token') and first['student']['displayName'] == 'Amahle K')
+  first = store.sign_in(created['id'], amahle['id'])
+  check('tapping a name signs Amahle in', first.get('ok') and first.get('token') and first['student']['displayName'] == 'Amahle K')
   check('new student progress is empty', first['progress'] == {})
-  denied = store.sign_in(created['id'], amahle['id'], picture=['owl', 'lion'])
-  check('animal order matters', denied.get('error') == 'again' and not denied.get('ok'))
+  check('tap sign-in does not ask for a picture', not first.get('needsSecret'))
   put, err = store.put_progress(first['token'], {
       'maze_g1_sequence1': '<xml id="a"/>',
       'maze_g1_sequence1_stars': '2',
       'thinkaTeacherPassword': 'nope',
-      'thinkaLesson_w1_explainer': '1',
+      'thinkaLesson_t1w1_explainer': '1',
   })
   check('progress is saved and the teacher password is not',
         put and put['ok'] and err is None)
   saved = store.get_progress(first['token'])
   check('saved keys come back',
         saved.get('maze_g1_sequence1') == '<xml id="a"/>' and
-        saved.get('thinkaLesson_w1_explainer') == '1' and
+        saved.get('thinkaLesson_t1w1_explainer') == '1' and
         'thinkaTeacherPassword' not in saved)
-  thabo_in = store.sign_in(created['id'], thabo['id'], picture=['frog', 'bee'])
+  thabo_in = store.sign_in(created['id'], thabo['id'])
   check('Thabo has his own empty progress',
         thabo_in.get('ok') and thabo_in['progress'] == {})
   store.put_progress(thabo_in['token'], {'maze_g1_sequence1': '<xml id="b"/>'})
@@ -113,27 +107,17 @@ def test_store(path):
   store.put_progress(first['token'], {'maze_g1_sequence1': None})
   check('a null change deletes one key',
         'maze_g1_sequence1' not in store.get_progress(first['token']) and
-        store.get_progress(first['token']).get('thinkaLesson_w1_explainer') == '1')
-  reset, err = store.reset_secret(amahle['id'])
-  check('reset clears the picture password', reset and not reset['hasSecret'] and not err)
-  changed = store.sign_in(created['id'], amahle['id'], picture=['zebra', 'fish'])
-  check('the new animals sign her in', changed.get('ok'))
-  check('progress is still there after a new password',
-        store.get_progress(changed['token']).get('thinkaLesson_w1_explainer') == '1')
-  old = store.sign_in(created['id'], amahle['id'], picture=['lion', 'owl'])
-  check('the old animals no longer work', old.get('error') == 'again')
+        store.get_progress(first['token']).get('thinkaLesson_t1w1_explainer') == '1')
+  changed = store.sign_in(created['id'], amahle['id'])
+  check('Amahle can tap her name again', changed.get('ok'))
+  check('progress is still there after signing in again',
+        store.get_progress(changed['token']).get('thinkaLesson_t1w1_explainer') == '1')
   moved, err = store.move_student(thabo['id'], older['id'])
-  check('Thabo can move to the older class', moved and moved['secretKind'] == 'pin' and not err)
-  pin_need = store.sign_in(older['id'], thabo['id'])
-  check('the new class asks for a PIN', pin_need.get('needsSecret') and pin_need.get('secretKind') == 'pin')
-  bad_pin = store.sign_in(older['id'], thabo['id'], pin='12')
-  check('a short PIN does not set the secret', bad_pin.get('needsSecret'))
-  pin_ok = store.sign_in(older['id'], thabo['id'], pin='2468')
-  check('a 4-digit PIN signs him in', pin_ok.get('ok'))
+  check('Thabo can move to the older class', moved and moved['secretKind'] == '' and not err)
+  pin_ok = store.sign_in(older['id'], thabo['id'])
+  check('the older class also signs in by tapping a name', pin_ok.get('ok'))
   check('his maze came with him',
         store.get_progress(pin_ok['token']).get('maze_g1_sequence1') == '<xml id="b"/>')
-  no_pin = store.sign_in(older['id'], thabo['id'])
-  check('PIN is required the next time', no_pin.get('error') == 'again')
   open_class, err = store.create_class('Club', 6, False)
   naledi, err = store.add_student(open_class['id'], 'Naledi', '')
   tap = store.sign_in(open_class['id'], naledi['id'])
@@ -146,31 +130,34 @@ def test_store(path):
   report = store.report(created['id'], catalog)
   by_name = {row['displayName']: row for row in report['students']}
   check('report shows the explainer and not Thabo',
-        by_name['Amahle K']['lessons'].get('w1_explainer') and
+        by_name['Amahle K']['lessons'].get('t1w1_explainer') and
         'Thabo' not in by_name)
   # Maze level 1 counts as the foundation exercise even without the flag.
-  store.put_progress(changed['token'], {'maze_g1_sequence1': '<xml id="a"/>'})
+  store.put_progress(changed['token'], {
+      'maze_g1_sequence1': '<xml id="a"/>',
+      'thinkaLesson_t1w5_exercise': '1',
+  })
   report = store.report(created['id'], catalog)
   by_name = {row['displayName']: row for row in report['students']}
-  check('maze level 1 counts as the week 1 exercise for grade 2',
-        by_name['Amahle K']['lessons'].get('w1_exercise') and
+  check('maze level 1 counts as the week 5 exercise for grade 2',
+        by_name['Amahle K']['lessons'].get('t1w5_exercise') and
         by_name['Amahle K']['games']['maze'] >= 1)
   csv_text = store.export_csv(catalog, created['id'])
-  check('csv export names Amahle', 'Amahle' in csv_text and 'w1_explainer' in csv_text.split('\n')[0])
+  check('csv export names Amahle', 'Amahle' in csv_text and 't1w1_explainer' in csv_text.split('\n')[0])
   header = csv_text.split('\n')[0]
   check('csv export adds lesson performance columns',
-        'w1_stars' in header and 'w1_accuracy' in header and
-        'w1_attempts' in header and 'w1_timeSec' in header and
-        'w1_needsHelp' in header and 'keys_wpm' in header and
-        'keys_accuracy' in header)
+        't1w1_stars' in header and 't1w1_accuracy' in header and
+        't1w1_attempts' in header and 't1w1_timeSec' in header and
+        't1w1_needsHelp' in header and 'keys_wpm' in header and
+        'keys_accuracy' in header and 'w1_stars' in header)
   now = int(__import__('time').time())
   store.put_progress(changed['token'], {
-      'thinkaMetric_w1_explainer': json.dumps({
+      'thinkaMetric_t1w1_explainer': json.dumps({
           'attempts': 6, 'wrongAttempts': 1, 'hintsUsed': 1, 'replays': 0,
           'sceneIndex': 5, 'sceneTotal': 5, 'timeSec': 40, 'stars': 3,
           'needsHelp': False, 'completedAt': now, 'meta': {},
       }),
-      'thinkaMetric_w1_exercise': json.dumps({
+      'thinkaMetric_t1w1_exercise': json.dumps({
           'attempts': 2, 'timeSec': 55, 'stars': 2, 'accuracy': 100,
           'game': 'maze', 'level': 'Maze 1',
       }),
@@ -186,7 +173,7 @@ def test_store(path):
   report = store.report(created['id'], catalog)
   amahle_row = {row['displayName']: row for row in report['students']}['Amahle K']
   check('report parses lesson stars and live done status',
-        amahle_row['metrics']['w1']['stars'] == 2 and
+        amahle_row['metrics']['t1w1']['stars'] == 2 and
         amahle_row['live']['status'] == 'done' and
         amahle_row['keys']['wpm'] == 18)
   csv_text = store.export_csv(catalog, created['id'])
@@ -196,7 +183,7 @@ def test_store(path):
   for row in store.list_students(created['id']):
     if row['firstName'] == 'Lerato':
       lerato = row
-  lerato_in = store.sign_in(created['id'], lerato['id'], picture=['owl', 'bee'])
+  lerato_in = store.sign_in(created['id'], lerato['id'])
   store.put_progress(lerato_in['token'], {
       'thinkaLive': json.dumps({
           'week': 1, 'part': 'explainer', 'scene': 'order', 'sceneIndex': 3,
@@ -233,7 +220,7 @@ def test_store(path):
   csv_bonus = store.export_csv(catalog, created['id'])
   check('csv keeps mastery columns and adds bonus columns',
         'w1_stars' in csv_bonus.split('\n')[0] and
-        'w1_bonusRounds' in csv_bonus.split('\n')[0] and
+        't1w1_bonusRounds' in csv_bonus.split('\n')[0] and
         'keys_wpm' in csv_bonus.split('\n')[0])
   backup = store.backup_bytes()
   check('backup is the data file without live tokens',
@@ -243,8 +230,8 @@ def test_store(path):
   restored, err = fresh.restore_bytes(backup)
   check('restore brings the classes back',
         restored and restored['students'] >= 3 and not err)
-  signed = fresh.sign_in(created['id'], amahle['id'], picture=['zebra', 'fish'])
-  check('restored picture password still works', signed.get('ok'))
+  signed = fresh.sign_in(created['id'], amahle['id'])
+  check('restored tap sign-in still works', signed.get('ok'))
   check('restored progress is hers',
         fresh.get_progress(signed['token']).get('maze_g1_sequence1') == '<xml id="a"/>')
   bad_file, err = fresh.restore_bytes(b'{"version": 2}')
@@ -276,7 +263,7 @@ def test_http(path):
     check('http add student', status == 200 and body['student']['displayName'] == 'Siya D')
     student_id = body['student']['id']
     status, body, _raw = api(port, 'POST', '/class/api/signin', {
-        'classId': class_id, 'studentId': student_id, 'picture': ['bee', 'frog']})
+        'classId': class_id, 'studentId': student_id})
     check('http sign-in', status == 200 and body.get('token'))
     token = body['token']
     status, body, _raw = api(port, 'PUT', '/class/api/progress', {

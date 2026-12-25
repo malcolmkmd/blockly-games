@@ -36,12 +36,20 @@
           return;
         }
       }
-      if (window.localStorage.getItem('thinkaLesson_w1_exercise') !== '1') {
-        window.localStorage.setItem('thinkaLesson_w1_exercise', '1');
+      if (window.localStorage.getItem('thinkaLesson_t1w5_exercise') !== '1' &&
+          window.localStorage.getItem('thinkaLesson_w1_exercise') !== '1') {
+        window.localStorage.setItem('thinkaLesson_t1w5_exercise', '1');
       }
     } catch (err) {
       // Ignore storage failures. The page still lists the lesson.
     }
+  }
+
+  function progressKey(week, part) {
+    if (window.ThinkaLessons) {
+      return ThinkaLessons.progressKey(week, part);
+    }
+    return 'thinkaLesson_t1w' + week + '_' + part;
   }
 
   function flag(key) {
@@ -125,8 +133,8 @@
           '<div class="lesson-week"><h2>Week ' + lesson.week + ' · ' + lesson.concept + '</h2>' +
           '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
           '<div class="lesson-status">' +
-            '<span id="statusExplainer"' + (flag('thinkaLesson_w1_explainer') ? ' class="is-on"' : '') + '>Explainer</span>' +
-            '<span id="statusExercise"' + (flag('thinkaLesson_w1_exercise') ? ' class="is-on"' : '') + '>Exercise</span>' +
+            '<span id="statusExplainer"' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Explainer</span>' +
+            '<span id="statusExercise"' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Exercise</span>' +
           '</div>' +
           partChips(lesson.parts) +
           bandControl +
@@ -201,22 +209,40 @@
 
   function render() {
     var lessons = window.THINKA_LESSONS || [];
-    var ready = null;
+    var ready = [];
     var soon = [];
     var i;
+    var weekPick = 1;
+    try {
+      weekPick = Number(new URLSearchParams(location.search).get('week')) ||
+          Number(window.localStorage.getItem('thinkaLessonWeek')) || 1;
+    } catch (err) {
+      weekPick = 1;
+    }
     for (i = 0; i < lessons.length; i++) {
       if (lessons[i].ready) {
-        ready = lessons[i];
+        ready.push(lessons[i]);
       } else {
         soon.push(lessons[i]);
       }
     }
     var resolved = resolvedBand();
     markExercise(resolved.band);
-    if (ready) {
-      renderReady(ready, resolved.band, resolved.source !== 'default');
+    var chosen = null;
+    for (i = 0; i < ready.length; i++) {
+      if (ready[i].week === weekPick) {
+        chosen = ready[i];
+      }
     }
-    renderSoon(soon);
+    if (!chosen) {
+      chosen = ready[0];
+    }
+    if (chosen) {
+      renderReady(chosen, resolved.band, resolved.source !== 'default');
+    }
+    renderSoon(soon.concat(ready.filter(function(item) {
+      return !chosen || item.week !== chosen.week;
+    })));
   }
 
   if (document.readyState === 'loading') {

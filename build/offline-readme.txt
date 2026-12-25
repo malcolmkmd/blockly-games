@@ -25,8 +25,8 @@ Host a Race with the class
 2. Leave that window open. The teacher page opens in the browser.
 3. Students join the same Wi-Fi. They open the games address shown
    in the Start Class window. They tap their class, then their name.
-   Grades 1 to 3 tap two animals, in order. Older classes tap their
-   name, or type a 4-digit PIN if you turned that on.
+   They tap their name, then tap Yes, that's me. There is no PIN
+   and no picture password.
 4. Close the Start Class window when the class is finished.
    That ends the race. The class roster stays saved.
 

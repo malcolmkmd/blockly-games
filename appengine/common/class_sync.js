@@ -328,6 +328,73 @@
     forgetSession(true);
   }
 
+  function finishAndSignOut() {
+    var started = Date.now();
+    function wait() {
+      flushNow(function() {
+        var queue = readQueue();
+        if (Object.keys(queue).length && Date.now() - started < 3000) {
+          setTimeout(wait, 120);
+          return;
+        }
+        signOut();
+      });
+    }
+    wait();
+  }
+
+  function applyToday(today) {
+    var overlay = document.getElementById('thinkaPause');
+    window.ThinkaClass.today = today || null;
+    if (!today || !today.paused) {
+      if (overlay) {
+        overlay.hidden = true;
+      }
+      return;
+    }
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'thinkaPause';
+      overlay.className = 'tk-pause';
+      overlay.innerHTML = '<div class="tk-card"><h2 class="tk-h1">Eyes on your facilitator</h2><p>Wait for the next part.</p></div>';
+      document.body.appendChild(overlay);
+    }
+    overlay.hidden = false;
+  }
+
+  function pollToday() {
+    var xhr;
+    if (!session) {
+      return;
+    }
+    xhr = new XMLHttpRequest();
+    xhr.open('GET', '/class/api/today?token=' + encodeURIComponent(session.token), true);
+    xhr.onreadystatechange = function() {
+      var data;
+      if (xhr.readyState !== 4 || xhr.status !== 200) {
+        return;
+      }
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (e) {
+        return;
+      }
+      applyToday(data && data.today);
+      if (data && data.today && data.today.part === 'explainer' &&
+          location.pathname.indexOf('lesson-play.html') === -1 &&
+          location.pathname.indexOf('live.html') === -1 &&
+          location.pathname.indexOf('class.html') === -1) {
+        var week = data.today.week || 1;
+        var band = '';
+        if (window.ThinkaLessons) {
+          band = ThinkaLessons.resolveBand().band;
+        }
+        location.href = 'lesson-play.html?week=' + week + (band ? '&band=' + band : '');
+      }
+    };
+    xhr.send(null);
+  }
+
   session = readSession();
   if (session) {
     var remote = syncRequest(
@@ -344,12 +411,16 @@
   window.ThinkaClass.session = session;
   window.ThinkaClass.signOut = signOut;
   window.ThinkaClass.flushNow = flushNow;
+  window.ThinkaClass.finishAndSignOut = finishAndSignOut;
+  window.ThinkaClass.flush = finishAndSignOut;
 
   if (session) {
     flushNow(null);
     setInterval(function() {
       flushNow(null);
     }, 3000);
+    pollToday();
+    setInterval(pollToday, 5000);
     window.addEventListener('online', function() {
       flushNow(null);
     });
@@ -373,10 +444,32 @@
     css.rel = 'stylesheet';
     css.href = prefix + 'common/class_signin.css';
     document.head.appendChild(css);
-    var script = document.createElement('script');
-    script.id = 'thinkaSigninScript';
-    script.src = prefix + 'common/class_signin.js';
-    document.head.appendChild(script);
+    var tokens = document.createElement('link');
+    tokens.rel = 'stylesheet';
+    tokens.href = prefix + 'common/thinka-tokens.css';
+    document.head.appendChild(tokens);
+    var ui = document.createElement('link');
+    ui.rel = 'stylesheet';
+    ui.href = prefix + 'common/thinka-ui.css';
+    document.head.appendChild(ui);
+    var botCss = document.createElement('link');
+    botCss.rel = 'stylesheet';
+    botCss.href = prefix + 'common/thinka-bot.css';
+    document.head.appendChild(botCss);
+    function loadSigninScript() {
+      var script = document.createElement('script');
+      script.id = 'thinkaSigninScript';
+      script.src = prefix + 'common/class_signin.js';
+      document.head.appendChild(script);
+    }
+    if (window.ThinkaBot) {
+      loadSigninScript();
+    } else {
+      var bot = document.createElement('script');
+      bot.src = prefix + 'common/thinka-bot.js';
+      bot.onload = loadSigninScript;
+      document.head.appendChild(bot);
+    }
   }
 
   function bootUi() {

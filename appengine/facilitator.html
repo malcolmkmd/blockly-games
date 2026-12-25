@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cue cards — Thinka</title>
+  <link rel="stylesheet" href="common/common.css">
+  <style>
+    body { margin: 0; background: var(--paper-0) var(--dots); color: var(--ink); font-family: var(--f-text); }
+    main { max-width: 800px; margin: 0 auto; padding: 28px; }
+    article { margin: 0 0 20px; }
+    h1, h2 { font-family: var(--f-display); }
+    @media print { .no-print { display: none; } body { background: white; } }
+  </style>
+</head>
+<body class="thinka-facilitator adult" data-thinka-gate="off">
+  <main>
+    <p class="no-print"><a href="live.html">Live board</a> · <button type="button" class="tk-btn" onclick="window.print()">Print</button></p>
+    <h1>Term 1 cue cards</h1>
+    <div id="cueRoot"></div>
+  </main>
+  <script src="lessons/outline.js"></script>
+  <script>
+    (function() {
+      var week = Number((location.search.match(/week=(\d+)/) || [])[1] || 0);
+      var root = document.getElementById('cueRoot');
+      (window.THINKA_LESSONS || []).forEach(function(lesson) {
+        if (week && lesson.week !== week) return;
+        var article = document.createElement('article');
+        article.className = 'tk-card';
+        article.innerHTML = '<h2>Week ' + lesson.week + ' · ' + lesson.concept + '</h2><ol></ol>';
+        (lesson.cueCard || []).forEach(function(item) {
+          var li = document.createElement('li');
+          li.innerHTML = '<strong></strong> <span></span>';
+          li.children[0].textContent = item.label + ': ';
+          li.children[1].textContent = item.text;
+          article.querySelector('ol').appendChild(li);
+        });
+        root.appendChild(article);
+      });
+    })();
+  </script>
+</body>
+</html>

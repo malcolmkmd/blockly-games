@@ -1,20 +1,86 @@
 {
-  "version": 1,
+  "version": 2,
   "privateKeys": [
     "thinkaTeacherPassword",
     "thinkaStudentSession",
-    "thinkaSyncQueue"
+    "thinkaSyncQueue",
+    "thinkaDeviceId",
+    "thinkaMigrated_t1"
   ],
   "lessons": [
     {
-      "id": "w1",
-      "label": "Week 1 · Sequencing",
+      "id": "t1w1",
+      "label": "Week 1 · Knowing Your Computer",
+      "world": "workshop",
       "parts": [
-        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_w1_explainer"},
-        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_w1_exercise"}
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w1_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w1_exercise"}
+      ]
+    },
+    {
+      "id": "t1w2",
+      "label": "Week 2 · Mouse and Trackpad",
+      "world": "veld",
+      "parts": [
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w2_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w2_exercise"}
+      ]
+    },
+    {
+      "id": "t1w3",
+      "label": "Week 3 · Keyboard",
+      "world": "market",
+      "parts": [
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w3_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w3_exercise"}
+      ]
+    },
+    {
+      "id": "t1w4",
+      "label": "Week 4 · Typing",
+      "world": "market",
+      "parts": [
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w4_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w4_exercise"}
+      ]
+    },
+    {
+      "id": "t1w5",
+      "label": "Week 5 · Sequencing",
+      "world": "karoo",
+      "parts": [
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w5_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w5_exercise"}
       ],
       "exerciseTrack": "maze_g1_sequence",
       "exerciseLevels": {"foundation": 1, "intermediate": 2, "senior": 3}
+    },
+    {
+      "id": "t1w6",
+      "label": "Week 6 · Algorithms",
+      "world": "garden",
+      "parts": [
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w6_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w6_exercise"}
+      ]
+    },
+    {
+      "id": "t1w7",
+      "label": "Week 7 · Loops",
+      "world": "coast",
+      "parts": [
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w7_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w7_exercise"}
+      ]
+    },
+    {
+      "id": "t1w8",
+      "label": "Week 8 · Debugging",
+      "world": "depot",
+      "parts": [
+        {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w8_explainer"},
+        {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w8_exercise"}
+      ]
     }
   ],
   "games": [

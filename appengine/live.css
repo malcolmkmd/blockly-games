@@ -1,0 +1,116 @@
+body.thinka-live {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper-0) var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
+}
+
+.live-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 24px;
+  background: var(--paper-1);
+  border-bottom: 2px solid var(--ink);
+}
+
+.live-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.live-part {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 22px;
+  margin: 0;
+}
+
+.live-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 24px 0;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 18px;
+  background: var(--paper-1);
+}
+
+.live-pill.is-help { background: var(--pro); }
+.live-pill.is-working { background: var(--sky-tint); }
+.live-pill.is-bonus { background: var(--jac-tint); }
+.live-pill.is-done { background: var(--fyn-tint); }
+.live-pill.is-away { background: var(--paper-2); border-style: dashed; }
+
+.live-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 16px;
+  padding: 16px 24px 32px;
+}
+
+.live-lane h2 {
+  font-family: var(--f-display);
+  font-size: 22px;
+  margin: 12px 0 8px;
+}
+
+.live-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.live-kid {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-1);
+  box-shadow: 0 3px 0 var(--ink);
+  padding: 12px;
+  min-height: 96px;
+}
+
+.live-kid strong {
+  display: block;
+  font-size: 22px;
+}
+
+.live-kid.is-help {
+  background: var(--pro-tint);
+  min-height: 120px;
+}
+
+.live-kid.is-bonus { background: var(--jac-tint); }
+.live-kid.is-done { background: var(--fyn-tint); }
+.live-kid.is-away { border-style: dashed; background: var(--paper-2); }
+
+.cue-panel ol {
+  padding-left: 18px;
+}
+
+.cue-panel li {
+  margin: 0 0 12px;
+}
+
+.live-offline {
+  padding: 24px;
+  font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+  .live-layout { grid-template-columns: 1fr; }
+}

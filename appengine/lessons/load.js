@@ -106,6 +106,13 @@
     if (root.document && root.document.title && lesson && lesson.concept) {
       root.document.title = lesson.concept + ' — Thinka Lessons';
     }
+    var exerciseScenes = null;
+    if (typeof mod.exercise === 'function') {
+      exerciseScenes = mod.exercise(sceneBand, Number((root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || 0));
+    }
+    if (lesson && lesson.world && root.document && root.document.body) {
+      root.document.body.setAttribute('data-world', lesson.world);
+    }
     root.ThinkaPlayer.start({
       scenes: mod.scenes(sceneBand),
       band: sceneBand,
@@ -114,12 +121,17 @@
       stay: query('stay') === '1',
       terms: terms || [],
       bands: lesson && lesson.bands,
-      exerciseHref: infoBand.exerciseHref || '',
+      exerciseHref: (exerciseScenes && exerciseScenes.length) ? '' : (infoBand.exerciseHref || ''),
+      exerciseScenes: exerciseScenes,
+      lessonId: (lesson && lesson.id) || ('t1w' + weekNum),
       lessonLevels: infoBand.levels || 1,
       progressKey: root.ThinkaLessons ?
           ThinkaLessons.progressKey(weekNum, 'explainer') :
           ''
     });
+    if (query('part') === 'exercise' && exerciseScenes && exerciseScenes.length) {
+      root.ThinkaPlayer.startExercise();
+    }
   }
 
   function boot() {

@@ -83,16 +83,13 @@ test('the browser wrapper bails out on file:// before any request', () => {
   assert.doesNotMatch(src, /google-analytics|\/storage['"]/);
 });
 
-test('picture animals in the sign-in page match the server list', () => {
-  const py = fs.readFileSync(path.join(__dirname, 'class_store.py'), 'utf8');
+test('sign-in is tap your name, with no pictures or PINs', () => {
   const js = fs.readFileSync(
       path.join(__dirname, '../appengine/common/class_signin.js'), 'utf8');
-  const block = py.match(/ANIMALS = \(([^)]*)\)/)[1];
-  const ids = block.match(/'([a-z]+)'/g).map((item) => item.slice(1, -1));
-  assert.ok(ids.length >= 8);
-  ids.forEach((id) => {
-    assert.ok(js.indexOf("id: '" + id + "'") !== -1, id);
-  });
+  assert.match(js, /Tap your name/);
+  assert.match(js, /Yes, that/);
+  assert.doesNotMatch(js, /data-animal/);
+  assert.doesNotMatch(js, /who-key/);
 });
 
 test('solo hub still has no sign-in of its own', () => {

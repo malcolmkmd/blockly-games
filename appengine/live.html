@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live board — Thinka</title>
+  <link rel="stylesheet" href="common/common.css">
+  <link rel="stylesheet" href="live.css">
+</head>
+<body class="thinka-live adult" data-thinka-gate="off">
+  <header class="live-bar">
+    <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
+    <div>
+      <p class="tk-small" id="liveClass">Class</p>
+      <h1 class="tk-h1" id="liveToday">Today: Week 1 · The Workshop</h1>
+    </div>
+    <p class="live-part" id="livePart">Hook</p>
+    <div class="live-controls">
+      <button type="button" class="tk-btn tk-btn--go" id="liveStart">Start Today's Lesson</button>
+      <button type="button" class="tk-btn" id="livePause">Pause everyone</button>
+      <button type="button" class="tk-btn" id="liveUnlock">Unlock next</button>
+      <button type="button" class="tk-btn" id="liveNext">Next</button>
+      <a class="tk-btn" href="facilitator.html" id="liveCueLink">Cue card</a>
+    </div>
+  </header>
+  <div class="live-pills" id="livePills"></div>
+  <div class="live-layout">
+    <main class="live-lanes" id="liveLanes"></main>
+    <aside class="cue-panel tk-card" id="cuePanel">
+      <h2 class="tk-h1">Cue card</h2>
+      <ol id="cueList"></ol>
+    </aside>
+  </div>
+  <p class="live-offline" id="liveOffline" hidden>Double-click Start Class, then open this page again.</p>
+  <script src="src/thinka.config.js"></script>
+  <script src="lessons/outline.js"></script>
+  <script src="common/term-calendar.js"></script>
+  <script src="live.js"></script>
+</body>
+</html>

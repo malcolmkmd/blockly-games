@@ -365,9 +365,8 @@
       }
     }
     try {
-      if (exerciseReady &&
-          window.localStorage.getItem('thinkaLesson_w1_exercise') !== '1') {
-        window.localStorage.setItem('thinkaLesson_w1_exercise', '1');
+      if (window.localStorage.getItem('thinkaLesson_t1w1_exercise') === '1') {
+        exerciseReady = true;
       }
     } catch (e) {
       exerciseReady = false;
@@ -375,8 +374,8 @@
     var explainer = false;
     var exercise = false;
     try {
-      explainer = window.localStorage.getItem('thinkaLesson_w1_explainer') === '1';
-      exercise = window.localStorage.getItem('thinkaLesson_w1_exercise') === '1';
+      explainer = window.localStorage.getItem('thinkaLesson_t1w1_explainer') === '1';
+      exercise = window.localStorage.getItem('thinkaLesson_t1w1_exercise') === '1';
     } catch (e2) {
       explainer = false;
       exercise = false;
@@ -422,6 +421,8 @@
         }
       }
       var extras = ARCADE_EXTRA_KEYS.concat(REBOOT_EXTRA_KEYS).concat([
+        'thinkaLesson_t1w1_explainer', 'thinkaLesson_t1w1_exercise',
+        'thinkaLesson_t1w5_explainer', 'thinkaLesson_t1w5_exercise',
         'thinkaLesson_w1_explainer', 'thinkaLesson_w1_exercise'
       ]);
       for (var k = 0; k < extras.length; k++) {
@@ -433,11 +434,71 @@
     window.location.reload();
   }
 
+  function workshopArt() {
+    return '<svg viewBox="0 0 420 280" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+      '<rect width="420" height="280" fill="#F2EADB"/>' +
+      '<rect x="70" y="36" width="180" height="120" rx="10" fill="#fff" stroke="#241C35" stroke-width="4"/>' +
+      '<rect x="88" y="52" width="144" height="88" rx="6" fill="#DDF0FE"/>' +
+      '<rect x="50" y="156" width="220" height="28" rx="8" fill="#E6DBC6" stroke="#241C35" stroke-width="4"/>' +
+      '<rect x="280" y="70" width="90" height="70" rx="10" fill="#FFC233" stroke="#241C35" stroke-width="4"/>' +
+      '</svg>';
+  }
+
+  function paintToday() {
+    var week = 1;
+    var lesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(week);
+    var today = window.ThinkaClass && ThinkaClass.today;
+    var band = lessonBand();
+    if (today && today.week) {
+      week = Number(today.week) || 1;
+      lesson = ThinkaLessons.lessonByWeek(week) || lesson;
+    }
+    if (lesson && lesson.world) {
+      document.body.setAttribute('data-world', lesson.world);
+    }
+    document.body.setAttribute('data-band', band);
+    var name = $('featuredName');
+    var blurb = $('featuredBlurb');
+    var play = $('thinkaPlayNow');
+    var art = $('todayArt');
+    var bot = $('todayBot');
+    if (name && lesson) {
+      name.textContent = lesson.concept;
+    }
+    if (blurb && lesson) {
+      blurb.textContent = (lesson.world === 'workshop' ? 'The Workshop. ' : '') +
+          'Week ' + week + '.';
+    }
+    if (play) {
+      play.href = withLang('lesson-play.html?week=' + week + '&band=' + band);
+      play.textContent = "Start Today's Lesson";
+    }
+    if (art) {
+      art.innerHTML = workshopArt();
+    }
+    if (bot && window.ThinkaBot) {
+      ThinkaBot.mount(bot, {id: 'hubBot', pose: 'wave'});
+    }
+    var map = $('termMap');
+    if (map && window.THINKA_LESSONS) {
+      map.innerHTML = '';
+      THINKA_LESSONS.forEach(function(item) {
+        var li = document.createElement('li');
+        li.textContent = 'W' + item.week;
+        if (item.week === week) {
+          li.className = 'is-now';
+        }
+        map.appendChild(li);
+      });
+    }
+  }
+
   function init() {
     detectLanguage();
     document.body.classList.add('thinka-hub');
     fillLanguageMenu();
     paintProgress();
+    paintToday();
   }
 
   if (document.readyState === 'loading') {

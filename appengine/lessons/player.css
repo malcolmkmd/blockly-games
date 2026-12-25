@@ -7,9 +7,9 @@
 .xp-page {
   margin: 0;
   min-height: 100vh;
-  background: #e7f6ea;
-  color: #111827;
-  font-family: "Thinka Nunito", "Nunito", sans-serif;
+  background: var(--paper-0) var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
 }
 
 .xp-page * {
@@ -21,8 +21,9 @@
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: #030A03;
-  color: #F8FAFC;
+  background: var(--paper-1);
+  color: var(--ink);
+  border-bottom: var(--stroke, 2.5px) solid var(--ink);
 }
 
 .xp-back,

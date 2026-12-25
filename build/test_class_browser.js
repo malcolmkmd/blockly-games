@@ -111,25 +111,17 @@ function studentNamed(dataDir, name) {
   return Object.values(data.students).find((student) => student.firstName === name);
 }
 
-async function pickAnimals(cdp, animals) {
-  for (const id of animals) {
-    await chrome.click(cdp, '[data-animal="' + id + '"]');
+async function signIn(cdp, className, studentName) {
+  await chrome.waitFor(cdp, "document.body && (document.body.innerText.indexOf('Your class') !== -1 || document.body.innerText.indexOf('Tap your name') !== -1)");
+  const onClass = await chrome.evaluate(cdp, "document.body.innerText.indexOf('Your class') !== -1");
+  if (onClass) {
+    await chrome.clickText(cdp, '[data-class]', className);
   }
-  await chrome.click(cdp, '#whoOk');
-}
-
-async function signIn(cdp, className, studentName, animals, needsConfirm) {
-  await chrome.waitFor(cdp, "document.body && document.body.innerText.indexOf('Your class') !== -1");
-  await chrome.clickText(cdp, '[data-class]', className);
   await chrome.waitFor(cdp, "document.body.innerText.indexOf(" + JSON.stringify(studentName) + ") !== -1");
   await chrome.clickText(cdp, '[data-student]', studentName);
-  await chrome.waitFor(cdp, "document.querySelector('[data-animal]')");
-  await pickAnimals(cdp, animals);
-  if (needsConfirm) {
-    await chrome.waitFor(cdp, "document.querySelector('.who-title') && document.querySelector('.who-title').textContent === 'Again'");
-    await pickAnimals(cdp, animals);
-  }
-  await chrome.waitFor(cdp, "document.getElementById('thinkaSwitch')");
+  await chrome.waitFor(cdp, "document.getElementById('whoYes')");
+  await chrome.click(cdp, '#whoYes');
+  await chrome.waitFor(cdp, "document.getElementById('thinkaDone')");
 }
 
 async function flush(cdp) {
@@ -160,21 +152,20 @@ async function main() {
     await chrome.waitFor(cdp, "document.body.innerText.indexOf('Amahle') !== -1 && document.body.innerText.indexOf('Thabo') !== -1");
     await chrome.screenshot(cdp, path.join(SHOTS, 'name-picker.png'));
     await chrome.clickText(cdp, '[data-student]', 'Amahle');
-    await chrome.waitFor(cdp, "document.querySelector('[data-animal=\"lion\"]')");
-    await chrome.screenshot(cdp, path.join(SHOTS, 'picture-password.png'));
-    await pickAnimals(cdp, ['lion', 'owl']);
-    await chrome.waitFor(cdp, "document.querySelector('.who-title') && document.querySelector('.who-title').textContent === 'Again'");
-    await pickAnimals(cdp, ['lion', 'owl']);
+    await chrome.waitFor(cdp, "document.getElementById('whoYes')");
+    await chrome.screenshot(cdp, path.join(SHOTS, 'name-confirm.png'));
+    await chrome.click(cdp, '#whoYes');
     await chrome.waitFor(cdp, "document.getElementById('thinkaStudentBar') && document.getElementById('thinkaStudentBar').textContent.indexOf('Amahle') !== -1");
     test('Amahle is signed in on this laptop');
 
     await chrome.evaluate(cdp, "localStorage.setItem('thinkaTeacherPassword', 'off')");
     await chrome.evaluate(cdp, "localStorage.setItem('maze_g1_sequence1', 'level-a')");
+    await chrome.evaluate(cdp, "localStorage.setItem('thinkaLesson_t1w1_explainer', '1')");
     assert.strictEqual(await flush(cdp), true);
     assert.strictEqual(studentNamed(dataDir, 'Amahle').progress.maze_g1_sequence1, 'level-a');
     test('Amahle maze progress reached the teacher laptop');
 
-    await chrome.click(cdp, '#thinkaSwitch');
+    await chrome.click(cdp, '#thinkaDone');
     await chrome.waitFor(cdp, "document.body && document.body.innerText.indexOf('Your class') !== -1");
     const cleared = await chrome.evaluate(cdp, "({maze: localStorage.getItem('maze_g1_sequence1'), session: localStorage.getItem('thinkaStudentSession'), password: localStorage.getItem('thinkaTeacherPassword')})");
     assert.strictEqual(cleared.maze, null);
@@ -183,7 +174,7 @@ async function main() {
     assert.strictEqual(studentNamed(dataDir, 'Amahle').progress.maze_g1_sequence1, 'level-a');
     test('sign-out clears this laptop and keeps her server progress and the teacher password');
 
-    await signIn(cdp, 'Tuesday', 'Thabo', ['frog', 'bee'], true);
+    await signIn(cdp, 'Tuesday', 'Thabo');
     const thaboLocal = await chrome.evaluate(cdp, "localStorage.getItem('maze_g1_sequence1')");
     assert.strictEqual(thaboLocal, null);
     await chrome.evaluate(cdp, "localStorage.setItem('maze_g1_sequence1', 'level-b')");
@@ -192,9 +183,9 @@ async function main() {
     assert.strictEqual(studentNamed(dataDir, 'Amahle').progress.maze_g1_sequence1, 'level-a');
     test('Thabo on the same laptop does not see or overwrite Amahle');
 
-    await chrome.click(cdp, '#thinkaSwitch');
+    await chrome.click(cdp, '#thinkaDone');
     await chrome.waitFor(cdp, "document.body && document.body.innerText.indexOf('Your class') !== -1");
-    await signIn(cdp, 'Tuesday', 'Amahle', ['lion', 'owl'], false);
+    await signIn(cdp, 'Tuesday', 'Amahle');
     const back = await chrome.evaluate(cdp, "localStorage.getItem('maze_g1_sequence1')");
     assert.strictEqual(back, 'level-a');
     test('Amahle gets her maze back on the same laptop');
@@ -273,13 +264,13 @@ async function main() {
       byFirst[student.firstName] = student;
     });
     byFirst.Amahle.progress = Object.assign({}, byFirst.Amahle.progress, {
-      thinkaLesson_w1_explainer: '1',
-      thinkaLesson_w1_exercise: '1',
+      thinkaLesson_t1w1_explainer: '1',
+      thinkaLesson_t1w1_exercise: '1',
       thinkaLive: JSON.stringify({
         week: 1, part: 'exercise', scene: 'Maze 1', sceneIndex: 1, sceneTotal: 1,
         stuckCount: 0, needsHelp: false, status: 'done', stars: 3, updatedAt: now,
       }),
-      thinkaMetric_w1_explainer: JSON.stringify({
+      thinkaMetric_t1w1_explainer: JSON.stringify({
         attempts: 5, wrongAttempts: 1, hintsUsed: 1, replays: 0, sceneIndex: 5,
         sceneTotal: 5, timeSec: 48, stars: 3, needsHelp: false, completedAt: now, meta: {},
       }),

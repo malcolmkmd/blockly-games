@@ -1168,6 +1168,9 @@ function explainerOpen() {
  * @returns {boolean} True if the child has already seen it.
  */
 function hasSeenExplainer(zone) {
+  if (BlocklyGames.getIntegerParamFromUrl('lesson', 0, 52)) {
+    return true;
+  }
   const store = storage();
   if (!store || !zone) {
     return false;

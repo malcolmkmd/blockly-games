@@ -218,7 +218,7 @@
       var live = student.live || {};
       var status = live.status || 'away';
       var card = document.createElement('article');
-      var metric = student.metrics && student.metrics.w1 ? student.metrics.w1 : {};
+      var metric = student.metrics && (student.metrics.t1w1 || student.metrics.w1) ? (student.metrics.t1w1 || student.metrics.w1) : {};
       var stars = live.stars || metric.stars || 0;
       card.className = 'live-card is-' + status.replace('_', '-');
       card.setAttribute('data-live-status', status);
@@ -256,8 +256,8 @@
           html += '<td>' + done + '/' + game.total + '</td>';
         });
         var lessons = student.lessons || {};
-        html += '<td>' + (lessons.w1_explainer ? 'Yes' : '') + '</td>';
-        html += '<td>' + (lessons.w1_exercise ? 'Yes' : '') + '</td></tr>';
+        html += '<td>' + (lessons.t1w1_explainer || lessons.w1_explainer ? 'Yes' : '') + '</td>';
+        html += '<td>' + (lessons.t1w1_exercise || lessons.w1_exercise ? 'Yes' : '') + '</td></tr>';
       });
       html += '</tbody>';
       table.innerHTML = html;

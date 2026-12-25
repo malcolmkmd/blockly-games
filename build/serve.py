@@ -221,7 +221,7 @@ def open_browser(url, skip=False):
 def classroom_banner(port):
   info = HUB.info(port)
   urls = info.get('urls') or []
-  teacher = 'http://127.0.0.1:%d/race.html?host=1' % port
+  teacher = 'http://127.0.0.1:%d/live.html' % port
   print('', flush=True)
   print('=' * 56, flush=True)
   print('  Thinka class is ready', flush=True)
@@ -246,7 +246,8 @@ def classroom_banner(port):
     print('', flush=True)
     print('Students join at: %s' % hub, flush=True)
   print('', flush=True)
-  print('Teacher page: %s' % teacher, flush=True)
+  print('Live board: %s' % teacher, flush=True)
+  print('Race host:  http://127.0.0.1:%d/race.html?host=1' % port, flush=True)
   print('Class roster file: %s' % class_api.get_store().path, flush=True)
   print('', flush=True)
   print('Close this window to end the class.', flush=True)

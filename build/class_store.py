@@ -25,6 +25,8 @@ PRIVATE_KEYS = (
     'thinkaTeacherPassword',
     'thinkaStudentSession',
     'thinkaSyncQueue',
+    'thinkaDeviceId',
+    'thinkaMigrated_t1',
 )
 
 _KEY_RE = re.compile(r'^[A-Za-z0-9_.:-]{1,80}$')
@@ -46,15 +48,15 @@ def default_data_file():
 
 
 def empty_data():
-  return {'version': 1, 'classes': {}, 'students': {}, 'tokens': {}}
+  return {'version': 2, 'classes': {}, 'students': {}, 'tokens': {}}
 
 
 def required_kind(record):
-  """picture for Grades 1–3, pin when the teacher asks, else none."""
-  grade = int(record.get('grade') or 0)
-  if grade <= 3:
+  """Tap-your-name is the default. Legacy picture/PIN stay readable."""
+  sign = str((record or {}).get('signIn') or 'tap')
+  if sign == 'picture':
     return 'picture'
-  if record.get('pinRequired'):
+  if sign == 'pin':
     return 'pin'
   return ''
 
@@ -230,7 +232,13 @@ def lesson_flags(progress, lesson, grade):
   progress = progress or {}
   parts = {}
   for part in lesson.get('parts') or []:
-    parts[part['id']] = bool(progress.get(part.get('key')))
+    key = part.get('key') or ''
+    flag = bool(progress.get(key))
+    if not flag and key.startswith('thinkaLesson_t1w'):
+      flag = bool(progress.get(key.replace('thinkaLesson_t1w', 'thinkaLesson_w')))
+    if not flag and (lesson.get('id') == 't1w5' or lesson.get('id') == 'w1'):
+      flag = bool(progress.get('thinkaLesson_w1_' + part['id']))
+    parts[part['id']] = flag
   if not parts.get('exercise'):
     band = band_for_grade(grade)
     need = int((lesson.get('exerciseLevels') or {}).get(band) or 0)
@@ -283,18 +291,32 @@ def lesson_week_number(lesson_id):
   return 0
 
 
+def metric_blob(progress, lesson_id, part):
+  """Read a lesson metric, including the old wN keys."""
+  progress = progress or {}
+  week = lesson_week_number(lesson_id) or 1
+  keys = [
+      'thinkaMetric_%s_%s' % (lesson_id, part),
+      'thinkaMetric_t1w%d_%s' % (week, part),
+      'thinkaMetric_w%d_%s' % (week, part),
+  ]
+  if lesson_id == 'w1' or lesson_id == 't1w5':
+    keys.append('thinkaMetric_w1_%s' % part)
+    keys.append('thinkaMetric_t1w5_%s' % part)
+  for key in keys:
+    blob = parse_metric(progress.get(key))
+    if blob:
+      return blob
+  return None
+
+
 def lesson_metrics(progress, lesson):
   """Stars, accuracy, attempts, time, and help flag for one lesson."""
   progress = progress or {}
   lesson_id = lesson.get('id') or ''
-  week = 1
-  if lesson_id.startswith('w'):
-    try:
-      week = int(lesson_id[1:])
-    except ValueError:
-      week = 1
-  explainer = parse_metric(progress.get('thinkaMetric_w%d_explainer' % week))
-  exercise = parse_metric(progress.get('thinkaMetric_w%d_exercise' % week))
+  week = lesson_week_number(lesson_id) or 1
+  explainer = metric_blob(progress, lesson_id, 'explainer')
+  exercise = metric_blob(progress, lesson_id, 'exercise')
   live = parse_metric(progress.get('thinkaLive'))
   stars = metric_number(exercise, 'stars')
   if stars == '':
@@ -432,6 +454,24 @@ def live_status(progress, now=None):
   return empty
 
 
+def migrate_progress(progress):
+  """Copy old w1 keys onto t1w5 when the new keys are empty."""
+  if not isinstance(progress, dict):
+    return False
+  changed = False
+  pairs = [
+      ('thinkaLesson_w1_explainer', 'thinkaLesson_t1w5_explainer'),
+      ('thinkaLesson_w1_exercise', 'thinkaLesson_t1w5_exercise'),
+      ('thinkaMetric_w1_explainer', 'thinkaMetric_t1w5_explainer'),
+      ('thinkaMetric_w1_exercise', 'thinkaMetric_t1w5_exercise'),
+  ]
+  for old, new in pairs:
+    if progress.get(old) and not progress.get(new):
+      progress[new] = progress[old]
+      changed = True
+  return changed
+
+
 def csv_cell(value):
   text = '' if value is None else str(value)
   if text[:1] in ('=', '+', '-', '@'):
@@ -454,14 +494,48 @@ class ClassStore(object):
     if not os.path.exists(self.path):
       self._write(empty_data())
 
+  def _upgrade(self, data):
+    changed = False
+    if int(data.get('version') or 1) < 2:
+      backup = self.path.replace('thinka-class.json', 'thinka-class.v1.json')
+      if self.path.endswith('thinka-class.json') and not os.path.exists(backup):
+        try:
+          with open(self.path, 'r', encoding='utf-8') as handle:
+            raw = handle.read()
+          with open(backup, 'w', encoding='utf-8') as handle:
+            handle.write(raw)
+        except OSError:
+          pass
+      data['version'] = 2
+      changed = True
+    for record in (data.get('classes') or {}).values():
+      if not record.get('signIn'):
+        record['signIn'] = 'tap'
+        changed = True
+      record.setdefault('today', None)
+      record.setdefault('taught', {'t1': []})
+    for student in (data.get('students') or {}).values():
+      progress = student.get('progress') or {}
+      migrated = migrate_progress(progress)
+      if migrated:
+        student['progress'] = progress
+        changed = True
+      if not student.get('grade'):
+        record = (data.get('classes') or {}).get(student.get('classId')) or {}
+        student['grade'] = int(record.get('grade') or 1)
+        changed = True
+    return changed
+
   def _read(self):
     with open(self.path, 'r', encoding='utf-8') as handle:
       data = json.load(handle)
-    if not isinstance(data, dict) or data.get('version') != 1:
+    if not isinstance(data, dict) or int(data.get('version') or 0) not in (1, 2):
       raise ValueError('roster file is not a Thinka class file')
     data.setdefault('classes', {})
     data.setdefault('students', {})
     data.setdefault('tokens', {})
+    if self._upgrade(data):
+      self._write(data)
     return data
 
   def _write(self, data):
@@ -497,7 +571,9 @@ class ClassStore(object):
             'name': record['name'],
             'grade': record['grade'],
             'pinRequired': bool(record.get('pinRequired')),
+            'signIn': record.get('signIn') or 'tap',
             'secretKind': required_kind(record),
+            'today': record.get('today'),
             'studentCount': count,
         })
       rows.sort(key=lambda row: (row['name'].lower(), row['id']))
@@ -520,6 +596,9 @@ class ClassStore(object):
           'name': cleaned,
           'grade': grade,
           'pinRequired': pin_required,
+          'signIn': 'tap',
+          'today': None,
+          'taught': {'t1': []},
           'created': int(time.time()),
       }
       return data['classes'][cid]
@@ -566,7 +645,9 @@ class ClassStore(object):
         'name': record['name'],
         'grade': record['grade'],
         'pinRequired': bool(record.get('pinRequired')),
+        'signIn': record.get('signIn') or 'tap',
         'secretKind': required_kind(record),
+        'today': record.get('today'),
         'studentCount': count,
     }
 
@@ -578,8 +659,10 @@ class ClassStore(object):
         'firstName': student['firstName'],
         'surnameInitial': student.get('surnameInitial') or '',
         'displayName': display_name(student),
+        'grade': int(student.get('grade') or record.get('grade') or 1),
         'secretKind': kind,
         'hasSecret': has_secret,
+        'signedIn': False,
     }
 
   def add_student(self, class_id, first_name, surname_initial=''):
@@ -604,6 +687,7 @@ class ClassStore(object):
           'classId': class_id,
           'firstName': first,
           'surnameInitial': initial,
+          'grade': int(record.get('grade') or 1),
           'secretKind': '',
           'secretSalt': '',
           'secretHash': '',
@@ -645,6 +729,7 @@ class ClassStore(object):
             'classId': class_id,
             'firstName': first,
             'surnameInitial': initial,
+            'grade': int(record.get('grade') or 1),
             'secretKind': '',
             'secretSalt': '',
             'secretHash': '',
@@ -722,7 +807,7 @@ class ClassStore(object):
             'id': student['id'],
             'classId': record['id'],
             'className': record['name'],
-            'grade': record['grade'],
+            'grade': int(student.get('grade') or record.get('grade') or 1),
             'displayName': display_name(student),
             'firstName': student['firstName'],
             'surnameInitial': student.get('surnameInitial') or '',
@@ -879,6 +964,98 @@ class ClassStore(object):
       }
     return self._view(read)
 
+  def get_today(self, class_id):
+    def read(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return False
+      return record.get('today')
+    return self._view(read)
+
+  def today_for_token(self, token):
+    def read(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None
+      record = data['classes'].get(student.get('classId')) or {}
+      return {
+          'classId': record.get('id'),
+          'grade': int(student.get('grade') or record.get('grade') or 1),
+          'today': record.get('today'),
+      }
+    return self._view(read)
+
+  def set_today(self, class_id, fields):
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      today = dict(record.get('today') or {})
+      today.update(fields or {})
+      today.setdefault('term', 1)
+      today.setdefault('week', 1)
+      today.setdefault('part', 'hook')
+      today.setdefault('paused', False)
+      today.setdefault('muted', False)
+      today['startedAt'] = int(today.get('startedAt') or time.time())
+      today['partStartedAt'] = int(time.time())
+      record['today'] = today
+      taught = record.setdefault('taught', {'t1': []})
+      weeks = taught.setdefault('t1', [])
+      week = int(today.get('week') or 1)
+      if week not in weeks:
+        weeks.append(week)
+      return today, None
+    return self._mutate(change)
+
+  def control(self, class_id, action, extra=None):
+    extra = extra or {}
+    action = str(action or '')
+
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      today = dict(record.get('today') or {
+          'term': 1, 'week': 1, 'part': 'hook', 'paused': True,
+          'startedAt': int(time.time()),
+      })
+      if action == 'pause':
+        today['paused'] = True
+      elif action == 'resume':
+        today['paused'] = False
+      elif action == 'next':
+        order = ['hook', 'explainer', 'exercise', 'share']
+        part = today.get('part') or 'hook'
+        if part in order and order.index(part) < len(order) - 1:
+          today['part'] = order[order.index(part) + 1]
+        today['partStartedAt'] = int(time.time())
+        today['paused'] = today['part'] == 'hook'
+      elif action == 'unlock':
+        unlocks = record.setdefault('unlocks', {})
+        key = extra.get('key') or 'lesson'
+        unlocks[key] = extra.get('studentId') or 'all'
+        sid = extra.get('studentId')
+        students = data['students'].values()
+        for student in students:
+          if student.get('classId') != class_id:
+            continue
+          if sid and student.get('id') != sid:
+            continue
+          progress = student.setdefault('progress', {})
+          progress[str(key) + '_teacherUnlock'] = '1'
+      elif action == 'end':
+        today = None
+        stale = [token for token, info in data['tokens'].items()
+                 if (data['students'].get(info.get('studentId')) or {}).get('classId') == class_id]
+        for token in stale:
+          data['tokens'].pop(token, None)
+      else:
+        return None, 'Unknown class control.'
+      record['today'] = today
+      return {'today': today, 'action': action}, None
+    return self._mutate(change)
+
   def export_csv(self, catalog, class_id=None):
     def read(data):
       classes = []
@@ -908,6 +1085,10 @@ class ClassStore(object):
       for lesson in lessons:
         header.append(lesson['id'] + '_bonusRounds')
         header.append(lesson['id'] + '_bonusXp')
+      header.extend([
+          'w1_explainer', 'w1_exercise', 'w1_stars', 'w1_accuracy',
+          'w1_attempts', 'w1_timeSec', 'w1_needsHelp',
+      ])
       lines = [','.join(header)]
       for record in classes:
         students = [student for student in data['students'].values()
@@ -953,6 +1134,20 @@ class ClassStore(object):
                 bonus = parse_metric(progress.get('thinkaBonus_t1w%d' % week)) or {}
             cells.append(bonus.get('rounds') if bonus.get('rounds') not in (None, '', 0) else '')
             cells.append(bonus.get('xp') if bonus.get('xp') not in (None, '', 0) else '')
+          legacy = {'id': 't1w5', 'parts': [
+              {'id': 'explainer', 'key': 'thinkaLesson_t1w5_explainer'},
+              {'id': 'exercise', 'key': 'thinkaLesson_t1w5_exercise'},
+          ], 'exerciseTrack': 'maze_g1_sequence',
+              'exerciseLevels': {'foundation': 1, 'intermediate': 2, 'senior': 3}}
+          flags = lesson_flags(progress, legacy, record['grade'])
+          metric = lesson_metrics(progress, legacy)
+          cells.append('yes' if flags.get('explainer') else '')
+          cells.append('yes' if flags.get('exercise') else '')
+          cells.append(metric['stars'] if metric['stars'] else '')
+          cells.append(metric['accuracy'] if metric['accuracy'] != '' else '')
+          cells.append(metric['attempts'] if metric['attempts'] else '')
+          cells.append(metric['timeSec'] if metric['timeSec'] else '')
+          cells.append('yes' if metric['needsHelp'] else '')
           lines.append(','.join(csv_cell(cell) for cell in cells))
       return '\ufeff' + '\n'.join(lines) + '\n'
     return self._view(read)
@@ -960,7 +1155,7 @@ class ClassStore(object):
   def backup_bytes(self):
     def read(data):
       copy = {
-          'version': 1,
+          'version': 2,
           'classes': data.get('classes') or {},
           'students': data.get('students') or {},
       }
@@ -975,7 +1170,7 @@ class ClassStore(object):
         incoming = json.loads(raw)
     except (ValueError, UnicodeError):
       return None, 'That file is not a Thinka backup.'
-    if not isinstance(incoming, dict) or incoming.get('version') != 1:
+    if not isinstance(incoming, dict) or int(incoming.get('version') or 0) not in (1, 2):
       return None, 'That file is not a Thinka backup.'
     classes = incoming.get('classes')
     students = incoming.get('students')
@@ -995,7 +1190,7 @@ class ClassStore(object):
           progress[key] = value
       student['progress'] = progress
     cleaned = {
-        'version': 1,
+        'version': 2,
         'classes': classes,
         'students': students,
         'tokens': {},

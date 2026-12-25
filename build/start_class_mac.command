@@ -23,12 +23,15 @@ pause() {
 
 missing_python() {
   echo ""
-  echo "Thinka needs Python 3 to host the class race."
+  echo "Thinka needs Python 3 to host the class."
   echo "Solo games do not need Python. Double-click START HERE - Thinka Games."
   echo ""
-  echo "Install Python 3 for free from:"
+  echo "A grown-up can install Python 3 from:"
   echo "    https://www.python.org/downloads/"
-  echo "Then double-click Start Class again."
+  echo "Then double-click Start Class again. The live board will open by itself."
+  if command -v osascript >/dev/null 2>&1; then
+    osascript -e 'display dialog "Thinka needs Python 3 to host the class. Solo games still work from START HERE. Ask a grown-up to install Python 3 from python.org, then double-click Start Class again." buttons {"OK"} default button 1 with title "Thinka Start Class"' >/dev/null 2>&1 || true
+  fi
   pause
   exit 1
 }

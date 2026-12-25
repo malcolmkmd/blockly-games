@@ -709,7 +709,7 @@ function noteLessonExercise_(lesson) {
   if (!lesson || BlocklyGames.LEVEL < lesson.levels) {
     return;
   }
-  const key = 'thinkaLesson_w' + lesson.week + '_exercise';
+  const key = 'thinkaLesson_t1w' + lesson.week + '_exercise';
   try {
     if (window.localStorage[key] === '1') {
       return;

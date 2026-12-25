@@ -73,12 +73,53 @@
     return n >= 1 ? n : 1;
   }
 
+  function lessonId(week) {
+    return 't1w' + weekNum(week);
+  }
+
   function explainerKey(week) {
-    return 'thinkaMetric_w' + weekNum(week) + '_explainer';
+    return 'thinkaMetric_' + lessonId(week) + '_explainer';
   }
 
   function exerciseKey(week) {
-    return 'thinkaMetric_w' + weekNum(week) + '_exercise';
+    return 'thinkaMetric_' + lessonId(week) + '_exercise';
+  }
+
+  function migrate() {
+    var local = store();
+    var pairs;
+    var i;
+    if (!local) {
+      return false;
+    }
+    try {
+      if (local.getItem('thinkaMigrated_t1') === '1') {
+        return false;
+      }
+    } catch (err) {
+      return false;
+    }
+    pairs = [
+      ['thinkaLesson_w1_explainer', 'thinkaLesson_t1w5_explainer'],
+      ['thinkaLesson_w1_exercise', 'thinkaLesson_t1w5_exercise'],
+      ['thinkaMetric_w1_explainer', 'thinkaMetric_t1w5_explainer'],
+      ['thinkaMetric_w1_exercise', 'thinkaMetric_t1w5_exercise']
+    ];
+    for (i = 0; i < pairs.length; i++) {
+      try {
+        if (local.getItem(pairs[i][0]) && !local.getItem(pairs[i][1])) {
+          local.setItem(pairs[i][1], local.getItem(pairs[i][0]));
+        }
+      } catch (err2) {
+        // Keep going. A later visit can finish the copy.
+      }
+    }
+    try {
+      local.setItem('thinkaMigrated_t1', '1');
+    } catch (err3) {
+      // Ignore quota.
+    }
+    return true;
   }
 
   function explainerStars(wrongAttempts, hintsUsed) {
@@ -284,6 +325,9 @@
     exerciseDone: exerciseDone,
     mergeMeta: mergeMeta,
     bonusKey: bonusKey,
-    saveBonus: saveBonus
+    saveBonus: saveBonus,
+    lessonId: lessonId,
+    migrate: migrate
   };
+  migrate();
 })(typeof window !== 'undefined' ? window : globalThis);

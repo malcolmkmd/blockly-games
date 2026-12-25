@@ -15,6 +15,8 @@ _CLASS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)$')
 _STUDENTS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/students$')
 _IMPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/students/import$')
 _REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/report$')
+_TODAY = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/today$')
+_CONTROL = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/control$')
 _ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret)$')
 
 
@@ -151,6 +153,37 @@ def handle(method, path, query, raw, store=None):
     if path == '/class/api/signout' and method == 'POST':
       body = _read_json(raw)
       return _json(200, store.sign_out(body.get('token') or ''))
+    matched = _TODAY.match(path or '')
+    if matched and method == 'GET':
+      today = store.get_today(matched.group(1))
+      if today is False:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'today': today})
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      today, err = store.set_today(matched.group(1), body)
+      if err:
+        return _error(404, err)
+      return _json(200, {'ok': True, 'today': today})
+    matched = _CONTROL.match(path or '')
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      result, err = store.control(matched.group(1), body.get('action'), body)
+      if err:
+        status = 404 if 'not on this laptop' in err else 400
+        return _error(status, err)
+      return _json(200, {'ok': True, 'result': result})
+    if path == '/class/api/today' and method == 'GET':
+      token = ''
+      got = query.get('token')
+      if isinstance(got, list):
+        token = got[0] if got else ''
+      elif isinstance(got, str):
+        token = got
+      info = store.today_for_token(token)
+      if info is None:
+        return _error(401, 'sign-in')
+      return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade')})
     if path == '/class/api/progress' and method == 'GET':
       token = ''
       got = query.get('token')

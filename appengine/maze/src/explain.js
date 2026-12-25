@@ -168,6 +168,10 @@ function onKey_(e) {
  * @returns {boolean} True if the dialog was shown.
  */
 Maze.Explain.maybeAutoShow = function(stage, unit, onClose) {
+  if (BlocklyGames.getIntegerParamFromUrl('lesson', 0, 52)) {
+    markSeen_(stage, unit);
+    return false;
+  }
   if (!Maze.Explain.has(unit) || isSeen_(stage, unit) ||
       hasFinishedLevel_(stage, unit)) {
     return false;

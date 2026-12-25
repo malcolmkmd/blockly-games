@@ -404,8 +404,8 @@
     var dots = $('lessonDots');
     if (dots) {
       dots.innerHTML =
-          '<i class="' + (explainer ? 'is-on' : '') + '" title="Explainer"></i>' +
-          '<i class="' + (exercise ? 'is-on' : '') + '" title="Exercise"></i>';
+          '<span class="lesson-step' + (explainer ? ' is-on' : '') + '"><i></i>Explore</span>' +
+          '<span class="lesson-step' + (exercise ? ' is-on' : '') + '"><i></i>Do</span>';
     }
     var play = $('thinkaPlayNow');
     if (play) {
@@ -450,37 +450,82 @@
 
   function worldArt(world) {
     var scenes = {
-      workshop: '<rect width="420" height="280" fill="#F2EADB"/>' +
-        '<rect x="70" y="36" width="180" height="120" rx="10" fill="#fff" stroke="#241C35" stroke-width="4"/>' +
-        '<rect x="88" y="52" width="144" height="88" rx="6" fill="#DDF0FE"/>' +
-        '<rect x="50" y="156" width="220" height="28" rx="8" fill="#E6DBC6" stroke="#241C35" stroke-width="4"/>' +
-        '<rect x="280" y="70" width="90" height="70" rx="10" fill="#FFC233" stroke="#241C35" stroke-width="4"/>',
-      veld: '<rect width="420" height="280" fill="#1B1530"/>' +
-        '<circle cx="80" cy="70" r="8" fill="#FFC233"/><circle cx="160" cy="120" r="6" fill="#FFE3D6"/>' +
-        '<circle cx="250" cy="60" r="10" fill="#FF5A1F"/><circle cx="330" cy="140" r="7" fill="#FFC233"/>' +
-        '<path d="M0 210h420v70H0z" fill="#2A2147"/>',
-      market: '<rect width="420" height="280" fill="#FFF3CC"/>' +
-        '<rect x="40" y="90" width="140" height="120" rx="8" fill="#FF5A1F" stroke="#241C35" stroke-width="4"/>' +
-        '<rect x="220" y="70" width="150" height="140" rx="8" fill="#14B8A6" stroke="#241C35" stroke-width="4"/>' +
-        '<rect x="60" y="70" width="100" height="24" fill="#FFC233" stroke="#241C35" stroke-width="3"/>',
-      karoo: '<rect width="420" height="280" fill="#F6E4D0"/>' +
-        '<circle cx="330" cy="60" r="28" fill="#FFC233"/>' +
-        '<path d="M0 180c80-40 140 20 220-10s140 30 200 0v110H0z" fill="#C9772B"/>' +
-        '<circle cx="90" cy="200" r="16" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>' +
-        '<circle cx="160" cy="188" r="16" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>',
-      garden: '<rect width="420" height="280" fill="#DAF5E6"/>' +
-        '<circle cx="90" cy="150" r="36" fill="#1FA463" stroke="#241C35" stroke-width="4"/>' +
-        '<circle cx="180" cy="120" r="44" fill="#FF6FA3" stroke="#241C35" stroke-width="4"/>' +
-        '<circle cx="280" cy="160" r="40" fill="#8B6CF6" stroke="#241C35" stroke-width="4"/>',
-      coast: '<rect width="420" height="280" fill="#D5F6F1"/>' +
-        '<ellipse cx="140" cy="170" rx="90" ry="40" fill="#14B8A6" stroke="#241C35" stroke-width="4"/>' +
-        '<ellipse cx="290" cy="150" rx="70" ry="34" fill="#3FA9F5" stroke="#241C35" stroke-width="4"/>',
-      depot: '<rect width="420" height="280" fill="#E6DBC6"/>' +
-        '<rect x="60" y="70" width="180" height="130" rx="10" fill="#fff" stroke="#241C35" stroke-width="4"/>' +
-        '<rect x="270" y="100" width="90" height="100" rx="8" fill="#FF5A1F" stroke="#241C35" stroke-width="4"/>' +
-        '<circle cx="120" cy="130" r="16" fill="#3FA9F5"/>'
+      workshop:
+        '<rect width="420" height="280" fill="#F6E2C4"/>' +
+        '<circle cx="340" cy="48" r="34" fill="#FFC233" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="0" y="188" width="420" height="92" fill="#C9772B"/>' +
+        '<rect x="28" y="168" width="250" height="28" rx="6" fill="#8B5A2B" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="48" y="78" width="150" height="92" rx="10" fill="#FFFDF8" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="62" y="92" width="122" height="64" rx="6" fill="#DDF0FE"/>' +
+        '<rect x="96" y="168" width="54" height="10" rx="3" fill="#E6DBC6" stroke="#241C35" stroke-width="2"/>' +
+        '<rect x="214" y="118" width="46" height="50" rx="6" fill="#3FA9F5" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="222" y="128" width="30" height="18" rx="3" fill="#DDF0FE"/>' +
+        '<rect x="292" y="132" width="18" height="54" rx="4" fill="#FF5A1F" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="286" y="118" width="30" height="16" rx="3" fill="#FFC233" stroke="#241C35" stroke-width="3"/>' +
+        '<circle cx="318" cy="168" r="16" fill="#8B6CF6" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="312" y="150" width="12" height="22" fill="#E6DBC6" stroke="#241C35" stroke-width="2"/>' +
+        '<path d="M40 210h70M130 224h90M250 208h80" stroke="#F6E4D0" stroke-width="6" stroke-linecap="round"/>',
+      veld:
+        '<rect width="420" height="280" fill="#1B1530"/>' +
+        '<circle cx="70" cy="46" r="18" fill="#FBF6EC"/>' +
+        '<path d="M0 168c70-36 120 10 190-16s130 28 230-8v136H0z" fill="#2A2147"/>' +
+        '<path d="M0 214c80-20 150 16 230-6s120 18 190 4v68H0z" fill="#1FA463"/>' +
+        '<circle cx="96" cy="92" r="7" fill="#FFC233"/><circle cx="150" cy="128" r="5" fill="#FFE3D6"/>' +
+        '<circle cx="248" cy="74" r="8" fill="#FF5A1F"/><circle cx="312" cy="118" r="6" fill="#FFC233"/>' +
+        '<circle cx="188" cy="156" r="4" fill="#FFF3CC"/><circle cx="340" cy="168" r="5" fill="#FFC233"/>' +
+        '<path d="M40 230c20-28 18-48 8-70M78 236c8-30 4-52-6-74" stroke="#8B6CF6" stroke-width="4" fill="none"/>',
+      market:
+        '<rect width="420" height="280" fill="#FFE7B0"/>' +
+        '<rect x="0" y="196" width="420" height="84" fill="#C9772B"/>' +
+        '<rect x="24" y="86" width="150" height="118" rx="8" fill="#FF5A1F" stroke="#241C35" stroke-width="4"/>' +
+        '<path d="M16 86h166l-16-28H32z" fill="#FFC233" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="48" y="118" width="42" height="36" rx="4" fill="#FFF3CC" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="104" y="118" width="42" height="36" rx="4" fill="#DDF0FE" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="214" y="72" width="168" height="132" rx="8" fill="#14B8A6" stroke="#241C35" stroke-width="4"/>' +
+        '<path d="M206 72h184l-18-30H224z" fill="#FF6FA3" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="250" cy="128" r="16" fill="#FFC233" stroke="#241C35" stroke-width="3"/>' +
+        '<circle cx="292" cy="128" r="16" fill="#FF5A1F" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="236" y="156" width="110" height="22" rx="4" fill="#FBF6EC" stroke="#241C35" stroke-width="3"/>',
+      karoo:
+        '<rect width="420" height="280" fill="#F6E4D0"/>' +
+        '<circle cx="338" cy="52" r="28" fill="#FFC233" stroke="#241C35" stroke-width="3"/>' +
+        '<path d="M0 150c60-50 110-10 170-36s120 20 250-20v186H0z" fill="#C9772B"/>' +
+        '<path d="M0 206c90-24 150 18 240-8s120 16 180 2v80H0z" fill="#8B5A2B"/>' +
+        '<circle cx="78" cy="198" r="18" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>' +
+        '<circle cx="138" cy="184" r="18" fill="#FBF6EC" stroke="#241C35" stroke-width="3"/>' +
+        '<circle cx="204" cy="196" r="18" fill="#E6DBC6" stroke="#241C35" stroke-width="3"/>' +
+        '<path d="M300 168l18-46 18 46z" fill="#1FA463" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="312" y="168" width="12" height="28" fill="#8B5A2B" stroke="#241C35" stroke-width="2"/>',
+      garden:
+        '<rect width="420" height="280" fill="#DAF5E6"/>' +
+        '<rect x="0" y="200" width="420" height="80" fill="#1FA463"/>' +
+        '<circle cx="78" cy="168" r="40" fill="#1FA463" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="168" cy="132" r="48" fill="#FF6FA3" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="268" cy="158" r="42" fill="#8B6CF6" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="338" cy="176" r="28" fill="#FFC233" stroke="#241C35" stroke-width="4"/>' +
+        '<path d="M78 208v36M168 180v56M268 200v44" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="168" cy="132" r="12" fill="#FFF3CC"/>',
+      coast:
+        '<rect width="420" height="280" fill="#D5F6F1"/>' +
+        '<path d="M0 150c70 20 120-16 190 4s140-10 230 8v118H0z" fill="#14B8A6"/>' +
+        '<ellipse cx="118" cy="188" rx="78" ry="34" fill="#3FA9F5" stroke="#241C35" stroke-width="4"/>' +
+        '<ellipse cx="268" cy="176" rx="64" ry="30" fill="#8B6CF6" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="96" cy="184" r="8" fill="#FFC233"/><circle cx="140" cy="196" r="6" fill="#FF6FA3"/>' +
+        '<circle cx="250" cy="172" r="7" fill="#FBF6EC"/><circle cx="286" cy="184" r="5" fill="#FFC233"/>' +
+        '<path d="M330 150c18-28 16-52 4-78" stroke="#C9772B" stroke-width="6" fill="none"/>',
+      depot:
+        '<rect width="420" height="280" fill="#E6DBC6"/>' +
+        '<rect x="0" y="200" width="420" height="80" fill="#8B5A2B"/>' +
+        '<rect x="28" y="58" width="200" height="142" rx="10" fill="#FFFDF8" stroke="#241C35" stroke-width="4"/>' +
+        '<rect x="48" y="78" width="160" height="78" rx="6" fill="#241C35"/>' +
+        '<rect x="64" y="94" width="54" height="10" rx="3" fill="#1FA463"/>' +
+        '<rect x="64" y="114" width="88" height="10" rx="3" fill="#FFC233"/>' +
+        '<rect x="250" y="96" width="78" height="104" rx="8" fill="#FF5A1F" stroke="#241C35" stroke-width="4"/>' +
+        '<circle cx="289" cy="132" r="16" fill="#FFC233" stroke="#241C35" stroke-width="3"/>' +
+        '<rect x="344" y="128" width="46" height="72" rx="6" fill="#3FA9F5" stroke="#241C35" stroke-width="3"/>' +
+        '<path d="M70 214h80M180 228h70" stroke="#F6E4D0" stroke-width="6" stroke-linecap="round"/>'
     };
-    return '<svg viewBox="0 0 420 280" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">' +
+    return '<svg viewBox="0 0 420 280" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
         (scenes[world] || scenes.workshop) + '</svg>';
   }
 
@@ -521,11 +566,22 @@
       }
     }
     if (art) {
+      var botHost = $('todayBot');
       art.innerHTML = worldArt(world);
+      if (botHost) {
+        art.appendChild(botHost);
+      } else {
+        botHost = document.createElement('div');
+        botHost.id = 'todayBot';
+        botHost.className = 'today-bot';
+        art.appendChild(botHost);
+      }
+      bot = botHost;
     }
     if (bot && window.ThinkaBot) {
       ThinkaBot.mount(bot, {id: 'hubBot', pose: 'point'});
     }
+    paintTeacherChrome();
     paintLessons();
     var map = $('termMap');
     if (map && window.THINKA_LESSONS) {
@@ -541,6 +597,54 @@
     }
   }
 
+  function teacherUnlocked() {
+    try {
+      return sessionStorage.getItem('thinkaTeacherHub') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function paintTeacherChrome() {
+    var tools = $('hubTeacher');
+    var gate = $('teacherGate');
+    var child = window.ThinkaClass && ThinkaClass.session;
+    var open = !child && teacherUnlocked();
+    if (tools) {
+      tools.hidden = !open;
+    }
+    if (gate) {
+      gate.hidden = !!child || open;
+    }
+    document.body.classList.toggle('is-student', !!child);
+    document.body.classList.toggle('is-teacher', open);
+    var who = document.getElementById('thinkaWho');
+    if (who && open) {
+      who.hidden = true;
+      document.documentElement.classList.remove('thinka-maybe-gate');
+    }
+  }
+
+  function unlockTeacher() {
+    var entered = '';
+    if (window.ThinkaConfig && ThinkaConfig.isTeacherPasswordOn()) {
+      entered = window.prompt('Teacher password') || '';
+      if (!ThinkaConfig.checkTeacherPassword(entered)) {
+        window.alert('That password is not correct.');
+        return;
+      }
+    }
+    try {
+      sessionStorage.setItem('thinkaTeacherHub', '1');
+    } catch (e) {}
+    paintTeacherChrome();
+    var who = document.getElementById('thinkaWho');
+    if (who) {
+      who.hidden = true;
+    }
+    document.documentElement.classList.remove('thinka-maybe-gate');
+  }
+
   function init() {
     detectLanguage();
     document.body.classList.add('thinka-hub');
@@ -548,6 +652,23 @@
     paintProgress();
     paintToday();
     paintLessons();
+    paintTeacherChrome();
+    var gate = $('teacherGate');
+    if (gate) {
+      gate.addEventListener('click', unlockTeacher);
+    }
+    watchToday();
+  }
+
+  function watchToday() {
+    var last = currentWeek();
+    setInterval(function() {
+      var week = currentWeek();
+      if (week !== last) {
+        last = week;
+        paintToday();
+      }
+    }, 800);
   }
 
   if (document.readyState === 'loading') {

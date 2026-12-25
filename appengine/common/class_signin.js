@@ -307,9 +307,21 @@
     });
   }
 
+  function teacherHubOpen() {
+    try {
+      return sessionStorage.getItem('thinkaTeacherHub') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
   function start() {
     if (ThinkaClass.session) {
       showChip();
+      return;
+    }
+    if (teacherHubOpen()) {
+      document.documentElement.classList.remove('thinka-maybe-gate');
       return;
     }
     loadClasses();

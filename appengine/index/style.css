@@ -43,6 +43,22 @@ body.thinka-hub {
   font-size: 14px;
 }
 
+.hub-teacher {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.hub-teacher[hidden],
+#teacherGate[hidden] {
+  display: none;
+}
+
+body.is-student .thinka-teacher-link,
+body.is-student .thinka-foot a[href="class.html"] {
+  display: none;
+}
+
 .today-card {
   display: grid;
   grid-template-columns: 1.05fr 1fr;
@@ -51,7 +67,7 @@ body.thinka-hub {
   padding: 0;
   overflow: hidden;
   position: relative;
-  height: 274px;
+  height: 324px;
 }
 
 .today-card::after {
@@ -65,10 +81,12 @@ body.thinka-hub {
 }
 
 .today-art {
+  position: relative;
   min-height: 0;
   height: 100%;
   background: var(--paper-2);
   border-right: var(--stroke, 2.5px) solid var(--ink);
+  overflow: hidden;
 }
 
 .today-art svg {
@@ -78,35 +96,28 @@ body.thinka-hub {
 }
 
 .today-copy {
-  padding: 12px 18px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    "kicker kicker"
-    "title title"
-    "blurb blurb"
-    "dots bot"
-    "play bot"
-    "status status";
-  gap: 4px 12px;
-  align-items: center;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
 }
 
-.today-copy .tk-small:first-child { grid-area: kicker; }
-.today-copy .tk-hero { grid-area: title; }
-#featuredBlurb { grid-area: blurb; margin: 0; }
-.lesson-dots { grid-area: dots; }
-.today-bot { grid-area: bot; }
-#thinkaPlayNow { grid-area: play; }
-#progress-label-lessons { grid-area: status; margin: 0; }
+#featuredBlurb { margin: 0; }
+#progress-label-lessons { margin: 0; }
 
 .today-copy .tk-hero {
   font-size: 28px;
 }
 
 .today-bot {
-  width: 56px;
-  height: 70px;
+  position: absolute;
+  left: 58%;
+  bottom: 18px;
+  width: 118px;
+  height: 148px;
+  z-index: 2;
+  filter: drop-shadow(0 4px 0 rgba(36, 28, 53, 0.18));
 }
 
 #thinkaPlayNow {
@@ -114,20 +125,36 @@ body.thinka-hub {
   min-width: 160px;
 }
 
-.lesson-dots {
+.lesson-steps {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 
-.lesson-dots i {
-  width: 16px;
-  height: 16px;
+.lesson-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 12px 4px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  font-weight: 700;
+}
+
+.lesson-step i {
+  width: 18px;
+  height: 18px;
   border: 2px solid var(--ink);
   border-radius: 50%;
-  background: var(--paper-2);
+  background: var(--paper-1);
 }
 
-.lesson-dots i.is-on {
+.lesson-step.is-on {
+  background: var(--ember-tint);
+}
+
+.lesson-step.is-on i {
   background: var(--ember);
 }
 
@@ -258,9 +285,10 @@ body.thinka-hub {
 }
 
 .thinka-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-template-rows: 44px 22px 1fr auto;
+  align-items: start;
+  justify-items: start;
   gap: 4px;
   height: 156px;
   min-height: 156px;
@@ -285,13 +313,15 @@ body.thinka-hub {
 }
 
 .thinka-card-icon {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .thinka-card-name {
-  margin-top: 2px;
+  margin: 0;
   min-height: 22px;
   font-size: 18px;
   line-height: 22px;
@@ -324,7 +354,7 @@ body.thinka-hub {
 }
 
 .thinka-card-progress-label {
-  margin-top: auto;
+  align-self: end;
 }
 
 .thinka-card-progress-bar {
@@ -340,10 +370,19 @@ body.thinka-hub {
   box-shadow: none;
 }
 
-.thinka-card--arcade { border-top: 8px solid var(--ember); }
-.thinka-card--keys { border-top: 8px solid var(--tide); }
-.thinka-card--maze { border-top: 8px solid var(--ochre); }
-.thinka-card--lessons { border-top: 8px solid var(--sun); }
+.thinka-card { border-top-width: 8px; }
+.thinka-card--arcade { border-top-color: var(--ember); }
+.thinka-card--keys { border-top-color: var(--tide); }
+.thinka-card--maze { border-top-color: var(--ochre); }
+.thinka-card--reboot { border-top-color: var(--fynbos, #1FA463); }
+.thinka-card--lessons { border-top-color: var(--sun); }
+.thinka-card--race,
+.thinka-card--puzzle,
+.thinka-card--bird,
+.thinka-card--turtle,
+.thinka-card--movie,
+.thinka-card--music,
+.thinka-card--pond { border-top-color: var(--sky, #3FA9F5); }
 
 .thinka-foot {
   margin-top: auto;
@@ -358,7 +397,7 @@ body.thinka-hub {
 
 @media (max-height: 800px) {
   .today-card {
-    height: 274px;
+    height: 324px;
   }
   .term-map {
     display: none;
@@ -383,10 +422,12 @@ body.thinka-hub {
     height: 142px;
     min-height: 142px;
   }
+  .thinka-card {
+    grid-template-rows: 40px 22px 1fr auto;
+  }
   .thinka-card-icon {
     width: 40px;
     height: 40px;
-    flex-basis: 40px;
   }
   .thinka-stars {
     display: none;

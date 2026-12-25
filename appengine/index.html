@@ -17,6 +17,7 @@
   <script src="common/class_wizard.js?v=thinka-class"></script>
   <script src="common/term-calendar.js?v=thinka-lessons"></script>
   <script src="lessons/outline.js?v=thinka-lessons"></script>
+  <script src="src/thinka.config.js?v=signal-paper"></script>
   <script src="index/hub.js?v=signal-paper"></script>
 </head>
 <body class="thinka-hub" data-band="foundation" data-world="workshop">
@@ -25,26 +26,29 @@
     <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
     <p class="hub-tag" id="subtitle">Coding club</p>
     <div class="thinka-bar-tools hub-tools">
-      <a class="tk-btn tk-btn--ghost" href="live.html">Live board</a>
-      <button type="button" class="tk-btn tk-btn--ghost" id="editClass" hidden>Edit class</button>
-      <a class="tk-btn tk-btn--ghost" href="report.html">Parent reports</a>
-      <a class="tk-btn tk-btn--ghost" href="facilitator.html">Cue cards</a>
-      <a class="tk-btn tk-btn--ghost" href="about.html">Educators</a>
+      <div class="hub-teacher" id="hubTeacher" hidden>
+        <a class="tk-btn tk-btn--ghost" href="live.html">Live board</a>
+        <button type="button" class="tk-btn tk-btn--ghost" id="editClass" hidden>Edit class</button>
+        <a class="tk-btn tk-btn--ghost" href="report.html">Parent reports</a>
+        <a class="tk-btn tk-btn--ghost" href="facilitator.html">Cue cards</a>
+        <a class="tk-btn tk-btn--ghost" href="about.html">Educators</a>
+      </div>
+      <button type="button" class="tk-btn tk-btn--ghost" id="teacherGate">Teacher</button>
       <select id="languageMenu"></select>
     </div>
   </header>
 
-  <h2 class="shelf-title" id="lessonHeading">This week's lesson</h2>
   <section class="today-card tk-card" id="thinkaToday">
-    <div class="today-art" id="todayArt" aria-hidden="true"></div>
+    <div class="today-art" id="todayArt" aria-hidden="true">
+      <div class="today-bot" id="todayBot"></div>
+    </div>
     <div class="today-copy">
       <p class="tk-small" id="featuredKicker">This week's lesson</p>
       <h1 class="tk-hero" id="featuredName">Week 1 · Knowing Your Computer</h1>
       <p id="featuredBlurb">The Workshop. Meet the screen, keys and trackpad.</p>
-      <div class="lesson-dots" id="lessonDots" aria-label="Lesson progress"></div>
-      <div class="today-bot" id="todayBot"></div>
+      <div class="lesson-steps" id="lessonDots" aria-label="Lesson progress"></div>
       <a class="tk-btn tk-btn--go" id="thinkaPlayNow" href="lesson-play.html?week=1">Start</a>
-      <p class="tk-small" id="progress-label-lessons">Not tried yet</p>
+      <p class="tk-small" id="progress-label-lessons" hidden>Not tried yet</p>
     </div>
   </section>
   <a id="card-lessons" href="lessons.html" hidden>Lessons</a>

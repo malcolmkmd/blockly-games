@@ -84,6 +84,9 @@ test('hub groups lesson, practice and free play tiles', () => {
   const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
   const js = fs.readFileSync(path.join(ROOT, 'appengine/index/hub.js'), 'utf8');
   assert.match(hub, /This week's lesson/);
+  assert.match(hub, /id="hubTeacher"/);
+  assert.match(hub, /id="teacherGate"/);
+  assert.doesNotMatch(hub, /id="lessonHeading"/);
   assert.match(hub, /Practice games/);
   assert.match(hub, /Free play/);
   assert.match(hub, /id="card-pond"/);

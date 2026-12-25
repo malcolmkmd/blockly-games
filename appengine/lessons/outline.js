@@ -152,6 +152,10 @@
       world: 'workshop',
       ready: true,
       player: 'computer',
+      tracks: {
+        early: {grades: [1, 3], player: 'computer'},
+        studio: {grades: [4, 9], player: 'bench', label: 'Fix-it Bench'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: bandsForComputer(),
@@ -396,6 +400,26 @@
     return '';
   }
 
+  function trackForGrade(lesson, grade) {
+    var tracks = lesson && lesson.tracks;
+    var number = Number(grade) || 0;
+    var key;
+    var track;
+    if (!tracks) {
+      return {player: (lesson && lesson.player) || 'sequence'};
+    }
+    for (key in tracks) {
+      if (!Object.prototype.hasOwnProperty.call(tracks, key)) {
+        continue;
+      }
+      track = tracks[key];
+      if (track && number >= track.grades[0] && number <= track.grades[1]) {
+        return track;
+      }
+    }
+    return tracks.early || {player: lesson.player};
+  }
+
   function bandForGrade(grade) {
     var number = Number(grade);
     if (!(number >= 1)) {
@@ -503,6 +527,7 @@
 
   root.ThinkaLessons = {
     bandForGrade: bandForGrade,
+    trackForGrade: trackForGrade,
     resolveBand: resolveBand,
     rememberBand: rememberBand,
     exerciseUrl: exerciseUrl,

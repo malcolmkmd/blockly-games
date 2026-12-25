@@ -256,6 +256,45 @@
     return payload;
   }
 
+  function saveBest(game, data) {
+    var key = 'thinkaBest_' + String(game || 'bench');
+    var prev = read(key) || {};
+    var next = {
+      score: Math.max(Number(prev.score) || 0, Number(data.score) || 0),
+      fastestSec: prev.fastestSec ?
+          Math.min(Number(prev.fastestSec) || 0, Number(data.fastestSec) || 0) :
+          (Number(data.fastestSec) || 0),
+      fewestProbes: prev.fewestProbes ?
+          Math.min(Number(prev.fewestProbes) || 0, Number(data.fewestProbes) || 0) :
+          (Number(data.fewestProbes) || 0),
+      at: Number(data.at) || nowSec()
+    };
+    write(key, next);
+    return next;
+  }
+
+  function saveRun(game, row) {
+    var key = 'thinkaRuns_' + String(game || 'bench');
+    var list = [];
+    var local = store();
+    try {
+      list = JSON.parse((local && local.getItem(key)) || '[]');
+    } catch (err) {
+      list = [];
+    }
+    if (!Array.isArray(list)) {
+      list = [];
+    }
+    list.push(row);
+    if (list.length > 20) {
+      list = list.slice(list.length - 20);
+    }
+    try {
+      local.setItem(key, JSON.stringify(list));
+    } catch (err2) {}
+    return list;
+  }
+
   function saveKeys(data) {
     var payload = {
       wpm: Number(data.wpm) || 0,
@@ -335,6 +374,8 @@
     saveExplainer: saveExplainer,
     saveExercise: saveExercise,
     saveKeys: saveKeys,
+    saveBest: saveBest,
+    saveRun: saveRun,
     exerciseOpen: exerciseOpen,
     exerciseWrong: exerciseWrong,
     exerciseDone: exerciseDone,

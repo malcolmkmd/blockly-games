@@ -23,7 +23,8 @@ test('private keys are never queued', () => {
   queue = core.noteChange(queue, 'thinkaStudentSession', '{}');
   queue = core.noteChange(queue, 'thinkaSyncQueue', '{}');
   queue = core.noteChange(queue, 'maze_g1_sequence1', '<xml>');
-  assert.deepStrictEqual(queue, {maze_g1_sequence1: '<xml>'});
+  queue = core.noteChange(queue, 'thinkaCart_t1', '{"v":1}');
+  assert.deepStrictEqual(queue, {maze_g1_sequence1: '<xml>', thinkaCart_t1: '{"v":1}'});
 });
 
 test('overlay lets the offline queue win, including deletes', () => {

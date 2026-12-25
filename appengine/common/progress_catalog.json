@@ -12,6 +12,10 @@
       "id": "t1w1",
       "label": "Week 1 · Knowing Your Computer",
       "world": "workshop",
+      "tracks": {
+        "early": {"grades": [1, 3], "player": "computer"},
+        "studio": {"grades": [4, 9], "player": "bench"}
+      },
       "parts": [
         {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w1_explainer"},
         {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w1_exercise"}

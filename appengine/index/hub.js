@@ -667,7 +667,9 @@
     }
     if (play) {
       if (lesson && lesson.ready) {
-        play.href = withLang('lesson-play.html?week=' + week + '&band=' + band);
+        var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || '';
+        play.href = withLang('lesson-play.html?week=' + week + '&band=' + band +
+            (grade ? '&grade=' + encodeURIComponent(grade) : ''));
       } else {
         play.href = withLang('lessons.html?week=' + week);
       }

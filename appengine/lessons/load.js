@@ -38,21 +38,56 @@
     return null;
   }
 
+  function gradeNow() {
+    var requested = Number(query('grade'));
+    var session = root.ThinkaClass && ThinkaClass.session;
+    var saved = 0;
+    if (requested >= 1 && requested <= 9) {
+      return requested;
+    }
+    if (session && Number(session.grade) >= 1) {
+      return Number(session.grade);
+    }
+    try {
+      saved = Number(root.localStorage && localStorage.getItem('thinkaLessonGrade'));
+    } catch (err) {
+      saved = 0;
+    }
+    if (saved >= 1 && saved <= 9) {
+      return saved;
+    }
+    if (bandNow() === 'senior') {
+      return 8;
+    }
+    if (bandNow() === 'intermediate') {
+      return 5;
+    }
+    return 2;
+  }
+
   function resolveSlug() {
     var weekNum = Number(query('week'));
     var lesson;
     var fromQuery = cleanSlug(query('module'));
+    var grade = gradeNow();
+    var track;
     if (!(weekNum >= 1)) {
       weekNum = 1;
     }
     lesson = lessonForWeek(weekNum);
-    if (lesson && lesson.player) {
-      return {slug: cleanSlug(lesson.player) || 'sequence', week: weekNum, lesson: lesson};
-    }
     if (fromQuery) {
-      return {slug: fromQuery, week: weekNum, lesson: lesson};
+      return {slug: fromQuery, week: weekNum, lesson: lesson, grade: grade};
     }
-    return {slug: 'sequence', week: weekNum, lesson: lesson || lessonForWeek(1)};
+    if (lesson && root.ThinkaLessons && ThinkaLessons.trackForGrade) {
+      track = ThinkaLessons.trackForGrade(lesson, grade);
+      if (track && track.player) {
+        return {slug: cleanSlug(track.player) || 'sequence', week: weekNum, lesson: lesson, grade: grade};
+      }
+    }
+    if (lesson && lesson.player) {
+      return {slug: cleanSlug(lesson.player) || 'sequence', week: weekNum, lesson: lesson, grade: grade};
+    }
+    return {slug: 'sequence', week: weekNum, lesson: lesson || lessonForWeek(1), grade: grade};
   }
 
   function addCss(slug) {
@@ -62,9 +97,9 @@
     root.document.head.appendChild(link);
   }
 
-  function loadScript(slug, done) {
+  function loadScript(src, done) {
     var script = root.document.createElement('script');
-    script.src = 'lessons/' + slug + '.js?v=thinka-lessons';
+    script.src = src;
     script.onload = function() {
       done(null);
     };
@@ -72,6 +107,26 @@
       done(new Error('missing lesson module'));
     };
     root.document.head.appendChild(script);
+  }
+
+  function loadBench(done) {
+    var files = [
+      'common/thinka_cart.js?v=thinka-lessons',
+      'lessons/kit.js?v=thinka-lessons',
+      'lessons/bench-names.js?v=thinka-lessons',
+      'lessons/bench-faults.js?v=thinka-lessons',
+      'lessons/art/bench-art.js?v=thinka-lessons',
+      'lessons/bench.js?v=thinka-lessons'
+    ];
+    var i = 0;
+    function next(err) {
+      if (err || i >= files.length) {
+        done(err);
+        return;
+      }
+      loadScript(files[i++], next);
+    }
+    next();
   }
 
   function bandNow() {
@@ -107,15 +162,17 @@
       root.document.title = lesson.concept + ' — Thinka Lessons';
     }
     var exerciseScenes = null;
+    var grade = info.grade || gradeNow();
     if (typeof mod.exercise === 'function') {
-      exerciseScenes = mod.exercise(sceneBand, Number((root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || 0));
+      exerciseScenes = mod.exercise(sceneBand, grade);
     }
     if (lesson && lesson.world && root.document && root.document.body) {
       root.document.body.setAttribute('data-world', lesson.world);
     }
     root.ThinkaPlayer.start({
-      scenes: mod.scenes(sceneBand),
+      scenes: mod.scenes(sceneBand, grade),
       band: sceneBand,
+      grade: grade,
       week: weekNum,
       fast: query('fast') === '1',
       stay: query('stay') === '1',
@@ -142,7 +199,13 @@
     }
     info = resolveSlug();
     addCss(info.slug);
-    loadScript(info.slug, function() {
+    if (info.slug === 'bench') {
+      loadBench(function() {
+        startModule(info);
+      });
+      return;
+    }
+    loadScript('lessons/' + info.slug + '.js?v=thinka-lessons', function() {
       startModule(info);
     });
   }

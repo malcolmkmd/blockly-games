@@ -638,7 +638,8 @@
     paintHelp();
     persistExplainer(false);
     persistLive('working');
-    scene.setup(makeCtx(scope));
+    state.api = makeCtx(scope);
+    scene.setup(state.api);
     if (state.part === 'exercise') {
       var pose = document.getElementById('xpRobot');
       if (pose && (!pose.getAttribute('data-pose') || pose.getAttribute('data-pose') === 'idle')) {
@@ -680,6 +681,45 @@
         if (root.ThinkaSfx) {
           ThinkaSfx.play('snap');
         }
+      },
+      grade: state.grade,
+      seed: state.seed,
+      rng: state.rng,
+      part: state.part,
+      score: function(n) {
+        if (!state) {
+          return 0;
+        }
+        if (n != null) {
+          state.score = Number(n) || 0;
+        }
+        return state.score || 0;
+      },
+      useHint: function() {
+        if (!state) {
+          return;
+        }
+        state.hintsUsed++;
+        persistExplainer(false);
+        persistLive('working');
+      },
+      advance: function() {
+        var wait = state && state.fast ? 40 : 600;
+        window.setTimeout(function() {
+          if (!state) {
+            return;
+          }
+          if (state.index >= state.scenes.length - 1) {
+            if (state.part === 'exercise') {
+              finishExercise();
+            } else if (state.api && state.api.finish) {
+              state.api.finish();
+            }
+            return;
+          }
+          state.index++;
+          runScene();
+        }, wait);
       },
       hint: function(text) {
         $('xpHint').textContent = text || 'Try again';
@@ -788,6 +828,7 @@
     state = {
       scenes: opts.scenes,
       band: opts.band || 'foundation',
+      grade: Number(opts.grade) || 0,
       week: week,
       fast: !!opts.fast,
       stay: !!opts.stay,
@@ -809,8 +850,19 @@
       finished: false,
       startedAt: nowSec(),
       meta: {},
-      cleanups: []
+      cleanups: [],
+      score: 0,
+      seed: 0,
+      rng: null
     };
+    state.seed = (function() {
+      var student = (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.studentId) || 'solo';
+      if (root.ThinkaKit) {
+        return ThinkaKit.hashSeed(student + ':t1w' + week + ':1');
+      }
+      return 1;
+    })();
+    state.rng = root.ThinkaKit ? ThinkaKit.rng(state.seed) : function() { return 0.5; };
     if (root.ThinkaLessons && !opts.progressKey) {
       state.progressKey = ThinkaLessons.progressKey(state.week, 'explainer');
     }
@@ -824,6 +876,9 @@
       mazeLink.setAttribute('href', state.exerciseHref);
     }
     document.body.setAttribute('data-band', state.band);
+    if (state.grade) {
+      document.body.setAttribute('data-grade', String(state.grade));
+    }
     document.body.classList.toggle('is-fast', state.fast);
     fillBand($('xpBand'));
     var term = $('xpTerm');
@@ -927,6 +982,11 @@
     state.index = 0;
     state.finished = false;
     state.part = 'exercise';
+    state.attempts = 0;
+    state.wrongAttempts = 0;
+    state.hintsUsed = 0;
+    state.stuckCount = 0;
+    state.startedAt = nowSec();
     key = root.ThinkaLessons ?
         ThinkaLessons.progressKey(state.week, 'exercise') :
         ('thinkaLesson_t1w' + state.week + '_exercise');
@@ -936,7 +996,8 @@
     runScene();
   }
 
-  function finishExercise() {
+  function finishExercise(result) {
+    var payload = result || {};
     try {
       window.localStorage.setItem(
           root.ThinkaLessons ? ThinkaLessons.progressKey(state.week, 'exercise') :
@@ -947,15 +1008,23 @@
     }
     persistLive('done');
     if (root.ThinkaMetrics) {
-      ThinkaMetrics.saveExercise(state.week, {
-        attempts: state.attempts,
-        timeSec: elapsedSec(),
-        stars: explainerStars(),
+      ThinkaMetrics.exerciseDone({
+        week: state.week,
+        attempts: payload.attempts != null ? payload.attempts : state.attempts,
+        wrongAttempts: payload.wrongAttempts != null ? payload.wrongAttempts : state.wrongAttempts,
+        hintsUsed: payload.hintsUsed != null ? payload.hintsUsed : state.hintsUsed,
+        timeSec: payload.timeSec != null ? payload.timeSec : elapsedSec(),
+        stars: payload.stars != null ? payload.stars : explainerStars(),
         needsHelp: !!state.needsHelp,
         completedAt: nowSec(),
+        finishedLesson: true,
         accuracy: state.attempts ? Math.round(Math.max(0, state.attempts - state.wrongAttempts) / state.attempts * 100) : 100,
-        game: 'lesson',
-        level: 'hunt'
+        game: payload.game || 'lesson',
+        level: payload.level || 'hunt',
+        track: payload.track || '',
+        grade: payload.grade || state.grade || 0,
+        seed: payload.seed || state.seed || 0,
+        meta: payload.meta || state.meta || {}
       });
     }
     if (root.ThinkaBonus) {

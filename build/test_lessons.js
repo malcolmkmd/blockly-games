@@ -124,6 +124,10 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.match(play, /Need help/);
   world.location = {search: '?week=1'};
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'computer');
+  world.location = {search: '?week=1&grade=5'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'bench');
+  world.location = {search: '?week=1&grade=2'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'computer');
   world.location = {search: '?week=5'};
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'sequence');
   world.location = {search: '?week=2'};

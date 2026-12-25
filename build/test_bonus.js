@@ -153,7 +153,11 @@ test('Depot Bonus is a second card for Grades 4-9 after the class task', () => {
   assert.ok(world.ThinkaBonus.read('t1w2').unlockedAt > 0);
   const page = read('appengine/lesson-play.html');
   assert.match(page, /reboot_bonus\.js/);
+  assert.match(read('appengine/arcade.html'), /reboot_bonus\.js/);
   assert.match(read('appengine/common/thinka_bonus.js'), /Depot Bonus|bonusExtra/);
+  world.ThinkaBonus.recordLevel('t1w2', 'reboot-t1w2', {ok: true, hints: 0, seed: 9, timeSec: 40, acc: 100});
+  world.ThinkaBonus.recordLevel('t1w2', 'reboot-t1w2', {ok: true, hints: 0, seed: 10, timeSec: 30, acc: 100});
+  assert.ok(world.ThinkaBonus.read('t1w2').xp <= 25);
 });
 
 console.log('\n' + passed + ' tests passed');

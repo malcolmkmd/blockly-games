@@ -61,7 +61,7 @@ body.thinka-live {
 
 .live-pill.is-help { background: var(--pro); }
 .live-pill.is-working { background: var(--sky-tint); }
-.live-pill.is-bonus { background: var(--jac-tint); }
+.live-pill.is-bonus { background: var(--sun); }
 .live-pill.is-done { background: var(--fyn-tint); }
 .live-pill.is-away { background: var(--paper-2); border-style: dashed; }
 
@@ -103,7 +103,7 @@ body.thinka-live {
   min-height: 120px;
 }
 
-.live-kid.is-bonus { background: var(--jac-tint); }
+.live-kid.is-bonus { background: var(--sun-tint); }
 .live-kid.is-done { background: var(--fyn-tint); }
 .live-kid.is-away { border-style: dashed; background: var(--paper-2); }
 

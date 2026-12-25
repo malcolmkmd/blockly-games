@@ -109,8 +109,31 @@ test('the kinder ending and the workbench are in the game', () => {
   assert.match(engine, /Repair in place/);
   assert.match(engine, /Back up first/);
   assert.doesNotMatch(engine, /LET US TRY AGAIN/);
+  assert.doesNotMatch(engine, /HEALTH/);
+  assert.match(engine, /hint ladder|Hint |function hint/);
   assert.match(read('appengine/reboot/workbench.js'), /Make a job for a friend/);
-  assert.match(read('appengine/reboot/bonus-jobs.js'), /Depot Bonus/);
+  assert.match(read('appengine/reboot/workbench.js'), /Try a friend/);
+  const bonus = read('appengine/reboot/bonus-jobs.js');
+  assert.match(bonus, /Depot Bonus/);
+  assert.match(bonus, /week1/);
+  assert.match(bonus, /week8/);
+  assert.match(mainSrc, /chapterRange/);
+  assert.match(read('appengine/arcade.html'), /reboot_bonus\.js/);
+});
+
+test('seeded jobs stay deterministic and Gentle hides extras', () => {
+  const sandbox = {window: {}};
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(jobsSrc, sandbox);
+  const job = sandbox.RebootJobs.byId('5.3');
+  const a = sandbox.RebootJobs.content(job, 99);
+  const b = sandbox.RebootJobs.content(job, 99);
+  assert.deepStrictEqual(a.tree, b.tree);
+  const gentle = sandbox.RebootJobs.jobs.filter((row) => sandbox.RebootJobs.visible(row, 'gentle'));
+  const standard = sandbox.RebootJobs.jobs.filter((row) => sandbox.RebootJobs.visible(row, 'standard'));
+  assert.ok(gentle.length < standard.length);
+  assert.ok(gentle.every((row) => !row.optional));
 });
 
 console.log('\n' + passed + ' tests passed');

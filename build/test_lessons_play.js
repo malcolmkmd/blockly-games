@@ -138,7 +138,14 @@ async function main() {
     await cdp.go(browser, origin + '/lessons.html');
     await cdp.waitFor(browser, `document.body.innerText.indexOf('Knowing Your Computer')!==-1`);
     await playComputer(browser, 'foundation');
-    await playComputer(browser, 'senior');
+    await cdp.go(browser, origin + '/lesson-play.html?week=1&grade=5&fast=1&stay=1');
+    await cdp.evaluate(browser, `localStorage.removeItem('thinkaLesson_t1w1_explainer'); localStorage.removeItem('thinkaLesson_t1w1_exercise');`);
+    await cdp.go(browser, origin + '/lesson-play.html?week=1&grade=5&fast=1&stay=1');
+    await cdp.waitFor(browser, `document.querySelector('.bn-app') && document.querySelector('[data-screw]')`);
+    await cdp.go(browser, origin + '/lesson-play.html?week=1&grade=8&fast=1&stay=1&part=exercise');
+    await cdp.waitFor(browser, `document.querySelector('.bn-app') && document.body.innerText.indexOf('Fix-it Bench')!==-1`);
+    const g8 = await cdp.evaluate(browser, `document.body.innerText`);
+    assert.match(g8, /CAT Desk|Studio Crew|Fix-it Bench/);
     await cdp.go(browser, origin + '/lesson-play.html?week=1&band=foundation&fast=1&part=exercise');
     await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='hunt1'`);
     await tap(browser, '.ws-hot[data-part="screen"]');

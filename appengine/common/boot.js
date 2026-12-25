@@ -68,22 +68,41 @@
     return;
   }
 
-  // Load the chosen language pack.
-  var script = document.createElement('script');
-  if (debug) {
-    script.src = 'generated/msg/' + lang + '.js';
-  } else {
-    script.src = appName + '/generated/msg/' + lang + '.js';
+  function loadGameScripts() {
+    // Load the chosen language pack.
+    var script = document.createElement('script');
+    if (debug) {
+      script.src = 'generated/msg/' + lang + '.js';
+    } else {
+      script.src = appName + '/generated/msg/' + lang + '.js';
+    }
+    script.type = 'text/javascript';
+    document.head.appendChild(script);
+    // Load the code bundle for the chosen game.
+    script = document.createElement('script');
+    if (debug) {
+      script.src = appName + '/generated/uncompressed.js';
+    } else {
+      script.src = appName + '/generated/compressed.js';
+    }
+    script.type = 'text/javascript';
+    script.onload = function() {
+      // Games start on window load. Fonts may finish after that event.
+      if (document.readyState === 'complete') {
+        window.dispatchEvent(new Event('load'));
+      }
+    };
+    document.head.appendChild(script);
   }
-  script.type = 'text/javascript';
-  document.head.appendChild(script);
-  // Load the code bundle for the chosen game.
-  var script = document.createElement('script');
-  if (debug) {
-    script.src = appName + '/generated/uncompressed.js';
+
+  // Blockly measures labels with Andika. Load the face before the game
+  // injects a workspace, otherwise block widths are computed from a fallback.
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load('700 12pt Andika'),
+      document.fonts.load('400 12pt Andika')
+    ]).then(loadGameScripts, loadGameScripts);
   } else {
-    script.src = appName + '/generated/compressed.js';
+    loadGameScripts();
   }
-  script.type = 'text/javascript';
-  document.head.appendChild(script);
 })();

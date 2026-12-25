@@ -5,37 +5,6 @@ body.thinka-maze #visualization {
   font-family: var(--f-text);
 }
 
-body.thinka-maze svg {
-  background: var(--w-bg, var(--paper-0));
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  box-shadow: 0 4px 0 var(--ink);
-}
-
-body.thinka-maze .blocklyMainBackground {
-  stroke: var(--ink);
-  fill: var(--paper-1);
-}
-
-body.thinka-maze .blocklyToolboxDiv,
-body.thinka-maze .blocklyFlyoutBackground {
-  background: var(--paper-1);
-  fill: var(--paper-1);
-  border-right: 3px solid var(--ink);
-}
-
-body.thinka-maze button,
-body.thinka-maze #runButton,
-body.thinka-maze #resetButton {
-  border: 2.5px solid var(--ink) !important;
-  border-radius: 999px !important;
-  box-shadow: 0 4px 0 var(--ink);
-  background: var(--ember) !important;
-  color: var(--ink) !important;
-  font-family: var(--f-display);
-  font-weight: 800;
-}
-
 body.thinka-maze #capacity {
   background: var(--ink);
   color: var(--paper-0);
@@ -44,8 +13,4 @@ body.thinka-maze #capacity {
 
 body.thinka-maze[data-world="depot"] {
   color: var(--paper-0);
-}
-
-body.thinka-maze .blocklyPath {
-  stroke: var(--ink);
 }

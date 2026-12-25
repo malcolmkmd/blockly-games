@@ -27,12 +27,15 @@
     xhr.send();
   }
 
-  function starsOf(metrics, weeks) {
+  function starsOf(metrics, weeks, lessons) {
     var values = [];
     weeks.forEach(function(week) {
       var row = (metrics && metrics['t1w' + week]) || {};
       var stars = Number(row.stars) || 0;
       if (stars > 0) values.push(stars);
+      else if (lessons && (lessons['t1w' + week + '_exercise'] || lessons['t1w' + week + '_explainer'])) {
+        values.push(1);
+      }
     });
     if (!values.length) return 0;
     var mean = values.reduce(function(sum, n) { return sum + n; }, 0) / values.length;
@@ -54,7 +57,7 @@
     article.className = 'report-page';
     article.id = 'report-' + student.id;
     var areas = copy.AREAS.map(function(area) {
-      var stars = starsOf(student.metrics, area.weeks);
+      var stars = starsOf(student.metrics, area.weeks, student.lessons);
       return '<section class="report-area"><h3>' + area.title + '</h3>' +
           '<div class="report-stars" aria-label="' + (stars ? stars + ' stars' : 'Not yet seen') + '">' +
           starText(stars) + '</div><p>' + copy.sentence(area.id, stars, name) + '</p></section>';

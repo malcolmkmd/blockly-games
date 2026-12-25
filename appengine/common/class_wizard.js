@@ -9,6 +9,7 @@
   var editing = false;
   var kids = [];
   var joinUrl = '';
+  var lastGrade = 4;
   var root = null;
 
   function request(method, url, body, done) {
@@ -125,7 +126,7 @@
           '<div class="wizard-row">' +
             '<label>First name<input id="wizFirst" maxlength="24"></label>' +
             '<label>Surname letter<input id="wizInitial" maxlength="2"></label>' +
-            '<label>Grade<select id="wizGrade">' + gradeOptions(4) + '</select></label>' +
+            '<label>Grade<select id="wizGrade">' + gradeOptions(lastGrade) + '</select></label>' +
             '<button type="button" class="tk-btn" id="wizAdd">Add child</button>' +
           '</div>' +
           '<label>Or paste a list<textarea id="wizPaste" placeholder="Amahle, 4&#10;Thabo K, 2"></textarea></label>' +
@@ -292,7 +293,8 @@
   function addChild() {
     var first = (document.getElementById('wizFirst') || {}).value || '';
     var initial = (document.getElementById('wizInitial') || {}).value || '';
-    var grade = (document.getElementById('wizGrade') || {}).value || '4';
+    var grade = (document.getElementById('wizGrade') || {}).value || String(lastGrade);
+    lastGrade = Number(grade) || lastGrade;
     request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/students', {
       firstName: first,
       surnameInitial: initial,

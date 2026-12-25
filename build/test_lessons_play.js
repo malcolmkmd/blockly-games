@@ -64,7 +64,8 @@ async function tap(browser, selector) {
 async function playComputer(browser, band) {
   const base = browser._origin;
   await cdp.go(browser, base + '/lesson-play.html?week=1&band=' + band + '&fast=1&stay=1');
-  await cdp.evaluate(browser, `localStorage.removeItem('thinkaLesson_t1w1_explainer')`);
+  await cdp.evaluate(browser, `localStorage.removeItem('thinkaLesson_t1w1_explainer'); localStorage.removeItem('thinkaLesson_t1w1_exercise');`);
+  await cdp.go(browser, base + '/lesson-play.html?week=1&band=' + band + '&fast=1&stay=1');
   await cdp.waitFor(browser,
       `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='wake' && document.getElementById('xpHelp')`);
   await cdp.click(browser, '#xpWake');

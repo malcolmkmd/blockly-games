@@ -172,6 +172,18 @@
     }
   }
 
+  function classGradeLabel(row) {
+    var grades = (row && row.grades) || [];
+    var min;
+    var max;
+    if (!grades.length) {
+      return 'Gr ' + ((row && row.grade) || '');
+    }
+    min = Math.min.apply(null, grades);
+    max = Math.max.apply(null, grades);
+    return min === max ? 'Gr ' + min : 'Gr ' + min + '–' + max;
+  }
+
   function fillPicker(classes) {
     var pick = $('liveClassPick');
     var saved = '';
@@ -187,7 +199,7 @@
     classes.forEach(function(row) {
       var opt = document.createElement('option');
       opt.value = row.id;
-      opt.textContent = row.name + ' · Gr ' + row.grade;
+      opt.textContent = row.name + ' · ' + classGradeLabel(row);
       pick.appendChild(opt);
     });
     if (saved && classes.some(function(row) { return row.id === saved; })) {
@@ -249,7 +261,7 @@
       term: 1,
       week: week,
       part: 'hook',
-      paused: true
+      paused: false
     }, function() { load(); });
   }
 

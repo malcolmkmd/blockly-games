@@ -165,6 +165,14 @@ test('explainer telemetry keys use t1w ids', () => {
   });
   const saved = JSON.parse(store.data.thinkaMetric_t1w1_explainer);
   assert.strictEqual(saved.stars, 3);
+  sandbox.ThinkaMetrics.saveExplainer(1, {
+    attempts: 0, wrongAttempts: 0, hintsUsed: 0, replays: 0,
+    sceneIndex: 1, sceneTotal: 5, timeSec: 0, stars: 0,
+    needsHelp: false, completedAt: 0, meta: {},
+  });
+  const kept = JSON.parse(store.data.thinkaMetric_t1w1_explainer);
+  assert.strictEqual(kept.stars, 3);
+  assert.strictEqual(kept.completedAt, 1700000000);
 });
 
 test('explainer has no narration and the hub links it', () => {

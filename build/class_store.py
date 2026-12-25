@@ -687,18 +687,21 @@ class ClassStore(object):
     def read(data):
       rows = []
       for record in data['classes'].values():
-        count = sum(1 for student in data['students'].values()
-                    if student.get('classId') == record['id'])
+        members = [student for student in data['students'].values()
+                   if student.get('classId') == record['id']]
+        grades = sorted({int(student.get('grade') or record.get('grade') or 1)
+                         for student in members})
         rows.append({
             'id': record['id'],
             'name': record['name'],
             'grade': record['grade'],
+            'grades': grades,
             'day': record.get('day') or '',
             'pinRequired': bool(record.get('pinRequired')),
             'signIn': record.get('signIn') or 'tap',
             'secretKind': required_kind(record),
             'today': record.get('today'),
-            'studentCount': count,
+            'studentCount': len(members),
         })
       rows.sort(key=lambda row: (row['name'].lower(), row['id']))
       return rows

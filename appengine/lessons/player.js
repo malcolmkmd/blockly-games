@@ -454,6 +454,17 @@
           esc(choices[i].label) + '</option>';
     }
     select.innerHTML = html;
+    var bandWrap = select.parentNode;
+    if (root.ThinkaClass && ThinkaClass.session) {
+      select.disabled = true;
+      if (bandWrap) {
+        bandWrap.hidden = true;
+      }
+    }
+    if (select._xpBandBound) {
+      return;
+    }
+    select._xpBandBound = true;
     select.addEventListener('change', function() {
       var next = select.value;
       var file;
@@ -875,7 +886,36 @@
       paintMute();
     }
     renderDots();
+    if (lessonPartDone('exercise')) {
+      state.finished = true;
+      persistLive('done');
+      if (root.ThinkaBonus) {
+        ThinkaBonus.offerKeepGoing({
+          week: state.week,
+          lessonId: state.lessonId,
+          band: state.band,
+          grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || 1
+        });
+      }
+      return;
+    }
+    if (lessonPartDone('explainer') && state.exerciseScenes && state.exerciseScenes.length) {
+      startExercise();
+      return;
+    }
     runScene();
+  }
+
+  function lessonPartDone(part) {
+    var key;
+    try {
+      key = root.ThinkaLessons ?
+          ThinkaLessons.progressKey(state.week, part) :
+          ('thinkaLesson_t1w' + state.week + '_' + part);
+      return window.localStorage.getItem(key) === '1';
+    } catch (err) {
+      return false;
+    }
   }
 
   function startExercise() {
@@ -906,6 +946,18 @@
       // Ignore.
     }
     persistLive('done');
+    if (root.ThinkaMetrics) {
+      ThinkaMetrics.saveExercise(state.week, {
+        attempts: state.attempts,
+        timeSec: elapsedSec(),
+        stars: explainerStars(),
+        needsHelp: !!state.needsHelp,
+        completedAt: nowSec(),
+        accuracy: state.attempts ? Math.round(Math.max(0, state.attempts - state.wrongAttempts) / state.attempts * 100) : 100,
+        game: 'lesson',
+        level: 'hunt'
+      });
+    }
     if (root.ThinkaBonus) {
       ThinkaBonus.offerKeepGoing({
         week: state.week,

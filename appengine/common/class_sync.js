@@ -386,6 +386,15 @@
           location.pathname.indexOf('class.html') === -1) {
         var week = data.today.week || 1;
         var band = '';
+        var finished = false;
+        try {
+          finished = localStorage.getItem('thinkaLesson_t1w' + week + '_exercise') === '1';
+        } catch (e) {
+          finished = false;
+        }
+        if (finished) {
+          return;
+        }
         if (window.ThinkaLessons) {
           band = ThinkaLessons.resolveBand().band;
         }

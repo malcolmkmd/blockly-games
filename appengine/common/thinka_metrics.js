@@ -209,6 +209,19 @@
     return payload;
   }
 
+  function keepFinished(prev, payload) {
+    if (!prev || !(Number(prev.completedAt) > 0)) {
+      return payload;
+    }
+    if (!(Number(payload.completedAt) > 0)) {
+      return prev;
+    }
+    if ((Number(prev.stars) || 0) > (Number(payload.stars) || 0)) {
+      payload.stars = prev.stars;
+    }
+    return payload;
+  }
+
   function saveExplainer(week, data) {
     var payload = {
       attempts: Number(data.attempts) || 0,
@@ -223,6 +236,7 @@
       completedAt: Number(data.completedAt) || 0,
       meta: data.meta && typeof data.meta === 'object' ? data.meta : {}
     };
+    payload = keepFinished(read(explainerKey(week)), payload);
     write(explainerKey(week), payload);
     return payload;
   }
@@ -237,6 +251,7 @@
       game: data.game || '',
       level: data.level || ''
     }, data);
+    payload = keepFinished(read(exerciseKey(week)), payload);
     write(exerciseKey(week), payload);
     return payload;
   }

@@ -76,6 +76,7 @@
     var lidTop = hinge - lidH;
     var screenY = lidTop + 28;
     var screenH = Math.max(28, lidH - 52);
+    var portsOpen = open >= 0.92;
     return '<svg class="ws-laptop" viewBox="0 0 1040 620" role="img" aria-label="Laptop">' +
       '<rect x="40" y="548" width="900" height="48" rx="10" fill="var(--paper-3)" stroke="var(--ink)" stroke-width="4"/>' +
       '<g class="ws-lid-group">' +
@@ -101,13 +102,13 @@
       '<rect class="ws-hot" data-part="usb" x="118" y="384" width="42" height="20" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
       '<rect class="ws-hot" data-part="usb" x="118" y="412" width="42" height="20" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
       '<circle class="ws-hot" data-part="jack" cx="140" cy="458" r="16" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="4"/>' +
-      '<g class="ws-hot ws-charger" data-part="charger">' +
+      (portsOpen ? '<g class="ws-hot ws-charger" data-part="charger">' +
         '<rect x="792" y="468" width="52" height="44" rx="8" fill="var(--ember-tint)" stroke="var(--ink)" stroke-width="4"/>' +
         '<rect x="844" y="480" width="62" height="20" rx="5" fill="var(--ember)" stroke="var(--ink)" stroke-width="3"/>' +
         '<rect x="906" y="468" width="34" height="44" rx="8" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
         '<rect x="940" y="478" width="28" height="24" rx="4" fill="var(--sun)" stroke="var(--ink)" stroke-width="3"/>' +
         '<text x="868" y="458" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">Charger</text>' +
-      '</g>' +
+      '</g>' : '') +
       '<g class="ws-hot" data-part="vents">' +
         '<rect x="300" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
         '<rect x="326" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +

@@ -116,17 +116,17 @@ def line(draw, x0, y0, x1, y1, fill, width):
 
 PALETTES = {
     'pegman': {
-        'grass': (72, 158, 86),
-        'grass2': (56, 132, 70),
-        'grass3': (92, 176, 98),
-        'path': (255, 214, 72),
-        'path_edge': (214, 160, 28),
-        'path_inner': (255, 232, 130),
+        'grass': (56, 132, 196),
+        'grass2': (37, 99, 168),
+        'grass3': (96, 165, 250),
+        'path': (255, 196, 72),
+        'path_edge': (224, 122, 28),
+        'path_inner': (255, 228, 140),
         'line': (255, 255, 255),
-        'wall': (228, 214, 186),
-        'wall2': (206, 188, 154),
-        'wall_edge': (176, 154, 118),
-        'tuft': (46, 118, 58),
+        'wall': (18, 42, 78),
+        'wall2': (13, 31, 60),
+        'wall_edge': (10, 22, 40),
+        'tuft': (250, 204, 21),
     },
     'astro': {
         'grass': (38, 78, 92),
@@ -318,16 +318,17 @@ def draw_wall(tile, pal, rng, skin, variant):
                    rng.uniform(4, 8),
                    P(pal['grass3'] if rng.random() > 0.5 else pal['grass']))
     else:
-        # Garden stone.
-        inset = 3.5 + (variant % 3)
-        rrect(d, inset, inset + 1, TILE - inset, TILE - inset + 1,
-              6, P(pal['wall_edge']))
-        rrect(d, inset + 1.2, inset - 0.4, TILE - inset - 0.4,
-              TILE - inset - 1, 6, P(pal['wall']))
-        rrect(d, inset + 3, inset + 1.5, TILE - inset - 8, inset + 8,
-              3, lerp(pal['wall'], (255, 255, 255), 0.25))
+        # Thinka navy block with a friendly orange rim.
+        inset = 3.2 + (variant % 3) * 0.4
+        rrect(d, inset, inset + 1.2, TILE - inset, TILE - inset + 1.4,
+              8, P(pal['wall_edge']))
+        rrect(d, inset + 1.1, inset - 0.2, TILE - inset - 0.4,
+              TILE - inset - 0.6, 8, P(pal['wall']))
+        rrect(d, inset + 3.2, inset + 1.6, TILE - inset - 8, inset + 9,
+              4, lerp(pal['wall'], (96, 165, 250), 0.35))
         if variant in (1, 4):
-            ellipse(d, 18, 32, 8, 4, P(pal['tuft']))
+            circle(d, 25, 30, 3.2, P(255, 90, 31))
+            circle(d, 25, 30, 1.4, P(250, 204, 21))
 
 
 def build_tiles(skin):
@@ -385,6 +386,7 @@ def pose_params(phase, pose):
 
 
 def draw_pegman(frame, direction, phase, pose='walk', gray=False):
+    """Thinka robot avatar. Same 49x52 frame as the old Pegman sheet."""
     d = ImageDraw.Draw(frame)
     cx = FRAME_W / 2
     if pose == 'crash':
@@ -392,85 +394,79 @@ def draw_pegman(frame, direction, phase, pose='walk', gray=False):
     ll, rr, la, ra, bounce = pose_params(phase, pose)
 
     if gray:
-        head, body, dark, limb = (
-            P(200, 202, 210), P(150, 152, 162),
-            P(108, 110, 120), P(136, 138, 148))
-        eye = P(70, 72, 80)
+        body, arm, face, dark, accent = (
+            P(168, 172, 182), P(148, 152, 162), P(226, 228, 234),
+            P(70, 74, 84), P(190, 194, 202))
+        eye = P(50, 54, 62)
     else:
-        head, body, dark, limb = (
-            P(255, 200, 36), P(255, 132, 16),
-            P(196, 84, 8), P(255, 148, 28))
-        eye = P(48, 36, 24)
+        body, arm, face, dark, accent = (
+            P(255, 90, 31), P(255, 138, 61), P(255, 247, 237),
+            P(31, 41, 55), P(250, 204, 21))
+        eye = P(17, 24, 39)
 
-    shine = lerp(head, (255, 255, 255), 0.35)
-    body_hi = lerp(body, (255, 220, 120), 0.28)
-    base_y = 46.8 - bounce
-    shadow(d, cx, 48.4)
+    base_y = 46.6 - bounce
+    shadow(d, cx, 48.5, 1.05)
 
     if pose == 'crash':
         sign = -1 if phase == 0 else 1
-        line(d, cx - sign * 6, 41, cx - sign * 16, 45, limb, 3.4)
-        ellipse(d, cx + sign * 1, 41, 12, 7, dark)
-        ellipse(d, cx + sign * 1, 40, 11.2, 6.2, body)
-        circle(d, cx + sign * 13, 33, 8.6, dark)
-        circle(d, cx + sign * 13, 32.2, 8.0, head)
-        circle(d, cx + sign * 15.4, 31.4, 1.6, eye)
-        circle(d, cx + sign * 15.8, 31.0, 0.5, P(255, 255, 255))
+        rrect(d, cx - 11, 34, cx + 10, 45, 6, dark)
+        rrect(d, cx - 10.2, 33.2, cx + 9.2, 43.8, 5.5, body)
+        hx0, hx1 = sorted((cx + sign * 4, cx + sign * 16))
+        fx0, fx1 = sorted((cx + sign * 6, cx + sign * 14.4))
+        rrect(d, hx0, 26, hx1, 38, 5, body)
+        rrect(d, fx0, 28.2, fx1, 35.4, 3.5, face)
+        circle(d, cx + sign * 11.4, 31.4, 1.5, eye)
         return
 
-    hip_y = base_y - 11
-    if direction == 'E':
-        line(d, cx - 1.5, hip_y, cx - 4 + ll * 0.35, base_y, dark, 3.8)
-        line(d, cx + 1.5, hip_y, cx + 5 + rr * 0.45, base_y, limb, 4.0)
-    elif direction == 'W':
-        line(d, cx + 1.5, hip_y, cx + 4 + rr * 0.35, base_y, dark, 3.8)
-        line(d, cx - 1.5, hip_y, cx - 5 + ll * 0.45, base_y, limb, 4.0)
-    else:
-        line(d, cx - 3.6, hip_y, cx - 3.6 + ll, base_y, dark, 3.8)
-        line(d, cx + 3.6, hip_y, cx + 3.6 + rr, base_y, limb, 3.8)
+    # Legs
+    hip_y = base_y - 9.2
+    rrect(d, cx - 7.2 + ll * 0.15, hip_y, cx - 2.2 + ll * 0.15, base_y, 2.4, dark)
+    rrect(d, cx + 2.2 + rr * 0.15, hip_y, cx + 7.2 + rr * 0.15, base_y, 2.4, dark)
 
-    top = 18.2 - bounce
-    bw = 6.2 if direction in ('E', 'W') else 7.6
-    rrect(d, cx - bw, top, cx + bw, base_y - 10.5, 6.2, dark)
-    rrect(d, cx - bw + 0.7, top + 0.5, cx + bw - 0.5, base_y - 11.2, 5.6, body)
-    rrect(d, cx - bw + 1.6, top + 1.4, cx + bw - 2.4, top + 8, 3.5, body_hi)
+    # Body
+    top = 20.4 - bounce
+    rrect(d, cx - 9.4, top, cx + 9.4, base_y - 8.4, 6.4, dark)
+    rrect(d, cx - 8.6, top + 0.6, cx + 8.6, base_y - 9.1, 5.8, body)
+    rrect(d, cx - 5.4, top + 3.2, cx + 5.4, top + 11.4, 3.6, face)
+    circle(d, cx, top + 14.2, 2.1, accent)
 
-    shoulder = top + 5.5
+    # Arms
+    shoulder = top + 5.2
     if pose in ('dance_a', 'dance_b'):
-        line(d, cx - 6, shoulder, cx - 12, shoulder - 8, limb, 3.3)
-        line(d, cx + 6, shoulder, cx + 12, shoulder - 8, limb, 3.3)
-    elif direction == 'N':
-        line(d, cx - 6, shoulder, cx - 9 + la * 0.2, shoulder + 10, limb, 3.2)
-        line(d, cx + 6, shoulder, cx + 9 + ra * 0.2, shoulder + 10, limb, 3.2)
-    elif direction == 'S':
-        line(d, cx - 7, shoulder, cx - 10 + la * 0.2, shoulder + 11, limb, 3.3)
-        line(d, cx + 7, shoulder, cx + 10 + ra * 0.2, shoulder + 11, limb, 3.3)
+        rrect(d, cx - 14.5, shoulder - 8, cx - 8.4, shoulder + 4, 3.2, arm)
+        rrect(d, cx + 8.4, shoulder - 8, cx + 14.5, shoulder + 4, 3.2, arm)
     elif direction == 'E':
-        line(d, cx + 2, shoulder, cx + 12, shoulder + 8, limb, 3.4)
+        rrect(d, cx + 6.4, shoulder, cx + 13.6, shoulder + 11, 3.1, arm)
+    elif direction == 'W':
+        rrect(d, cx - 13.6, shoulder, cx - 6.4, shoulder + 11, 3.1, arm)
     else:
-        line(d, cx - 2, shoulder, cx - 12, shoulder + 8, limb, 3.4)
+        rrect(d, cx - 14.2, shoulder + la * 0.08, cx - 8.6, shoulder + 12, 3.1, arm)
+        rrect(d, cx + 8.6, shoulder + ra * 0.08, cx + 14.2, shoulder + 12, 3.1, arm)
 
-    hy = 13.0 - bounce
-    circle(d, cx, hy, 8.7, dark)
-    circle(d, cx, hy - 0.3, 8.1, head)
-    circle(d, cx - 2.4, hy - 2.8, 2.6, shine)
+    # Head + antenna
+    hy = 13.4 - bounce
+    rrect(d, cx - 8.6, hy - 7.4, cx + 8.6, hy + 8.2, 6.2, dark)
+    rrect(d, cx - 7.8, hy - 6.7, cx + 7.8, hy + 7.4, 5.6, body)
+    rrect(d, cx - 5.4, hy - 3.6, cx + 5.4, hy + 4.6, 3.4, face)
+    rrect(d, cx - 1.3, hy - 11.4, cx + 1.3, hy - 6.6, 1.2, accent)
+    circle(d, cx, hy - 13.2, 2.5, accent)
 
     show_face = direction == 'S' or pose in ('dance_a', 'dance_b', 'idle')
     if show_face:
-        circle(d, cx - 2.7, hy - 0.2, 1.55, eye)
-        circle(d, cx + 2.7, hy - 0.2, 1.55, eye)
-        circle(d, cx - 2.2, hy - 0.7, 0.55, P(255, 255, 255))
-        circle(d, cx + 3.2, hy - 0.7, 0.55, P(255, 255, 255))
-        d.arc([px(cx - 3.3), px(hy + 0.8), px(cx + 3.3), px(hy + 5.4)],
-              25, 160, fill=P(140, 70, 16), width=px(1.2))
+        circle(d, cx - 2.5, hy - 0.2, 1.45, eye)
+        circle(d, cx + 2.5, hy - 0.2, 1.45, eye)
+        circle(d, cx - 2.1, hy - 0.7, 0.5, P(255, 255, 255))
+        circle(d, cx + 2.9, hy - 0.7, 0.5, P(255, 255, 255))
+        d.arc([px(cx - 3.2), px(hy + 0.6), px(cx + 3.2), px(hy + 5.2)],
+              20, 160, fill=eye, width=px(1.15))
     elif direction == 'E':
-        circle(d, cx + 3.3, hy, 1.55, eye)
-        circle(d, cx + 3.8, hy - 0.5, 0.5, P(255, 255, 255))
+        circle(d, cx + 2.8, hy - 0.1, 1.45, eye)
+        circle(d, cx + 3.2, hy - 0.6, 0.5, P(255, 255, 255))
     elif direction == 'W':
-        circle(d, cx - 3.3, hy, 1.55, eye)
-        circle(d, cx - 2.8, hy - 0.5, 0.5, P(255, 255, 255))
+        circle(d, cx - 2.8, hy - 0.1, 1.45, eye)
+        circle(d, cx - 2.4, hy - 0.6, 0.5, P(255, 255, 255))
     else:
-        ellipse(d, cx, hy + 1.8, 5, 2.8, lerp(head, dark, 0.25))
+        rrect(d, cx - 4.4, hy - 1.2, cx + 4.4, hy + 2.4, 2, lerp(body, dark, 0.2))
 
 
 def draw_astro(frame, direction, phase, pose='walk', gray=False):
@@ -649,33 +645,30 @@ def build_marker():
     im = Image.new('RGBA', (w * DRAW, h * DRAW), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     # Pole.
-    rrect(d, 3.2, 2, 5.4, 32.5, 1, P(90, 96, 108))
-    rrect(d, 3.5, 2, 5.0, 32.5, 1, P(140, 148, 168))
-    circle(d, 4.3, 2.2, 1.7, P(255, 208, 64))
-    circle(d, 3.8, 1.7, 0.7, P(255, 255, 255, a=120))
+    rrect(d, 3.0, 2, 5.6, 32.5, 1.2, P(10, 22, 40))
+    rrect(d, 3.4, 2, 5.2, 32.5, 1.1, P(96, 165, 250))
+    circle(d, 4.3, 2.2, 1.9, P(250, 204, 21))
+    circle(d, 3.8, 1.7, 0.7, P(255, 255, 255, a=140))
     # Flag.
     flag = [
         (px(5.4), px(3.2)),
-        (px(18.4), px(8.0)),
+        (px(18.6), px(8.0)),
         (px(5.4), px(13.2)),
     ]
-    d.polygon(flag, fill=P(232, 56, 64))
-    # Lighter inner fold.
+    d.polygon(flag, fill=P(255, 69, 0))
     d.polygon([
         (px(5.4), px(4.4)),
-        (px(15.6), px(8.0)),
+        (px(15.8), px(8.0)),
         (px(5.4), px(12.0)),
-    ], fill=P(255, 92, 86))
-    # Star.
+    ], fill=P(255, 90, 31))
     star_c = (11.2, 8.0)
     pts = []
     for i in range(10):
         ang = math.radians(-90 + i * 36)
-        r = 2.15 if i % 2 == 0 else 0.9
+        r = 2.25 if i % 2 == 0 else 0.95
         pts.append((px(star_c[0] + math.cos(ang) * r),
                    px(star_c[1] + math.sin(ang) * r)))
-    d.polygon(pts, fill=P(255, 228, 96))
-    # Base.
+    d.polygon(pts, fill=P(250, 204, 21))
     ellipse(d, 4.3, 32.4, 5.5, 1.8, P(0, 0, 0, a=50))
     return down(im, w, h)
 

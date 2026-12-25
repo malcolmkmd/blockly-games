@@ -1443,6 +1443,9 @@ function animate() {
       }
       setTimeout(function() {
         showStars_(action[2]);
+        if (window['ThinkaFx']) {
+          window['ThinkaFx']['celebrate'](action[2]);
+        }
         BlocklyCode.congratulations();
       }, 1000);
   }
@@ -1474,11 +1477,15 @@ function showStars_(stars) {
     return;
   }
   container.textContent = '';
-  for (let i = 1; i <= 3; i++) {
-    const star = document.createElement('span');
-    star.className = i <= stars ? 'mazeStar mazeStarOn' : 'mazeStar';
-    star.textContent = '\u2605';
-    container.appendChild(star);
+  if (window['ThinkaFx'] && window['ThinkaFx']['paintStars']) {
+    window['ThinkaFx']['paintStars'](container, stars);
+  } else {
+    for (let i = 1; i <= 3; i++) {
+      const star = document.createElement('span');
+      star.className = i <= stars ? 'mazeStar mazeStarOn' : 'mazeStar';
+      star.textContent = '\u2605';
+      container.appendChild(star);
+    }
   }
   const caption = document.createElement('div');
   caption.className = 'mazeStarCaption';
@@ -1551,6 +1558,10 @@ function schedule(startPos, endPos) {
  * @param {boolean} forward True if forward, false if backward.
  */
 function scheduleFail(forward) {
+  const vis = BlocklyGames.getElementById('visualization');
+  if (window['ThinkaFx'] && vis) {
+    window['ThinkaFx']['shake'](vis);
+  }
   let deltaX = 0;
   let deltaY = 0;
   switch (pegmanD) {

@@ -920,6 +920,9 @@ function showResult(stats) {
   }
   const replaySecondary = mastered && !next;
 
+  if (stats.stars && window['ThinkaFx']) {
+    window['ThinkaFx']['celebrate'](stats.stars);
+  }
   showOverlay({
     title: title,
     copy: copy,
@@ -1445,6 +1448,9 @@ function flashMiss() {
     return;
   }
   el.classList.add('is-wrong');
+  if (window['ThinkaFx']) {
+    window['ThinkaFx']['shake'](el);
+  }
   window.setTimeout(function() {
     el.classList.remove('is-wrong');
   }, 170);
@@ -1461,6 +1467,11 @@ function floatLabel(fx, fy, label, good) {
   const el = addToStage('arcade-float' + (good ? '' : ' arcade-float--bad'));
   el.textContent = label;
   placeAt(el, fx, fy);
+  if (good && window['ThinkaFx'] && stage()) {
+    const box = stage().getBoundingClientRect();
+    window['ThinkaFx']['burst'](
+        box.left + fx * box.width, box.top + fy * box.height, '#FACC15');
+  }
   window.setTimeout(function() {
     if (el.parentNode) {
       el.parentNode.removeChild(el);

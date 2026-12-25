@@ -64,7 +64,30 @@ img[src$="help_down.png"] {
 
 #svgMaze {
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(10, 22, 40, 0.28);
+  background: #3B82F6;
+}
+
+#finish {
+  transform-origin: 10px 34px;
+  animation: maze-goal-wave 1.3s ease-in-out infinite;
+}
+
+@keyframes maze-goal-wave {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(8deg); }
+}
+
+#visualization.maze-fail {
+  animation: thinka-shake 0.22s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #finish,
+  #visualization.maze-fail {
+    animation: none;
+  }
 }
 
 /* Gems the player has to walk over. */

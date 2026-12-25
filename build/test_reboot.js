@@ -28,11 +28,11 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 test('the game is one self-contained file', () => {
   assert.strictEqual(fs.existsSync(GAME), true, 'appengine/reboot.html missing');
-  // Exactly one inline script, one inline style, and nothing fetched.
-  assert.strictEqual((html.match(/<script/g) || []).length, 1);
+  // One inline game script plus the shared local FX helper. No CDN.
+  assert.strictEqual((html.match(/<script/g) || []).length, 2);
   assert.strictEqual((html.match(/<style>/g) || []).length, 1);
-  assert.doesNotMatch(html, /<script[^>]+src=/);
-  assert.doesNotMatch(html, /<link[^>]+stylesheet/);
+  assert.match(html, /<script src="common\/thinka-fx\.js"><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="common\/thinka-fx\.css">/);
   assert.doesNotMatch(html, /https?:\/\/(?!www\.w3\.org)/);
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|ajax\.googleapis/);
 });
@@ -153,7 +153,7 @@ function loadMusicPure() {
 
 test('the score module parses inside the one game file', () => {
   // Reboot stays a single offline file: the score is plain JS, not a fetch.
-  assert.strictEqual((html.match(/<script/g) || []).length, 1);
+  assert.strictEqual((html.match(/<script(?![^>]+src=)/g) || []).length, 1);
   assert.doesNotMatch(html, /\.(mp3|ogg|wav|m4a)/i);
   assert.doesNotMatch(script, /new Audio\(/);
   new Function(script);

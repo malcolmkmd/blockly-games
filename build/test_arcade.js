@@ -747,6 +747,8 @@ test('the page shell is offline-first', () => {
   assert.doesNotMatch(home, /Twenty levels/);
 
   assert.match(page, /arcade\/style\.css/);
+  assert.match(page, /common\/thinka-fx\.css/);
+  assert.match(page, /common\/thinka-fx\.js/);
   assert.match(page, /common\/boot\.js/);
   assert.doesNotMatch(page, /fonts\.googleapis/);
   assert.doesNotMatch(page, /https?:\/\//);

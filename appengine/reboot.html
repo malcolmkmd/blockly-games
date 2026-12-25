@@ -27,13 +27,15 @@
  *  1. THEME TOKENS + CRT SHELL
  * ============================================================== */
 :root{
-  --bg:        #070a07;
-  --panel:     rgba(18, 38, 18, 0.35);
-  --green:     #33ff33;
-  --green-mid: #1faa1f;
-  --green-dim: #14501a;
-  --amber:     #ffb000;
-  --red:       #ff4d4d;
+  --bg:        #071018;
+  --panel:     rgba(13, 31, 60, 0.55);
+  --green:     #5dffb0;
+  --green-mid: #34d399;
+  --green-dim: #1f6b52;
+  --amber:     #FACC15;
+  --red:       #ff6b6b;
+  --orange:    #FF5A1F;
+  --sky:       #60A5FA;
   --font: "Courier New", Consolas, "DejaVu Sans Mono", monospace;
 }
 
@@ -42,7 +44,7 @@
 html, body{
   height: 100%;
   margin: 0;
-  background: #030503;
+  background: #05080f;
   color: var(--green);
   font-family: var(--font);
   font-size: clamp(14px, 0.75vw + 1.05vh, 22px);
@@ -64,7 +66,9 @@ html, body{
   flex-direction: column;
   gap: 0.5rem;
   background:
-    radial-gradient(ellipse at 50% 40%, #0e1c0e 0%, #060906 65%, #020302 100%);
+    radial-gradient(ellipse at 50% 18%, rgba(96,165,250,0.16) 0%, transparent 42%),
+    radial-gradient(ellipse at 80% 90%, rgba(255,90,31,0.12) 0%, transparent 38%),
+    radial-gradient(ellipse at 50% 40%, #0d1f3c 0%, #071018 62%, #05080f 100%);
 }
 
 /* Scanline + vignette overlay. Purely decorative, never eats clicks. */
@@ -116,9 +120,11 @@ html, body{
   row-gap: 0.3rem;
   gap: 0.8rem;
   font-size: 0.95em;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--green-dim);
-  background: var(--panel);
+  padding: 0.45rem 0.75rem;
+  border: 2px solid rgba(96,165,250,0.35);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(13,31,60,0.92), rgba(10,22,40,0.88));
+  box-shadow: 0 8px 18px rgba(0,0,0,0.28);
   white-space: nowrap;
 }
 #hud .brand{ color: var(--green); letter-spacing: 0.08em; }
@@ -159,11 +165,13 @@ html, body{
   width: 27%;
   min-width: 190px;
   max-width: 340px;
-  border: 1px solid var(--green-dim);
-  background: var(--panel);
+  border: 2px solid rgba(96,165,250,0.28);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(13,31,60,0.88), rgba(10,22,40,0.82));
   display: flex;
   flex-direction: column;
   min-height: 0;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.24);
 }
 #face{
   padding: 0.5rem;
@@ -206,9 +214,10 @@ html, body{
 
 /* Task header: objective + countdown */
 #taskbar{
-  border: 1px solid var(--green-dim);
-  background: var(--panel);
-  padding: 0.35rem 0.6rem;
+  border: 2px solid rgba(96,165,250,0.28);
+  border-radius: 14px;
+  background: rgba(13,31,60,0.8);
+  padding: 0.4rem 0.7rem;
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -222,13 +231,14 @@ html, body{
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--green-dim);
+  border: 2px solid rgba(96,165,250,0.3);
+  border-radius: 18px;
   background:
-    linear-gradient(rgba(51,255,51,0.03), rgba(51,255,51,0.03)),
+    linear-gradient(rgba(96,165,250,0.05), rgba(93,255,176,0.03)),
     repeating-linear-gradient(90deg,
-      rgba(51,255,51,0.04) 0 1px, transparent 1px 42px),
+      rgba(96,165,250,0.06) 0 1px, transparent 1px 42px),
     repeating-linear-gradient(0deg,
-      rgba(51,255,51,0.04) 0 1px, transparent 1px 42px);
+      rgba(93,255,176,0.05) 0 1px, transparent 1px 42px);
 }
 
 /* Persistent key-hint strip under the stage. */
@@ -291,12 +301,13 @@ kbd.hot{ border-color: var(--amber); color: var(--amber); background: rgba(255,1
   font-size: 0.78em;
   font-weight: bold;
   letter-spacing: 0.12em;
-  color: #041404;
-  background: var(--green);
-  border: 2px solid var(--amber);
-  padding: 0.28rem 0.65rem;
+  color: #0A1628;
+  background: var(--amber);
+  border: 2px solid var(--orange);
+  border-radius: 999px;
+  padding: 0.32rem 0.75rem;
   cursor: pointer;
-  box-shadow: 0 0 10px rgba(51, 255, 51, 0.45);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.4);
 }
 #musicToggle[aria-pressed="true"]{ animation: musicpulse 2.6s ease-in-out infinite; }
 @keyframes musicpulse{
@@ -335,9 +346,10 @@ kbd.hot{ border-color: var(--amber); color: var(--amber); background: rgba(255,1
   font-family: inherit;
   font-size: 1em;
   color: var(--green);
-  background: rgba(51,255,51,0.06);
-  border: 1px solid var(--green);
-  padding: 0.4rem 0.9rem;
+  background: rgba(96,165,250,0.08);
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
   cursor: pointer;
   letter-spacing: 0.06em;
 }
@@ -592,7 +604,9 @@ input.typebox{
   gap: 1rem;
   padding: 2rem;
   text-align: center;
-  background: rgba(3,6,3,0.94);
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(96,165,250,0.16), transparent 46%),
+    rgba(5,8,15,0.95);
 }
 #overlay.show{ display: flex; }
 #overlay > *{ flex: 0 0 auto; max-width: 100%; }
@@ -914,10 +928,17 @@ table.stats td.v{ color: var(--amber); text-align: right; }
   #hud{ padding-right: 9rem; }
   #musicToggle{ letter-spacing: 0.06em; padding: 0.22rem 0.45rem; }
 }
+
+@media (prefers-reduced-motion: reduce){
+  #rollbar, #crt.shake, #crt.shake-hard, #face.critical,
+  #musicToggle[aria-pressed="true"]{ animation: none !important; }
+}
 </style>
+<link rel="stylesheet" href="common/thinka-fx.css">
 </head>
 <body>
 
+<script src="common/thinka-fx.js"></script>
 <div id="crt">
 
   <!-- ---------------- HUD ---------------- -->
@@ -4877,6 +4898,7 @@ function showCelebration(part){
 
   overlay.innerHTML = '';
   overlay.classList.add('show');
+  if (window.ThinkaFx) ThinkaFx.celebrate(3);
 
   const art = el('pre', 'trophy', TROPHY);
   overlay.appendChild(art);

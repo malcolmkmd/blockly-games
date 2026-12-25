@@ -268,6 +268,21 @@ def metric_number(data, *names):
   return ''
 
 
+def lesson_week_number(lesson_id):
+  text = str(lesson_id or '')
+  if text.startswith('t') and 'w' in text:
+    try:
+      return int(text.split('w', 1)[1])
+    except ValueError:
+      return 0
+  if text.startswith('w'):
+    try:
+      return int(text[1:])
+    except ValueError:
+      return 0
+  return 0
+
+
 def lesson_metrics(progress, lesson):
   """Stars, accuracy, attempts, time, and help flag for one lesson."""
   progress = progress or {}
@@ -324,7 +339,7 @@ def lesson_metrics(progress, lesson):
 
 
 def live_status(progress, now=None):
-  """Facilitator colour for one student: done, working, needs_help, away."""
+  """Facilitator colour: needs_help, working, bonus, done, away."""
   now = int(now if now is not None else time.time())
   live = parse_metric((progress or {}).get('thinkaLive'))
   empty = {
@@ -362,6 +377,19 @@ def live_status(progress, now=None):
         scene_index or 1, scene_total)
   elif scene:
     location = (location + ' · ' if location else '') + scene
+  if str(live.get('status') or '') == 'bonus' and age <= 300:
+    return {
+        'status': 'bonus',
+        'label': 'Bonus',
+        'location': location or 'Bonus',
+        'stars': stars,
+        'needsHelp': False,
+        'stuckCount': stuck,
+        'week': week,
+        'part': 'bonus',
+        'scene': scene,
+        'updatedAt': updated,
+    }
   if str(live.get('status') or '') == 'done' and age <= 300:
     return {
         'status': 'done',
@@ -828,12 +856,12 @@ class ClassStore(object):
                 'accuracy': keys.get('accuracyPct') or keys.get('accuracy') or '',
             },
         })
-      rank = {'needs_help': 0, 'working': 1, 'done': 2, 'away': 3}
+      rank = {'needs_help': 0, 'working': 1, 'bonus': 2, 'done': 3, 'away': 4}
       students.sort(key=lambda row: (
           rank.get((row.get('live') or {}).get('status'), 9),
           row['firstName'].lower(),
           row['id']))
-      summary = {'done': 0, 'working': 0, 'needsHelp': 0, 'away': 0}
+      summary = {'done': 0, 'working': 0, 'needsHelp': 0, 'away': 0, 'bonus': 0}
       for row in students:
         status = (row.get('live') or {}).get('status') or 'away'
         if status == 'needs_help':
@@ -877,6 +905,9 @@ class ClassStore(object):
             prefix + '_needsHelp',
         ])
       header.extend(['keys_wpm', 'keys_accuracy'])
+      for lesson in lessons:
+        header.append(lesson['id'] + '_bonusRounds')
+        header.append(lesson['id'] + '_bonusXp')
       lines = [','.join(header)]
       for record in classes:
         students = [student for student in data['students'].values()
@@ -914,6 +945,14 @@ class ClassStore(object):
           if accuracy in (None, ''):
             accuracy = keys.get('accuracy')
           cells.append(accuracy if accuracy not in (None, '') else '')
+          for lesson in lessons:
+            bonus = parse_metric(progress.get('thinkaBonus_' + lesson['id'])) or {}
+            if not bonus:
+              week = lesson_week_number(lesson.get('id') or '')
+              if week:
+                bonus = parse_metric(progress.get('thinkaBonus_t1w%d' % week)) or {}
+            cells.append(bonus.get('rounds') if bonus.get('rounds') not in (None, '', 0) else '')
+            cells.append(bonus.get('xp') if bonus.get('xp') not in (None, '', 0) else '')
           lines.append(','.join(csv_cell(cell) for cell in cells))
       return '\ufeff' + '\n'.join(lines) + '\n'
     return self._view(read)

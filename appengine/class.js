@@ -198,9 +198,9 @@
   function paintLive(data) {
     var summary = document.getElementById('liveSummary');
     var grid = document.getElementById('liveGrid');
-    var counts = (data && data.liveSummary) || {done: 0, working: 0, needsHelp: 0, away: 0};
+    var counts = (data && data.liveSummary) || {done: 0, working: 0, needsHelp: 0, away: 0, bonus: 0};
     var rows = ((data && data.students) || []).slice();
-    var rank = {needs_help: 0, working: 1, done: 2, away: 3};
+    var rank = {needs_help: 0, working: 1, bonus: 2, done: 3, away: 4};
     rows.sort(function(a, b) {
       var sa = rank[(a.live && a.live.status) || 'away'];
       var sb = rank[(b.live && b.live.status) || 'away'];
@@ -208,9 +208,10 @@
       return String(a.displayName || '').localeCompare(String(b.displayName || ''));
     });
     summary.innerHTML =
-        '<span class="live-count is-done">Done ' + (counts.done || 0) + '</span>' +
-        '<span class="live-count is-working">Working ' + (counts.working || 0) + '</span>' +
         '<span class="live-count is-help">Needs help ' + (counts.needsHelp || 0) + '</span>' +
+        '<span class="live-count is-working">Working ' + (counts.working || 0) + '</span>' +
+        '<span class="live-count is-bonus">Bonus ' + (counts.bonus || 0) + '</span>' +
+        '<span class="live-count is-done">Done ' + (counts.done || 0) + '</span>' +
         '<span class="live-count is-away">Not signed in ' + (counts.away || 0) + '</span>';
     grid.innerHTML = '';
     rows.forEach(function(student) {

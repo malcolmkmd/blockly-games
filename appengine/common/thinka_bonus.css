@@ -1,0 +1,58 @@
+.bonus-host {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(36, 28, 53, 0.45);
+}
+
+.bonus-host[hidden] {
+  display: none;
+}
+
+.bonus-card {
+  width: min(640px, 100%);
+  text-align: center;
+}
+
+.bonus-bot {
+  width: 120px;
+  height: 150px;
+  margin: 0 auto 8px;
+}
+
+.bonus-actions,
+.bonus-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.bonus-field {
+  display: block;
+  text-align: left;
+  margin: 12px 0;
+  font-weight: 700;
+}
+
+.bonus-field input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  min-height: var(--tap, 52px);
+  padding: 8px 12px;
+  border: var(--stroke, 2.5px) solid var(--ink);
+  border-radius: var(--r-chip, 10px);
+  background: var(--paper-2);
+  font: inherit;
+  color: var(--ink);
+}
+
+.bonus-hint {
+  min-height: 1.4em;
+  font-weight: 700;
+}

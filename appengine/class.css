@@ -203,6 +203,7 @@ table.class-table {
 .live-count.is-done { background: #14532d; color: #bbf7d0; }
 .live-count.is-working { background: #1e3a8a; color: #bfdbfe; }
 .live-count.is-help { background: #9a3412; color: #ffedd5; }
+.live-count.is-bonus { background: #5b21b6; color: #ede9fe; }
 .live-count.is-away { background: #334155; color: #e2e8f0; }
 
 .live-grid {
@@ -227,6 +228,7 @@ table.class-table {
 
 .live-card.is-done { background: #166534; color: #f0fdf4; }
 .live-card.is-working { background: #1d4ed8; color: #eff6ff; }
+.live-card.is-bonus { background: #6d28d9; color: #f5f3ff; }
 .live-card.is-needs-help { background: #c2410c; color: #fff7ed; }
 .live-card.is-away { background: #3f4b5a; color: #e2e8f0; }
 

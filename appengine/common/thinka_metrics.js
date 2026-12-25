@@ -138,8 +138,34 @@
     if (next.stuckCount >= 3) {
       next.needsHelp = true;
     }
+    if (next.status === 'bonus') {
+      next.part = 'bonus';
+      next.needsHelp = false;
+    }
     write(LIVE_KEY, next);
     return next;
+  }
+
+  function bonusKey(week) {
+    return 'thinkaBonus_t1w' + weekNum(week);
+  }
+
+  function saveBonus(week, data) {
+    var payload = {
+      rounds: Number(data.rounds) || 0,
+      correct: Number(data.correct) || 0,
+      attempts: Number(data.attempts) || 0,
+      xp: Number(data.xp) || 0,
+      badges: Array.isArray(data.badges) ? data.badges.slice() : [],
+      creations: Number(data.creations) || 0,
+      plays: Number(data.plays) || 0,
+      seed: Number(data.seed) || 0,
+      startedAt: Number(data.startedAt) || 0,
+      updatedAt: nowSec(),
+      mode: data.mode || ''
+    };
+    write(bonusKey(week), payload);
+    return payload;
   }
 
   function saveExplainer(week, data) {
@@ -256,6 +282,8 @@
     exerciseOpen: exerciseOpen,
     exerciseWrong: exerciseWrong,
     exerciseDone: exerciseDone,
-    mergeMeta: mergeMeta
+    mergeMeta: mergeMeta,
+    bonusKey: bonusKey,
+    saveBonus: saveBonus
   };
 })(typeof window !== 'undefined' ? window : globalThis);

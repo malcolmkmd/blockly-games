@@ -209,6 +209,32 @@ def test_store(path):
         report['students'][0]['displayName'].startswith('Lerato') and
         report['students'][0]['live']['status'] == 'needs_help' and
         report['liveSummary']['needsHelp'] >= 1)
+  store.put_progress(lerato_in['token'], {
+      'thinkaLive': json.dumps({
+          'week': 1, 'part': 'bonus', 'scene': 'challenge 2', 'sceneIndex': 0,
+          'sceneTotal': 0, 'stuckCount': 0, 'needsHelp': False,
+          'status': 'bonus', 'stars': 0, 'updatedAt': now,
+      }),
+      'thinkaBonus_t1w1': json.dumps({
+          'rounds': 4, 'correct': 3, 'attempts': 4, 'xp': 14,
+          'badges': ['bonus-spark'], 'creations': 1, 'plays': 0,
+      }),
+  })
+  report = store.report(created['id'], catalog)
+  bonus_row = {row['displayName']: row for row in report['students']}
+  lerato_live = None
+  for row in report['students']:
+    if row['firstName'] == 'Lerato':
+      lerato_live = row['live']
+  check('bonus is its own live state, not Done',
+        lerato_live and lerato_live['status'] == 'bonus' and
+        lerato_live['label'] == 'Bonus' and
+        report['liveSummary'].get('bonus') >= 1)
+  csv_bonus = store.export_csv(catalog, created['id'])
+  check('csv keeps mastery columns and adds bonus columns',
+        'w1_stars' in csv_bonus.split('\n')[0] and
+        'w1_bonusRounds' in csv_bonus.split('\n')[0] and
+        'keys_wpm' in csv_bonus.split('\n')[0])
   backup = store.backup_bytes()
   check('backup is the data file without live tokens',
         b'"students"' in backup and b'"tokens"' not in backup)

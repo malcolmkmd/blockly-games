@@ -112,28 +112,28 @@
       foundation: {
         label: 'Foundation',
         grades: 'Gr 1–3',
-        exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
-        exerciseLabel: 'Maze 1',
-        exerciseNote: 'In pairs',
-        earlyHref: 'maze.html?stage=1&unit=sequence&level=2',
+        exerciseHref: 'lesson-play.html?week=5&part=exercise',
+        exerciseLabel: 'Karoo trail',
+        exerciseNote: 'Then Maze',
+        earlyHref: 'maze.html?stage=1&unit=sequence&level=2&lesson=5',
         earlyLabel: 'Next mazes',
         levels: 1
       },
       intermediate: {
         label: 'Intermediate',
         grades: 'Gr 4–6',
-        exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
-        exerciseLabel: 'Maze 1–2',
-        earlyHref: 'maze.html?stage=1&unit=sequence&level=3',
+        exerciseHref: 'lesson-play.html?week=5&part=exercise',
+        exerciseLabel: 'Karoo trail',
+        earlyHref: 'maze.html?stage=1&unit=sequence&level=3&lesson=5',
         earlyLabel: 'Next mazes',
         levels: 2
       },
       senior: {
         label: 'Senior',
         grades: 'Gr 7–9',
-        exerciseHref: 'maze.html?stage=1&unit=sequence&level=1',
-        exerciseLabel: 'Maze 1–3',
-        earlyHref: 'maze.html?stage=1&unit=sequence&level=4',
+        exerciseHref: 'lesson-play.html?week=5&part=exercise',
+        exerciseLabel: 'Karoo trail',
+        earlyHref: 'maze.html?stage=1&unit=sequence&level=4&lesson=5',
         earlyLabel: 'Next mazes',
         levels: 3,
         terms: [
@@ -297,21 +297,84 @@
         'Share (3 min): What happens if the order changes?'
       ]
     },
-    soon(6, 'Algorithms', 'garden', cue(
-        'What are the steps to make a sandwich? Is there more than one way?',
-        'Guess-and-run loops. Ask them to show the plan with a finger first',
-        'Two different plans both reached the goal. Are both algorithms?'
-    )),
-    soon(7, 'Loops', 'coast', cue(
-        'Say clap six times, then say repeat six times: clap. Which was easier?',
-        'Moves placed under the repeat block instead of inside it',
-        'It works with eight blocks and with two. Why might two be better?'
-    )),
-    soon(8, 'Debugging', 'depot', cue(
-        'Have you ever followed instructions that had a mistake in them?',
-        'Deleting everything, or changing several blocks at once. One change, then run',
-        'Why do we predict where it stops before we press Run?'
-    ))
+    {
+      week: 6,
+      id: 't1w6',
+      concept: 'Algorithms',
+      world: 'garden',
+      ready: true,
+      player: 'algorithm',
+      minutes: 20,
+      parts: PARTS,
+      bands: bandsForMarket(6, {
+        foundation: 'Garden plan',
+        intermediate: 'Garden plan',
+        senior: 'Garden plan'
+      }),
+      cueCard: cue(
+          'What are the steps to make a sandwich? Is there more than one way?',
+          'Guess-and-run loops. Ask them to show the plan with a finger first',
+          'Two different plans both reached the goal. Are both algorithms?'
+      ),
+      teacherNotes: [
+        'Hook (2 min): Sandwich steps. Is there more than one way?',
+        'Explainer (5 min): Recipe order, trace the path, pick the shorter plan.',
+        'Exercise (10 min): Plan then run, then the garden maze.',
+        'Share (3 min): Are both plans algorithms?'
+      ]
+    },
+    {
+      week: 7,
+      id: 't1w7',
+      concept: 'Loops',
+      world: 'coast',
+      ready: true,
+      player: 'loops',
+      minutes: 20,
+      parts: PARTS,
+      bands: bandsForMarket(7, {
+        foundation: 'Tide trail',
+        intermediate: 'Tide trail',
+        senior: 'Tide trail'
+      }),
+      cueCard: cue(
+          'Say clap six times, then say repeat six times: clap. Which was easier?',
+          'Moves placed under the repeat block instead of inside it',
+          'It works with eight blocks and with two. Why might two be better?'
+      ),
+      teacherNotes: [
+        'Hook (2 min): Clap six times, then repeat six times.',
+        'Explainer (5 min): Wave pattern, fold a repeat, set the lighthouse count.',
+        'Exercise (10 min): Pick the shorter loop, then the tide maze.',
+        'Share (3 min): Why might two blocks beat eight?'
+      ]
+    },
+    {
+      week: 8,
+      id: 't1w8',
+      concept: 'Debugging',
+      world: 'depot',
+      ready: true,
+      player: 'debug',
+      minutes: 20,
+      parts: PARTS,
+      bands: bandsForMarket(8, {
+        foundation: 'Signal Tower',
+        intermediate: 'Signal Tower',
+        senior: 'Signal Tower'
+      }),
+      cueCard: cue(
+          'Have you ever followed instructions that had a mistake in them?',
+          'Deleting everything, or changing several blocks at once. One change, then run',
+          'Why do we predict where it stops before we press Run?'
+      ),
+      teacherNotes: [
+        'Hook (2 min): Read steps with one mistake. Children say bug.',
+        'Explainer (5 min): Watch the signal stop, tap the bug, fix one step, run.',
+        'Exercise (10 min): Signal Tower checkpoint lights one lamp per challenge.',
+        'Share (3 min): Why predict where it stops before Run?'
+      ]
+    }
   ];
 
   function memory(kind) {

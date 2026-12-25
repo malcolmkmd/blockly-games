@@ -1,0 +1,162 @@
+.wd-stage {
+  display: grid;
+  grid-template-columns: minmax(150px, 18vw) minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-height: calc(100vh - 148px);
+}
+
+.wd-side,
+.wd-play {
+  background: var(--paper-1);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 12px;
+}
+
+.wd-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wd-side .tb { width: 100%; height: auto; }
+
+.wd-prompt {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(18px, 2vw, 28px);
+  line-height: 1.15;
+}
+
+.wd-play {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  background: var(--w-bg, var(--paper-2));
+  min-height: 0;
+}
+
+.wd-art {
+  width: min(100%, 980px);
+  height: auto;
+  max-height: min(46vh, 380px);
+}
+
+.wd-play { overflow: hidden; }
+
+.wd-cards,
+.wd-row,
+.xp-controls,
+.xp-choices,
+.xp-palette,
+.xp-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.wd-card,
+.wd-step,
+.xp-arrow,
+.xp-slot,
+.xp-choice,
+.xp-run {
+  min-width: 88px;
+  min-height: 72px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper-1);
+  box-shadow: 0 4px 0 var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.xp-arrow {
+  background: var(--ember);
+  color: var(--paper-1);
+  font-size: 32px;
+}
+
+.xp-slot { background: var(--paper-2); font-size: 32px; }
+.xp-run { background: var(--ember); color: var(--paper-1); padding: 0 22px; }
+
+.wd-card.is-on,
+.wd-step.is-on,
+.xp-slot.is-filled { background: var(--ember-tint); }
+
+.wd-card.is-bad,
+.wd-step.is-bad,
+.xp-slot.is-bug { background: var(--jac-tint); border-color: var(--jac); }
+
+.xp-grid {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 640px);
+  aspect-ratio: 1.4;
+  padding: 10px;
+  background: var(--ochre, #C9772B);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  position: relative;
+}
+
+.xp-grid.is-big { width: min(100%, 520px); }
+
+.xp-cell {
+  background: #F3D7B0;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+}
+
+.xp-cell.is-wall { background: #6B5344; }
+.xp-cell.is-charge { background: var(--sun); }
+
+.xp-bot { position: absolute; transition: transform 0.35s ease; }
+.xp-bot .tb, .xp-bot svg { width: 100%; height: 100%; }
+
+.wd-meet {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wd-meet .tb { width: min(180px, 26vh); }
+
+.wd-tower {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  min-height: 180px;
+}
+
+.wd-lamp {
+  width: 36px;
+  border: 3px solid var(--ink);
+  border-radius: 18px 18px 8px 8px;
+  background: var(--paper-3);
+}
+
+.wd-lamp.is-on { box-shadow: 0 0 0 4px var(--sun-tint); }
+
+.xp-page .xp-root {
+  width: 100%;
+  padding: 8px 12px 72px;
+}
+
+.xp-page[data-world="depot"] .wd-play { color: var(--paper-0); }
+.xp-page[data-world="depot"] .wd-card,
+.xp-page[data-world="depot"] .wd-step { color: var(--ink); }
+
+@media (max-height: 800px) {
+  .wd-stage { min-height: calc(100vh - 112px); }
+  .wd-art { max-height: calc(100vh - 240px); }
+}

@@ -48,9 +48,9 @@
 }
 
 .ws-laptop {
-  width: min(100%, 1100px);
+  width: 100%;
   height: auto;
-  max-height: calc(100vh - 188px);
+  max-height: calc(100vh - 156px);
 }
 
 .ws-bench {
@@ -65,14 +65,78 @@
   grid-template-columns: minmax(140px, 18vw) minmax(0, 1fr);
 }
 
+.ws-tray-kicker {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+}
+
+.ws-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ws-pip {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper-2);
+}
+
+.ws-pip.is-done { background: var(--fyn); }
+.ws-pip.is-now { background: var(--ember); }
+
+.ws-hint-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--sun-tint);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.ws-hint-job {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+.ws-hint-do,
+.ws-tray-help {
+  margin: 0;
+  font-weight: 700;
+}
+
+.ws-webcam.is-target rect,
+.ws-charger.is-target rect {
+  stroke: var(--ember);
+}
+
 .ws-hot {
   cursor: pointer;
 }
 
-.ws-hot.is-want {
-  filter: drop-shadow(0 0 0 var(--ember));
+.ws-hot.is-want,
+.ws-hot.is-target {
   stroke: var(--ember);
   stroke-width: 6;
+}
+
+.ws-hot.is-target {
+  animation: ws-pulse 1.1s ease-in-out infinite;
+}
+
+.ws-charger text {
+  pointer-events: none;
+  font-family: var(--f-text);
+}
+
+@keyframes ws-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 .ws-hot.is-hit {
@@ -161,7 +225,11 @@
 }
 
 .ws-round {
-  margin: auto 0 0;
+  display: block;
+  margin-top: 10px;
+  font-family: var(--f-text);
+  font-weight: 700;
+  color: var(--ink-2);
 }
 
 .ws-signal.is-run {
@@ -177,6 +245,14 @@
 .xp-page .xp-root {
   width: 100%;
   padding: 8px 12px 80px;
+}
+
+@media (max-height: 800px) {
+  .ws-stage { min-height: calc(100vh - 108px); gap: 8px; }
+  .ws-laptop { max-height: calc(100vh - 128px); }
+  .xp-caption { margin-top: 2px; font-size: 1.15rem; }
+  .ws-side { padding: 8px; }
+  .xp-bar { padding: 6px 12px; }
 }
 
 @media (max-width: 900px) {

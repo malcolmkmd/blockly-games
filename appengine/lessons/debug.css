@@ -1,0 +1,10 @@
+@import url("sequence.css");
+
+.wd-trace {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.wd-trace.is-bug { stroke: var(--jac); }

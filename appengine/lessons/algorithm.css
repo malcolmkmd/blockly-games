@@ -1,0 +1,9 @@
+@import url("sequence.css");
+
+.xp-page[data-world="garden"] .xp-grid {
+  background: #1FA463;
+}
+
+.xp-page[data-world="garden"] .xp-cell {
+  background: #E7F8EE;
+}

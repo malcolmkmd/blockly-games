@@ -157,6 +157,58 @@ PALETTES = {
         'tuft': (34, 86, 40),
         'node': (196, 164, 84),
     },
+    'karoo': {
+        'grass': (201, 119, 43),
+        'grass2': (176, 98, 36),
+        'grass3': (222, 154, 78),
+        'path': (243, 215, 176),
+        'path_edge': (139, 90, 43),
+        'path_inner': (255, 236, 204),
+        'line': (255, 90, 31),
+        'wall': (107, 83, 68),
+        'wall2': (86, 64, 52),
+        'wall_edge': (62, 46, 38),
+        'tuft': (160, 92, 40),
+    },
+    'garden': {
+        'grass': (31, 164, 99),
+        'grass2': (22, 132, 80),
+        'grass3': (72, 190, 128),
+        'path': (255, 246, 220),
+        'path_edge': (36, 28, 53),
+        'path_inner': (255, 255, 255),
+        'line': (255, 111, 163),
+        'wall': (255, 111, 163),
+        'wall2': (214, 78, 128),
+        'wall_edge': (36, 28, 53),
+        'tuft': (18, 110, 68),
+    },
+    'coast': {
+        'grass': (20, 184, 166),
+        'grass2': (14, 148, 134),
+        'grass3': (86, 214, 198),
+        'path': (255, 244, 214),
+        'path_edge': (36, 28, 53),
+        'path_inner': (255, 255, 255),
+        'line': (139, 108, 246),
+        'wall': (63, 169, 245),
+        'wall2': (42, 132, 204),
+        'wall_edge': (36, 28, 53),
+        'tuft': (12, 120, 112),
+    },
+    'depot': {
+        'grass': (42, 33, 71),
+        'grass2': (32, 24, 56),
+        'grass3': (61, 51, 92),
+        'path': (255, 194, 51),
+        'path_edge': (255, 90, 31),
+        'path_inner': (255, 228, 140),
+        'line': (251, 246, 236),
+        'wall': (139, 108, 246),
+        'wall2': (108, 82, 204),
+        'wall_edge': (251, 246, 236),
+        'tuft': (255, 90, 31),
+    },
 }
 
 
@@ -691,6 +743,8 @@ def main():
     print('Generating maze art…')
     for skin in ('pegman', 'astro', 'panda'):
         save(build_character(skin), f'{skin}.png')
+        save(build_tiles(skin), f'tiles_{skin}.png')
+    for skin in ('karoo', 'garden', 'coast', 'depot'):
         save(build_tiles(skin), f'tiles_{skin}.png')
     save(build_marker(), 'marker.png')
     print('Done.')

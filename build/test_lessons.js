@@ -32,6 +32,9 @@ function loadLessons() {
   vm.runInContext(read('appengine/lessons/pointer.js'), sandbox);
   vm.runInContext(read('appengine/lessons/keyboard.js'), sandbox);
   vm.runInContext(read('appengine/lessons/typing.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/algorithm.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/loops.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/debug.js'), sandbox);
   vm.runInContext(read('appengine/lessons/load.js'), sandbox);
   vm.runInContext(read('appengine/lessons/player.js'), sandbox);
   return sandbox;
@@ -106,6 +109,15 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.strictEqual(lessons[2].ready, true);
   assert.strictEqual(lessons[2].player, 'keyboard');
   assert.strictEqual(lessons[3].player, 'typing');
+  assert.strictEqual(lessons[4].ready, true);
+  assert.strictEqual(lessons[5].player, 'algorithm');
+  assert.strictEqual(lessons[6].player, 'loops');
+  assert.strictEqual(lessons[7].player, 'debug');
+  assert.ok(world.ThinkaModules.algorithm.scenes('foundation').length >= 3);
+  assert.ok(world.ThinkaModules.loops.scenes('senior').length >= 3);
+  assert.ok(world.ThinkaModules.debug.exercise('foundation').length >= 8);
+  assert.ok(world.ThinkaModules.debug.exercise('senior').length >= 8);
+  assert.ok(world.ThinkaSequence.exercise('foundation').length >= 2);
   const play = read('appengine/lesson-play.html');
   assert.match(play, /lessons\/load\.js/);
   assert.match(play, /id="xpHelp"/);

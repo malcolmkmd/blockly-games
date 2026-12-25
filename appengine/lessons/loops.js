@@ -1,0 +1,178 @@
+/**
+ * @license
+ * Copyright 2026 Thinka
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * Week 7 — Loops. Tidepool Coast.
+ */
+(function(root) {
+  function cap(band, young, mid, older) {
+    if (band === 'senior') return older;
+    if (band === 'intermediate') return mid;
+    return young;
+  }
+
+  function sfx(name) {
+    if (root.ThinkaSfx) ThinkaSfx.play(name);
+  }
+
+  function bump(ctx, text) {
+    ctx.recordAttempt(false);
+    ctx.hint(text || 'Try again');
+    ctx.setFace('bump');
+    sfx('bonk');
+    root.setTimeout(function() { ctx.setFace('encourage'); }, 600);
+  }
+
+  function stage(bot, prompt, play) {
+    return '<div class="wd-stage"><aside class="wd-side">' + bot +
+      '<p class="wd-prompt">' + prompt + '</p></aside><div class="wd-play">' + play + '</div></div>';
+  }
+
+  function tideArt(pattern) {
+    var html = '<svg class="wd-art" viewBox="0 0 900 420" role="img" aria-label="Tidepool">' +
+      '<rect width="900" height="420" rx="18" fill="#D5F6F1"/>' +
+      '<ellipse cx="450" cy="250" rx="340" ry="120" fill="#14B8A6" stroke="#241C35" stroke-width="5"/>' +
+      '<ellipse cx="450" cy="250" rx="250" ry="78" fill="#7EE0D6"/>';
+    var items = pattern || ['wave', 'rock', 'wave', 'rock', 'ask'];
+    items.forEach(function(kind, i) {
+      var x = 160 + i * 140;
+      if (kind === 'wave') {
+        html += '<path d="M' + (x - 36) + ' 250 Q ' + x + ' 210 ' + (x + 36) + ' 250" fill="none" stroke="#FBF6EC" stroke-width="10"/>';
+      } else if (kind === 'rock') {
+        html += '<ellipse cx="' + x + '" cy="258" rx="28" ry="18" fill="#6B5344" stroke="#241C35" stroke-width="4"/>';
+      } else {
+        html += '<circle cx="' + x + '" cy="250" r="26" fill="#FFC233" stroke="#241C35" stroke-width="4"/>' +
+          '<text x="' + x + '" y="258" text-anchor="middle" font-size="28" font-weight="800">?</text>';
+      }
+    });
+    return html + '</svg>';
+  }
+
+  function lightArt(turns) {
+    return '<svg class="wd-art" viewBox="0 0 900 420" role="img" aria-label="Lighthouse">' +
+      '<rect width="900" height="420" rx="18" fill="#D5F6F1"/>' +
+      '<rect x="0" y="300" width="900" height="120" fill="#14B8A6"/>' +
+      '<rect x="400" y="120" width="100" height="200" fill="#FBF6EC" stroke="#241C35" stroke-width="5"/>' +
+      '<rect x="388" y="88" width="124" height="40" rx="8" fill="#FF5A1F" stroke="#241C35" stroke-width="4"/>' +
+      '<g class="wd-beam"><polygon points="450,108 820,40 820,176" fill="#FFC233" opacity="0.7"/></g>' +
+      '<text x="450" y="390" text-anchor="middle" font-size="28" font-weight="800" fill="#241C35">Turns: ' +
+      turns + '</text></svg>';
+  }
+
+  function scenes(band) {
+    return [
+      {
+        id: 'waves',
+        caption: cap(band, 'Next wave', 'Tap what comes next', 'Waves repeat. Find the pattern.'),
+        setup: function(ctx) {
+          ctx.root.innerHTML = stage(ctx.robot(), 'Wave, rock, wave, rock, ?',
+            tideArt() + '<div class="wd-cards">' +
+              '<button type="button" class="wd-card" id="trWave">Wave</button>' +
+              '<button type="button" class="wd-card" id="trRock">Rock</button></div>');
+          ctx.root.querySelector('#trWave').onclick = function() {
+            ctx.recordAttempt(true);
+            ctx.setFace('cheer');
+            sfx('snap');
+            ctx.done();
+          };
+          ctx.root.querySelector('#trRock').onclick = function() {
+            bump(ctx, 'Wave comes next');
+          };
+        }
+      },
+      {
+        id: 'fold',
+        caption: cap(band, 'Squash', 'Fold six arrows into repeat 6', 'A loop says the same plan in fewer blocks.'),
+        setup: function(ctx) {
+          ctx.root.innerHTML = stage(ctx.robot(),
+            cap(band, 'Tap Repeat 6 to fold the arrows', 'Fold six arrows into repeat 6.', 'Six identical steps fold into one loop.'),
+            tideArt(['wave', 'wave', 'wave', 'wave', 'wave', 'wave']) +
+            '<div class="wd-row" id="trArrows">→ → → → → →</div>' +
+            '<button type="button" class="wd-card" id="trRepeat">Repeat 6</button>');
+          ctx.root.querySelector('#trRepeat').onclick = function() {
+            ctx.root.querySelector('#trArrows').textContent = 'Repeat 6: →';
+            ctx.recordAttempt(true);
+            ctx.setFace('proud');
+            sfx('stamp');
+            ctx.done();
+          };
+        }
+      },
+      {
+        id: 'dial',
+        caption: cap(band, 'How many?', 'Turn the beam the right number of times', 'Count first, then set the loop.'),
+        setup: function(ctx) {
+          var need = band === 'senior' ? 5 : 3;
+          var n = 1;
+          ctx.root.innerHTML = stage(ctx.robot(), 'The beam must go round ' + need + ' times.',
+            lightArt(n) + '<div class="wd-cards">' +
+              '<button type="button" class="wd-card" id="trMinus">−</button>' +
+              '<button type="button" class="wd-card" id="trPlus">+</button>' +
+              '<button type="button" class="wd-card" id="trSet">Set</button></div>');
+          function paint() {
+            ctx.root.querySelector('.wd-art').outerHTML = lightArt(n);
+          }
+          ctx.root.querySelector('#trPlus').onclick = function() { n++; paint(); sfx('tick'); };
+          ctx.root.querySelector('#trMinus').onclick = function() { n = Math.max(1, n - 1); paint(); };
+          ctx.root.querySelector('#trSet').onclick = function() {
+            if (n === need) {
+              ctx.recordAttempt(true);
+              ctx.setFace('cheer');
+              ctx.finish();
+              return;
+            }
+            bump(ctx, 'Count the turns');
+          };
+        }
+      }
+    ];
+  }
+
+  function mazeHref(band, grade) {
+    var g = Number(grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2));
+    if (g >= 4) return 'maze.html?stage=2&unit=repeat&level=1&lesson=7';
+    if (g === 3) return 'maze.html?stage=3&unit=nested-loops&level=1&lesson=7';
+    if (g === 2) return 'maze.html?stage=2&unit=repeat&level=1&lesson=7';
+    return 'maze.html?stage=1&unit=turns&level=6&lesson=7';
+  }
+
+  function exercise(band, grade) {
+    var href = mazeHref(band, grade);
+    return [
+      {
+        id: 'tide1',
+        caption: cap(band, 'Repeat', 'Clap, clap, clap — use a loop', 'Spot the repeat.'),
+        setup: function(ctx) {
+          ctx.root.innerHTML = stage(ctx.robot(), 'Which plan is shorter?',
+            tideArt(['wave', 'wave', 'wave', 'wave']) + '<div class="wd-cards">' +
+              '<button type="button" class="wd-card" id="trMany">Clap Clap Clap Clap</button>' +
+              '<button type="button" class="wd-card" id="trLoop">Repeat 4: clap</button></div>');
+          ctx.root.querySelector('#trLoop').onclick = function() {
+            ctx.recordAttempt(true);
+            ctx.setFace('cheer');
+            ctx.done();
+          };
+          ctx.root.querySelector('#trMany').onclick = function() {
+            bump(ctx, 'The loop is shorter');
+          };
+        }
+      },
+      {
+        id: 'tideplay',
+        caption: cap(band, 'Tide trail', 'Open the loop maze', 'The maze is the exercise.'),
+        setup: function(ctx) {
+          ctx.root.innerHTML = stage(ctx.robot(), 'The tide trail is ready.',
+            lightArt(3) + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play</a>');
+          ctx.root.querySelector('#trPlay').onclick = function() {
+            try { root.localStorage.setItem('thinkaLesson_t1w7_exercise', '1'); } catch (err) {}
+          };
+        }
+      }
+    ];
+  }
+
+  root.ThinkaModules = root.ThinkaModules || {};
+  root.ThinkaModules.loops = {id: 'loops', scenes: scenes, exercise: exercise};
+})(typeof window !== 'undefined' ? window : globalThis);

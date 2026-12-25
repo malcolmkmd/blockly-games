@@ -76,11 +76,15 @@
     var lidTop = hinge - lidH;
     var screenY = lidTop + 28;
     var screenH = Math.max(28, lidH - 52);
-    return '<svg class="ws-laptop" viewBox="0 0 980 620" role="img" aria-label="Laptop">' +
+    return '<svg class="ws-laptop" viewBox="0 0 1040 620" role="img" aria-label="Laptop">' +
       '<rect x="40" y="548" width="900" height="48" rx="10" fill="var(--paper-3)" stroke="var(--ink)" stroke-width="4"/>' +
       '<g class="ws-lid-group">' +
         '<rect x="168" y="' + lidTop + '" width="644" height="' + lidH + '" rx="18" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="5"/>' +
-        '<circle class="ws-hot" data-part="webcam" cx="490" cy="' + (lidTop + 16) + '" r="11" fill="var(--ink)" stroke="var(--ink)" stroke-width="3"/>' +
+        '<g class="ws-hot ws-webcam" data-part="webcam">' +
+          '<rect x="454" y="' + (lidTop + 4) + '" width="72" height="28" rx="10" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
+          '<circle cx="490" cy="' + (lidTop + 18) + '" r="10" fill="var(--ink)" stroke="var(--ember)" stroke-width="3"/>' +
+          '<circle cx="494" cy="' + (lidTop + 15) + '" r="3" fill="var(--paper-1)"/>' +
+        '</g>' +
         '<rect class="ws-hot" data-part="screen" x="196" y="' + screenY + '" width="588" height="' + screenH + '" rx="8" fill="var(--sky-tint)" stroke="var(--ink)" stroke-width="4"/>' +
         '<g class="ws-screen-art" pointer-events="none">' +
           '<rect x="230" y="' + (screenY + 18) + '" width="160" height="18" rx="6" fill="var(--ember)" opacity="' + (0.25 + open * 0.75) + '"/>' +
@@ -93,11 +97,17 @@
       '<rect x="120" y="318" width="740" height="214" rx="20" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="5"/>' +
       keysHtml() +
       '<rect class="ws-hot" data-part="trackpad" x="392" y="430" width="196" height="78" rx="12" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="4"/>' +
-      '<circle class="ws-hot" data-part="power" cx="812" cy="348" r="16" fill="var(--ember)" stroke="var(--ink)" stroke-width="4"/>' +
-      '<rect class="ws-hot" data-part="usb" x="128" y="392" width="28" height="14" rx="3" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
-      '<rect class="ws-hot" data-part="usb" x="128" y="416" width="28" height="14" rx="3" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
-      '<circle class="ws-hot" data-part="jack" cx="142" cy="456" r="9" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
-      '<rect class="ws-hot" data-part="charger" x="824" y="400" width="22" height="36" rx="6" fill="var(--ember-tint)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<circle class="ws-hot" data-part="power" cx="812" cy="348" r="20" fill="var(--ember)" stroke="var(--ink)" stroke-width="4"/>' +
+      '<rect class="ws-hot" data-part="usb" x="118" y="384" width="42" height="20" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<rect class="ws-hot" data-part="usb" x="118" y="412" width="42" height="20" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<circle class="ws-hot" data-part="jack" cx="140" cy="458" r="16" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="4"/>' +
+      '<g class="ws-hot ws-charger" data-part="charger">' +
+        '<rect x="792" y="468" width="52" height="44" rx="8" fill="var(--ember-tint)" stroke="var(--ink)" stroke-width="4"/>' +
+        '<rect x="844" y="480" width="62" height="20" rx="5" fill="var(--ember)" stroke="var(--ink)" stroke-width="3"/>' +
+        '<rect x="906" y="468" width="34" height="44" rx="8" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
+        '<rect x="940" y="478" width="28" height="24" rx="4" fill="var(--sun)" stroke="var(--ink)" stroke-width="3"/>' +
+        '<text x="868" y="458" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">Charger</text>' +
+      '</g>' +
       '<g class="ws-hot" data-part="vents">' +
         '<rect x="300" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
         '<rect x="326" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
@@ -196,6 +206,26 @@
     scope.addEventListener('pointermove', move);
     scope.addEventListener('pointerup', up);
     scope.addEventListener('pointercancel', up);
+  }
+
+  function huntTray(item, band, index, total) {
+    var part = partById(item.part);
+    var html = '<p class="ws-tray-kicker">Round ' + (index + 1) + ' of ' + total + '</p>';
+    html += '<div class="ws-progress" aria-hidden="true">';
+    var i;
+    for (i = 0; i < total; i++) {
+      html += '<span class="ws-pip' + (i < index ? ' is-done' : (i === index ? ' is-now' : '')) + '"></span>';
+    }
+    html += '</div>';
+    if (item.type === 'label' || item.type === 'match') {
+      html += chipsHtml([item.part, item.part === 'screen' ? 'keyboard' : 'screen'], band);
+    } else {
+      html += '<div class="ws-hint-card"><span class="ws-hint-job">' +
+          (band === 'foundation' ? part.young : part.mid) + '</span>' +
+          '<span class="ws-hint-do">' + part.job + '</span></div>';
+      html += '<p class="ws-tray-help">Tap the glowing part on the laptop.</p>';
+    }
+    return html;
   }
 
   function chipsHtml(ids, band) {
@@ -472,25 +502,23 @@
 
   function setupHunt(ctx, band, item, index, total) {
     var part = partById(item.part);
-    var tools = '';
+    var tools = huntTray(item, band, index, total);
     var first = true;
-    if (item.type === 'label' || item.type === 'match') {
-      tools = chipsHtml([item.part, item.part === 'screen' ? 'keyboard' : 'screen'], band);
-    }
     ctx.root.innerHTML = stageHtml(
         laptopSvg({lid: 1}),
         {
           bot: ctx.robot(),
-          prompt: item.prompt,
-          tools: tools + '<p class="ws-round tk-small">Round ' + (index + 1) + ' / ' + total +
-              ' · ' + item.type + '</p>'
+          prompt: item.prompt + '<span class="ws-round tk-small">Round ' + (index + 1) +
+              ' of ' + total + '</span>',
+          tools: tools
         });
     ctx.root.setAttribute('data-round-type', item.type);
     ctx.root.setAttribute('data-answer', item.part);
     ctx.setFace(item.type === 'point' ? 'point' : 'think');
-    if (item.type === 'point') {
-      markHot(ctx.root, item.part, 'is-want');
-    }
+    markHot(ctx.root, item.part, 'is-want');
+    ctx.root.querySelectorAll('.ws-hot[data-part="' + item.part + '"]').forEach(function(node) {
+      node.classList.add('is-target');
+    });
 
     function succeed() {
       markHot(ctx.root, item.part, 'is-hit');

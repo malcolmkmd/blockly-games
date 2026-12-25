@@ -16,7 +16,8 @@
   var ARCADE_EXTRA_KEYS = ['arcade_scores', 'arcade_player', 'arcade_curriculum'];
   // Reboot does the same with the ending the student chose, the part they
   // reached, and the music on/off choice (so the next student hears it).
-  var REBOOT_EXTRA_KEYS = ['reboot_ending', 'reboot_part', 'reboot_name', 'reboot_music'];
+  var REBOOT_EXTRA_KEYS = ['reboot_ending', 'reboot_part', 'reboot_name', 'reboot_music',
+    'reboot_jobs', 'reboot_band', 'thinkaBonusMake_reboot'];
   var ARCADE_STORAGE = [
     {name: 'arcade_pop', levels: 6},
     {name: 'arcade_drag', levels: 6},

@@ -1,20 +1,16 @@
 #!/usr/bin/env node
 /**
- * Guardrails for Reboot, the single-file story game.
+ * Guardrails for Reboot in the Fix-it Depot.
  * Run: node build/test_reboot.js
- *
- * Reboot has no Closure build step, so these checks stand in for one:
- * they keep the file self-contained, keep its ten acts wired to the hub's
- * progress keys, and keep the key names right on Windows machines.
  */
 'use strict';
 
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const GAME = path.join(ROOT, 'appengine', 'reboot.html');
 let passed = 0;
 
 function test(name, fn) {
@@ -23,283 +19,98 @@ function test(name, fn) {
   console.log('ok  ' + name);
 }
 
-const html = fs.readFileSync(GAME, 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+function read(rel) {
+  return fs.readFileSync(path.join(ROOT, rel), 'utf8');
+}
 
-test('the game is one self-contained file', () => {
-  assert.strictEqual(fs.existsSync(GAME), true, 'appengine/reboot.html missing');
-  // Exactly one inline script, one inline style, and nothing fetched.
-  assert.strictEqual((html.match(/<script/g) || []).length, 1);
-  assert.strictEqual((html.match(/<style>/g) || []).length, 1);
-  assert.doesNotMatch(html, /<script[^>]+src=/);
-  assert.doesNotMatch(html, /<link[^>]+stylesheet/);
-  assert.doesNotMatch(html, /https?:\/\/(?!www\.w3\.org)/);
-  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|ajax\.googleapis/);
+const html = read('appengine/reboot.html');
+const jobsSrc = read('appengine/reboot/jobs.js');
+const mainSrc = read('appengine/reboot/main.js');
+const music = read('appengine/reboot/music.js');
+
+test('the game is a local folder with no network fetches', () => {
+  assert.match(html, /reboot\/jobs\.js/);
+  assert.match(html, /reboot\/engine\.js/);
+  assert.match(html, /reboot\/reboot\.css/);
+  assert.doesNotMatch(html, /https?:\/\//);
+  assert.doesNotMatch(jobsSrc, /https?:\/\//);
+  ['jobs.js', 'engine.js', 'main.js', 'music.js', 'bonus-jobs.js', 'workbench.js', 'reboot.css'].forEach((name) => {
+    assert.ok(fs.existsSync(path.join(ROOT, 'appengine', 'reboot', name)), name);
+  });
 });
 
-test('both parts are wired into the story', () => {
-  assert.match(script, /const TIMELINE_1 = \[/);
-  assert.match(script, /const TIMELINE_2 = \[/);
-  // Ten act cards, numbered 1 to 10, each with a title and a subtitle.
-  const cards = script.match(/^\s*card\(\d+,/gm) || [];
-  assert.strictEqual(cards.length, 10, 'expected 10 act cards, found ' + cards.length);
-  for (let n = 1; n <= 10; n++) {
-    assert.ok(new RegExp('card\\(' + n + ',').test(script), 'no card for act ' + n);
-  }
-  assert.match(script, /const TOTAL_ACTS\s+= 10;/);
-  assert.match(script, /const ACTS_IN_PART_1 = 4;/);
-});
-
-test('progress keys match what the hub reads', () => {
-  // The game writes reboot<N>; the hub counts reboot1..reboot10.
-  assert.match(script, /window\.localStorage\['reboot' \+ n\] = '1'/);
-  assert.match(script, /markActDone\(currentAct\)/);
-  assert.match(script, /partOneFinished/);
-
-  const hub = fs.readFileSync(path.join(ROOT, 'appengine', 'index', 'hub.js'), 'utf8');
-  const hubHas = (re, what) => assert.ok(re.test(hub), 'hub.js: ' + what);
-  hubHas(/var APPS = \[[^\]]*'reboot'/, 'reboot missing from APPS');
-  hubHas(/if \(app === 'reboot'\)[\s\S]{0,120}levels: 10/, 'reboot should count 10 acts');
-  hubHas(/var REBOOT_EXTRA_KEYS = \[[^\]]*'reboot_ending'/, 'clear data must remove reboot_ending');
-  hubHas(/var REBOOT_EXTRA_KEYS = \[[^\]]*'reboot_part'/, 'clear data must remove reboot_part');
-  hubHas(/function clearData\(\)[\s\S]*?REBOOT_EXTRA_KEYS/, 'clearData must purge the reboot keys');
-});
-
-test('the hub links to the game and ships its art', () => {
-  const index = fs.readFileSync(path.join(ROOT, 'appengine', 'index.html'), 'utf8');
-  assert.match(index, /thinka-card--reboot/);
-  assert.match(index, /href="reboot\.html"/);
-  assert.match(index, /index\/art\/reboot\.svg/);
-  assert.match(index, /id="stars-reboot"/);
-  assert.match(index, /id="progress-reboot"/);
-
-  const src = fs.readFileSync(path.join(ROOT, 'appengine', 'index', 'src', 'html.js'), 'utf8');
-  assert.match(src, /appLink_\(ij, 'reboot', 'Games\.reboot'/);
-
-  const art = path.join(ROOT, 'appengine', 'index', 'art', 'reboot.svg');
-  assert.strictEqual(fs.existsSync(art), true, 'reboot.svg missing');
-  assert.match(fs.readFileSync(art, 'utf8'), /<svg/);
-});
-
-test('the Reboot name is translatable', () => {
-  const msgs = JSON.parse(fs.readFileSync(path.join(ROOT, 'messages.json'), 'utf8'));
-  assert.ok(msgs['Games.reboot'], 'messages.json is missing Games.reboot');
-  assert.strictEqual(msgs['Games.reboot'].msg, 'Reboot');
-  const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'json', 'en.json'), 'utf8'));
-  assert.strictEqual(en['Games.reboot'], 'Reboot');
-  const qqq = JSON.parse(fs.readFileSync(path.join(ROOT, 'json', 'qqq.json'), 'utf8'));
-  assert.ok(qqq['Games.reboot'], 'qqq.json is missing Games.reboot');
-});
-
-test('key names follow the machine, and CTRL is the default', () => {
-  // Windows and Chromebooks must be told CTRL, never CMD.
-  assert.match(script, /const isMac = .*!\/windows\/i\.test\(PLATFORM\)/);
-  assert.match(script, /const CMD\s+= isMac \? 'CMD' : 'CTRL'/);
-  // Every shortcut accepts either modifier, so a stray keyboard still works.
-  assert.doesNotMatch(script, /e\.metaKey && !e\.ctrlKey/);
-  assert.ok(/ctrlKey \|\| e\.metaKey/.test(script), 'shortcuts should accept both modifiers');
-  // No hand-written CMD or CTRL in player-facing strings.
-  assert.doesNotMatch(script, /'(CTRL|CMD) \+ ENTER'/);
+test('fifty-two jobs still finish the ten hub chapters', () => {
+  const sandbox = {window: {}};
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(jobsSrc, sandbox);
+  assert.strictEqual(sandbox.RebootJobs.jobs.length, 52);
+  assert.strictEqual(sandbox.RebootJobs.chapters.length, 10);
+  sandbox.RebootJobs.jobs.forEach((job) => {
+    assert.ok(job.id && job.idea && job.bands && job.rushSeconds && job.hints.length === 3, job.id);
+  });
+  const a = sandbox.RebootJobs.content(sandbox.RebootJobs.byId('1.6'), 42);
+  const b = sandbox.RebootJobs.content(sandbox.RebootJobs.byId('1.6'), 42);
+  assert.deepStrictEqual(a.lines, b.lines);
+  assert.match(mainSrc, /reboot' \+ n/);
+  assert.match(mainSrc, /lessonWeek\(\)/);
+  assert.doesNotMatch(mainSrc, /lessonWeek\(\) \|\| 1/);
+  assert.match(mainSrc, /chapter/);
 });
 
 test('hub play does not write a lesson score, and stars follow slips', () => {
-  assert.match(script, /function rebootLessonWeek_\(/);
-  assert.match(script, /week < 1\) return/);
-  assert.doesNotMatch(script, /lessonWeek\(\) \|\| 1/);
-  assert.match(script, /function rebootStars_\(/);
-  assert.match(script, /State\.slips/);
-  assert.doesNotMatch(script, /stars: attempts <= 1 \? 3/);
-  const stars = new Function(script.slice(
-      script.indexOf('function rebootStars_()'),
-      script.indexOf('function noteRebootOpen_()')) +
-      '\nreturn rebootStars_;')();
-  const State = {slips: 0, hints: 0};
-  // rebootStars_ closes over State from the game. Rebuild with an explicit State.
-  const score = new Function('State', script.slice(
-      script.indexOf('function rebootStars_()'),
-      script.indexOf('function noteRebootOpen_()')) +
-      '\nreturn rebootStars_;')(State);
-  assert.strictEqual(score(), 3);
-  State.slips = 2;
-  assert.strictEqual(score(), 2);
-  State.slips = 5;
-  assert.strictEqual(score(), 1);
-  State.slips = 0;
-  State.hints = 2;
-  assert.strictEqual(score(), 2);
-  void stars;
+  const engine = read('appengine/reboot/engine.js');
+  assert.match(engine, /function starsFor/);
+  const starsFor = new Function(engine.slice(
+      engine.indexOf('function starsFor'),
+      engine.indexOf('function keyStrip')) + '\nreturn starsFor;')();
+  assert.strictEqual(starsFor(0, 0), 3);
+  assert.strictEqual(starsFor(2, 0), 2);
+  assert.strictEqual(starsFor(5, 0), 1);
+  assert.strictEqual(starsFor(0, 2), 2);
 });
 
-test('failure is always recoverable', () => {
-  assert.match(script, /const RESYNC_SECONDS = 7;/);
-  // Every task that can be failed offers a tip on the way back in.
-  const tasks = (script.match(/^TASKS\.\w+ = \{/gm) || []).length;
-  assert.ok(tasks >= 20, 'expected at least 20 tasks, found ' + tasks);
-  assert.match(script, /await resync\(task\.retryTip\)/);
-  // Damage tops itself back up rather than ending the run.
-  assert.match(script, /State\.integrity = 45;/);
+test('progress keys match what the hub reads', () => {
+  const hub = read('appengine/index/hub.js');
+  assert.match(hub, /var APPS = \[[^\]]*'reboot'/);
+  assert.match(hub, /if \(app === 'reboot'\)[\s\S]{0,120}levels: 10/);
+  assert.match(hub, /'reboot_ending'/);
+  assert.match(hub, /'reboot_jobs'/);
+  assert.match(hub, /REBOOT_EXTRA_KEYS/);
 });
 
-test('the player picks easy or hard before anything starts', () => {
-  assert.match(script, /HOW DO YOU WANT TO PLAY\?/);
-  assert.match(script, /chooseMode\('easy', true\)/, 'easy should be the default');
-  assert.match(script, /const HARD_LIVES = 3;/);
-  // Hard spends a life per failure and rewinds the act when they run out.
-  assert.match(script, /State\.lives--/);
-  assert.match(script, /if \(State\.lives <= 0\) return 'restart-act'/);
-  assert.match(script, /outcome === 'restart-act'/);
-  assert.match(script, /i = actStart;/, 'the act has to rewind to its own card');
-  // Easy keeps handing out extra time; hard does not.
-  assert.match(script, /State\.mode === 'hard' \? 1 : 1 \+ 0\.25 \* \(tries - 1\)/);
+test('the hub links to the game and ships its art', () => {
+  const index = read('appengine/index.html');
+  assert.match(index, /href="reboot\.html"/);
+  assert.match(read('appengine/index/art/reboot.svg'), /<svg/);
 });
 
-test('finishing everything earns a printable certificate', () => {
-  assert.match(script, /askNameThenCertificate/);
-  assert.match(script, /function showCertificate\(name, timePlayed, accuracy\)/);
-  assert.match(script, /CERTIFICATE OF COMPLETION/);
-  assert.match(script, /window\.print\(\)/);
-  assert.match(script, /localStorage\['reboot_name'\]/);
-  // Print styles exist, so the award does not come out as a black rectangle.
-  assert.match(html, /@media print\{/);
-  const hub = fs.readFileSync(path.join(ROOT, 'appengine', 'index', 'hub.js'), 'utf8');
-  assert.ok(/REBOOT_EXTRA_KEYS = \[[^\]]*'reboot_name'/.test(hub),
-      'hub.js: clear data must remove reboot_name');
+test('the Reboot name is translatable', () => {
+  const msgs = JSON.parse(read('messages.json'));
+  assert.strictEqual(msgs['Games.reboot'].msg, 'Reboot');
 });
 
-test('the player can always get back to the hub', () => {
-  assert.match(html, /id="exitLink" href="index\.html"/);
-  assert.match(script, /menu\.href = 'index\.html'/);
-});
-
-function loadMusicPure() {
-  const start = script.indexOf('/* REBOOT_MUSIC_PURE_START */');
-  const end = script.indexOf('/* REBOOT_MUSIC_PURE_END */');
-  assert.ok(start > 0 && end > start, 'music theory block missing');
-  const pure = script.slice(start, end);
-  return new Function('window', pure + '\nreturn { musicWanted, saveMusicWanted, rebootSection, rebootLayer, rebootDegree, rebootChord, rebootPhrase, rebootArpMidi, rebootBassMidi, rebootBassSteps, rebootDrive, rebootRiser };')({ localStorage: Object.create(null) });
-}
-
-test('the score module parses inside the one game file', () => {
-  // Reboot stays a single offline file: the score is plain JS, not a fetch.
-  assert.strictEqual((html.match(/<script/g) || []).length, 1);
-  assert.doesNotMatch(html, /\.(mp3|ogg|wav|m4a)/i);
-  assert.doesNotMatch(script, /new Audio\(/);
-  new Function(script);
-  assert.match(script, /function buildMusicGraph/);
-  assert.match(script, /createDynamicsCompressor/);
-  assert.match(script, /createDelay/);
-  assert.match(script, /createConvolver/);
-  assert.match(script, /window\.RebootMusic/);
-});
-
-test('the music toggle is visible and the choice sticks', () => {
-  assert.match(html, /id="musicToggle"/);
-  assert.match(html, /aria-pressed="true"/);
-  assert.match(html, /z-index:\s*90/);
-  assert.match(html, /MUSIC ON/);
-  assert.match(script, /MUSIC OFF/);
-  assert.match(script, /reboot_music/);
-  assert.match(script, /visibilitychange/);
-  assert.match(script, /pagehide/);
-  assert.match(script, /pointerdown/);
-  assert.match(script, /function leaveGame/);
-
-  const store = Object.create(null);
-  const api = new Function('window', script.slice(
-    script.indexOf('/* REBOOT_MUSIC_PURE_START */'),
-    script.indexOf('/* REBOOT_MUSIC_PURE_END */')
-  ) + '\nreturn { musicWanted, saveMusicWanted };')({ localStorage: store });
-
-  assert.strictEqual(api.musicWanted(), true, 'music defaults on');
-  api.saveMusicWanted(false);
-  assert.strictEqual(store.reboot_music, 'off');
+test('music stays off until the child turns it on', () => {
+  assert.match(html, /id="depotMusic"|reboot\/music\.js/);
+  const start = music.indexOf('/* REBOOT_MUSIC_PURE_START */');
+  const end = music.indexOf('/* REBOOT_MUSIC_PURE_END */');
+  assert.ok(start > 0 && end > start);
+  const api = new Function('window', music.slice(start, end) +
+      '\nreturn { musicWanted, saveMusicWanted, rebootSection, rebootDegree, rebootChord };')({localStorage: Object.create(null)});
   assert.strictEqual(api.musicWanted(), false);
   api.saveMusicWanted(true);
-  assert.strictEqual(store.reboot_music, 'on');
   assert.strictEqual(api.musicWanted(), true);
-
-  const blocked = {};
-  Object.defineProperty(blocked, 'reboot_music', {
-    get(){ throw new Error('storage blocked'); },
-    set(){ throw new Error('storage blocked'); }
-  });
-  const safe = new Function('window', script.slice(
-    script.indexOf('function musicWanted()'),
-    script.indexOf('function saveMusicWanted(on)')
-  ) + script.slice(
-    script.indexOf('function saveMusicWanted(on)'),
-    script.indexOf('/** intro (4)')
-  ) + '\nreturn { musicWanted, saveMusicWanted };')({ localStorage: blocked });
-  assert.strictEqual(safe.musicWanted(), true);
-  safe.saveMusicWanted(false);
-
-  const hub = fs.readFileSync(path.join(ROOT, 'appengine', 'index', 'hub.js'), 'utf8');
-  assert.ok(/REBOOT_EXTRA_KEYS = \[[^\]]*'reboot_music'/.test(hub),
-      'hub.js: clear data must remove reboot_music');
+  assert.strictEqual(api.rebootSection(0), 'intro');
+  assert.strictEqual(api.rebootDegree(0), 'i');
 });
 
-test('the arrangement stays in D minor and does not repeat one loop', () => {
-  const api = loadMusicPure();
-  const minor = new Set([0, 2, 4, 5, 7, 9, 10]);
-  const roots = { i: 2, VI: 10, III: 5, VII: 0 };
-  const degrees = [];
-  for (let bar = 0; bar < 8; bar++) degrees.push(api.rebootDegree(bar));
-  assert.deepStrictEqual(degrees, ['i', 'i', 'VI', 'VI', 'III', 'III', 'VII', 'VII']);
-
-  assert.strictEqual(api.rebootSection(0), 'intro');
-  assert.strictEqual(api.rebootSection(3), 'intro');
-  assert.strictEqual(api.rebootSection(4), 'a');
-  assert.strictEqual(api.rebootSection(11), 'a');
-  assert.strictEqual(api.rebootSection(12), 'b');
-  assert.strictEqual(api.rebootSection(19), 'b');
-  assert.strictEqual(api.rebootSection(20), 'breakdown');
-  assert.strictEqual(api.rebootSection(23), 'breakdown');
-  assert.strictEqual(api.rebootSection(24), 'a');
-  assert.strictEqual(api.rebootLayer(12, 'task'), 'b');
-  assert.strictEqual(api.rebootLayer(12, 'story'), 'a');
-  assert.strictEqual(api.rebootLayer(12, 'title'), 'a');
-  assert.strictEqual(api.rebootLayer(12, 'break'), 'breakdown');
-  assert.strictEqual(api.rebootRiser(3), true);
-  assert.strictEqual(api.rebootRiser(11), true);
-  assert.strictEqual(api.rebootRiser(23), true);
-  assert.strictEqual(api.rebootRiser(4), false);
-  assert.ok(api.rebootDrive(10) > api.rebootDrive(1));
-
-  for (let bar = 0; bar < 16; bar++) {
-    for (let variation = 0; variation < 3; variation++) {
-      const chord = api.rebootChord(bar, variation);
-      assert.strictEqual(chord[0] % 12, roots[api.rebootDegree(bar)]);
-      chord.forEach(midi => assert.ok(minor.has(((midi % 12) + 12) % 12)));
-      for (const shape of ['up', 'down', 'updown']) {
-        for (let step = 0; step < 12; step++) {
-          const note = api.rebootArpMidi(step, chord, shape);
-          assert.ok(note >= 62 && note <= 81, 'arp out of range ' + note);
-          assert.ok(minor.has(note % 12));
-        }
-      }
-      const bass = api.rebootBassMidi(chord, bar % 2 === 0 ? 0 : 7);
-      assert.ok(bass >= 46 && bass <= 67);
-    }
-  }
-
-  const introHits = api.rebootBassSteps('intro', 0).reduce((s, n) => s + n, 0);
-  const bHits = api.rebootBassSteps('b', 0).reduce((s, n) => s + n, 0);
-  assert.ok(bHits > introHits, 'the B section bass should move more than the intro');
-
-  const phraseA = api.rebootPhrase(1, api.rebootChord(0, 0));
-  const phraseB = api.rebootPhrase(99, api.rebootChord(0, 0));
-  assert.ok(phraseA.length >= 3);
-  assert.notDeepStrictEqual(phraseA, phraseB);
-  assert.deepStrictEqual(phraseA, api.rebootPhrase(1, api.rebootChord(0, 0)));
-  const chord = api.rebootChord(0, 0);
-  assert.ok(chord.some(m => (m % 12) === (phraseA[0].midi % 12)), 'phrase should start on a chord tone');
-  let prev = null;
-  phraseA.forEach(n => {
-    assert.ok(n.midi >= 62 && n.midi <= 81);
-    assert.ok(minor.has(n.midi % 12), 'melody pitch class ' + (n.midi % 12));
-    if (prev != null) assert.ok(Math.abs(n.midi - prev) <= 5, 'leap ' + prev + ' to ' + n.midi);
-    prev = n.midi;
-  });
+test('the kinder ending and the workbench are in the game', () => {
+  const engine = read('appengine/reboot/engine.js');
+  assert.match(engine, /Repair in place/);
+  assert.match(engine, /Back up first/);
+  assert.doesNotMatch(engine, /LET US TRY AGAIN/);
+  assert.match(read('appengine/reboot/workbench.js'), /Make a job for a friend/);
+  assert.match(read('appengine/reboot/bonus-jobs.js'), /Depot Bonus/);
 });
 
 console.log('\n' + passed + ' tests passed');

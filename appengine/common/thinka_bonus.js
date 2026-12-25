@@ -15,7 +15,9 @@
  */
 (function(root) {
   var tracks = {};
+  var extras = [];
   var session = null;
+  var starSnapshot = null;
 
   function store() {
     try {
@@ -64,7 +66,10 @@
       seed: 0,
       startedAt: 0,
       updatedAt: 0,
-      mode: ''
+      mode: '',
+      levels: {},
+      unlockedAt: 0,
+      unlockedBy: ''
     };
   }
 
@@ -105,6 +110,11 @@
     data.startedAt = Number(saved.startedAt) || 0;
     data.updatedAt = Number(saved.updatedAt) || 0;
     data.mode = saved.mode || '';
+    data.levels = saved.levels && typeof saved.levels === 'object' && !Array.isArray(saved.levels) ?
+        saved.levels : {};
+    data.unlockedAt = Number(saved.unlockedAt) || 0;
+    data.unlockedBy = saved.unlockedBy === 'facilitator' || saved.unlockedBy === 'task' ?
+        saved.unlockedBy : '';
     return data;
   }
 
@@ -176,8 +186,7 @@
       week: Number(week) || 1,
       part: 'exercise',
       status: 'done',
-      needsHelp: false,
-      stars: 0
+      needsHelp: false
     });
   }
 
@@ -194,6 +203,96 @@
 
   function trackFor(id) {
     return tracks[lessonId(id)] || null;
+  }
+
+  function addExtra(fn) {
+    if (typeof fn === 'function') {
+      extras.push(fn);
+    }
+  }
+
+  function extrasFor(opts) {
+    var id = lessonId(opts.lessonId || opts.week);
+    var track = trackFor(id) || {};
+    var list = Array.isArray(track.extras) ? track.extras.slice() : [];
+    var i;
+    var extra;
+    for (i = 0; i < extras.length; i++) {
+      extra = extras[i]({
+        id: id,
+        week: Number(opts.week) || 1,
+        band: opts.band || 'foundation',
+        grade: Number(opts.grade) || 1
+      });
+      if (extra) {
+        list.push(extra);
+      }
+    }
+    return list;
+  }
+
+  function stampUnlock(weekOrId, by) {
+    var data = readBonus(weekOrId);
+    if (!data.unlockedAt) {
+      data.unlockedAt = nowSec();
+      data.unlockedBy = by || 'task';
+      writeBonus(weekOrId, data);
+    }
+    return data;
+  }
+
+  function recordLevel(weekOrId, levelId, result) {
+    var data = readBonus(weekOrId);
+    var id = String(levelId || 'level');
+    var prev = data.levels[id] || {done: 0, tries: 0, hints: 0, seed: 0, at: 0, best: null};
+    var first = !prev.done;
+    result = result || {};
+    data.rounds += 1;
+    data.attempts += 1;
+    if (result.ok) {
+      data.correct += 1;
+    }
+    if (first && result.ok) {
+      data.xp += 15;
+    } else if (result.ok) {
+      data.xp += 2;
+    }
+    if (data.xp > 25) {
+      data.xp = 25;
+    }
+    prev.tries += 1;
+    prev.hints = Number(result.hints) || prev.hints || 0;
+    prev.seed = Number(result.seed) || prev.seed || 0;
+    prev.at = nowSec();
+    if (result.ok) {
+      prev.done = 1;
+      prev.best = {
+        timeSec: Number(result.timeSec) || 0,
+        acc: Number(result.acc) || 0
+      };
+    }
+    data.levels[id] = prev;
+    var finished = 0;
+    var key;
+    for (key in data.levels) {
+      if (Object.prototype.hasOwnProperty.call(data.levels, key) && data.levels[key] && data.levels[key].done) {
+        finished += 1;
+      }
+    }
+    if (finished >= 2) {
+      award(data, 'depot-regular-1');
+    }
+    if (finished >= 4) {
+      award(data, 'depot-regular-2');
+    }
+    if (finished >= 8) {
+      award(data, 'depot-regular-3');
+    }
+    if (result.ok && !(Number(result.hints) > 0)) {
+      award(data, 'clean-fix');
+    }
+    data.mode = 'reboot';
+    return writeBonus(weekOrId, data);
   }
 
   function generate(id, band, grade, round, seed) {
@@ -290,17 +389,45 @@
     return Array.isArray(list) ? list : [];
   }
 
-  function lessonStarsUntouched(weekOrId) {
-    var local = store();
+  function lessonKeys(weekOrId) {
     var id = lessonId(weekOrId);
     var week = Number(String(id).replace(/^t\d+w/, '')) || 1;
+    return [
+      'thinkaMetric_' + id + '_exercise',
+      'thinkaMetric_w' + week + '_exercise',
+      'thinkaLesson_' + id + '_exercise',
+      'thinkaLesson_w' + week + '_exercise'
+    ];
+  }
+
+  function snapshotLessonStars(weekOrId) {
+    var local = store();
+    var keys = lessonKeys(weekOrId);
+    var snap = {};
+    var i;
+    starSnapshot = {id: lessonId(weekOrId), values: snap};
     if (!local) {
-      return true;
+      return snap;
     }
-    return local.getItem('thinkaMetric_' + id + '_exercise') ===
-        local.getItem('thinkaMetric_' + id + '_exercise') &&
-        local.getItem('thinkaMetric_w' + week + '_exercise') ===
-        local.getItem('thinkaMetric_w' + week + '_exercise');
+    for (i = 0; i < keys.length; i++) {
+      snap[keys[i]] = local.getItem(keys[i]);
+    }
+    return snap;
+  }
+
+  function lessonStarsUntouched(weekOrId) {
+    var local = store();
+    var keys = lessonKeys(weekOrId);
+    var i;
+    if (!local || !starSnapshot || starSnapshot.id !== lessonId(weekOrId)) {
+      return false;
+    }
+    for (i = 0; i < keys.length; i++) {
+      if (local.getItem(keys[i]) !== starSnapshot.values[keys[i]]) {
+        return false;
+      }
+    }
+    return true;
   }
 
   function host() {
@@ -337,23 +464,41 @@
 
   function paintOffer(opts) {
     var el = host();
+    var extra = extrasFor(opts)[0];
+    var cards;
     if (!el) {
       return;
     }
     el.hidden = false;
+    cards =
+        '<button type="button" class="bonus-choice tk-card" id="bonusKeep">' +
+          '<strong>Keep going</strong>' +
+          '<span>Harder puzzles, then make one for a friend.</span>' +
+        '</button>';
+    if (extra) {
+      cards +=
+          '<button type="button" class="bonus-choice tk-card" id="bonusExtra">' +
+            '<strong>' + escapeHtml(extra.title || 'Depot Bonus') + '</strong>' +
+            '<span>' + escapeHtml(extra.blurb || 'A broken machine just arrived.') + '</span>' +
+          '</button>';
+    }
     el.innerHTML =
         '<div class="bonus-card tk-card">' +
           '<div class="bonus-bot">' + botHtml('proud') + '</div>' +
           '<h2 class="tk-h1">Keep going?</h2>' +
-          '<p>You finished early. Thinka Bot has harder puzzles, then you can make one for a friend.</p>' +
-          '<div class="bonus-actions">' +
-            '<button type="button" class="tk-btn tk-btn--go" id="bonusKeep">Keep going</button>' +
-            '<button type="button" class="tk-btn" id="bonusDone">I\'m done</button>' +
-          '</div>' +
+          '<p>You finished early. Pick what to do next.</p>' +
+          '<div class="bonus-choices' + (extra ? ' bonus-choices--two' : '') + '">' + cards + '</div>' +
+          '<button type="button" class="tk-btn tk-btn--ghost" id="bonusDone">I\'m done</button>' +
         '</div>';
     root.document.getElementById('bonusKeep').onclick = function() {
       start(opts);
     };
+    if (extra) {
+      root.document.getElementById('bonusExtra').onclick = function() {
+        liveBonus(opts.week, 'Reboot');
+        root.location.href = extra.href;
+      };
+    }
     root.document.getElementById('bonusDone').onclick = function() {
       hide();
       liveDone(opts.week);
@@ -608,6 +753,8 @@
       round: 0,
       onDone: opts.onDone
     };
+    snapshotLessonStars(session.id);
+    stampUnlock(session.id, 'task');
     liveDone(session.week);
     paintOffer(opts);
   }
@@ -621,6 +768,7 @@
     read: readBonus,
     generate: generate,
     recordRound: recordRound,
+    recordLevel: recordLevel,
     recordCreation: recordCreation,
     recordPlay: recordPlay,
     readCreations: readCreations,
@@ -628,6 +776,13 @@
     start: start,
     hide: hide,
     rng: rng,
+    addExtra: addExtra,
+    extrasFor: extrasFor,
+    stampUnlock: stampUnlock,
+    exerciseKey: function(week) {
+      return 'thinkaMetric_' + lessonId(week) + '_exercise';
+    },
+    snapshotLessonStars: snapshotLessonStars,
     lessonStarsUntouched: lessonStarsUntouched
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -45,6 +45,7 @@ function load() {
   vm.runInContext(read('appengine/common/thinka_bonus.js'), sandbox);
   vm.runInContext(read('appengine/lessons/bonus-computer.js'), sandbox);
   vm.runInContext(read('appengine/lessons/bonus-pointer.js'), sandbox);
+  vm.runInContext(read('appengine/common/reboot_bonus.js'), sandbox);
   return sandbox;
 }
 
@@ -128,6 +129,31 @@ test('week 2 registers Firefly bonus play and keeps lesson stars', () => {
   assert.doesNotMatch(page, /https?:\/\//);
   const live = read('appengine/live.html');
   assert.match(live, /Firefly patterns/);
+});
+
+test('Depot Bonus is a second card for Grades 4-9 after the class task', () => {
+  const world = load();
+  world.localStorage.setItem('thinkaLesson_t1w2_exercise', '1');
+  assert.strictEqual(world.RebootBonus.eligible({week: 2, grade: 2, band: 'foundation'}), false);
+  assert.strictEqual(world.RebootBonus.eligible({week: 2, grade: 5, band: 'intermediate'}), true);
+  const extra = world.ThinkaBonus.extrasFor({week: 2, grade: 8, band: 'senior'})[0];
+  assert.strictEqual(extra.id, 'reboot');
+  assert.match(extra.href, /bonus=t1w2/);
+  world.ThinkaBonus.snapshotLessonStars('t1w2');
+  const before = world.localStorage.getItem('thinkaMetric_t1w1_exercise');
+  world.ThinkaBonus.recordLevel('t1w2', 'reboot-t1w2', {ok: true, hints: 0, seed: 9, timeSec: 40, acc: 100});
+  const bonus = world.ThinkaBonus.read('t1w2');
+  assert.strictEqual(bonus.xp, 15);
+  assert.ok(bonus.levels['reboot-t1w2'].done);
+  world.ThinkaBonus.recordRound('t1w2', true);
+  assert.ok(world.ThinkaBonus.read('t1w2').levels['reboot-t1w2'].done);
+  assert.strictEqual(world.localStorage.getItem('thinkaMetric_t1w1_exercise'), before);
+  assert.strictEqual(world.ThinkaBonus.lessonStarsUntouched('t1w2'), true);
+  world.ThinkaBonus.offerKeepGoing({week: 2, band: 'intermediate', grade: 5});
+  assert.ok(world.ThinkaBonus.read('t1w2').unlockedAt > 0);
+  const page = read('appengine/lesson-play.html');
+  assert.match(page, /reboot_bonus\.js/);
+  assert.match(read('appengine/common/thinka_bonus.js'), /Depot Bonus|bonusExtra/);
 });
 
 console.log('\n' + passed + ' tests passed');

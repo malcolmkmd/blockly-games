@@ -62,7 +62,12 @@ common:
 	python3 build/json_to_js.py
 	@echo
 
-test:
+# Every maze/path/grid level in the repo is solvable and no two in a row
+# repeat (docs/plans/gr4-9-term1-plan.md §4.12). Also runs test_maze_levels.js.
+test-levels:
+	node build/test_levels.js
+
+test: test-levels
 	node build/test_teacher_unlock.js
 	node build/test_offline_first.js
 	node build/test_thinka_theme.js
@@ -87,6 +92,8 @@ test:
 	node build/test_w3_browser.js
 	node build/test_rush.js
 	node build/test_w4_browser.js
+	node build/test_route.js
+	node build/test_w5_browser.js
 	node build/test_bonus.js
 	node build/test_report_copy.js
 	node build/test_rewards.js
@@ -148,4 +155,4 @@ clean-deps:
 	rm -rf build/third-party-downloads
 
 # Prevent non-traditional rules from exiting with no changes.
-.PHONY: deps games test offline
+.PHONY: deps games test test-levels offline

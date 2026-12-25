@@ -5,7 +5,8 @@
  */
 /**
  * Term 1 2027: eight weeks, ids t1wN. Week 1 is Knowing Your Computer.
- * Week 5 keeps the sequencing explainer. Later weeks register
+ * Week 5 keeps the sequencing explainer for Grades 1–3; Grades 4–9 get
+ * the route module. Later weeks register
  * ThinkaModules['<slug>'] and set ready: true.
  */
 (function(root) {
@@ -305,6 +306,14 @@
       world: 'karoo',
       ready: true,
       player: 'sequence',
+      // Gr 1–3 keep the sequence lesson. The Grade 6 / Grade 7 split is
+      // explicit: Grades 4–6 are the Arcade Crew (Studio Blocks trails),
+      // Grades 7–9 the Studio Crew (Signal Relays, CAT Network Lab for 8–9).
+      tracks: {
+        early: {grades: [1, 3], player: 'sequence'},
+        arcade: {grades: [4, 6], player: 'route', crew: 'arcade', label: 'Karoo Trails · Level 1'},
+        studio: {grades: [7, 9], player: 'route', crew: 'studio', label: 'Signal Relays · Level 1'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: bandsForSequence(),
@@ -317,7 +326,10 @@
         'Hook (2 min): Ask how to tell a friend the way, one step at a time.',
         'Explainer (5 min): Play the five scenes. The last scene opens the maze on its own.',
         'Exercise (10 min): Foundation pairs play Maze level 1. Intermediate plays levels 1–2. Senior plays levels 1–3.',
-        'Share (3 min): What happens if the order changes?'
+        'Share (3 min): What happens if the order changes?',
+        'Grades 4–6 (Arcade Crew, Karoo Trails): fill a missing block and fix a swapped order, three Studio Blocks trails with par and a block cap (Gr 4 move/turn on 8×6, Gr 5 + move n and a drop on 10×7, Gr 6 + say and drops in order on 12×8 with Peek at the code), then paint Level 1 (solver-checked) and its intro. Cart v0.1.',
+        'Grades 7–9 (Studio Crew, Signal Relays): a Parsons problem and a relay trace, three relay puzzles with size and speed par, then Level 1 in the console map editor. Gr 8–9 add the CAT Network Lab (ping the hub, LAN vs WAN, IP addressing, fix a broken route; Gr 9 takes a URL apart).',
+        'Projector moment: the Relay par board (smallest solutions per puzzle).'
       ]
     },
     {

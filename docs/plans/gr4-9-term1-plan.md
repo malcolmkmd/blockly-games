@@ -417,7 +417,7 @@ Every maze or path level in the **whole repo** must be proven winnable by a mach
 
 **What it checks.**
 1. **Every source is registered.** `build/level_sources.js` lists every level source and how to load it in Node. The test fails if a file under `appengine/` defines a grid map (a `map:` array or a `tiles` string) that isn't on the list, so a new game can't skip the check by accident.
-2. **Solvable.** `appengine/common/level_solver.js` (one file, used by both Node and the browser) runs a **BFS** from the start through every required collectible to the goal, respecting walls and hazards, and an **A\*** search with a turn cost for the shortest route, which becomes **par**. Block-coded levels also get a **program search** that uses only that level's toolbox, inside its block cap. Generated levels are sampled (500 seeds per Maze generator spec, 200 per Studio grade spec), and every seed must solve. A failure prints the level id and seed so it can be replayed.
+2. **Solvable.** `appengine/common/thinka_solver.js` (`ThinkaSolver`, one file, used by both Node and the browser) runs a **BFS** from the start through every required collectible to the goal, respecting walls and hazards, and an **A\*** search with a turn cost for the shortest route, which becomes **par**. Block-coded levels also get a **program search** that uses only that level's toolbox, inside its block cap. Generated levels are sampled (500 seeds per Maze generator spec, 200 per Studio grade spec), and every seed must solve. A failure prints the level id and seed so it can be replayed.
 3. **Block cap is fair.** Cap ≥ the solver's minimum, and slack (cap − par) matches the grade's slack in §4.11, so a cap is neither impossible nor pointless. For loop levels (W7, and the Grade 1–3 `repeat` units), the level must **not** be solvable within the cap without the week's loop block, otherwise it doesn't teach the loop.
 4. **Relay puzzles.** Each puzzle ships a reference solution, which is run against 50 random inboxes and must meet the published size and speed par.
 5. **No near-repeats.** For each pair of **consecutive** levels in a track (authored order, and the first 8 levels of each generator seed), it compares:
@@ -427,7 +427,7 @@ Every maze or path level in the **whole repo** must be proven winnable by a mach
    Deliberate repeats (for example a practice trail, which is meant to be "same concept, new map") go on an allowlist with a written reason, and still have to pass the layout check.
 6. **Plain-English output.** A table per track. Each failure names the level, the seed and the reason ("Karoo trail 2 and trail 3 have the same route with one extra step").
 
-**Child-made levels.** The W5 tile editor calls the same `LevelSolver.check(level)` in the browser, so a child's own Level 1 meets the same "can be finished" bar before it can be saved. The repetition check doesn't apply to a child's level, because there is only one.
+**Child-made levels.** The W5 tile editor calls the same `ThinkaSolver.check(level)` (through `RouteBank.mapCheck`) in the browser, so a child's own Level 1 meets the same "can be finished" bar before it can be saved. The repetition check doesn't apply to a child's level, because there is only one.
 
 ---
 
@@ -606,7 +606,7 @@ Shared kit (`lessons/kit.js`, `kit-os.js`), eight Grades 4–9 lesson modules, `
 | C1 | 5 Feb | Theme and palette picker (5 presets + custom 4-colour with contrast check), sidekick slot, cart v2 + migration | `studio/themes.js`, `common/thinka_cart.js`, `precision.js` | `test_cart.js` (v1 → v2, 40 KB cap) | 1.5 | M |
 | C2 | 12 Feb | Character cast: 3 rivals + 3 collectibles per theme, sketch in the cart's palette | `studio/themes.js`, `keyline.js`, `art/cast-art.js` | `test_cart.js` | 1 | M |
 | C3 | 19 Feb | Sound palette: 4 Web Audio packs, one-sound swap, `sfx()` in the console, honours Mute class | `studio/sound.js`, `rush.js`, `studio/console.js` | `test_studio.js` | 1.5 | M |
-| Q1 | 19 Feb | `make test-levels`: shared solver (BFS, A\*, program search), source registry, block-cap and loop-needed checks, repetition check; fold in `test_maze_levels.js` | `appengine/common/level_solver.js`, `build/level_sources.js`, `build/test_levels.js`, `Makefile` | itself | 2 | M |
+| Q1 | 19 Feb | `make test-levels`: shared solver (BFS, A\*, program search), source registry, block-cap and loop-needed checks, repetition check; fold in `test_maze_levels.js` | `appengine/common/thinka_solver.js`, `build/level_sources.js`, `build/test_levels.js`, `Makefile` | itself | 2 | M |
 | C4 | 26 Feb | Live "Can be finished" check in the tile editor, solver par saved into `cart.level` | `studio/tiles.js`, `route.js` | `test_levels.js` | 1 | M |
 | C5 | 5 Mar | Rules and scoring picker (win condition, enemy behaviour, scoring, power-up) as rule-card blocks and console fields | `studio/rules.js`, `studio/engine.js`, `planner.js` | `test_studio.js` | 1.5 | M |
 | C6 | 12 Mar | Spawn rhythm, second animation frame, bonus twist (speed ramp, waves, combo) | `studio/rules.js`, `tides.js` | `test_studio.js` | 1 | S |

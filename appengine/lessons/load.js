@@ -152,9 +152,23 @@
       'lessons/rush-bank.js',
       'lessons/art/rush-art.js',
       'lessons/rush.js'
+    ],
+    // Week 5 runs ThinkaSolver live (trails, the Level 1 map), the W2 palette
+    // and hero, the W3 cast, and Signal OS for the CAT Network Lab.
+    route: [
+      'common/thinka_cart.js',
+      'common/thinka_solver.js',
+      'lessons/kit.js',
+      'lessons/kit-os.js',
+      'lessons/precision-bank.js',
+      'lessons/keyline-bank.js',
+      'lessons/route-bank.js',
+      'lessons/art/route-art.js',
+      'lessons/route.js'
     ]
   };
-  var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision'], rush: ['kit-os', 'precision', 'keyline']};
+  var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision'], rush: ['kit-os', 'precision', 'keyline'],
+    route: ['kit-os', 'precision', 'keyline']};
 
   function loadFiles(list, done) {
     var i = 0;
@@ -174,8 +188,14 @@
 
   function bandNow() {
     var requested = query('band');
+    var grade = Number(query('grade'));
     if (requested === 'foundation' || requested === 'intermediate' || requested === 'senior') {
       return requested;
+    }
+    // An explicit ?grade= decides the band, so Grade 6 stays intermediate
+    // (Arcade Crew) and Grade 7 is senior (Studio Crew) whatever was saved.
+    if (grade >= 1 && grade <= 9 && root.ThinkaLessons && ThinkaLessons.bandForGrade) {
+      return ThinkaLessons.bandForGrade(grade);
     }
     if (root.ThinkaLessons) {
       return ThinkaLessons.resolveBand().band;

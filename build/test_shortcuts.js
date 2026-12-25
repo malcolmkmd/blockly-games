@@ -113,6 +113,26 @@ test('every shortcut string in the Week 4 sources (Evening Rush, Market Ledger) 
   assert.ok(/ThinkaOS\.bindKeys\(document, \{\s*'Ctrl\+S'/.test(ledger));
 });
 
+test('every shortcut string in the Week 5 sources (Karoo Trails, Relays, Network Lab) is whitelisted', () => {
+  ['appengine/lessons/route.js', 'appengine/lessons/route-bank.js', 'appengine/lessons/art/route-art.js',
+    'appengine/common/thinka_solver.js'].forEach((rel) => {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    shortcutStrings(src).forEach((combo) => {
+      assert.ok(OS.isAllowed(combo), rel + ' uses ' + combo);
+    });
+    NEVER.filter((combo) => combo.indexOf('+') !== -1).forEach((combo) => {
+      assert.strictEqual(src.indexOf("'" + combo + "'"), -1, rel + ' mentions ' + combo);
+    });
+  });
+  // Trails bind only Enter (run), Delete (remove a block) and Escape.
+  const route = fs.readFileSync(path.join(ROOT, 'appengine/lessons/route.js'), 'utf8');
+  const keys = route.match(/onKeys\(ctx, \{([\s\S]*?)\n {4}\}\);/);
+  assert.ok(keys, 'trail keys are bound through onKeys');
+  (keys[1].match(/^\s{6}(\w+):/gm) || []).map((k) => k.trim().replace(':', '')).forEach((k) => {
+    assert.ok(OS.isAllowed(k), 'route binds ' + k);
+  });
+});
+
 test('speedrun hints only teach whitelisted keys', () => {
   [7, 8, 9].forEach((grade) => {
     for (let seed = 1; seed <= 20; seed++) {

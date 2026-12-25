@@ -24,11 +24,12 @@
       arrows: ['right', 'up'],
       scene2: {cols: 2, rows: 1, start: {c: 0, r: 0}, charge: {c: 1, r: 0}, walls: []},
       predict: PREDICT,
+      // One turn up to the charger, so it isn't the predict trail again.
       program: {
-        cols: 3, rows: 1, start: {c: 0, r: 0}, charge: {c: 2, r: 0}, walls: [],
-        steps: ['right', 'right']
+        cols: 3, rows: 2, start: {c: 0, r: 1}, charge: {c: 1, r: 0},
+        walls: [{c: 0, r: 0}, {c: 2, r: 0}], steps: ['right', 'up']
       },
-      bug: {shown: ['right', 'up'], fixIndex: 1, fixTo: 'right'}
+      bug: {shown: ['right', 'right'], fixIndex: 1, fixTo: 'up'}
     },
     intermediate: {
       cell: 'mid',

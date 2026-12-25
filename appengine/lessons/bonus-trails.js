@@ -18,9 +18,21 @@
   if (!root.ThinkaBonus) {
     return;
   }
+  // Grades 4–9 keep going inside the route module (a tier-4 trail or an
+  // extra relay). Grades 1–3 keep the in-page challenge.
+  function startRoute(session) {
+    var grade = Number(session && session.grade) || 0;
+    if (grade >= 4) {
+      root.location.href = 'lesson-play.html?week=5&overtime=1&grade=' + grade + '&stay=1';
+      return;
+    }
+    ThinkaBonus.paintChallenge();
+  }
+
   ThinkaBonus.register('t1w5', {
     concept: 'Sequencing',
     generate: pack('A sequence is steps in', 'Order', ['Order', 'Colour', 'Speed']),
+    start: startRoute,
     makeFields: [{id: 'prompt', label: 'Ask about order'}, {id: 'answer', label: 'The answer'}]
   });
   ThinkaBonus.register('t1w6', {

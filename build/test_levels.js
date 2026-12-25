@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+/**
+ * `make test-levels`: every maze / path / grid level in the repo is proven
+ * winnable by a machine, and no two levels in a row feel the same.
+ * docs/plans/gr4-9-term1-plan.md §4.12.
+ *
+ * Sources come from build/level_sources.js (Blockly Maze, the Grades 1–3
+ * lessons and their Maze links, Week 5 Karoo Trails and Signal Relays, the
+ * Level 1 starter maps, the Fix-it Depot grid jobs). For each level:
+ *   1. Solvable: ThinkaSolver (appengine/common/thinka_solver.js) finds a
+ *      route from the start through every required collectible, switch
+ *      and gate to the goal, avoiding walls and hazards.
+ *   2. Caps: the route fits the level's block / step cap, and each
+ *      source's own checks (the Maze program search inside maxBlocks,
+ *      the per-grade slack and route limits, relay reference solutions
+ *      on 50 random inboxes at the published size and speed pars).
+ *   3. No near-repeats between consecutive levels in a track: layout
+ *      ≥ 85% the same (start-aligned, mirrored and rotated), the same
+ *      route shape with nothing new, or the same declared twist with
+ *      nothing growing. Deliberate repeats carry a written reason.
+ * The existing build/test_maze_levels.js checks run too.
+ *
+ * Run: node build/test_levels.js   (THINKA_LEVEL_SEEDS=50 for a quick run)
+ */
+'use strict';
+
+const {spawnSync} = require('child_process');
+const path = require('path');
+const sources = require('./level_sources.js');
+
+const Solver = sources.Solver;
+const failures = [];
+const allowed = [];
+const summary = [];
+let total = 0;
+
+function fail(source, track, entry, kind, reason) {
+  failures.push({source: source.id, track: track.id, level: entry ? entry.id : '', kind: kind, reason: reason});
+}
+
+function solutionOf(entry, res) {
+  if (entry.solution) {
+    return entry.solution;
+  }
+  return {actions: (res && res.route) || [], steps: (res && res.steps) || 0, turns: (res && res.turns) || 0,
+    blocks: entry.blocks || []};
+}
+
+for (const source of sources.SOURCES) {
+  const row = {id: source.id, label: source.label, tracks: 0, levels: 0, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+  let tracks;
+  try {
+    tracks = source.load();
+  } catch (err) {
+    fail(source, {id: '(load)'}, null, 'load', err.stack || String(err));
+    summary.push(row);
+    continue;
+  }
+  for (const track of tracks) {
+    row.tracks++;
+    let prev = null;
+    for (const entry of track.levels) {
+      row.levels++;
+      total++;
+      let res = null;
+      if (entry.missing) {
+        row.unsolvable++;
+        fail(source, track, entry, 'unsolvable', 'links to a level that does not exist');
+        prev = null;
+        continue;
+      }
+      if (entry.level) {
+        res = Solver.check(entry.level);
+        if (!res.solvable) {
+          row.unsolvable++;
+          fail(source, track, entry, 'unsolvable', res.reason || 'no route');
+        } else if (!res.ok) {
+          row.capped++;
+          fail(source, track, entry, 'cap', res.reason);
+        }
+      }
+      for (const fn of entry.checks || []) {
+        let why = '';
+        try {
+          why = fn(entry, res);
+        } catch (err) {
+          why = 'check threw: ' + err.message;
+        }
+        if (why) {
+          row.capped++;
+          fail(source, track, entry, 'cap', why);
+        }
+      }
+      entry.solutionShape = solutionOf(entry, res);
+      if (prev && !track.noRepeatCheck) {
+        const cmp = Solver.compare(
+            {level: prev.level, solution: prev.solutionShape, introduces: prev.introduces, decisions: prev.decisions},
+            {level: entry.level, solution: entry.solutionShape, introduces: entry.introduces, decisions: entry.decisions});
+        // An allowlisted repeat (practice: same idea, new map) still has to
+        // pass the layout check; only a debugging level may reuse its map.
+        const layoutOnly = cmp.layout >= 0.85 && entry.introduces !== 'debug';
+        if (cmp.repeat) {
+          if (entry.allowRepeat && !layoutOnly) {
+            row.allowed++;
+            if (!track.seeded) {
+              allowed.push(track.id + ': ' + prev.id + ' → ' + entry.id + ' (' + entry.allowRepeat + ')');
+            }
+          } else {
+            row.repeats++;
+            fail(source, track, entry, 'repeat', prev.id + ' and ' + entry.id + ': ' + cmp.reasons.join('; ') +
+                (entry.allowRepeat ? ' (allowlisted as "' + entry.allowRepeat + '", but the layout still repeats)' : ''));
+          }
+        }
+      }
+      prev = entry;
+    }
+  }
+  summary.push(row);
+}
+
+// Nothing under appengine/ defines a grid map without being registered.
+const registered = new Set();
+sources.SOURCES.forEach((s) => (s.files || []).forEach((f) => registered.add(f)));
+const unregistered = sources.gridFiles().filter((f) => !registered.has(f));
+for (const f of unregistered) {
+  failures.push({source: 'registry', track: '', level: f, kind: 'unregistered',
+    reason: f + ' defines grid levels but is not in build/level_sources.js'});
+}
+
+// The Blockly Maze's own structural, toolbox and solution checks.
+const maze = spawnSync(process.execPath, [path.join(__dirname, 'test_maze_levels.js')], {encoding: 'utf8'});
+const mazeLine = ((maze.stdout || '').trim().split('\n').pop() || '').trim();
+if (maze.status !== 0) {
+  failures.push({source: 'maze', track: 'test_maze_levels.js', level: '', kind: 'maze',
+    reason: (maze.stdout || '') + (maze.stderr || '')});
+}
+
+// ---------------------------------------------------------------------------
+// Plain-English report.
+
+function pad(s, n) {
+  s = String(s);
+  return s.length >= n ? s : s + ' '.repeat(n - s.length);
+}
+
+console.log('\nmake test-levels · ThinkaSolver over every grid level in the repo\n');
+console.log(pad('Source', 64) + pad('Tracks', 8) + pad('Levels', 8) + pad('Unsolvable', 12) + pad('Cap/rule', 10) +
+  pad('Repetitive', 12) + 'Allowlisted');
+let unsolvable = 0;
+let capped = 0;
+let repeats = 0;
+for (const r of summary) {
+  unsolvable += r.unsolvable;
+  capped += r.capped;
+  repeats += r.repeats;
+  console.log(pad(r.label, 64) + pad(r.tracks, 8) + pad(r.levels, 8) + pad(r.unsolvable, 12) + pad(r.capped, 10) +
+    pad(r.repeats, 12) + r.allowed);
+}
+console.log('\nBlockly Maze checks (build/test_maze_levels.js): ' + mazeLine);
+console.log('Registered grid sources: ' + Array.from(registered).sort().join(', '));
+if (allowed.length) {
+  console.log('\nDeliberate repeats (allowlist, with reasons):');
+  allowed.forEach((a) => console.log('  · ' + a));
+}
+if (failures.length) {
+  console.log('\nFailures:');
+  const shown = {};
+  for (const f of failures) {
+    const key = f.kind + '|' + f.reason;
+    shown[key] = (shown[key] || 0) + 1;
+    if (shown[key] > 3) continue;
+    console.log('  ✗ [' + f.kind + '] ' + f.source + ' · ' + f.track + ' · ' + f.level + '\n      ' + f.reason);
+  }
+}
+console.log('\nTotal levels checked: ' + total + ' · unsolvable: ' + unsolvable + ' · cap/rule failures: ' + capped +
+  ' · repetitive: ' + repeats + ' · unregistered sources: ' + unregistered.length);
+if (failures.length) {
+  process.exit(1);
+}
+console.log('test-levels passed');

@@ -11,7 +11,7 @@
  * Known solutions for stages 1-3 are still executed when present, as a
  * check that the intended teaching program still fits the star budget.
  *
- * Run: `node build/test_maze_levels.js`
+ * Run: `node build/test_maze_levels.js` (also folded into `make test-levels`)
  */
 'use strict';
 
@@ -591,12 +591,12 @@ const SOLUTIONS = {
   '1/sequence/1': [forward()],
   '1/sequence/2': [forward(), forward()],
   '1/sequence/3': [forward(), forward(), forward(), forward()],
-  '1/sequence/4': [forward(), forward(), forward(), forward()],
+  '1/sequence/4': [forward(), forward(), forward()],
   '1/sequence/5': [forward(), forward(), forward(), forward()],
 
   // Stage 1: turning.
   '1/turns/1': [forward(), right(), forward(), forward()],
-  '1/turns/2': [forward(), left(), forward(), forward()],
+  '1/turns/2': [forward(), forward(), left(), forward(), forward()],
   '1/turns/3': [forward(), forward(), left(), forward(), forward(), right(),
                 forward(), forward()],
   '1/turns/4': [forward(), forward(), forward(), left(), forward(), forward(),
@@ -625,7 +625,7 @@ const SOLUTIONS = {
 
   // Stage 2: repeat loops.
   '2/repeat/1': [loop(6, [forward()])],
-  '2/repeat/2': [loop(6, [forward()])],
+  '2/repeat/2': [loop(5, [forward()])],
   '2/repeat/3': [loop(4, [forward()]), right(), loop(4, [forward()]), right(),
                  loop(4, [forward()])],
   '2/repeat/4': [loop(6, [forward()]), left(), loop(4, [forward()])],
@@ -663,6 +663,15 @@ const SOLUTIONS = {
   '3/optimise/3': [loop(3, [loop(4, [forward()]), right()])],
   '3/optimise/4': [loop(3, [loop(6, [forward()]), right()])],
 };
+
+// `make test-levels` (build/test_levels.js) reuses the program search and
+// the recorded solutions; everything below runs only from the command line.
+module.exports = {
+  Levels, run, passes, findPass, blockCount, shortestActions, toolboxInfo, SOLUTIONS,
+};
+if (require.main !== module) {
+  return;
+}
 
 let passed = 0;
 let failed = 0;

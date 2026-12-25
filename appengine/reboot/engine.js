@@ -685,7 +685,7 @@
     var cracks = pack.cracks || [1, 2, 3];
     for (var i = 0; i < cols * rows; i++) {
       var cell = el('div', 'tile', '');
-      if ((!job.wide && i === 4) || (job.fix && cracks.indexOf(i) !== -1) || (!job.fix && i === 4)) {
+      if ((job.fix && cracks.indexOf(i) !== -1) || (!job.fix && i === 4)) {
         cell.classList.add('is-crack');
       }
       board.appendChild(cell);

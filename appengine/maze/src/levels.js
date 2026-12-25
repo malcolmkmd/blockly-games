@@ -266,6 +266,10 @@ const L_4 = [
  *   lockFirstBlock          Make the pre-placed block immovable.
  *   introDialogId           Modal shown once before the level starts.
  *   hints                   Ordered hint specs; the first applicable one shows.
+ *   introduces              The one new idea this level adds over the one
+ *                           before it (make test-levels repetition check).
+ *   practice                Why this level is deliberate practice: the same
+ *                           idea on a new map (the test-levels allowlist).
  *
  * Unit fields:
  *   explainer               Picture-book slides shown the first time a child
@@ -353,18 +357,20 @@ Maze.Levels.STAGES = [
           },
           {
             // Same idea facing south: "forward" is relative to the player.
+            // Three steps, so it isn't level 3 turned on its side.
             map: [
               [0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 2, 0, 0, 0],
               [0, 0, 0, 1, 0, 0, 0],
               [0, 0, 0, 1, 0, 0, 0],
-              [0, 0, 0, 1, 0, 0, 0],
               [0, 0, 0, 3, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 0, 0, 0, 0],
             ],
             startDirection: DIR_SOUTH,
             toolbox: T_MOVE,
-            targetBlocks: 4,
+            targetBlocks: 3,
+            introduces: 'facing south',
           },
           {
             // And facing west.
@@ -380,9 +386,11 @@ Maze.Levels.STAGES = [
             startDirection: DIR_WEST,
             toolbox: T_MOVE,
             targetBlocks: 4,
+            introduces: 'facing west',
           },
           {
             // Three steps east.  Still one instruction at a time.
+            practice: 'mixed-direction practice: east again, a shorter line',
             map: [
               [0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 0, 0, 0, 0],
@@ -411,6 +419,7 @@ Maze.Levels.STAGES = [
           },
           {
             // Two steps south.
+            practice: 'mixed-direction practice: a short line facing south',
             map: [
               [0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 2, 0, 0, 0],
@@ -487,19 +496,20 @@ Maze.Levels.STAGES = [
             ],
           },
           {
-            // One left turn.
+            // One left turn, two steps each side (not level 1 mirrored).
             map: [
               [0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 0, 0, 0, 0],
-              [0, 0, 0, 3, 0, 0, 0],
-              [0, 0, 0, 1, 0, 0, 0],
-              [0, 0, 2, 1, 0, 0, 0],
+              [0, 0, 0, 0, 3, 0, 0],
+              [0, 0, 0, 0, 1, 0, 0],
+              [0, 0, 2, 1, 1, 0, 0],
               [0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 0, 0, 0, 0],
             ],
             toolbox: T_TURN,
-            maxBlocks: 6,
-            targetBlocks: 4,
+            maxBlocks: 7,
+            targetBlocks: 5,
+            introduces: 'turn left',
           },
           {
             // Two turns.
@@ -594,19 +604,20 @@ Maze.Levels.STAGES = [
             targetBlocks: 7,
           },
           {
-            // Two left turns.
+            // Two left turns around a taller U (not level 8 mirrored).
             map: [
               [0, 0, 0, 0, 0, 0, 0],
-              [0, 0, 0, 0, 0, 0, 0],
               [0, 3, 1, 1, 0, 0, 0],
+              [0, 0, 0, 1, 0, 0, 0],
               [0, 0, 0, 1, 0, 0, 0],
               [0, 2, 1, 1, 0, 0, 0],
               [0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 0, 0, 0, 0],
             ],
             toolbox: T_TURN,
-            maxBlocks: 10,
-            targetBlocks: 7,
+            maxBlocks: 11,
+            targetBlocks: 9,
+            introduces: 'two left turns',
           },
           {
             // Four turns around a small block.
@@ -980,11 +991,11 @@ Maze.Levels.STAGES = [
             ],
           },
           {
-            // The same loop, facing north.
+            // The same loop, facing north, five times instead of six.
             map: [
               [0, 0, 0, 0, 0, 0, 0, 0, 0],
+              [0, 0, 0, 0, 0, 0, 0, 0, 0],
               [0, 0, 0, 0, 3, 0, 0, 0, 0],
-              [0, 0, 0, 0, 1, 0, 0, 0, 0],
               [0, 0, 0, 0, 1, 0, 0, 0, 0],
               [0, 0, 0, 0, 1, 0, 0, 0, 0],
               [0, 0, 0, 0, 1, 0, 0, 0, 0],
@@ -996,6 +1007,7 @@ Maze.Levels.STAGES = [
             toolbox: T_REPEAT,
             maxBlocks: 3,
             targetBlocks: 2,
+            introduces: 'facing north, a new count',
           },
           {
             // The same ring as the last unit, now with one loop per leg.
@@ -1070,6 +1082,7 @@ Maze.Levels.STAGES = [
             toolbox: T_REPEAT,
             maxBlocks: 3,
             targetBlocks: 2,
+            introduces: 'facing west, a new count',
           },
           {
             // Two equal legs of five.

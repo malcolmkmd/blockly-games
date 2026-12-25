@@ -372,7 +372,10 @@
       spots: [0, 1, 2, 3, 4, 5, 6, 7].map(function() {
         return {x: 10 + rand() * 72, y: 28 + rand() * 52};
       }),
-      cracks: shuffle(rand, [1, 2, 3, 4, 6, 7, 8, 9, 11, 12]).slice(0, job.tiles || 3)
+      // The small board keeps tile 4 for 3.1's single crack, so 3.2 never
+      // replays the 3.1 board (make test-levels repetition check).
+      cracks: shuffle(rand, job.wide ? [1, 2, 3, 4, 6, 7, 8, 9, 11, 12] : [1, 2, 3, 6, 7, 8, 9, 11, 12, 13, 14])
+          .slice(0, job.tiles || 3)
     };
   }
 

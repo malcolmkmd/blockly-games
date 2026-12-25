@@ -66,6 +66,11 @@
       "id": "t1w5",
       "label": "Week 5 · Sequencing",
       "world": "karoo",
+      "tracks": {
+        "early": {"grades": [1, 3], "player": "sequence"},
+        "arcade": {"grades": [4, 6], "player": "route"},
+        "studio": {"grades": [7, 9], "player": "route"}
+      },
       "parts": [
         {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w5_explainer"},
         {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w5_exercise"}

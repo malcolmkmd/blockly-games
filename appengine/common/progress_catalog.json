@@ -25,6 +25,10 @@
       "id": "t1w2",
       "label": "Week 2 · Mouse and Trackpad",
       "world": "veld",
+      "tracks": {
+        "early": {"grades": [1, 3], "player": "pointer"},
+        "studio": {"grades": [4, 9], "player": "precision"}
+      },
       "parts": [
         {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w2_explainer"},
         {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w2_exercise"}

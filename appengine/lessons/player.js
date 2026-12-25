@@ -950,7 +950,7 @@
           week: state.week,
           lessonId: state.lessonId,
           band: state.band,
-          grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || 1
+          grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || state.grade || 1
         });
       }
       return;
@@ -1033,7 +1033,7 @@
         week: state.week,
         lessonId: state.lessonId,
         band: state.band,
-        grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || 1,
+        grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || state.grade || 1,
         onDone: function() {
           if (root.ThinkaClass && ThinkaClass.finishAndSignOut && ThinkaClass.session) {
             ThinkaClass.finishAndSignOut();

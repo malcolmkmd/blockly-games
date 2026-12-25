@@ -178,6 +178,10 @@
       world: 'veld',
       ready: true,
       player: 'pointer',
+      tracks: {
+        early: {grades: [1, 3], player: 'pointer'},
+        studio: {grades: [4, 9], player: 'precision', label: 'Pixel Forge · Desk Speedrun'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: {
@@ -224,7 +228,9 @@
         'Explainer (5 min): Move, click, drag, double-click. Intermediate adds right-click, lasso and scroll. Senior practises editor habits.',
         'Exercise (10 min): Foundation Pop 1–2 with Relax, then Drag. Intermediate Pop 3–5 and Combo. Senior Pop 4–6 with grade letters.',
         'Share (3 min): What was harder, clicking or dragging?',
-        'Early finishers: Keep going for harder generated patterns, or make a firefly pattern for a classmate.'
+        'Early finishers: Keep going for harder generated patterns, or make a firefly pattern for a classmate.',
+        'Grades 4–6 (Pixel Forge): Gesture Gym, three blueprints with a click par, then pick a world and forge a hero.',
+        'Grades 7–9 (Desk Speedrun): Selection Mastery, ten Signal OS tasks with splits, then the project folder and hero sprite. Gr 8–9 add CAT file management.'
       ]
     },
     {

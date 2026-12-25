@@ -109,24 +109,41 @@
     root.document.head.appendChild(script);
   }
 
-  function loadBench(done) {
-    var files = [
-      'common/thinka_cart.js?v=thinka-lessons',
-      'lessons/kit.js?v=thinka-lessons',
-      'lessons/bench-names.js?v=thinka-lessons',
-      'lessons/bench-faults.js?v=thinka-lessons',
-      'lessons/art/bench-art.js?v=thinka-lessons',
-      'lessons/bench.js?v=thinka-lessons'
-    ];
+  // Modules with helpers (Grades 4–9) load their files in order.
+  var MODULE_FILES = {
+    bench: [
+      'common/thinka_cart.js',
+      'lessons/kit.js',
+      'lessons/bench-names.js',
+      'lessons/bench-faults.js',
+      'lessons/art/bench-art.js',
+      'lessons/bench.js'
+    ],
+    precision: [
+      'common/thinka_cart.js',
+      'lessons/kit.js',
+      'lessons/kit-os.js',
+      'lessons/precision-bank.js',
+      'lessons/art/precision-art.js',
+      'lessons/precision.js'
+    ]
+  };
+  var MODULE_CSS = {precision: ['kit-os']};
+
+  function loadFiles(list, done) {
     var i = 0;
     function next(err) {
-      if (err || i >= files.length) {
+      if (err || i >= list.length) {
         done(err);
         return;
       }
-      loadScript(files[i++], next);
+      loadScript(list[i++] + '?v=thinka-lessons', next);
     }
     next();
+  }
+
+  function loadBench(done) {
+    loadFiles(MODULE_FILES.bench, done);
   }
 
   function bandNow() {
@@ -190,9 +207,11 @@
     if (query('part') === 'exercise' && exerciseScenes && exerciseScenes.length) {
       root.ThinkaPlayer.startExercise();
     }
-    if (query('overtime') === '1' && grade >= 4 && root.ThinkaBench && ThinkaBench.setupOvertime) {
+    var overtime = (mod && mod.overtime) ||
+        (slug === 'bench' && root.ThinkaBench && ThinkaBench.setupOvertime);
+    if (query('overtime') === '1' && grade >= 4 && overtime) {
       root.ThinkaPlayer.start({
-        scenes: [{id: 'overtime', caption: '', setup: ThinkaBench.setupOvertime}],
+        scenes: [{id: 'overtime', caption: '', setup: overtime}],
         band: sceneBand,
         grade: grade,
         week: weekNum,
@@ -209,9 +228,10 @@
       return;
     }
     info = resolveSlug();
+    (MODULE_CSS[info.slug] || []).forEach(addCss);
     addCss(info.slug);
-    if (info.slug === 'bench') {
-      loadBench(function() {
+    if (MODULE_FILES[info.slug]) {
+      loadFiles(MODULE_FILES[info.slug], function() {
         startModule(info);
       });
       return;
@@ -222,6 +242,7 @@
   }
 
   root.ThinkaLessonLoader = {
+    MODULE_FILES: MODULE_FILES,
     resolveSlug: resolveSlug,
     startModule: startModule
   };

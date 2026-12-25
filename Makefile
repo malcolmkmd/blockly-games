@@ -80,6 +80,9 @@ test:
 	node build/test_lessons_play.js
 	node build/test_bench.js
 	node build/test_layout_768.js
+	node build/test_shortcuts.js
+	node build/test_precision.js
+	node build/test_w2_browser.js
 	node build/test_bonus.js
 	node build/test_report_copy.js
 	node build/test_rewards.js

@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+/**
+ * Signal OS shortcut whitelist. Chrome will not let a page block
+ * Ctrl+W/T/N/Tab, Alt+Tab, Alt+F4 or the Windows key, so no lesson may
+ * ever ask for them. Checks the kit's lists, bindKeys(), and every
+ * shortcut string in the Week 2 sources.
+ * Run: node build/test_shortcuts.js
+ */
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const sandbox = {console: console};
+vm.createContext(sandbox);
+['appengine/lessons/kit-os.js', 'appengine/lessons/precision-bank.js'].forEach((rel) => {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), sandbox);
+});
+const OS = sandbox.ThinkaOS;
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log('ok  ' + name);
+}
+
+const WHITELIST = ['Ctrl+A', 'Ctrl+C', 'Ctrl+X', 'Ctrl+V', 'Ctrl+Z', 'Ctrl+Y', 'Ctrl+F', 'Ctrl+S',
+  'Ctrl+B', 'Ctrl+I', 'Ctrl+U', 'Home', 'End', 'Shift+Home', 'Shift+End', 'F2', 'Delete', 'Enter', 'Escape'];
+['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((key) => {
+  WHITELIST.push(key, 'Shift+' + key, 'Ctrl+' + key, 'Ctrl+Shift+' + key);
+});
+const NEVER = ['Ctrl+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Shift+T', 'Ctrl+Shift+N',
+  'Ctrl+Shift+W', 'Alt+Tab', 'Alt+F4', 'Meta'];
+
+test('the allowed list is exactly the browser-capturable whitelist', () => {
+  assert.deepStrictEqual(Array.from(OS.ALLOWED).sort(), WHITELIST.slice().sort());
+});
+
+test('no uncapturable shortcut is allowed', () => {
+  NEVER.forEach((combo) => {
+    assert.strictEqual(OS.isAllowed(combo), false, combo);
+    assert.strictEqual(OS.isForbidden(combo), true, combo);
+  });
+});
+
+test('bindKeys refuses forbidden and unknown combos', () => {
+  const target = {addEventListener() {}, removeEventListener() {}};
+  NEVER.concat(['Ctrl+P', 'Ctrl+H', 'Ctrl+Shift+Z', 'Alt+ArrowLeft', 'F5', 'Ctrl+R']).forEach((combo) => {
+    const map = {};
+    map[combo] = () => {};
+    assert.throws(() => OS.bindKeys(target, map), /not capturable/, combo);
+  });
+  const ok = {};
+  WHITELIST.forEach((combo) => { ok[combo] = () => {}; });
+  assert.strictEqual(typeof OS.bindKeys(target, ok), 'function');
+});
+
+test('key events normalise the way Chrome reports them (Cmd counts as Ctrl)', () => {
+  const ev = (key, mods) => Object.assign({key: key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false}, mods || {});
+  assert.strictEqual(OS.normalize(ev('c', {ctrlKey: true})), 'Ctrl+C');
+  assert.strictEqual(OS.normalize(ev('z', {metaKey: true})), 'Ctrl+Z');
+  assert.strictEqual(OS.normalize(ev('ArrowDown', {shiftKey: true})), 'Shift+ArrowDown');
+  assert.strictEqual(OS.normalize(ev('ArrowLeft', {ctrlKey: true, shiftKey: true})), 'Ctrl+Shift+ArrowLeft');
+  assert.strictEqual(OS.normalize(ev('F2')), 'F2');
+  assert.strictEqual(OS.normalize(ev('Esc')), 'Escape');
+  assert.strictEqual(OS.normalize(ev('A', {shiftKey: true})), 'A');
+  assert.strictEqual(OS.normalize(ev('Tab', {altKey: true})), 'Alt+Tab');
+  assert.strictEqual(OS.isAllowed(OS.normalize(ev('w', {ctrlKey: true}))), false);
+});
+
+function shortcutStrings(src) {
+  const out = [];
+  const re = /'((?:Ctrl|Alt|Shift|Meta)\+[A-Za-z0-9+]*[A-Za-z0-9])'/g;
+  let m;
+  while ((m = re.exec(src))) {
+    out.push(m[1]);
+  }
+  return out;
+}
+
+test('every shortcut string in the Week 2 sources is whitelisted', () => {
+  ['appengine/lessons/kit-os.js', 'appengine/lessons/precision.js', 'appengine/lessons/precision-bank.js'].forEach((rel) => {
+    let src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    // The kit's own FORBIDDEN list names the bad combos on purpose.
+    src = src.replace(/var FORBIDDEN = \[[\s\S]*?\];/, '');
+    const found = shortcutStrings(src);
+    assert.ok(found.length > 0 || rel.indexOf('bank') === -1, rel);
+    found.forEach((combo) => {
+      assert.ok(OS.isAllowed(combo), rel + ' uses ' + combo);
+    });
+    NEVER.filter((combo) => combo.indexOf('+') !== -1).forEach((combo) => {
+      assert.strictEqual(src.indexOf("'" + combo + "'"), -1, rel + ' mentions ' + combo);
+    });
+  });
+});
+
+test('speedrun hints only teach whitelisted keys', () => {
+  [7, 8, 9].forEach((grade) => {
+    for (let seed = 1; seed <= 20; seed++) {
+      sandbox.PrecisionBank.speedrun(grade, seed).tasks.forEach((task) => {
+        (task.keys.keys || []).forEach((combo) => {
+          assert.ok(OS.isAllowed(combo), task.kind + ' hints ' + combo);
+        });
+      });
+    }
+  });
+});
+
+test('keyboard-only tasks never need the mouse', () => {
+  const mouseOnly = ['snap', 'sort-size', 'cat-sort', 'cat-zip', 'range-move', 'cat-ext', 'cat-search'];
+  [8, 9].forEach((grade) => {
+    for (let seed = 1; seed <= 20; seed++) {
+      sandbox.PrecisionBank.speedrun(grade, seed).tasks.filter((t) => t.kb).forEach((task) => {
+        assert.strictEqual(mouseOnly.indexOf(task.kind), -1, task.kind);
+        assert.ok((task.keys.keys || []).length > 0, task.kind + ' has a key route');
+      });
+    }
+  });
+});
+
+console.log('\n' + passed + ' tests passed');

@@ -35,6 +35,11 @@
 
   function start(session) {
     var band = (session && session.band) || 'foundation';
+    var grade = Number(session && session.grade) || 0;
+    if (grade >= 4) {
+      root.location.href = 'lesson-play.html?week=2&overtime=1&grade=' + grade + '&stay=1';
+      return;
+    }
     root.location.href = 'bonus.html?week=2&band=' + encodeURIComponent(band);
   }
 

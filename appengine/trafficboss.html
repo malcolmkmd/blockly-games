@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Traffic Boss — South African smart city intersection coding simulator for Grades 5–9.">
+  <title>Thinka Games : Traffic Boss</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka-sfx.js?v=signal-paper"></script>
+  <script src="common/thinka_synth.js?v=wave4"></script>
+  <script src="common/thinka-bot.js?v=signal-paper"></script>
+  <script src="common/thinka-phaser.js?v=phaser-390"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #FBF6EC; color: #241C35;
+      font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+    }
+    .tb-shell {
+      display: flex; flex-direction: column; width: 100vw; height: 100vh;
+      max-width: 100vw; max-height: 100vh; overflow: hidden;
+    }
+    .tb-header {
+      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      background: #FFFFFF; border-bottom: 3px solid #241C35;
+      height: 54px; flex: 0 0 54px;
+    }
+    .tb-back {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+      background: #FBF6EC; color: #241C35; border: 2px solid #241C35;
+      border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 13px;
+      box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+    }
+    .tb-title {
+      font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
+      font-size: 19px; font-weight: 800; margin: 0; white-space: nowrap;
+    }
+    .tb-badge {
+      padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      border: 2px solid #241C35; background: #FFC233; color: #241C35; white-space: nowrap;
+    }
+    .tb-levels {
+      display: flex; gap: 4px; align-items: center; margin-left: auto;
+    }
+    .tb-lvl-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 2px solid #241C35;
+      background: #FBF6EC; color: #241C35; font-weight: 800; font-size: 12px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .tb-lvl-btn.active { background: #FF5A1F; color: #FFFFFF; }
+    .tb-lvl-btn.done { background: #1FA463; color: #FFFFFF; }
+    .tb-btn {
+      padding: 6px 11px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-weight: 800; font-size: 13px;
+      cursor: pointer; box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+    }
+    .tb-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #241C35; }
+    .tb-btn--go { background: #1FA463; color: #FFFFFF; }
+    .tb-btn--ember { background: #FF5A1F; color: #FFFFFF; }
+    .tb-btn--sun { background: #FFC233; color: #241C35; }
+    .tb-main {
+      display: grid; grid-template-columns: 455px 1fr; gap: 12px;
+      padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
+    }
+    .tb-panel {
+      display: flex; flex-direction: column; gap: 7px; background: #FFFFFF;
+      border: 3px solid #241C35; border-radius: 16px; padding: 10px;
+      box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden;
+    }
+    .tb-goal {
+      background: #FFF9E6; border: 2px solid #241C35; border-radius: 12px;
+      padding: 8px 10px; font-size: 13px; line-height: 1.35; flex: 0 0 auto;
+    }
+    .tb-goal-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .tb-goal strong { font-size: 14px; }
+    .tb-par { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #FFC233; border: 1.5px solid #241C35; }
+    .tb-palette {
+      display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto;
+      padding: 6px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 12px;
+    }
+    .tb-chip {
+      padding: 3px 7px; border-radius: 8px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-size: 11.5px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .tb-chip--sig { background: #DAF5E6; }
+    .tb-chip--safe { background: #E0F7F4; }
+    .tb-chip--ctrl { background: #FFF3CC; }
+    .tb-chip--fn { background: #EFE9FF; }
+    .tb-workspace {
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+      padding: 6px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 12px;
+    }
+    .tb-empty { color: #6B617A; font-size: 13px; text-align: center; padding: 18px 8px; }
+    .tb-block {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      padding: 5px 8px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; font-size: 12px; font-weight: 700;
+    }
+    .tb-block--sig { background: #DAF5E6; }
+    .tb-block--safe { background: #E0F7F4; }
+    .tb-block--ctrl { background: #FFF3CC; }
+    .tb-block--fn { background: #EFE9FF; }
+    .tb-block select, .tb-block input {
+      font: inherit; font-weight: 800; border: 2px solid #241C35; border-radius: 6px;
+      padding: 1px 4px; background: #FFFFFF; color: #241C35;
+    }
+    .tb-block-body {
+      width: 100%; margin-top: 4px; padding: 5px 6px 5px 12px;
+      border-left: 4px solid #241C35; border-radius: 6px;
+      background: rgba(255,255,255,0.65); display: flex; flex-direction: column; gap: 4px;
+    }
+    .tb-block-body.selected { outline: 2.5px solid #FF5A1F; background: #FFF5EE; }
+    .tb-del {
+      margin-left: auto; border: 1.5px solid #241C35; background: #FBF6EC;
+      border-radius: 6px; font-weight: 800; cursor: pointer; padding: 1px 6px; font-size: 11px;
+    }
+    .tb-actions {
+      display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 0 0 auto;
+    }
+    .tb-feedback {
+      flex: 0 0 auto; padding: 8px 10px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FBF6EC; font-size: 12.5px; font-weight: 700; line-height: 1.3;
+      min-height: 40px;
+    }
+    .tb-feedback.pass { background: #DAF5E6; border-color: #1FA463; }
+    .tb-feedback.retry { background: #EFE9FF; border-color: #8B6CF6; color: #241C35; }
+    .tb-stage-wrap {
+      display: flex; align-items: center; justify-content: center;
+      background: #FBF6EC; border: 3px solid #241C35; border-radius: 16px;
+      box-shadow: 0 4px 0 #241C35; overflow: hidden; min-height: 0; position: relative;
+    }
+    #tbStage { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    #tbStage canvas { max-width: 100%; max-height: 100%; display: block; }
+  </style>
+</head>
+<body>
+<div class="tb-shell">
+  <header class="tb-header">
+    <a class="tb-back" href="index.html">← Hub</a>
+    <h1 class="tb-title">Traffic Boss</h1>
+    <span class="tb-badge">Gr 5–9 · Smart City</span>
+    <div class="tb-levels" id="tbLevels" role="navigation" aria-label="Traffic Boss levels"></div>
+    <button type="button" class="tb-btn tb-btn--sun" id="tbHintBtn">Hint</button>
+  </header>
+
+  <main class="tb-main">
+    <section class="tb-panel" aria-label="Traffic signal program">
+      <div class="tb-goal">
+        <div class="tb-goal-head">
+          <strong id="tbGoalTitle">Level 1</strong>
+          <span class="tb-par" id="tbParBadge">Par: 2 blocks</span>
+        </div>
+        <div id="tbGoalText">Clear every vehicle and learner safely with zero collisions.</div>
+      </div>
+
+      <div class="tb-palette" id="tbPalette" aria-label="Coding blocks">
+        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ns">set N-S light</button>
+        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ew">set E-W light</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="crosswalk">open crosswalk</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="solar">switch solar backup</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="wait">wait N ticks</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="repeat">repeat N</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ns_q">if N-S queue &gt;= N</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ew_q">if E-W queue &gt;= N</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ns">if ambulance N-S</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ew">if ambulance E-W</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ped">if pedestrian</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_power">if grid power off</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_and">if A AND B</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_or">if A OR B</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="else">else</button>
+        <button type="button" class="tb-chip tb-chip--fn" data-add="define_priorityRule">define priorityRule</button>
+        <button type="button" class="tb-chip tb-chip--fn" data-add="call_priorityRule">call priorityRule</button>
+      </div>
+
+      <div class="tb-workspace" id="tbWorkspace" aria-label="Program blocks"></div>
+
+      <div class="tb-actions">
+        <button type="button" class="tb-btn tb-btn--go" id="tbRunBtn">▶ Run Signals</button>
+        <button type="button" class="tb-btn" id="tbResetBtn">Reset</button>
+        <button type="button" class="tb-btn" id="tbClearBtn">Clear</button>
+        <button type="button" class="tb-btn tb-btn--ember" id="tbNextBtn" hidden>Next Level →</button>
+      </div>
+
+      <div class="tb-feedback" id="tbFeedback" role="status" aria-live="polite">
+        Program the Joburg smart intersection and press Run Signals!
+      </div>
+    </section>
+
+    <section class="tb-stage-wrap" aria-label="Smart City Intersection stage">
+      <div id="tbStage"></div>
+    </section>
+  </main>
+</div>
+<script src="trafficboss-phaser.js?v=wave4s2"></script>
+</body>
+</html>

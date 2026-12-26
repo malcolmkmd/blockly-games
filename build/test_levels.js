@@ -229,6 +229,31 @@ for (const r of rrResults) {
 }
 summary.push(rrRow);
 
+// Wave 4 Slice 2: Traffic Boss (12), Code Breaker (12).
+const TrafficBoss = require('../appengine/trafficboss-phaser.js');
+const tbResults = TrafficBoss.verifyAllLevels();
+const tbRow = {label: 'Traffic Boss (appengine/trafficboss-phaser.js)', tracks: 1, levels: tbResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of tbResults) {
+  total++;
+  if (!r.pass) {
+    tbRow.unsolvable++;
+    failures.push({source: 'trafficboss', track: 'intersections', level: 'L' + r.id, kind: 'unsolvable', reason: r.reason || 'Traffic Boss solution did not pass'});
+  }
+}
+summary.push(tbRow);
+
+const CodeBreaker = require('../appengine/codebreaker-phaser.js');
+const cbResults = CodeBreaker.verifyAllLevels();
+const cbRow = {label: 'Code Breaker (appengine/codebreaker-phaser.js)', tracks: 1, levels: cbResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of cbResults) {
+  total++;
+  if (!r.pass) {
+    cbRow.unsolvable++;
+    failures.push({source: 'codebreaker', track: 'vaults', level: 'L' + r.id, kind: 'unsolvable', reason: r.reason || 'Code Breaker solution did not pass'});
+  }
+}
+summary.push(cbRow);
+
 // The Blockly Maze's own structural, toolbox and solution checks.
 const maze = spawnSync(process.execPath, [path.join(__dirname, 'test_maze_levels.js')], {encoding: 'utf8'});
 const mazeLine = ((maze.stdout || '').trim().split('\n').pop() || '').trim();

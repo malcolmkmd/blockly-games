@@ -455,7 +455,10 @@ function startHints_() {
  * Initialize Blockly and the maze.  Called on page load.
  */
 function init() {
-  if (Maze.Select.isRequested()) {
+  const phaserOff = BlocklyGames.getStringParamFromUrl('phaser', '') === '0';
+  const wantPicker = BlocklyGames.getStringParamFromUrl('picker', '') === '1';
+  const hasMazePhaser = !phaserOff && !!(window['ThinkaMazePhaser'] && window['ThinkaMazePhaser']['attach']);
+  if ((!hasMazePhaser || wantPicker) && Maze.Select.isRequested()) {
     Maze.Select.init();
     return;
   }
@@ -585,7 +588,9 @@ function init() {
     });
   }
 
-  if (lesson) {
+  if (hasMazePhaser) {
+    // Phaser 3 Maze Worlds has its own concrete prompt & coach bar.
+  } else if (lesson) {
     // The lesson explainer just played. Open the maze itself.
     startHints_();
   } else if (Maze.Explain.has(unit_)) {
@@ -627,6 +632,9 @@ function init() {
   BlocklyCode.importInterpreter();
   // Lazy-load the syntax-highlighting.
   BlocklyCode.importPrettify();
+  if (hasMazePhaser) {
+    window['ThinkaMazePhaser']['attach']();
+  }
 }
 
 /**

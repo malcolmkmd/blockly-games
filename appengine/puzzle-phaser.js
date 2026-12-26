@@ -1,0 +1,1226 @@
+/**
+ * @license
+ * Copyright 2026 Thinka
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * Puzzle Warm-Up — 5-Round Phaser 3 SA Animals & Tech Matching Game.
+ *
+ * Wired into appengine/puzzle.html (with ?phaser=0 fallback to Classic Puzzle):
+ *   Round 1: South African Animals (Lion, African Penguin, Pangolin, Ostrich)
+ *   Round 2: Computer Parts (Camera, Mic, Keyboard, Speaker — g1w1 sprites)
+ *   Round 3: Robots & Sensors (Light Sensor, Wheel Motor, Battery, Screen)
+ *   Round 4: Inputs vs Outputs (sort into Sensing vs Acting bins)
+ *   Round 5: Speed Round (45-second lightning mix for bonus stars)
+ *
+ * 100% offline, Canvas 2D renderer, Signal & Paper palette (jacaranda #8B6CF6
+ * for gentle try-again — NEVER red). Fits 1366x768 with zero scrolling.
+ */
+(function(root) {
+  'use strict';
+
+  var W = 1366;
+  var H = 716;
+
+  var ROUNDS = [
+    {
+      id: 'sa-animals',
+      num: 1,
+      title: 'Round 1 · South African Animals',
+      shortTitle: 'SA Animals',
+      mode: 'match',
+      prompt: 'Tap or drag each South African animal onto its matching clue card!',
+      accent: 0xFF5A1F,
+      accentCss: '#FF5A1F',
+      items: [
+        {
+          id: 'lion',
+          label: 'Lion',
+          sub: '4 legs · Savanna',
+          icon: 'lion',
+          color: 0xFFC233,
+          targetLabel: '4 legs · Loud roar',
+          targetSub: 'Lives in a pride on the savanna',
+          hint: 'Think of the big cat with a golden mane and 4 strong legs!'
+        },
+        {
+          id: 'penguin',
+          label: 'African Penguin',
+          sub: '2 flippers · Coast',
+          icon: 'penguin',
+          color: 0x3FA9F5,
+          targetLabel: '2 flippers · Swims fast',
+          targetSub: 'Waddles on Boulders Beach',
+          hint: 'Which black-and-white bird loves swimming near Cape Town?'
+        },
+        {
+          id: 'pangolin',
+          label: 'Pangolin',
+          sub: 'Scales · Shy hero',
+          icon: 'pangolin',
+          color: 0x14B8A6,
+          targetLabel: 'Tough scales · Eats ants',
+          targetSub: 'Rolls into a tight armoured ball',
+          hint: 'This shy South African mammal wears shiny scales for armour!'
+        },
+        {
+          id: 'ostrich',
+          label: 'Ostrich',
+          sub: '2 long legs · Karoo',
+          icon: 'ostrich',
+          color: 0x8B6CF6,
+          targetLabel: '2 long legs · Fastest bird',
+          targetSub: 'Sprints across the dry Karoo',
+          hint: 'Look for the tall bird with 2 super-long running legs!'
+        }
+      ]
+    },
+    {
+      id: 'computer-parts',
+      num: 2,
+      title: 'Round 2 · Computer Parts',
+      shortTitle: 'Computer Parts',
+      mode: 'match',
+      prompt: 'Match each computer part to what it helps you do!',
+      accent: 0x3FA9F5,
+      accentCss: '#3FA9F5',
+      items: [
+        {
+          id: 'camera',
+          label: 'Camera',
+          sub: 'Webcam lens',
+          sprite: 'part-camera',
+          color: 0x3FA9F5,
+          targetLabel: 'Sees you & takes photos',
+          targetSub: 'Captures pictures and video',
+          hint: 'Which part has a round glass lens that sees your face?'
+        },
+        {
+          id: 'mic',
+          label: 'Microphone',
+          sub: 'Voice pickup',
+          sprite: 'part-mic',
+          color: 0x8B6CF6,
+          targetLabel: 'Listens to your voice',
+          targetSub: 'Records talking and singing',
+          hint: 'Which part hears your voice when you speak to the computer?'
+        },
+        {
+          id: 'keyboard',
+          label: 'Keyboard',
+          sub: 'Letter keys',
+          sprite: 'part-keyboard',
+          color: 0xFF5A1F,
+          targetLabel: 'Types letters & code',
+          targetSub: 'Press keys to write words',
+          hint: 'Which part is covered in letter and number keys?'
+        },
+        {
+          id: 'speaker',
+          label: 'Speaker',
+          sub: 'Sound waves',
+          sprite: 'part-speaker',
+          color: 0x1FA463,
+          targetLabel: 'Plays music & beeps',
+          targetSub: 'Sends sound out to your ears',
+          hint: 'Which part lets you hear music and game sounds?'
+        }
+      ]
+    },
+    {
+      id: 'robots-sensors',
+      num: 3,
+      title: 'Round 3 · Robots & Sensors',
+      shortTitle: 'Robots & Sensors',
+      mode: 'match',
+      prompt: 'Snap each robot part onto the job it does inside Thinka Bot!',
+      accent: 0x14B8A6,
+      accentCss: '#14B8A6',
+      items: [
+        {
+          id: 'light-sensor',
+          label: 'Light Sensor',
+          sub: 'Bright or dark',
+          icon: 'sensor',
+          color: 0xFFC233,
+          targetLabel: 'Spots bright & dark',
+          targetSub: 'Tells the robot when lights turn on',
+          hint: 'A sensor checks the world — which one measures sunshine and shade?'
+        },
+        {
+          id: 'wheel-motor',
+          label: 'Wheel Motor',
+          sub: 'Spinning gear',
+          icon: 'motor',
+          color: 0xFF5A1F,
+          targetLabel: 'Spins to drive forward',
+          targetSub: 'Turns electricity into movement',
+          hint: 'Which spinning part makes the robot roll across the floor?'
+        },
+        {
+          id: 'battery',
+          label: 'Battery Pack',
+          sub: 'Stored energy',
+          icon: 'battery',
+          color: 0x1FA463,
+          targetLabel: 'Powers the whole robot',
+          targetSub: 'Stores energy so the bot wakes up',
+          hint: 'Without stored power, the robot cannot turn on!'
+        },
+        {
+          id: 'screen',
+          label: 'LED Screen',
+          sub: 'Glowing display',
+          icon: 'screen',
+          color: 0x3FA9F5,
+          targetLabel: 'Shows messages & scores',
+          targetSub: 'Lights up pictures and text',
+          hint: 'Which part glows to show you words, smiles, and stars?'
+        }
+      ]
+    },
+    {
+      id: 'inputs-outputs',
+      num: 4,
+      title: 'Round 4 · Inputs vs Outputs',
+      shortTitle: 'Inputs vs Outputs',
+      mode: 'sort',
+      prompt: 'Sort each card into Inputs (Sensing) or Outputs (Acting)!',
+      accent: 0x8B6CF6,
+      accentCss: '#8B6CF6',
+      bins: [
+        {
+          id: 'input',
+          title: 'INPUTS · Sensing',
+          sub: 'Brings info INTO the computer or robot',
+          color: 0x3FA9F5,
+          bg: 0xDDF0FE
+        },
+        {
+          id: 'output',
+          title: 'OUTPUTS · Acting',
+          sub: 'Sends sound, light, or motion OUT',
+          color: 0xFF5A1F,
+          bg: 0xFFE3D6
+        }
+      ],
+      items: [
+        {id: 'io-cam', label: 'Camera', sub: 'Sees pictures', bin: 'input', sprite: 'part-camera', color: 0x3FA9F5, hint: 'A camera takes light IN so the computer can see — that is an Input!'},
+        {id: 'io-spk', label: 'Speaker', sub: 'Plays sound', bin: 'output', sprite: 'part-speaker', color: 0x1FA463, hint: 'A speaker sends sound OUT to your ears — that is an Output!'},
+        {id: 'io-mic', label: 'Microphone', sub: 'Hears voice', bin: 'input', sprite: 'part-mic', color: 0x8B6CF6, hint: 'A microphone listens and brings your voice IN — Input!'},
+        {id: 'io-motor', label: 'Wheel Motor', sub: 'Drives wheels', bin: 'output', icon: 'motor', color: 0xFF5A1F, hint: 'A motor makes the robot move OUT in the world — Output!'},
+        {id: 'io-sensor', label: 'Light Sensor', sub: 'Measures light', bin: 'input', icon: 'sensor', color: 0xFFC233, hint: 'A sensor checks the world and sends info IN — Input!'},
+        {id: 'io-screen', label: 'LED Screen', sub: 'Shows pictures', bin: 'output', icon: 'screen', color: 0x14B8A6, hint: 'A screen shines pictures OUT to your eyes — Output!'}
+      ]
+    },
+    {
+      id: 'speed-round',
+      num: 5,
+      title: 'Round 5 · 45s Speed Round',
+      shortTitle: 'Speed Round',
+      mode: 'speed',
+      durationSec: 45,
+      prompt: 'Lightning round! Tap the matching answer before the 45-second timer ends for bonus stars!',
+      accent: 0xFFC233,
+      accentCss: '#FFC233',
+      questions: [
+        {q: 'Which SA animal rolls into a scaly armoured ball?', choices: ['Pangolin', 'Lion', 'Ostrich'], answer: 0, hint: 'Pangolins have protective scales!'},
+        {q: 'Which computer part listens to your voice?', choices: ['Speaker', 'Microphone', 'Screen'], answer: 1, hint: 'A microphone hears your voice.'},
+        {q: 'Is a Camera an Input or an Output?', choices: ['Input (Sensing)', 'Output (Acting)'], answer: 0, hint: 'Cameras take pictures IN, so they are Inputs.'},
+        {q: 'Which robot part spins to drive forward?', choices: ['Battery', 'Light Sensor', 'Wheel Motor'], answer: 2, hint: 'Wheel motors spin to make the bot roll!'},
+        {q: 'Which bird swims fast at Boulders Beach?', choices: ['African Penguin', 'Ostrich', 'Lion'], answer: 0, hint: 'African Penguins use flippers to swim!'},
+        {q: 'Is a Speaker an Input or an Output?', choices: ['Input (Sensing)', 'Output (Acting)'], answer: 1, hint: 'Speakers send sound OUT, so they are Outputs.'},
+        {q: 'Which computer part types letters and code?', choices: ['Camera', 'Keyboard', 'Speaker'], answer: 1, hint: 'You press keys on a keyboard to type!'},
+        {q: 'Which robot part stores energy to wake up the bot?', choices: ['Battery Pack', 'LED Screen', 'Light Sensor'], answer: 0, hint: 'A battery pack stores power for the robot.'}
+      ]
+    }
+  ];
+
+  function loadProgress() {
+    var data = {completed: {}, stars: 0, bestSpeed: 0};
+    try {
+      var raw = root.localStorage && localStorage.getItem('thinka_puzzle_rounds');
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          data.completed = parsed.completed || {};
+          data.stars = Number(parsed.stars) || 0;
+          data.bestSpeed = Number(parsed.bestSpeed) || 0;
+        }
+      }
+    } catch (e) {}
+    return data;
+  }
+
+  function saveProgress(roundId, earnedStars, speedScore) {
+    var data = loadProgress();
+    var prev = Number(data.completed[roundId]) || 0;
+    if (earnedStars > prev) {
+      data.completed[roundId] = earnedStars;
+    }
+    var total = 0;
+    Object.keys(data.completed).forEach(function(k) {
+      total += Number(data.completed[k]) || 0;
+    });
+    data.stars = total;
+    if (speedScore && speedScore > data.bestSpeed) {
+      data.bestSpeed = speedScore;
+    }
+    try {
+      localStorage.setItem('thinka_puzzle_rounds', JSON.stringify(data));
+      localStorage.setItem('thinka_puzzle_stars', String(total));
+      // Keep standard Blockly Games completion key so Hub & Parent Report show Puzzle done!
+      if (!localStorage.getItem('puzzle1')) localStorage.setItem('puzzle1', '<xml></xml>');
+    } catch (e) {}
+    try {
+      if (root.ThinkaClass && typeof root.ThinkaClass.report === 'function') {
+        root.ThinkaClass.report('puzzle', {round: roundId, stars: earnedStars, totalStars: total});
+      }
+    } catch (e2) {}
+    return data;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(ch) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch];
+    });
+  }
+
+  function drawVectorIcon(g, icon, cx, cy, accent) {
+    g.clear();
+    if (icon === 'lion') {
+      g.fillStyle(0xE07A22, 1);
+      for (var i = 0; i < 12; i++) {
+        var a = (i / 12) * Math.PI * 2;
+        g.fillCircle(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20, 8);
+      }
+      g.fillStyle(0xFFC233, 1);
+      g.fillCircle(cx, cy, 17);
+      g.fillStyle(0x241C35, 1);
+      g.fillCircle(cx - 6, cy - 3, 2.5);
+      g.fillCircle(cx + 6, cy - 3, 2.5);
+      g.fillTriangle(cx - 4, cy + 2, cx + 4, cy + 2, cx, cy + 7);
+    } else if (icon === 'penguin') {
+      g.fillStyle(0x241C35, 1);
+      g.fillEllipse(cx, cy + 2, 30, 38);
+      g.fillStyle(0xFFFFFF, 1);
+      g.fillEllipse(cx, cy + 6, 18, 26);
+      g.fillStyle(0x241C35, 1);
+      g.fillCircle(cx - 5, cy - 8, 2.3);
+      g.fillCircle(cx + 5, cy - 8, 2.3);
+      g.fillStyle(0xFF5A1F, 1);
+      g.fillTriangle(cx - 4, cy - 4, cx + 4, cy - 4, cx, cy + 2);
+    } else if (icon === 'pangolin') {
+      g.fillStyle(0x14B8A6, 1);
+      g.fillEllipse(cx, cy + 4, 40, 26);
+      g.lineStyle(2, 0x0B7A6E, 1);
+      g.strokeEllipse(cx, cy + 4, 40, 26);
+      for (var row = -1; row <= 1; row++) {
+        for (var col = -1; col <= 1; col++) {
+          g.fillStyle(0x0D9488, 1);
+          g.fillTriangle(cx + col * 10 - 5, cy + row * 7 + 4, cx + col * 10 + 5, cy + row * 7 + 4, cx + col * 10, cy + row * 7 + 10);
+        }
+      }
+      g.fillStyle(0x241C35, 1);
+      g.fillCircle(cx + 15, cy + 1, 2.5);
+    } else if (icon === 'ostrich') {
+      g.lineStyle(4, 0x5B5170, 1);
+      g.lineBetween(cx - 5, cy + 4, cx - 7, cy + 22);
+      g.lineBetween(cx + 5, cy + 4, cx + 7, cy + 22);
+      g.fillStyle(0x241C35, 1);
+      g.fillEllipse(cx, cy + 2, 28, 20);
+      g.fillStyle(0xF2EADB, 1);
+      g.fillRoundedRect(cx + 5, cy - 20, 7, 20, 3);
+      g.fillCircle(cx + 9, cy - 21, 7);
+      g.fillStyle(0xFF5A1F, 1);
+      g.fillTriangle(cx + 15, cy - 23, cx + 15, cy - 18, cx + 23, cy - 20);
+      g.fillStyle(0x241C35, 1);
+      g.fillCircle(cx + 11, cy - 22, 2);
+    } else if (icon === 'sensor') {
+      g.fillStyle(0xFFC233, 0.25);
+      g.fillCircle(cx, cy, 24);
+      g.fillStyle(0xFFC233, 1);
+      g.fillCircle(cx, cy, 13);
+      g.lineStyle(3, 0xFF5A1F, 1);
+      for (var r = 0; r < 8; r++) {
+        var ang = (r / 8) * Math.PI * 2;
+        g.lineBetween(cx + Math.cos(ang) * 16, cy + Math.sin(ang) * 16, cx + Math.cos(ang) * 23, cy + Math.sin(ang) * 23);
+      }
+    } else if (icon === 'motor') {
+      g.fillStyle(0x241C35, 1);
+      g.fillCircle(cx, cy, 22);
+      g.lineStyle(4, 0xFF5A1F, 1);
+      g.strokeCircle(cx, cy, 18);
+      g.fillStyle(0xFFC233, 1);
+      g.fillCircle(cx, cy, 8);
+    } else if (icon === 'battery') {
+      g.fillStyle(0x1FA463, 1);
+      g.fillRoundedRect(cx - 18, cy - 13, 34, 26, 5);
+      g.fillStyle(0x241C35, 1);
+      g.fillRect(cx + 16, cy - 6, 5, 12);
+      g.fillStyle(0xFFFFFF, 1);
+      g.fillRect(cx - 12, cy - 8, 6, 16);
+      g.fillRect(cx - 3, cy - 8, 6, 16);
+      g.fillRect(cx + 6, cy - 8, 6, 16);
+    } else if (icon === 'screen') {
+      g.fillStyle(0x241C35, 1);
+      g.fillRoundedRect(cx - 22, cy - 16, 44, 30, 6);
+      g.fillStyle(0x3FA9F5, 1);
+      g.fillRoundedRect(cx - 17, cy - 11, 34, 20, 4);
+      g.fillStyle(0xFFFFFF, 1);
+      g.fillCircle(cx - 6, cy - 2, 2.5);
+      g.fillCircle(cx + 6, cy - 2, 2.5);
+      g.fillRect(cx - 5, cy + 4, 10, 2.5);
+    } else {
+      g.fillStyle(accent || 0x14B8A6, 1);
+      g.fillCircle(cx, cy, 18);
+    }
+  }
+
+  function mount(hostEl, opts) {
+    opts = opts || {};
+    var TP = root.ThinkaPhaser;
+    if (!TP || !hostEl) {
+      if (opts.onFail) opts.onFail('no-phaser');
+      return null;
+    }
+    var C = TP.C;
+    var CSS = TP.CSS;
+    var FONTS = TP.FONTS;
+
+    var handle = null;
+    var sceneRef = null;
+    var roundIdx = 0;
+    var progress = loadProgress();
+    var ready = false;
+    var state = {
+      roundIdx: 0,
+      roundId: ROUNDS[0].id,
+      matchedCount: 0,
+      totalCount: ROUNDS[0].items.length,
+      mistakes: 0,
+      selectedCardId: null,
+      speedIdx: 0,
+      speedScore: 0,
+      speedTimeLeft: 45,
+      speedActive: false,
+      completedRounds: Object.keys(progress.completed).length,
+      totalStars: progress.stars
+    };
+
+    var roundLayer = null;
+    var botImg = null;
+    var botSpeech = null;
+    var headerBadge = null;
+    var starsText = null;
+    var roundProgressText = null;
+    var speedTimerEvent = null;
+    var speedTimerText = null;
+    var cards = [];
+    var slots = [];
+
+    function notifyHeader() {
+      if (typeof opts.onStateChange === 'function') {
+        opts.onStateChange(getState());
+      }
+    }
+
+    function getState() {
+      return {
+        ready: ready,
+        roundIdx: state.roundIdx,
+        roundId: state.roundId,
+        roundCount: ROUNDS.length,
+        matchedCount: state.matchedCount,
+        totalCount: state.totalCount,
+        mistakes: state.mistakes,
+        speedScore: state.speedScore,
+        speedTimeLeft: Math.ceil(state.speedTimeLeft),
+        completedRounds: Object.keys(progress.completed).length,
+        totalStars: progress.stars,
+        completedMap: Object.assign({}, progress.completed)
+      };
+    }
+
+    function burstStars(scene, x, y, color) {
+      if (TP.reduced()) return;
+      for (var i = 0; i < 12; i++) {
+        var ang = (i / 12) * Math.PI * 2 + Math.random() * 0.3;
+        var dist = 36 + Math.random() * 48;
+        var dot = scene.add.star(x, y, 5, 4, 9, i % 2 === 0 ? C.sun : (color || C.fyn));
+        dot.setDepth(80);
+        scene.tweens.add({
+          targets: dot,
+          x: x + Math.cos(ang) * dist,
+          y: y + Math.sin(ang) * dist,
+          alpha: 0,
+          scale: 0.2,
+          angle: 180,
+          duration: 460,
+          ease: 'Cubic.easeOut',
+          onComplete: function(tw, targets) {
+            if (targets && targets[0]) targets[0].destroy();
+          }
+        });
+      }
+    }
+
+    function cheerBot(msg, tint) {
+      if (botSpeech) {
+        botSpeech.setText(msg);
+      }
+      if (botImg && sceneRef && !TP.reduced()) {
+        sceneRef.tweens.killTweensOf(botImg);
+        botImg.y = 112;
+        sceneRef.tweens.add({
+          targets: botImg,
+          y: 96,
+          duration: 140,
+          yoyo: true,
+          ease: 'Quad.easeOut'
+        });
+      }
+    }
+
+    function showRoundCompleteBanner(scene, round, earnedStars, extraMsg) {
+      progress = saveProgress(round.id, earnedStars, state.speedScore);
+      state.completedRounds = Object.keys(progress.completed).length;
+      state.totalStars = progress.stars;
+      if (starsText) starsText.setText('★ ' + progress.stars + ' Stars');
+      TP.sfx('win');
+      burstStars(scene, W / 2, H / 2 - 20, C.fyn);
+      notifyHeader();
+
+      var overlay = scene.add.container(W / 2, H / 2 + 20).setDepth(90);
+      roundLayer.add(overlay);
+      var shade = scene.add.rectangle(0, 0, 560, 250, C.paper1, 0.98).setStrokeStyle(5, C.fyn);
+      var starStr = earnedStars >= 3 ? '★ ★ ★' : (earnedStars === 2 ? '★ ★ ☆' : '★ ☆ ☆');
+      var t1 = scene.add.text(0, -76, starStr, {
+        fontFamily: FONTS.display, fontSize: '42px', fontStyle: '800', color: CSS.sun
+      }).setOrigin(0.5);
+      var t2 = scene.add.text(0, -24, round.shortTitle + ' Complete!', {
+        fontFamily: FONTS.display, fontSize: '30px', fontStyle: '800', color: CSS.ink
+      }).setOrigin(0.5);
+      var t3 = scene.add.text(0, 18, extraMsg || 'Awesome matching! Ready for the next round?', {
+        fontFamily: FONTS.text, fontSize: '18px', fontStyle: '700', color: CSS.ink2, align: 'center'
+      }).setOrigin(0.5);
+
+      var hasNext = roundIdx < ROUNDS.length - 1;
+      var btnBg = scene.add.rectangle(0, 78, 260, 54, hasNext ? C.ember : C.fyn).setStrokeStyle(3, C.ink);
+      btnBg.setInteractive({useHandCursor: true});
+      var btnTxt = scene.add.text(0, 78, hasNext ? 'Next Round →' : 'Play Again from Round 1', {
+        fontFamily: FONTS.display, fontSize: '20px', fontStyle: '800', color: CSS.paper1
+      }).setOrigin(0.5);
+      btnBg.on('pointerdown', function() {
+        TP.sfx('click');
+        buildRound(hasNext ? roundIdx + 1 : 0);
+      });
+
+      overlay.add([shade, t1, t2, t3, btnBg, btnTxt]);
+      if (!TP.reduced()) {
+        overlay.setScale(0.82);
+        scene.tweens.add({targets: overlay, scale: 1, duration: 220, ease: 'Back.easeOut'});
+      }
+    }
+
+    function clearRound() {
+      if (speedTimerEvent) {
+        speedTimerEvent.remove(false);
+        speedTimerEvent = null;
+      }
+      state.speedActive = false;
+      state.selectedCardId = null;
+      cards = [];
+      slots = [];
+      if (roundLayer) {
+        roundLayer.removeAll(true);
+      }
+    }
+
+    function tryMatch(cardObj, slotObj) {
+      if (!cardObj || !slotObj || cardObj.matched || slotObj.filled) return false;
+      var scene = sceneRef;
+      var isCorrect = cardObj.matchKey === slotObj.matchKey;
+      if (isCorrect) {
+        cardObj.matched = true;
+        slotObj.filled = true;
+        state.selectedCardId = null;
+        state.matchedCount++;
+        TP.sfx('pop');
+        burstStars(scene, slotObj.x, slotObj.y, C.fyn);
+        slotObj.bg.setFillStyle(C.fynTint, 1).setStrokeStyle(4, C.fyn);
+        cardObj.bg.setFillStyle(C.fynTint, 1).setStrokeStyle(4, C.fyn);
+        cardObj.container.disableInteractive();
+        if (!TP.reduced()) {
+          scene.tweens.add({
+            targets: cardObj.container,
+            x: slotObj.snapX,
+            y: slotObj.snapY,
+            scale: 0.86,
+            duration: 240,
+            ease: 'Back.easeOut'
+          });
+        } else {
+          cardObj.container.setPosition(slotObj.snapX, slotObj.snapY).setScale(0.86);
+        }
+        cheerBot('Yes! ' + cardObj.item.label + ' snaps right in!');
+        if (roundProgressText) {
+          roundProgressText.setText('Matched: ' + state.matchedCount + ' / ' + state.totalCount);
+        }
+        notifyHeader();
+        if (state.matchedCount >= state.totalCount) {
+          var earned = state.mistakes === 0 ? 3 : (state.mistakes <= 2 ? 2 : 1);
+          scene.time.delayedCall(320, function() {
+            showRoundCompleteBanner(scene, ROUNDS[roundIdx], earned);
+          });
+        }
+        return true;
+      } else {
+        state.mistakes++;
+        state.selectedCardId = null;
+        TP.sfx('miss');
+        // Jacaranda purple gentle try-again — NEVER red!
+        cardObj.bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
+        slotObj.bg.setStrokeStyle(4, C.jac);
+        cheerBot('Try again! ' + cardObj.item.hint);
+        if (!TP.reduced()) {
+          scene.tweens.add({
+            targets: cardObj.container,
+            x: cardObj.homeX,
+            y: cardObj.homeY,
+            duration: 260,
+            ease: 'Back.easeOut'
+          });
+        } else {
+          cardObj.container.setPosition(cardObj.homeX, cardObj.homeY);
+        }
+        scene.time.delayedCall(550, function() {
+          if (!cardObj.matched) cardObj.bg.setFillStyle(C.paper1, 1).setStrokeStyle(3, cardObj.item.color || C.ink);
+          if (!slotObj.filled) slotObj.bg.setStrokeStyle(3, C.ink3);
+        });
+        notifyHeader();
+        return false;
+      }
+    }
+
+    function trySort(cardObj, binObj) {
+      if (!cardObj || !binObj || cardObj.matched) return false;
+      var scene = sceneRef;
+      if (cardObj.item.bin === binObj.id) {
+        cardObj.matched = true;
+        state.selectedCardId = null;
+        state.matchedCount++;
+        binObj.count++;
+        TP.sfx('pop');
+        burstStars(scene, binObj.x, binObj.y - 30, C.fyn);
+        cardObj.bg.setFillStyle(C.fynTint, 1).setStrokeStyle(4, C.fyn);
+        cardObj.container.disableInteractive();
+        var targetX = binObj.x + (binObj.count % 2 === 1 ? -115 : 115);
+        var targetY = binObj.y + 18 + Math.floor((binObj.count - 1) / 2) * 76;
+        if (!TP.reduced()) {
+          scene.tweens.add({
+            targets: cardObj.container,
+            x: targetX,
+            y: targetY,
+            scale: 0.78,
+            duration: 240,
+            ease: 'Back.easeOut'
+          });
+        } else {
+          cardObj.container.setPosition(targetX, targetY).setScale(0.78);
+        }
+        cheerBot('Spot on! ' + cardObj.item.label + ' belongs in ' + (binObj.id === 'input' ? 'Inputs!' : 'Outputs!'));
+        if (roundProgressText) {
+          roundProgressText.setText('Sorted: ' + state.matchedCount + ' / ' + state.totalCount);
+        }
+        notifyHeader();
+        if (state.matchedCount >= state.totalCount) {
+          var earned = state.mistakes === 0 ? 3 : (state.mistakes <= 2 ? 2 : 1);
+          scene.time.delayedCall(320, function() {
+            showRoundCompleteBanner(scene, ROUNDS[roundIdx], earned, 'You know Inputs (Sensing) from Outputs (Acting)!');
+          });
+        }
+        return true;
+      } else {
+        state.mistakes++;
+        state.selectedCardId = null;
+        TP.sfx('miss');
+        cardObj.bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
+        binObj.bg.setStrokeStyle(5, C.jac);
+        cheerBot('Almost! ' + cardObj.item.hint);
+        if (!TP.reduced()) {
+          scene.tweens.add({targets: cardObj.container, x: cardObj.homeX, y: cardObj.homeY, duration: 240, ease: 'Back.easeOut'});
+        } else {
+          cardObj.container.setPosition(cardObj.homeX, cardObj.homeY);
+        }
+        scene.time.delayedCall(550, function() {
+          if (!cardObj.matched) cardObj.bg.setFillStyle(C.paper1, 1).setStrokeStyle(3, cardObj.item.color || C.ink);
+          binObj.bg.setStrokeStyle(4, binObj.def.color);
+        });
+        notifyHeader();
+        return false;
+      }
+    }
+
+    function buildMatchRound(scene, round) {
+      var items = round.items;
+      // Deterministic non-trivial shuffle for target slots so items don't sit directly across
+      var order = [2, 0, 3, 1];
+      var cardW = 300;
+      var cardH = 104;
+      var slotW = 540;
+      var slotH = 104;
+      var startY = 236;
+      var rowGap = 118;
+
+      // Column headers
+      roundLayer.add(scene.add.text(250, 174, '1. PICK OR DRAG A PIECE', {
+        fontFamily: FONTS.display, fontSize: '16px', fontStyle: '800', color: CSS.ink2
+      }).setOrigin(0.5));
+      roundLayer.add(scene.add.text(920, 174, '2. SNAP ONTO THE MATCHING CLUE', {
+        fontFamily: FONTS.display, fontSize: '16px', fontStyle: '800', color: CSS.ink2
+      }).setOrigin(0.5));
+
+      // Target slots on right
+      order.forEach(function(itemIdx, rowIdx) {
+        var it = items[itemIdx];
+        var sx = 920;
+        var sy = startY + rowIdx * rowGap;
+        var bg = scene.add.rectangle(sx, sy, slotW, slotH, C.paper1, 1).setStrokeStyle(3, C.ink3);
+        bg.setInteractive({useHandCursor: true});
+        var notch = scene.add.circle(sx - slotW / 2, sy, 16, C.paper2).setStrokeStyle(3, C.ink3);
+        var title = scene.add.text(sx - slotW / 2 + 34, sy - 18, it.targetLabel, {
+          fontFamily: FONTS.display, fontSize: '21px', fontStyle: '800', color: CSS.ink
+        }).setOrigin(0, 0.5);
+        var sub = scene.add.text(sx - slotW / 2 + 34, sy + 18, it.targetSub, {
+          fontFamily: FONTS.text, fontSize: '16px', fontStyle: '600', color: CSS.ink2
+        }).setOrigin(0, 0.5);
+        var snapZone = scene.add.rectangle(sx + slotW / 2 - 84, sy, 144, 72, C.paper2, 0.9).setStrokeStyle(2, C.ink3);
+        var snapLbl = scene.add.text(sx + slotW / 2 - 84, sy, 'SNAP HERE', {
+          fontFamily: FONTS.display, fontSize: '13px', fontStyle: '800', color: CSS.ink3
+        }).setOrigin(0.5);
+        roundLayer.add([bg, notch, title, sub, snapZone, snapLbl]);
+
+        var slotObj = {
+          id: it.id,
+          matchKey: it.id,
+          x: sx,
+          y: sy,
+          w: slotW,
+          h: slotH,
+          snapX: sx + slotW / 2 - 84,
+          snapY: sy,
+          bg: bg,
+          filled: false
+        };
+        bg.on('pointerdown', function() {
+          if (state.selectedCardId) {
+            var chosen = cards.find(function(c) { return c.id === state.selectedCardId; });
+            if (chosen) tryMatch(chosen, slotObj);
+          }
+        });
+        slots.push(slotObj);
+      });
+
+      // Draggable/tappable cards on left
+      items.forEach(function(it, idx) {
+        var cx = 250;
+        var cy = startY + idx * rowGap;
+        var container = scene.add.container(cx, cy).setDepth(30);
+        var bg = scene.add.rectangle(0, 0, cardW, cardH, C.paper1, 1).setStrokeStyle(3, it.color || C.ember);
+        var tab = scene.add.circle(cardW / 2, 0, 15, it.color || C.ember).setStrokeStyle(3, C.ink);
+        var badge = scene.add.circle(-cardW / 2 + 52, 0, 34, it.color || C.sun, 0.18);
+        container.add([bg, tab, badge]);
+
+        if (it.sprite && scene.textures.exists(it.sprite)) {
+          var img = scene.add.image(-cardW / 2 + 52, 0, it.sprite).setDisplaySize(56, 56);
+          container.add(img);
+        } else {
+          var g = scene.add.graphics();
+          drawVectorIcon(g, it.icon, -cardW / 2 + 52, 0, it.color);
+          container.add(g);
+        }
+
+        var lbl = scene.add.text(-cardW / 2 + 100, -14, it.label, {
+          fontFamily: FONTS.display, fontSize: '21px', fontStyle: '800', color: CSS.ink
+        }).setOrigin(0, 0.5);
+        var sub = scene.add.text(-cardW / 2 + 100, 18, it.sub, {
+          fontFamily: FONTS.text, fontSize: '15px', fontStyle: '600', color: CSS.ink2
+        }).setOrigin(0, 0.5);
+        container.add([lbl, sub]);
+
+        container.setSize(cardW, cardH);
+        container.setInteractive({useHandCursor: true, draggable: true});
+        scene.input.setDraggable(container);
+        roundLayer.add(container);
+
+        var cardObj = {
+          id: it.id,
+          matchKey: it.id,
+          item: it,
+          container: container,
+          bg: bg,
+          homeX: cx,
+          homeY: cy,
+          matched: false
+        };
+
+        container.on('pointerdown', function() {
+          if (cardObj.matched) return;
+          TP.sfx('click');
+          cards.forEach(function(c) {
+            if (!c.matched) c.bg.setFillStyle(C.paper1, 1).setStrokeStyle(3, c.item.color || C.ember);
+          });
+          state.selectedCardId = cardObj.id;
+          bg.setFillStyle(C.sunTint, 1).setStrokeStyle(5, C.ember);
+          container.setDepth(50);
+          cheerBot('Now tap or drop "' + it.label + '" onto its matching clue!');
+        });
+
+        container.on('drag', function(pointer, dragX, dragY) {
+          if (cardObj.matched) return;
+          container.x = dragX;
+          container.y = dragY;
+        });
+
+        container.on('dragend', function() {
+          if (cardObj.matched) return;
+          var hit = null;
+          for (var s = 0; s < slots.length; s++) {
+            var sl = slots[s];
+            if (!sl.filled && Math.abs(container.x - sl.x) < sl.w / 2 + 30 && Math.abs(container.y - sl.y) < sl.h / 2 + 20) {
+              hit = sl;
+              break;
+            }
+          }
+          if (hit) {
+            tryMatch(cardObj, hit);
+          } else if (Math.hypot(container.x - cardObj.homeX, container.y - cardObj.homeY) > 14) {
+            scene.tweens.add({targets: container, x: cardObj.homeX, y: cardObj.homeY, duration: 200, ease: 'Quad.easeOut'});
+          }
+        });
+
+        cards.push(cardObj);
+      });
+    }
+
+    function buildSortRound(scene, round) {
+      var bins = [];
+      round.bins.forEach(function(b, idx) {
+        var bx = idx === 0 ? 370 : 996;
+        var by = 528;
+        var bw = 540;
+        var bh = 310;
+        var bg = scene.add.rectangle(bx, by, bw, bh, b.bg, 0.92).setStrokeStyle(4, b.color);
+        bg.setInteractive({useHandCursor: true});
+        var hdr = scene.add.rectangle(bx, by - bh / 2 + 28, bw, 56, b.color, 1);
+        var title = scene.add.text(bx, by - bh / 2 + 20, b.title, {
+          fontFamily: FONTS.display, fontSize: '22px', fontStyle: '800', color: CSS.paper1
+        }).setOrigin(0.5);
+        var sub = scene.add.text(bx, by - bh / 2 + 44, b.sub, {
+          fontFamily: FONTS.text, fontSize: '14px', fontStyle: '700', color: CSS.paper1
+        }).setOrigin(0.5);
+        roundLayer.add([bg, hdr, title, sub]);
+        var binObj = {id: b.id, def: b, x: bx, y: by, w: bw, h: bh, bg: bg, count: 0};
+        bg.on('pointerdown', function() {
+          if (state.selectedCardId) {
+            var chosen = cards.find(function(c) { return c.id === state.selectedCardId; });
+            if (chosen) trySort(chosen, binObj);
+          }
+        });
+        bins.push(binObj);
+        slots.push(binObj);
+      });
+
+      // 6 cards in a neat top tray (2 rows x 3 cols)
+      var cardW = 240;
+      var cardH = 74;
+      round.items.forEach(function(it, idx) {
+        var col = idx % 3;
+        var row = Math.floor(idx / 3);
+        var cx = 403 + col * 280;
+        var cy = 224 + row * 88;
+        var container = scene.add.container(cx, cy).setDepth(30);
+        var bg = scene.add.rectangle(0, 0, cardW, cardH, C.paper1, 1).setStrokeStyle(3, it.color || C.ink);
+        container.add(bg);
+        if (it.sprite && scene.textures.exists(it.sprite)) {
+          container.add(scene.add.image(-cardW / 2 + 38, 0, it.sprite).setDisplaySize(44, 44));
+        } else {
+          var g = scene.add.graphics();
+          drawVectorIcon(g, it.icon, -cardW / 2 + 38, 0, it.color);
+          container.add(g);
+        }
+        container.add(scene.add.text(-cardW / 2 + 74, -12, it.label, {
+          fontFamily: FONTS.display, fontSize: '19px', fontStyle: '800', color: CSS.ink
+        }).setOrigin(0, 0.5));
+        container.add(scene.add.text(-cardW / 2 + 74, 14, it.sub, {
+          fontFamily: FONTS.text, fontSize: '14px', fontStyle: '600', color: CSS.ink2
+        }).setOrigin(0, 0.5));
+        container.setSize(cardW, cardH);
+        container.setInteractive({useHandCursor: true, draggable: true});
+        scene.input.setDraggable(container);
+        roundLayer.add(container);
+
+        var cardObj = {id: it.id, matchKey: it.bin, item: it, container: container, bg: bg, homeX: cx, homeY: cy, matched: false};
+        container.on('pointerdown', function() {
+          if (cardObj.matched) return;
+          TP.sfx('click');
+          cards.forEach(function(c) { if (!c.matched) c.bg.setFillStyle(C.paper1, 1).setStrokeStyle(3, c.item.color || C.ink); });
+          state.selectedCardId = cardObj.id;
+          bg.setFillStyle(C.sunTint, 1).setStrokeStyle(5, C.ember);
+          container.setDepth(50);
+          cheerBot('Is "' + it.label + '" an Input (Sensing) or an Output (Acting)?');
+        });
+        container.on('drag', function(p, dx, dy) {
+          if (cardObj.matched) return;
+          container.x = dx; container.y = dy;
+        });
+        container.on('dragend', function() {
+          if (cardObj.matched) return;
+          var hit = null;
+          for (var b = 0; b < bins.length; b++) {
+            var bn = bins[b];
+            if (Math.abs(container.x - bn.x) < bn.w / 2 && Math.abs(container.y - bn.y) < bn.h / 2) {
+              hit = bn; break;
+            }
+          }
+          if (hit) trySort(cardObj, hit);
+          else if (Math.hypot(container.x - cardObj.homeX, container.y - cardObj.homeY) > 12) {
+            scene.tweens.add({targets: container, x: cardObj.homeX, y: cardObj.homeY, duration: 200, ease: 'Quad.easeOut'});
+          }
+        });
+        cards.push(cardObj);
+      });
+    }
+
+    function buildSpeedRound(scene, round) {
+      state.speedIdx = 0;
+      state.speedScore = 0;
+      state.speedTimeLeft = round.durationSec || 45;
+      state.speedActive = true;
+      state.totalCount = round.questions.length;
+      state.matchedCount = 0;
+
+      var panel = scene.add.rectangle(W / 2, 430, 960, 440, C.paper1, 1).setStrokeStyle(4, C.sun);
+      var timerBg = scene.add.rectangle(W / 2, 246, 220, 48, C.ink, 1).setStrokeStyle(3, C.sun);
+      speedTimerText = scene.add.text(W / 2, 246, '⏱ 45s · Score 0', {
+        fontFamily: FONTS.display, fontSize: '21px', fontStyle: '800', color: CSS.sun
+      }).setOrigin(0.5);
+      var qText = scene.add.text(W / 2, 326, '', {
+        fontFamily: FONTS.display, fontSize: '28px', fontStyle: '800', color: CSS.ink,
+        wordWrap: {width: 860}, align: 'center'
+      }).setOrigin(0.5);
+      roundLayer.add([panel, timerBg, speedTimerText, qText]);
+
+      var btnGroup = [];
+      function finishSpeed() {
+        if (!state.speedActive) return;
+        state.speedActive = false;
+        if (speedTimerEvent) { speedTimerEvent.remove(false); speedTimerEvent = null; }
+        var earned = state.speedScore >= 6 ? 3 : (state.speedScore >= 3 ? 2 : 1);
+        showRoundCompleteBanner(scene, round, earned, 'Lightning score: ' + state.speedScore + ' / ' + round.questions.length + ' right!');
+      }
+
+      function paintQuestion() {
+        btnGroup.forEach(function(o) { o.destroy(); });
+        btnGroup = [];
+        slots = [];
+        if (state.speedIdx >= round.questions.length) {
+          finishSpeed();
+          return;
+        }
+        var item = round.questions[state.speedIdx];
+        qText.setText('Q' + (state.speedIdx + 1) + ' of ' + round.questions.length + ': ' + item.q);
+        var count = item.choices.length;
+        var bw = count === 2 ? 360 : 270;
+        var gap = 28;
+        var totalW = count * bw + (count - 1) * gap;
+        var startX = W / 2 - totalW / 2 + bw / 2;
+
+        item.choices.forEach(function(label, cIdx) {
+          var bx = startX + cIdx * (bw + gap);
+          var by = 468;
+          var bg = scene.add.rectangle(bx, by, bw, 84, C.paper0, 1).setStrokeStyle(3, C.ink);
+          bg.setInteractive({useHandCursor: true});
+          var txt = scene.add.text(bx, by, label, {
+            fontFamily: FONTS.display, fontSize: '21px', fontStyle: '800', color: CSS.ink,
+            wordWrap: {width: bw - 24}, align: 'center'
+          }).setOrigin(0.5);
+          roundLayer.add([bg, txt]);
+          btnGroup.push(bg, txt);
+
+          var choiceObj = {
+            index: cIdx,
+            isAnswer: cIdx === item.answer,
+            trigger: function() {
+              if (!state.speedActive) return;
+              if (cIdx === item.answer) {
+                state.speedScore++;
+                state.matchedCount++;
+                TP.sfx('pop');
+                bg.setFillStyle(C.fynTint, 1).setStrokeStyle(4, C.fyn);
+                burstStars(scene, bx, by, C.fyn);
+                cheerBot('Zoom! +1 bonus point!');
+                state.speedIdx++;
+                if (roundProgressText) roundProgressText.setText('Speed: ' + state.speedScore + ' / ' + round.questions.length);
+                speedTimerText.setText('⏱ ' + Math.ceil(state.speedTimeLeft) + 's · Score ' + state.speedScore);
+                notifyHeader();
+                scene.time.delayedCall(220, paintQuestion);
+              } else {
+                state.mistakes++;
+                TP.sfx('miss');
+                bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
+                cheerBot('Try again! ' + item.hint);
+                notifyHeader();
+              }
+            }
+          };
+          bg.on('pointerdown', choiceObj.trigger);
+          slots.push(choiceObj);
+        });
+      }
+
+      speedTimerEvent = scene.time.addEvent({
+        delay: 250,
+        loop: true,
+        callback: function() {
+          if (!state.speedActive) return;
+          state.speedTimeLeft = Math.max(0, state.speedTimeLeft - 0.25);
+          if (speedTimerText) {
+            speedTimerText.setText('⏱ ' + Math.ceil(state.speedTimeLeft) + 's · Score ' + state.speedScore);
+          }
+          if (state.speedTimeLeft <= 0) {
+            finishSpeed();
+          }
+        }
+      });
+
+      paintQuestion();
+    }
+
+    function buildRound(idx) {
+      if (!sceneRef) return;
+      roundIdx = Math.max(0, Math.min(ROUNDS.length - 1, idx));
+      var round = ROUNDS[roundIdx];
+      clearRound();
+      state.roundIdx = roundIdx;
+      state.roundId = round.id;
+      state.matchedCount = 0;
+      state.mistakes = 0;
+      state.totalCount = round.mode === 'speed' ? round.questions.length : round.items.length;
+
+      if (headerBadge) headerBadge.setText(round.title);
+      if (roundProgressText) {
+        roundProgressText.setText((round.mode === 'sort' ? 'Sorted: 0 / ' : (round.mode === 'speed' ? 'Speed: 0 / ' : 'Matched: 0 / ')) + state.totalCount);
+      }
+      cheerBot(round.prompt);
+
+      if (round.mode === 'match') {
+        buildMatchRound(sceneRef, round);
+      } else if (round.mode === 'sort') {
+        buildSortRound(sceneRef, round);
+      } else {
+        buildSpeedRound(sceneRef, round);
+      }
+      notifyHeader();
+    }
+
+    var api = {
+      getState: getState,
+      selectRound: function(idx) { buildRound(idx); },
+      solveNext: function() {
+        var round = ROUNDS[roundIdx];
+        if (!round) return false;
+        if (round.mode === 'speed') {
+          var ans = slots.find(function(s) { return s.isAnswer; });
+          if (ans) { ans.trigger(); return true; }
+          return false;
+        }
+        var nextCard = cards.find(function(c) { return !c.matched; });
+        if (!nextCard) return false;
+        if (round.mode === 'match') {
+          var slot = slots.find(function(s) { return s.matchKey === nextCard.matchKey && !s.filled; });
+          return slot ? tryMatch(nextCard, slot) : false;
+        } else {
+          var bin = slots.find(function(b) { return b.id === nextCard.item.bin; });
+          return bin ? trySort(nextCard, bin) : false;
+        }
+      },
+      completeRound: function() {
+        var guard = 0;
+        while (guard++ < 12 && state.matchedCount < state.totalCount) {
+          if (!api.solveNext()) break;
+        }
+      },
+      triggerWrong: function() {
+        var round = ROUNDS[roundIdx];
+        if (!round) return false;
+        if (round.mode === 'speed') {
+          var bad = slots.find(function(s) { return !s.isAnswer; });
+          if (bad) { bad.trigger(); return true; }
+          return false;
+        }
+        var nextCard = cards.find(function(c) { return !c.matched; });
+        if (!nextCard) return false;
+        if (round.mode === 'match') {
+          var wrongSlot = slots.find(function(s) { return s.matchKey !== nextCard.matchKey && !s.filled; });
+          return wrongSlot ? tryMatch(nextCard, wrongSlot) : false;
+        } else {
+          var wrongBin = slots.find(function(b) { return b.id !== nextCard.item.bin; });
+          return wrongBin ? trySort(nextCard, wrongBin) : false;
+        }
+      },
+      destroy: function() {
+        clearRound();
+        if (handle) { handle.destroy(); handle = null; }
+      }
+    };
+
+    TP.load(function(Phaser) {
+      var sceneConfig = {
+        key: 'ThinkaPuzzleScene',
+        preload: function() {
+          this.load.image('thinka-bot', 'thinka-art/bot/thinka-bot.png');
+          this.load.image('part-camera', 'thinka-art/g1w1/part-camera.png');
+          this.load.image('part-mic', 'thinka-art/g1w1/part-mic.png');
+          this.load.image('part-keyboard', 'thinka-art/g1w1/part-keyboard.png');
+          this.load.image('part-speaker', 'thinka-art/g1w1/part-speaker.png');
+        },
+        create: function() {
+          sceneRef = this;
+          // Warm Signal & Paper background with subtle craft dots
+          this.add.rectangle(W / 2, H / 2, W, H, C.paper0, 1);
+          var dots = this.add.graphics();
+          dots.fillStyle(C.paper3, 0.55);
+          for (var gx = 36; gx < W; gx += 48) {
+            for (var gy = 36; gy < H; gy += 48) {
+              dots.fillCircle(gx, gy, 2.2);
+            }
+          }
+
+          // Top Thinka Bot coach bar
+          this.add.rectangle(W / 2, 82, W - 48, 118, C.paper1, 1).setStrokeStyle(3, C.paper3);
+          if (this.textures.exists('thinka-bot')) {
+            botImg = this.add.image(96, 112, 'thinka-bot').setDisplaySize(96, 96).setDepth(10);
+          } else {
+            botImg = this.add.circle(96, 112, 38, C.tide).setStrokeStyle(3, C.ink).setDepth(10);
+          }
+
+          headerBadge = this.add.text(164, 52, ROUNDS[0].title, {
+            fontFamily: FONTS.display, fontSize: '24px', fontStyle: '800', color: CSS.ink
+          }).setOrigin(0, 0.5);
+
+          botSpeech = this.add.text(164, 92, ROUNDS[0].prompt, {
+            fontFamily: FONTS.text, fontSize: '18px', fontStyle: '700', color: CSS.ink2,
+            wordWrap: {width: 820}
+          }).setOrigin(0, 0.5);
+
+          // Progress & Stars pill on right of coach bar
+          this.add.rectangle(1168, 82, 300, 74, C.paper2, 1).setStrokeStyle(3, C.paper3);
+          roundProgressText = this.add.text(1168, 66, 'Matched: 0 / 4', {
+            fontFamily: FONTS.display, fontSize: '19px', fontStyle: '800', color: CSS.ink
+          }).setOrigin(0.5);
+          starsText = this.add.text(1168, 98, '★ ' + progress.stars + ' Stars', {
+            fontFamily: FONTS.display, fontSize: '18px', fontStyle: '800', color: CSS.ember
+          }).setOrigin(0.5);
+
+          roundLayer = this.add.container(0, 0);
+          ready = true;
+          buildRound(opts.startRound || 0);
+        }
+      };
+
+      handle = TP.mount(hostEl, {
+        width: W,
+        height: H,
+        backgroundColor: CSS.paper0,
+        scene: sceneConfig
+      });
+      if (!handle && opts.onFail) {
+        opts.onFail('mount-failed');
+      }
+    }, function(reason) {
+      if (opts.onFail) opts.onFail(reason);
+    });
+
+    root.ThinkaPuzzlePhaser.current = api;
+    return api;
+  }
+
+  /**
+   * Build the full 1366x768 zero-scroll page shell on puzzle.html and mount
+   * the 5-round Phaser 3 warm-up. Returns true if mounted, false to fall back
+   * to Classic Blockly Puzzle (?phaser=0).
+   */
+  function bootPage(fallbackFn) {
+    var search = String((root.location && root.location.search) || '');
+    if (/[?&]phaser=0/.test(search)) {
+      return false;
+    }
+    var session = root.ThinkaClass && root.ThinkaClass.session;
+    var playerChip = session && session.name
+      ? '<span style="background:#3A2F5E;color:#FFC233;padding:5px 12px;border-radius:999px;font-weight:800;font-size:13px;">' + esc(session.name) + '</span>'
+      : '';
+
+    document.documentElement.style.cssText = 'height:100%;overflow:hidden;';
+    document.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#FBF6EC;display:flex;flex-direction:column;font-family:"Bricolage Grotesque","Andika",system-ui,sans-serif;';
+
+    var roundBtns = ROUNDS.map(function(r, idx) {
+      return '<button type="button" data-puz-round="' + idx + '" style="min-height:36px;padding:4px 11px;border-radius:10px;border:2px solid #3A2F5E;background:#2A2147;color:#FBF6EC;font-weight:800;font-size:13px;cursor:pointer;">' +
+        r.num + '. ' + esc(r.shortTitle) + '</button>';
+    }).join('');
+
+    document.body.innerHTML =
+      '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#241C35;border-bottom:3px solid #FF5A1F;color:#FBF6EC;box-sizing:border-box;gap:10px;">' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">' +
+          '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:13px;padding:6px 12px;border-radius:10px;background:#FFC233;">← Hub</a>' +
+          '<strong style="font-size:18px;color:#FBF6EC;">🧩 Puzzle Warm-Up</strong>' +
+          playerChip +
+        '</div>' +
+        '<nav id="puzzleRoundNav" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">' + roundBtns + '</nav>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+          '<a href="puzzle.html?phaser=0" style="color:#E6DBC6;text-decoration:none;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid #5B5170;">Classic Puzzle</a>' +
+        '</div>' +
+      '</header>' +
+      '<main id="puzzlePhaserStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
+
+    var host = document.getElementById('puzzlePhaserStage');
+    function paintNav(st) {
+      var btns = document.querySelectorAll('[data-puz-round]');
+      btns.forEach(function(btn) {
+        var idx = Number(btn.getAttribute('data-puz-round'));
+        var r = ROUNDS[idx];
+        var done = st && st.completedMap && st.completedMap[r.id];
+        var active = st && st.roundIdx === idx;
+        btn.style.background = active ? '#FF5A1F' : (done ? '#1FA463' : '#2A2147');
+        btn.style.borderColor = active ? '#FFC233' : (done ? '#DAF5E6' : '#3A2F5E');
+        btn.textContent = r.num + '. ' + r.shortTitle + (done ? ' ★' : '');
+      });
+    }
+
+    var inst = mount(host, {
+      onStateChange: paintNav,
+      onFail: function() {
+        document.documentElement.style.cssText = '';
+        document.body.style.cssText = '';
+        if (typeof fallbackFn === 'function') fallbackFn();
+      }
+    });
+
+    document.querySelectorAll('[data-puz-round]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (inst) inst.selectRound(Number(btn.getAttribute('data-puz-round')));
+      });
+    });
+
+    return true;
+  }
+
+  root.ThinkaPuzzlePhaser = {
+    mount: mount,
+    bootPage: bootPage,
+    ROUNDS: ROUNDS,
+    current: null
+  };
+  root['ThinkaPuzzlePhaser'] = root.ThinkaPuzzlePhaser;
+})(typeof window !== 'undefined' ? window : this);

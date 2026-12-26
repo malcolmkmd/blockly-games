@@ -205,5 +205,34 @@
   });
   poll();
   setInterval(poll, 4000);
-  window.ThinkaPlaySwap = {state: function() { return state; }, poll: poll};
+    function loadLocalMazes() {
+    try {
+      var raw = window.localStorage && localStorage.getItem('thinka_playswap_mazes');
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function renderPublishedMazes() {
+    var shelf = $('psMazesShelf');
+    if (!shelf) return;
+    var list = loadLocalMazes();
+    if (!list.length) {
+      shelf.innerHTML = '';
+      return;
+    }
+    var items = list.slice(0, 4).map(function(m) {
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-top:6px;background:#FFFFFF;border:2px solid #E6DBC6;border-radius:10px;">' +
+        '<div><strong style="color:#241C35;font-size:14px;">' + esc(m.title) + '</strong><div style="font-size:12px;color:#5B5170;">By ' + esc(m.author || 'Classmate') + ' · ' + esc(m.world || 'safari') + ' · ' + (m.steps || 1) + ' steps</div></div>' +
+        '<a class="ps-btn" href="maze.html?custom=' + encodeURIComponent(m.id) + '" style="text-decoration:none;white-space:nowrap;">Play Maze →</a>' +
+      '</div>';
+    }).join('');
+    shelf.innerHTML = '<div style="font-size:12px;font-weight:800;color:#FF5A1F;letter-spacing:0.04em;text-transform:uppercase;">Published Maze Maker Mazes (' + list.length + ')</div>' + items;
+  }
+
+  renderPublishedMazes();
+  window.ThinkaPlaySwap = {state: function() { return state; }, poll: poll, loadLocalMazes: loadLocalMazes, renderPublishedMazes: renderPublishedMazes};
 })();

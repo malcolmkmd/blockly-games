@@ -758,7 +758,64 @@ const w56Phaser = {
   },
 };
 
-const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot, w56Phaser];
+const mazeWorlds = {
+  id: 'maze-worlds',
+  label: 'Maze Worlds + Bonus Levels 11–15 (appengine/maze-phaser.js)',
+  files: ['appengine/maze-phaser.js'],
+  load() {
+    const box = sandbox(['appengine/maze-phaser.js']);
+    const M = box.ThinkaMazePhaser;
+    function pathSolution(res) {
+      const dirs = res.path.slice(1).map((p) => p.dir || 'R');
+      let turns = 0;
+      for (let i = 1; i < dirs.length; i++) {
+        if (dirs[i] !== dirs[i - 1]) turns++;
+      }
+      return {moves: dirs.join(''), steps: res.steps, turns: turns};
+    }
+    const bonusTrack = {
+      id: 'maze-worlds-bonus',
+      label: 'Maze Worlds Bonus Levels 11–15 (Keys/Doors & Teleporters)',
+      levels: M.BONUS_LEVELS.map((lv) => {
+        const res = M.solveMaze(lv.grid);
+        return {
+          id: lv.id,
+          level: null,
+          introduces: lv.id,
+          blocks: ['move', 'turn'],
+          solution: pathSolution(res),
+          checks: [
+            () => res.solvable ? '' : 'bonus level is unsolvable: ' + res.reason,
+            () => res.steps >= 4 ? '' : 'too short: ' + res.steps + ' steps',
+            () => res.starsCount >= 2 ? '' : 'needs at least 2 collectible stars',
+            () => (res.hasKeyDoor || res.hasTeleporter) ? '' : 'bonus level must use key/door or teleporter',
+          ],
+        };
+      }),
+    };
+    const classicTrack = {
+      id: 'maze-worlds-classic',
+      label: 'Maze Worlds Levels 1–10',
+      levels: M.CLASSIC_WORLDS_LEVELS.map((lv) => {
+        const res = M.solveMaze(lv.grid);
+        return {
+          id: 'world-lv-' + lv.level,
+          level: null,
+          introduces: 'world-lv-' + lv.level,
+          blocks: ['move', 'turn'],
+          solution: pathSolution(res),
+          checks: [
+            () => res.solvable ? '' : 'level is unsolvable: ' + res.reason,
+            () => res.starsCount >= 1 ? '' : 'needs at least 1 collectible star',
+          ],
+        };
+      }),
+    };
+    return [classicTrack, bonusTrack];
+  },
+};
+
+const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot, w56Phaser, mazeWorlds];
 
 /** Weeks 6–8: register({id, label, files, load}) before running test_levels. */
 function register(source) {

@@ -28,6 +28,14 @@ BlocklyGames.storageName = 'puzzle';
  * Initialize Blockly and the puzzle.  Called on page load.
  */
 function init() {
+  const phaserLib = window['ThinkaPuzzlePhaser'];
+  if (phaserLib && phaserLib['bootPage'] && phaserLib['bootPage'](initClassic_)) {
+    return;
+  }
+  initClassic_();
+}
+
+function initClassic_() {
   // Render the HTML.
   document.body.innerHTML = Puzzle.html.start(
       {lang: BlocklyGames.LANG,

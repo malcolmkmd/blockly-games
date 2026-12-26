@@ -40,6 +40,8 @@ REQUIRED = [
     GAMES + 'lessons/w56-phaser.js',
     GAMES + 'lessons/w7-phaser.js',
     GAMES + 'lessons/w8-phaser.js',
+    GAMES + 'puzzle-phaser.js',
+    GAMES + 'maze-phaser.js',
     GAMES + 'arcade.html',
     GAMES + 'live.html',
     GAMES + 'thinka-art/bot/thinka-bot.png',

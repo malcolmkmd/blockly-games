@@ -161,7 +161,7 @@
           var gy = goalieYAt(level.goalie, tick);
           if (dist(bx, by, level.goalie.x, gy) < 28) {
             outcome = 'saved';
-            reason = 'The goalie saved it! Aim for the open corner or adjust timing.';
+            reason = 'The goalie saved it! Aim for the open corner, or kick at a different moment.';
             return;
           }
         }
@@ -180,13 +180,13 @@
         }
         if (bx < PITCH.left || bx > PITCH.right + 10 || by < PITCH.top || by > PITCH.bottom) {
           outcome = 'miss';
-          reason = 'Wide of the goal! Check your angle and try again.';
+          reason = 'Missed the goal! Check which way your bot is facing, then try again.';
           return;
         }
       }
       if (bx >= 660 && by >= 170 && by <= 490) {
         outcome = 'box';
-        reason = 'Close! The ball reached the penalty box — kick harder or closer!';
+        reason = 'Close! The ball stopped near the goal. Run closer before you kick!';
       }
     }
 
@@ -230,8 +230,8 @@
     var ruleMissing = null;
     if (outcome === 'goal' && level.requireRule) {
       if (level.requireRule === 'repeat' && !usedTypes.repeat) ruleMissing = 'Use a Repeat block to win this level!';
-      if (level.requireRule === 'if_defender_near' && !usedTypes.if_defender_near) ruleMissing = 'Use the "if defender near" block to dodge!';
-      if (level.requireRule === 'define_2x' && (!usedTypes.define || callCount < 2)) ruleMissing = 'Define the "dodge" function and call it twice!';
+      if (level.requireRule === 'if_defender_near' && !usedTypes.if_defender_near) ruleMissing = 'Use the "If a defender is close → dodge up" block!';
+      if (level.requireRule === 'define_2x' && (!usedTypes.define || callCount < 2)) ruleMissing = 'Make your "Dodge" block, then use it twice!';
     }
     var pass = outcome === 'goal' && !ruleMissing;
     var blkCount = countBlocks(blocks);
@@ -253,7 +253,7 @@
     {
       id: 1, grades: 'Gr 3–4', concept: 'Move + kick', parBlocks: 2,
       title: 'Open Goal Striker',
-      goal: 'Move forward 3 steps, then kick straight into the empty goal.',
+      goal: 'Run forward 3 steps, then kick straight into the empty goal.',
       start: { x: 220, y: 330, heading: 0 },
       cones: [], defenders: [], goalie: null,
       palette: ['move_3', 'move_2', 'kick_ahead'],
@@ -262,7 +262,7 @@
     {
       id: 2, grades: 'Gr 3–4', concept: 'Turns', parBlocks: 3,
       title: 'Turn and Shoot',
-      goal: 'Your bot faces the sideline. Turn right 90°, move forward 3 steps, and kick!',
+      goal: 'Your bot is facing the side of the field. Turn right (a quarter turn), run forward 3 steps, and kick!',
       start: { x: 240, y: 330, heading: -90 },
       cones: [], defenders: [], goalie: null,
       palette: ['turn_right', 'turn_left', 'move_3', 'kick_ahead'],
@@ -289,7 +289,7 @@
     {
       id: 4, grades: 'Gr 3–4', concept: 'Sequence of turns', parBlocks: 8,
       title: 'Three-Cone Zigzag',
-      goal: 'Zigzag past 3 training cones, then shoot at the center of the goal.',
+      goal: 'Zigzag past 3 cones, then kick into the middle of the goal.',
       start: { x: 150, y: 420, heading: 0 },
       cones: [{ x: 290, y: 420 }, { x: 430, y: 270 }, { x: 580, y: 420 }],
       defenders: [], goalie: null,
@@ -311,7 +311,7 @@
     {
       id: 5, grades: 'Gr 3–4', concept: 'Aiming', parBlocks: 2,
       title: 'Beat the Keeper',
-      goal: 'The goalie guards the top corner. Dribble closer and kick towards the bottom-right corner!',
+      goal: 'The goalie is guarding the top corner. Run closer and kick into the bottom-right corner!',
       start: { x: 280, y: 330, heading: 0 },
       cones: [], defenders: [],
       goalie: { x: 796, y: 262, moving: false },
@@ -320,8 +320,8 @@
     },
     {
       id: 6, grades: 'Gr 5–6', concept: 'Angles', parBlocks: 4,
-      title: '45° Diagonal Strike',
-      goal: 'Turn 45° down-right to line up a diagonal lane past the cones, move 3 steps, and shoot!',
+      title: 'Slanted Shot',
+      goal: 'Turn a little right (45°, half a quarter turn) to face the gap between the cones. Run forward 3 steps and kick!',
       start: { x: 240, y: 170, heading: 0 },
       cones: [{ x: 430, y: 170 }, { x: 260, y: 330 }],
       defenders: [], goalie: null,
@@ -335,8 +335,8 @@
     },
     {
       id: 7, grades: 'Gr 5–6', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
-      title: 'Repeat Slalom',
-      goal: 'Use a Repeat 2× slalom block to weave through both cone gates, then kick!',
+      title: 'Weave Twice',
+      goal: 'Use "Repeat 2 times: weave around a cone" to get past both cones, then kick!',
       start: { x: 140, y: 390, heading: 0 },
       cones: [{ x: 250, y: 390 }, { x: 490, y: 390 }],
       defenders: [], goalie: null,
@@ -360,7 +360,7 @@
     {
       id: 8, grades: 'Gr 5–6', concept: 'Planning', parBlocks: 5,
       title: 'Outflank the Defender',
-      goal: 'A defender guards the middle. Take the top wing around them and aim for the top-left corner!',
+      goal: 'A defender is blocking the middle. Dribble out to the side, go around them, and kick into the top-left corner!',
       start: { x: 180, y: 330, heading: 0 },
       cones: [],
       defenders: [{ x: 440, y: 330 }],
@@ -377,7 +377,7 @@
     {
       id: 9, grades: 'Gr 5–6', concept: 'Timing', parBlocks: 2,
       title: 'Moving Goalie Timing',
-      goal: 'The goalie patrols up and down! Move 4 steps to time the opening, then shoot into the top-left corner.',
+      goal: 'The goalie moves up and down! Run forward 4 steps so you kick at the right moment, into the top-left corner.',
       start: { x: 220, y: 330, heading: 0 },
       cones: [], defenders: [],
       goalie: { x: 796, y: 250, moving: true, minY: 246, maxY: 414, speed: 0.028, phase: 0.1 },
@@ -389,8 +389,8 @@
     },
     {
       id: 10, grades: 'Gr 7–9', concept: 'Conditionals', parBlocks: 3, requireRule: 'if_defender_near',
-      title: 'Smart Defender Sensor',
-      goal: 'Move 2 steps, then use "if defender near" to dodge up around the defender, and shoot!',
+      title: 'Spot the Defender',
+      goal: 'Run forward 2 steps. Then use "If a defender is close → dodge up" to get around them, and kick!',
       start: { x: 180, y: 330, heading: 0 },
       cones: [],
       defenders: [{ x: 380, y: 330 }],
@@ -413,8 +413,8 @@
     },
     {
       id: 11, grades: 'Gr 7–9', concept: 'Functions', parBlocks: 4, requireRule: 'define_2x',
-      title: 'Double Dodge Function',
-      goal: 'Define a "dodge" function once and call it twice to beat both defenders, then score!',
+      title: 'Teach Your Bot to Dodge',
+      goal: 'Make your own "Dodge" block once, then use it twice to get past both defenders and score!',
       start: { x: 130, y: 390, heading: 0 },
       cones: [],
       defenders: [{ x: 250, y: 390 }, { x: 490, y: 390 }],
@@ -441,7 +441,7 @@
     {
       id: 12, grades: 'Gr 7–9', concept: 'Combining & efficiency', parBlocks: 4,
       title: 'Championship Final',
-      goal: 'Beat the cone, dodge the defender, and time your strike past the moving goalie! Fewest blocks earns 3 stars.',
+      goal: 'Get past the cone, dodge the defender, and kick past the moving goalie! Use the fewest blocks for 3 stars.',
       start: { x: 150, y: 390, heading: 0 },
       cones: [{ x: 270, y: 390 }],
       defenders: [{ x: 450, y: 270 }],
@@ -456,21 +456,21 @@
   ];
 
   var PALETTE_DEFS = {
-    move_2: { label: 'Move Forward 2', block: { type: 'move', steps: 2 }, color: '#14B8A6' },
-    move_3: { label: 'Move Forward 3', block: { type: 'move', steps: 3 }, color: '#14B8A6' },
-    move_4: { label: 'Move Forward 4', block: { type: 'move', steps: 4 }, color: '#14B8A6' },
-    move_5: { label: 'Move Forward 5', block: { type: 'move', steps: 5 }, color: '#14B8A6' },
-    turn_left: { label: 'Turn Left 90°', block: { type: 'turn', deg: -90 }, color: '#FFC233' },
-    turn_right: { label: 'Turn Right 90°', block: { type: 'turn', deg: 90 }, color: '#FFC233' },
-    turn_45: { label: 'Turn 45°', block: { type: 'turn', deg: 45 }, color: '#FFC233' },
-    turn_neg45: { label: 'Turn -45°', block: { type: 'turn', deg: -45 }, color: '#FFC233' },
-    kick_ahead: { label: 'Kick Forward', block: { type: 'kick', power: 7, corner: 'ahead' }, color: '#FF5A1F' },
-    kick_left: { label: 'Kick Top-Left Corner', block: { type: 'kick', power: 7, corner: 'left' }, color: '#FF5A1F' },
-    kick_center: { label: 'Kick Center Goal', block: { type: 'kick', power: 7, corner: 'center' }, color: '#FF5A1F' },
-    kick_right: { label: 'Kick Bottom-Right Corner', block: { type: 'kick', power: 7, corner: 'right' }, color: '#FF5A1F' },
-    dribble_wing: { label: 'Dribble to Wing Spot', block: { type: 'dribble_to', x: 560, y: 410 }, color: '#1FA463' },
+    move_2: { label: 'Run forward 2', block: { type: 'move', steps: 2 }, color: '#14B8A6' },
+    move_3: { label: 'Run forward 3', block: { type: 'move', steps: 3 }, color: '#14B8A6' },
+    move_4: { label: 'Run forward 4', block: { type: 'move', steps: 4 }, color: '#14B8A6' },
+    move_5: { label: 'Run forward 5', block: { type: 'move', steps: 5 }, color: '#14B8A6' },
+    turn_left: { label: 'Turn left', block: { type: 'turn', deg: -90 }, color: '#FFC233' },
+    turn_right: { label: 'Turn right', block: { type: 'turn', deg: 90 }, color: '#FFC233' },
+    turn_45: { label: 'Turn a little right', block: { type: 'turn', deg: 45 }, color: '#FFC233' },
+    turn_neg45: { label: 'Turn a little left', block: { type: 'turn', deg: -45 }, color: '#FFC233' },
+    kick_ahead: { label: 'Kick straight ahead', block: { type: 'kick', power: 7, corner: 'ahead' }, color: '#FF5A1F' },
+    kick_left: { label: 'Kick to top-left corner', block: { type: 'kick', power: 7, corner: 'left' }, color: '#FF5A1F' },
+    kick_center: { label: 'Kick toward goal (middle)', block: { type: 'kick', power: 7, corner: 'center' }, color: '#FF5A1F' },
+    kick_right: { label: 'Kick to bottom-right corner', block: { type: 'kick', power: 7, corner: 'right' }, color: '#FF5A1F' },
+    dribble_wing: { label: 'Dribble out to the side', block: { type: 'dribble_to', x: 560, y: 410 }, color: '#1FA463' },
     repeat_2_slalom: {
-      label: 'Repeat 2× { Slalom Around Cone }',
+      label: 'Repeat 2 times: weave around a cone',
       block: {
         type: 'repeat', times: 2,
         body: [
@@ -483,7 +483,7 @@
       color: '#8B6CF6'
     },
     if_defender_dodge: {
-      label: 'If Defender Near → Dodge Up',
+      label: 'If a defender is close → dodge up',
       block: {
         type: 'if_defender_near',
         thenBody: [
@@ -495,7 +495,7 @@
       color: '#8B6CF6'
     },
     define_dodge: {
-      label: 'Define dodge { Go Around }',
+      label: 'Make “Dodge”: go around',
       block: {
         type: 'define', name: 'dodge',
         body: [
@@ -507,19 +507,19 @@
       },
       color: '#8B6CF6'
     },
-    call_dodge: { label: 'Do dodge', block: { type: 'call', name: 'dodge' }, color: '#1FA463' }
+    call_dodge: { label: 'Dodge', block: { type: 'call', name: 'dodge' }, color: '#1FA463' }
   };
 
   function blockLabel(b) {
     if (!b) return '';
-    if (b.type === 'move') return 'Move Forward ' + (b.steps || 1);
-    if (b.type === 'turn') return b.deg === -90 ? 'Turn Left 90°' : (b.deg === 90 ? 'Turn Right 90°' : 'Turn ' + b.deg + '°');
-    if (b.type === 'kick') return 'Kick (' + (b.corner || 'ahead') + ')';
-    if (b.type === 'dribble_to') return 'Dribble to (' + b.x + ', ' + b.y + ')';
-    if (b.type === 'repeat') return 'Repeat ' + b.times + '× { Slalom }';
-    if (b.type === 'if_defender_near') return 'If Defender Near → Dodge Up';
-    if (b.type === 'define') return 'Define ' + b.name + ' { Go Around }';
-    if (b.type === 'call') return 'Do ' + b.name;
+    if (b.type === 'move') return 'Run forward ' + (b.steps || 1);
+    if (b.type === 'turn') return b.deg === -90 ? 'Turn left' : (b.deg === 90 ? 'Turn right' : (b.deg > 0 ? 'Turn a little right' : 'Turn a little left'));
+    if (b.type === 'kick') return ({ ahead: 'Kick straight ahead', left: 'Kick to top-left corner', center: 'Kick toward goal (middle)', right: 'Kick to bottom-right corner' })[b.corner || 'ahead'] || 'Kick';
+    if (b.type === 'dribble_to') return 'Dribble out to the side';
+    if (b.type === 'repeat') return 'Repeat ' + b.times + ' times: weave around a cone';
+    if (b.type === 'if_defender_near') return 'If a defender is close → dodge up';
+    if (b.type === 'define') return 'Make “Dodge”: go around';
+    if (b.type === 'call') return 'Dodge';
     return b.type;
   }
 
@@ -669,7 +669,7 @@
     if (state.blocks.length === 0) {
       var empty = document.createElement('div');
       empty.className = 'rs-empty';
-      empty.textContent = 'Tap soccer blocks above to plan your dribble and shot!';
+      empty.textContent = 'Tap a block above to start your play!';
       list.appendChild(empty);
       return;
     }
@@ -703,7 +703,7 @@
     if ($('rsGradeBadge')) $('rsGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
     if ($('rsGoalTitle')) $('rsGoalTitle').textContent = 'Level ' + lv.id + ': ' + lv.title;
     if ($('rsGoalText')) $('rsGoalText').textContent = lv.goal;
-    setFeedback('Build your play and press Run!', 'idle');
+    setFeedback('Add blocks to plan your play, then press Run Play!', 'idle');
     renderDots();
     renderPalette();
     renderProgram();

@@ -12,10 +12,10 @@
   'use strict';
 
   var TRACKS = [
-    { id: 'kick',    label: 'Kick',     color: '#FF5A1F', hex: 0xFF5A1F, note: 'C2' },
-    { id: 'snare',   label: 'Snare',    color: '#FFC233', hex: 0xFFC233, note: 'D3' },
-    { id: 'hihat',   label: 'Hi-Hat',   color: '#14B8A6', hex: 0x14B8A6, note: 'F#5' },
-    { id: 'logdrum', label: 'Log/Bass', color: '#8B6CF6', hex: 0x8B6CF6, note: 'G2' },
+    { id: 'kick',    label: 'Kick drum',     color: '#FF5A1F', hex: 0xFF5A1F, note: 'C2' },
+    { id: 'snare',   label: 'Clap',    color: '#FFC233', hex: 0xFFC233, note: 'D3' },
+    { id: 'hihat',   label: 'Hi-hat',   color: '#14B8A6', hex: 0x14B8A6, note: 'F#5' },
+    { id: 'logdrum', label: 'Log drum', color: '#8B6CF6', hex: 0x8B6CF6, note: 'G2' },
     { id: 'marimba', label: 'Marimba',  color: '#1FA463', hex: 0x1FA463, note: 'C5' }
   ];
 
@@ -203,7 +203,7 @@
     {
       id: 1, tier: 'A', grades: 'Gr 1–3', concept: 'Pattern',
       title: 'Four on the Floor',
-      goal: 'Tap all 4 Kick pads on the grid, then press Play.',
+      goal: 'Tap all 4 Kick drum pads, then press Play & Check.',
       steps: 4, bpm: 108, mode: 'grid',
       startGrid: {},
       startBlocks: [],
@@ -218,8 +218,8 @@
     },
     {
       id: 2, tier: 'A', grades: 'Gr 1–3', concept: 'Sequencing',
-      title: 'Backbeat Snares',
-      goal: 'Add Snare pads on beats 2 and 4 under the Kick beats.',
+      title: 'Clap on 2 and 4',
+      goal: 'Add Clap pads on beats 2 and 4, under the Kick drum.',
       steps: 4, bpm: 108, mode: 'grid',
       startGrid: { kick: [1,0,1,0] },
       startBlocks: [],
@@ -236,9 +236,9 @@
       }
     },
     {
-      id: 3, tier: 'A', grades: 'Gr 1–3', concept: 'Code sequence',
+      id: 3, tier: 'A', grades: 'Gr 1–3', concept: 'Steps in order',
       title: 'Code a Beat',
-      goal: 'Snap 4 blocks in order: Play Kick, Rest, Play Snare, Rest.',
+      goal: 'Add 4 blocks in order: Kick drum, Quiet beat, Clap, Quiet beat.',
       steps: 4, bpm: 108, mode: 'blocks',
       startGrid: {},
       startBlocks: [],
@@ -260,7 +260,7 @@
     {
       id: 4, tier: 'A', grades: 'Gr 1–3', concept: 'Loop',
       title: 'Loop the Bar',
-      goal: 'Use a Repeat 4× block to play the 4-beat grid 4 times.',
+      goal: 'Use "Repeat 4 times" to play your 4-beat pattern 4 times.',
       steps: 4, bpm: 112, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1] },
       startBlocks: [],
@@ -274,9 +274,9 @@
       }
     },
     {
-      id: 5, tier: 'A', grades: 'Gr 1–3', concept: 'Listening + debugging',
+      id: 5, tier: 'A', grades: 'Gr 1–3', concept: 'Listening and fixing',
       title: 'Copy Thinka Bot',
-      goal: 'Press Hear Groove, then match Kick (1,3), Snare (2,4), and Hi-Hat (1,2,3,4).',
+      goal: 'Press Hear Groove, then copy it: Kick drum on beats 1 and 3, Clap on 2 and 4, Hi-hat on every beat.',
       steps: 4, bpm: 110, mode: 'grid',
       startGrid: { kick: [1,0,0,0], snare: [0,1,0,0], hihat: [1,0,1,0] },
       startBlocks: [],
@@ -292,7 +292,7 @@
     {
       id: 6, tier: 'B', grades: 'Gr 4–6', concept: 'Multiple tracks',
       title: 'Drop the Bass',
-      goal: 'Add Log/Bass pads on beats 1 and 3 underneath the drum groove.',
+      goal: 'Add Log drum pads on beats 1 and 3, under the drums.',
       steps: 4, bpm: 112, mode: 'grid',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], hihat: [1,1,1,1] },
       startBlocks: [],
@@ -310,7 +310,7 @@
     {
       id: 7, tier: 'B', grades: 'Gr 4–6', concept: 'Loop of a longer pattern',
       title: 'Two-Bar Groove',
-      goal: 'Repeat the 8-step (2-bar) Amapiano grid 4 times with a Repeat block.',
+      goal: 'Use a Repeat block to play the 8-step (2-bar) Amapiano pattern 4 times.',
       steps: 8, bpm: 112, mode: 'blocks',
       startGrid: STARTER_KITS.amapiano.grid,
       startBlocks: [],
@@ -324,9 +324,9 @@
       }
     },
     {
-      id: 8, tier: 'B', grades: 'Gr 4–6', concept: 'Nested loops',
-      title: 'Nested Beat Machine',
-      goal: 'Use a nested Repeat: 2 outer bars × 2 inner (Kick + Snare) hits.',
+      id: 8, tier: 'B', grades: 'Gr 4–6', concept: 'A repeat inside a repeat',
+      title: 'Repeat Inside a Repeat',
+      goal: 'Put a Repeat inside a Repeat: 2 bars, and in each bar play Kick drum + Clap 2 times.',
       steps: 8, bpm: 116, mode: 'blocks',
       startGrid: {},
       startBlocks: [],
@@ -348,9 +348,9 @@
       }
     },
     {
-      id: 9, tier: 'B', grades: 'Gr 4–6', concept: 'Functions',
-      title: 'Chorus Function',
-      goal: 'Define a "chorus" function and call it twice so it plays 2 times.',
+      id: 9, tier: 'B', grades: 'Gr 4–6', concept: 'Making your own block',
+      title: 'Make a Chorus Block',
+      goal: 'Make a "chorus" block once, then use it twice so the chorus plays 2 times.',
       steps: 4, bpm: 114, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], marimba: [1,0,1,1] },
       startBlocks: [],
@@ -368,7 +368,7 @@
     {
       id: 10, tier: 'C', grades: 'Gr 7–9', concept: 'Song structure',
       title: 'Full Track Arrangement',
-      goal: 'Arrange Intro → Verse → Chorus → Chorus using section functions.',
+      goal: 'Put your song in order: Intro → Verse → Chorus → Chorus, using your song-part blocks.',
       steps: 4, bpm: 115, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], logdrum: [0,1,0,1], marimba: [1,1,0,1] },
       startBlocks: [
@@ -392,9 +392,9 @@
       }
     },
     {
-      id: 11, tier: 'C', grades: 'Gr 7–9', concept: 'Variables / tempo',
-      title: 'Chorus Tempo Boost',
-      goal: 'Start at 105 BPM for the verse, then boost tempo to 126 BPM for the chorus.',
+      id: 11, tier: 'C', grades: 'Gr 7–9', concept: 'Changing the speed',
+      title: 'Speed Up the Chorus',
+      goal: 'Play the verse at 105 beats a minute, then speed up to 126 beats a minute for the chorus.',
       steps: 4, bpm: 105, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], logdrum: [1,0,1,1] },
       startBlocks: [
@@ -416,9 +416,9 @@
       }
     },
     {
-      id: 12, tier: 'C', grades: 'Gr 7–9', concept: 'Conditional',
+      id: 12, tier: 'C', grades: 'Gr 7–9', concept: 'If blocks',
       title: 'Fourth-Bar Drum Fill',
-      goal: 'Repeat 4 bars and use "if bar is 4" to drop a Snare + Marimba fill on bar 4.',
+      goal: 'Repeat 4 bars, and use "if bar is 4" to add a Clap + Marimba fill on bar 4.',
       steps: 4, bpm: 116, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], hihat: [1,1,1,1] },
       startBlocks: [],
@@ -443,29 +443,29 @@
   ];
 
   var PALETTE_DEFS = {
-    play_grid: { label: 'Play Grid (4 beats)', block: { type: 'play_grid', steps: 4 }, color: '#14B8A6' },
-    play_grid8: { label: 'Play 8-Step Grid', block: { type: 'play_grid', steps: 8 }, color: '#14B8A6' },
-    play_kick: { label: 'Play Kick', block: { type: 'play', inst: 'kick' }, color: '#FF5A1F' },
-    play_snare: { label: 'Play Snare', block: { type: 'play', inst: 'snare' }, color: '#FFC233' },
-    play_hihat: { label: 'Play Hi-Hat', block: { type: 'play', inst: 'hihat' }, color: '#14B8A6' },
-    play_logdrum: { label: 'Play Log Drum', block: { type: 'play', inst: 'logdrum' }, color: '#8B6CF6' },
-    play_marimba: { label: 'Play Marimba', block: { type: 'play', inst: 'marimba' }, color: '#1FA463' },
-    rest: { label: 'Rest (1 beat)', block: { type: 'rest', steps: 1 }, color: '#8E86A0' },
-    repeat_4_grid: { label: 'Repeat 4× { Play Grid }', block: { type: 'repeat', times: 4, body: [{ type: 'play_grid', steps: 4 }] }, color: '#FF5A1F' },
-    repeat_4_grid8: { label: 'Repeat 4× { Play 8-Step Grid }', block: { type: 'repeat', times: 4, body: [{ type: 'play_grid', steps: 8 }] }, color: '#FF5A1F' },
+    play_grid: { label: 'Play my pattern (4 beats)', block: { type: 'play_grid', steps: 4 }, color: '#14B8A6' },
+    play_grid8: { label: 'Play my 8-step pattern', block: { type: 'play_grid', steps: 8 }, color: '#14B8A6' },
+    play_kick: { label: 'Kick drum', block: { type: 'play', inst: 'kick' }, color: '#FF5A1F' },
+    play_snare: { label: 'Clap', block: { type: 'play', inst: 'snare' }, color: '#FFC233' },
+    play_hihat: { label: 'Hi-hat', block: { type: 'play', inst: 'hihat' }, color: '#14B8A6' },
+    play_logdrum: { label: 'Log drum', block: { type: 'play', inst: 'logdrum' }, color: '#8B6CF6' },
+    play_marimba: { label: 'Marimba', block: { type: 'play', inst: 'marimba' }, color: '#1FA463' },
+    rest: { label: 'Quiet beat', block: { type: 'rest', steps: 1 }, color: '#8E86A0' },
+    repeat_4_grid: { label: 'Repeat 4 times: play my pattern', block: { type: 'repeat', times: 4, body: [{ type: 'play_grid', steps: 4 }] }, color: '#FF5A1F' },
+    repeat_4_grid8: { label: 'Repeat 4 times: play my 8-step pattern', block: { type: 'repeat', times: 4, body: [{ type: 'play_grid', steps: 8 }] }, color: '#FF5A1F' },
     nested_repeat_2x2: {
-      label: 'Repeat 2× { Repeat 2× { Kick, Snare } }',
+      label: 'Repeat 2 times: [Repeat 2 times: Kick drum, Clap]',
       block: { type: 'repeat', times: 2, body: [{ type: 'repeat', times: 2, body: [{ type: 'play', inst: 'kick' }, { type: 'play', inst: 'snare' }] }] },
       color: '#8B6CF6'
     },
-    define_chorus: { label: 'Define chorus { Play Grid }', block: { type: 'define', name: 'chorus', body: [{ type: 'play_grid', steps: 4 }] }, color: '#8B6CF6' },
-    call_intro: { label: 'Do intro', block: { type: 'call', name: 'intro' }, color: '#1FA463' },
-    call_verse: { label: 'Do verse', block: { type: 'call', name: 'verse' }, color: '#14B8A6' },
-    call_chorus: { label: 'Do chorus', block: { type: 'call', name: 'chorus' }, color: '#FF5A1F' },
-    set_tempo_105: { label: 'Set Tempo 105 BPM', block: { type: 'set_tempo', bpm: 105 }, color: '#FFC233' },
-    set_tempo_126: { label: 'Set Tempo 126 BPM', block: { type: 'set_tempo', bpm: 126 }, color: '#FF5A1F' },
+    define_chorus: { label: 'Make “chorus”: play my pattern', block: { type: 'define', name: 'chorus', body: [{ type: 'play_grid', steps: 4 }] }, color: '#8B6CF6' },
+    call_intro: { label: 'Play intro', block: { type: 'call', name: 'intro' }, color: '#1FA463' },
+    call_verse: { label: 'Play verse', block: { type: 'call', name: 'verse' }, color: '#14B8A6' },
+    call_chorus: { label: 'Play chorus', block: { type: 'call', name: 'chorus' }, color: '#FF5A1F' },
+    set_tempo_105: { label: 'Speed: 105 beats a minute', block: { type: 'set_tempo', bpm: 105 }, color: '#FFC233' },
+    set_tempo_126: { label: 'Speed: 126 beats a minute', block: { type: 'set_tempo', bpm: 126 }, color: '#FF5A1F' },
     repeat_4_with_bar4_fill: {
-      label: 'Repeat 4× { Play Grid + if bar 4: Fill }',
+      label: 'Repeat 4 times: my pattern + if bar is 4: fill',
       block: {
         type: 'repeat', times: 4,
         body: [
@@ -477,21 +477,26 @@
     }
   };
 
+  function trackLabel(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i].label;
+    return id;
+  }
+
   function blockLabel(b) {
     if (!b) return '';
-    if (b.type === 'play') return 'Play ' + (b.inst || 'kick');
-    if (b.type === 'rest') return 'Rest (' + (b.steps || 1) + ')';
-    if (b.type === 'play_grid') return 'Play Grid (' + (b.steps || 4) + ' steps)';
-    if (b.type === 'set_tempo') return 'Set Tempo → ' + b.bpm + ' BPM';
-    if (b.type === 'define') return 'Define ' + b.name + ' { … }';
-    if (b.type === 'call') return 'Do ' + b.name;
-    if (b.type === 'if_bar') return 'If bar is ' + b.bar + ' → Play Fill';
+    if (b.type === 'play') return trackLabel(b.inst || 'kick');
+    if (b.type === 'rest') return (b.steps || 1) > 1 ? 'Quiet for ' + b.steps + ' beats' : 'Quiet beat';
+    if (b.type === 'play_grid') return 'Play my pattern (' + (b.steps || 4) + ' steps)';
+    if (b.type === 'set_tempo') return 'Speed: ' + b.bpm + ' beats a minute';
+    if (b.type === 'define') return 'Make “' + b.name + '”: …';
+    if (b.type === 'call') return 'Play ' + b.name;
+    if (b.type === 'if_bar') return 'If bar is ' + b.bar + ' → play a fill';
     if (b.type === 'repeat') {
       var hasNested = (b.body || []).some(function(x){ return x.type === 'repeat'; });
       var hasIf = (b.body || []).some(function(x){ return x.type === 'if_bar'; });
-      if (hasNested) return 'Repeat ' + b.times + '× { Repeat 2× { Kick, Snare } }';
-      if (hasIf) return 'Repeat ' + b.times + '× { Grid + if bar 4: Fill }';
-      return 'Repeat ' + b.times + '× { Play Grid }';
+      if (hasNested) return 'Repeat ' + b.times + ' times: [Repeat 2 times: Kick drum, Clap]';
+      if (hasIf) return 'Repeat ' + b.times + ' times: my pattern + if bar is 4: fill';
+      return 'Repeat ' + b.times + ' times: play my pattern';
     }
     return b.type;
   }
@@ -637,10 +642,10 @@
       var empty = document.createElement('div');
       empty.className = 'bl-empty';
       empty.textContent = state.mode === 'free'
-        ? 'Tap pads on the glowing grid, or add blocks above to arrange a song!'
+        ? 'Tap the glowing pads, or add blocks above to build a song!'
         : (LEVELS[state.levelIdx].mode === 'grid'
-          ? 'Tap the pads on the glowing grid to build this beat, then press Play!'
-          : 'Tap blocks above to build your music program.');
+          ? 'Tap the glowing pads to make this beat, then press Play & Check!'
+          : 'Tap a block above to start.');
       list.appendChild(empty);
       return;
     }
@@ -676,7 +681,7 @@
     if (state.mode === 'free') {
       if (tierBadge) tierBadge.textContent = 'Free Studio · SA Kits';
       if (goalTitle) goalTitle.textContent = 'Free Studio — ' + (STARTER_KITS[state.kitKey] ? STARTER_KITS[state.kitKey].name : 'Custom');
-      if (goalText) goalText.textContent = 'Tap pads, switch South African starter kits, change BPM, and Save to Showcase!';
+      if (goalText) goalText.textContent = 'Tap pads, try a South African starter kit, change the speed (beats a minute), and Save to Showcase!';
       if (kitsRow) kitsRow.hidden = false;
       if (hearBtn) hearBtn.hidden = true;
     } else {
@@ -686,7 +691,7 @@
       if (kitsRow) kitsRow.hidden = true;
       if (hearBtn) hearBtn.hidden = !lv.targetGrid;
     }
-    if (bpmVal) bpmVal.textContent = state.bpm + ' BPM';
+    if (bpmVal) bpmVal.textContent = state.bpm + ' beats a minute';
     renderDots();
     renderPalette();
     renderProgram();
@@ -710,7 +715,7 @@
     state.bpm = lv.bpm;
     state.grid = cloneGrid(lv.startGrid, lv.steps);
     state.blocks = JSON.parse(JSON.stringify(lv.startBlocks || []));
-    setFeedback('Build the beat and press Play & Check!', 'idle');
+    setFeedback('Make the beat, then press Play & Check!', 'idle');
     updateHeaderUI();
   }
 
@@ -723,7 +728,7 @@
     state.bpm = kit.bpm;
     state.grid = cloneGrid(kit.grid, kit.steps);
     state.blocks = [];
-    setFeedback('Loaded ' + kit.name + ' (' + kit.bpm + ' BPM). Tap any pad to remix!', 'idle');
+    setFeedback('Loaded ' + kit.name + ' (' + kit.bpm + ' beats a minute). Tap any pad to change it!', 'idle');
     updateHeaderUI();
   }
 
@@ -795,7 +800,7 @@
     var comp = compileProgram(state.blocks, state.grid, state.bpm);
     playEvents(comp);
     if (state.mode === 'free') {
-      setFeedback('Playing your ' + state.bpm + ' BPM groove! Save to My Beats or Showcase anytime.', 'pass');
+      setFeedback('Playing your groove at ' + state.bpm + ' beats a minute! Save to My Beats or Showcase any time.', 'pass');
       return true;
     }
     var lv = LEVELS[state.levelIdx];
@@ -804,7 +809,7 @@
       state.completed[lv.id] = 3;
       saveProgress();
       renderDots();
-      setFeedback('Groove locked! Level ' + lv.id + ' complete (' + lv.concept + ').', 'pass');
+      setFeedback('Great groove! Level ' + lv.id + ' done (' + lv.concept + ').', 'pass');
       spawnSparkles();
       if (root.ThinkaSfx && root.ThinkaSfx.play) root.ThinkaSfx.play('badge');
       return true;
@@ -915,11 +920,11 @@
           this.g = this.add.graphics();
           this.labels = [];
           this.stepNums = [];
-          this.headerText = this.add.text(28, 18, 'THINKA BEAT LAB · STEP SEQUENCER', {
+          this.headerText = this.add.text(28, 18, 'THINKA BEAT LAB · BEAT MAKER', {
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '20px', fontStyle: 'bold', color: '#FBF6EC'
           });
-          this.bpmText = this.add.text(W - 28, 20, state.bpm + ' BPM', {
+          this.bpmText = this.add.text(W - 28, 20, state.bpm + ' beats a minute', {
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '18px', fontStyle: 'bold', color: '#FFC233'
           }).setOrigin(1, 0);
@@ -966,7 +971,7 @@
           // Top status bar glow
           g.fillStyle(0x2F2547, 1);
           g.fillRoundedRect(16, 12, W - 32, 42, 10);
-          this.bpmText.setText(state.bpm + ' BPM · ' + state.steps + ' steps');
+          this.bpmText.setText(state.bpm + ' beats a minute · ' + state.steps + ' steps');
 
           // Pad grid geometry
           padRects = [];
@@ -1104,11 +1109,11 @@
     if ($('blShowcaseBtn')) $('blShowcaseBtn').onclick = function() { saveBeat(true); };
     if ($('blBpmDown')) $('blBpmDown').onclick = function() {
       state.bpm = Math.max(80, state.bpm - 6);
-      if ($('blBpmVal')) $('blBpmVal').textContent = state.bpm + ' BPM';
+      if ($('blBpmVal')) $('blBpmVal').textContent = state.bpm + ' beats a minute';
     };
     if ($('blBpmUp')) $('blBpmUp').onclick = function() {
       state.bpm = Math.min(144, state.bpm + 6);
-      if ($('blBpmVal')) $('blBpmVal').textContent = state.bpm + ' BPM';
+      if ($('blBpmVal')) $('blBpmVal').textContent = state.bpm + ' beats a minute';
     };
     if ($('blSoundBtn')) {
       $('blSoundBtn').onclick = function() {

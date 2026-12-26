@@ -865,7 +865,7 @@
       var slug = (KB() && KB().slug ? KB().slug((cart && cart.title) || 'my game') : 'my-game') || 'my-game';
       if (g === 8) {
         var good = '/Studio/' + slug + '/sprites/hero.png';
-        return {kind: 'choice', task: 'Where does the hero sprite belong?', opts: shuffle(rand, [good, '/Studio/hero.png', '/Desktop/' + slug + '/hero.png']),
+        return {kind: 'choice', task: 'Where does the hero picture (sprite) belong?', opts: shuffle(rand, [good, '/Studio/hero.png', '/Desktop/' + slug + '/hero.png']),
           answer: good, hint: 'Project folder, then the sprites folder.'};
       }
       var right = slug + '-v1.js';
@@ -1334,7 +1334,7 @@
       var sp = c.sprites && c.sprites[slot];
       var from = sp && sp.from ? String(sp.from) : 'preset';
       if (from.indexOf('preset') === 0) {
-        credits.push({slot: slot, from: from, text: (slot === 'enemy' ? 'Rival' : (slot === 'hero' ? 'Hero' : 'Collectible')) + ' sprite: Thinka Studio cast'});
+        credits.push({slot: slot, from: from, text: (slot === 'enemy' ? 'Rival' : (slot === 'hero' ? 'Hero' : 'Collectible')) + ' picture: Thinka Studio cast'});
       }
     });
     return {

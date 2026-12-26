@@ -49,8 +49,8 @@
     {
       id: 1,
       title: 'Plant Your First Plot',
-      desc: 'Drive forward onto the Karoo soil plot and plant a sunflower seed.',
-      hint: 'Add "drive forward" then "plant seed".',
+      desc: 'Move forward onto the Karoo soil and plant a sunflower seed.',
+      hint: 'Add "Move forward", then "Plant seed".',
       par: 2, rows: 1, cols: 3, startBat: 100,
       buildGrid: function() {
         return makeGrid(1, 3, function(x) {
@@ -63,8 +63,8 @@
     {
       id: 2,
       title: 'Plant and Water',
-      desc: 'This Free State plot is dry! Drive forward, plant a sunflower seed, and water the soil.',
-      hint: 'Use "drive forward", "plant seed", and "water soil".',
+      desc: 'This Free State soil is dry! Move forward, plant a sunflower seed, then water it.',
+      hint: 'Use "Move forward", "Plant seed" and "Water crop".',
       par: 3, rows: 1, cols: 3, startBat: 100,
       buildGrid: function() {
         return makeGrid(1, 3, function(x) {
@@ -76,9 +76,9 @@
     },
     {
       id: 3,
-      title: 'Repeat 4: Sunflower Row',
-      desc: 'Plant all 4 plots in this row using a repeat 4 loop!',
-      hint: 'Add "repeat 4" and put "drive forward" + "plant seed" inside it.',
+      title: 'Sunflower Row',
+      desc: 'Plant all 4 patches in this row. Use “Repeat 4 times” so you only build the steps once!',
+      hint: 'Add "Repeat 4 times". Put "Move forward" and "Plant seed" inside it.',
       par: 3, rows: 1, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(1, 5, function(x) {
@@ -90,9 +90,9 @@
     },
     {
       id: 4,
-      title: 'Repeat 5: Ripe Mealies',
-      desc: 'All 5 golden mealies are ripe! Harvest the whole row with a repeat 5 loop.',
-      hint: 'Use "repeat 5" with "drive forward" and "harvest crop" inside.',
+      title: 'Ripe Mealies',
+      desc: 'All 5 golden mealies are ready! Harvest the whole row with “Repeat 5 times”.',
+      hint: 'Use "Repeat 5 times" with "Move forward" and "Harvest" inside.',
       par: 3, rows: 1, cols: 6, startBat: 100,
       buildGrid: function() {
         return makeGrid(1, 6, function(x) {
@@ -104,9 +104,9 @@
     },
     {
       id: 5,
-      title: 'Smart Irrigation Sensor',
-      desc: 'Save Karoo water! Only water the dry patches using "if soil is dry -> water soil".',
-      hint: 'Inside "repeat 5", put "drive forward" and "if soil is dry -> water soil".',
+      title: 'Only Water Dry Soil',
+      desc: 'Save Karoo water! Only water the dry patches with "If soil is dry → Water crop".',
+      hint: 'Inside "Repeat 5 times", put "Move forward" and "If soil is dry → Water crop".',
       par: 3, rows: 1, cols: 6, startBat: 100,
       buildGrid: function() {
         var dryCols = [1, 3, 5];
@@ -120,8 +120,8 @@
     {
       id: 6,
       title: 'Harvest Only Ripe Crops',
-      desc: 'Some rooibos & mealies are still young. Use "if crop is ripe -> harvest crop" across all 5 plots.',
-      hint: 'Inside "repeat 5", put "drive forward" and "if crop is ripe -> harvest crop".',
+      desc: 'Some rooibos and mealies are still too young. Use "If crop is ripe → Harvest" on all 5 patches.',
+      hint: 'Inside "Repeat 5 times", put "Move forward" and "If crop is ripe → Harvest".',
       par: 3, rows: 1, cols: 6, startBat: 100,
       buildGrid: function() {
         var ripeCols = [1, 2, 4];
@@ -134,9 +134,9 @@
     },
     {
       id: 7,
-      title: 'Fix-It: Short Row Loop',
-      desc: 'This loop stops after 3 plots and leaves 2 sunflowers unplanted! Fix the repeat count to 5.',
-      hint: 'Change "repeat 3" to "repeat 5" and press Run Rover.',
+      title: 'Fix It: Too Short!',
+      desc: 'This repeat stops after 3 patches, so 2 sunflowers are not planted! Change it to repeat 5 times.',
+      hint: 'Change the 3 in "Repeat 3 times" to 5, then press Run Rover.',
       par: 3, rows: 1, cols: 6, startBat: 100,
       starter: [{ type: 'repeat', count: 3, body: [{ type: 'drive' }, { type: 'plant' }] }],
       buildGrid: function() {
@@ -149,9 +149,9 @@
     },
     {
       id: 8,
-      title: 'Nested Loop: 2 × 4 Field',
-      desc: 'Plant 2 rows of 4 plots! Put a "repeat 4" loop and "next row" inside a "repeat 2" loop.',
-      hint: 'Outer "repeat 2": [ inner "repeat 4": [drive forward, plant seed], next row ].',
+      title: 'Two Rows of Sunflowers',
+      desc: 'Plant 2 rows of 4 patches! Put "Repeat 4 times" and "Go to next row" inside "Repeat 2 times".',
+      hint: 'Repeat 2 times: [ Repeat 4 times: [Move forward, Plant seed], Go to next row ].',
       par: 5, rows: 2, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(2, 5, function(x) {
@@ -168,9 +168,9 @@
     },
     {
       id: 9,
-      title: 'Nested Loop: 3 × 4 Harvest',
-      desc: 'Three full rows of ripe mealies! Use a nested loop (3 × 4) to harvest all 12 plots.',
-      hint: 'Outer "repeat 3": [ inner "repeat 4": [drive forward, harvest crop], next row ].',
+      title: 'Three Rows to Harvest',
+      desc: 'Three full rows of ripe mealies! Put one repeat inside another to harvest all 12 patches.',
+      hint: 'Repeat 3 times: [ Repeat 4 times: [Move forward, Harvest], Go to next row ].',
       par: 5, rows: 3, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(3, 5, function(x) {
@@ -187,9 +187,9 @@
     },
     {
       id: 10,
-      title: 'Solar Battery Guard',
-      desc: 'Battery starts at 35%! Add "if battery low -> recharge solar" inside your repeat 6 loop so the rover finishes harvesting.',
-      hint: 'Inside "repeat 6": drive forward, if battery low -> recharge solar, if crop is ripe -> harvest crop.',
+      title: 'Keep the Battery Charged',
+      desc: 'The battery starts at 35%! Add "If battery is low → Charge battery" inside "Repeat 6 times" so the rover can finish.',
+      hint: 'Inside "Repeat 6 times": Move forward, If battery is low → Charge battery, If crop is ripe → Harvest.',
       par: 4, rows: 1, cols: 7, startBat: 35,
       buildGrid: function() {
         return makeGrid(1, 7, function(x) {
@@ -207,9 +207,9 @@
     },
     {
       id: 11,
-      title: 'Define tendRow Function',
-      desc: 'Define a "tendRow" function that waters dry soil and harvests ripe crops across 4 plots, then call it 3 times!',
-      hint: 'Define tendRow with repeat 4 -> [drive, if_dry water, if_ripe harvest]. Then repeat 3 -> [call tendRow, next row].',
+      title: 'Teach the Rover: Tend a Whole Row',
+      desc: 'Make your own "Tend a whole row" block that waters dry soil and harvests ripe crops on 4 patches. Then use it 3 times!',
+      hint: 'Make "Tend a whole row": Repeat 4 times → [Move forward, If soil is dry → Water crop, If crop is ripe → Harvest]. Then Repeat 3 times → [Tend a whole row, Go to next row].',
       par: 8, rows: 3, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(3, 5, function(x, y) {
@@ -236,8 +236,8 @@
     {
       id: 12,
       title: 'Master Karoo Harvest (4 × 4)',
-      desc: 'Full 4×4 mixed dry/ripe Karoo field with solar battery! Use tendRow + sensors in <= 9 blocks for the efficiency bonus star!',
-      hint: 'Define tendRow with repeat 4 -> [drive, if battery low -> recharge, if dry -> water, if ripe -> harvest], then repeat 4 -> [call tendRow, next row].',
+      desc: 'A big Karoo field: 4 rows of 4, some dry, some ripe, and a battery to watch! Use "Tend a whole row" and your If blocks. Use 9 blocks or fewer for a bonus star!',
+      hint: 'Make "Tend a whole row": Repeat 4 times → [Move forward, If battery is low → Charge battery, If soil is dry → Water crop, If crop is ripe → Harvest]. Then Repeat 4 times → [Tend a whole row, Go to next row].',
       par: 9, rows: 4, cols: 5, startBat: 50,
       buildGrid: function() {
         return makeGrid(4, 5, function(x, y) {
@@ -291,8 +291,8 @@
 
     function spend(cost) {
       if (rover.battery <= 0) {
-        if (mistakes.indexOf('Battery ran flat! Add "if battery low -> recharge solar".') === -1) {
-          mistakes.push('Battery ran flat! Add "if battery low -> recharge solar".');
+        if (mistakes.indexOf('The battery ran flat! Add "If battery is low → Charge battery".') === -1) {
+          mistakes.push('The battery ran flat! Add "If battery is low → Charge battery".');
         }
         return false;
       }
@@ -330,11 +330,11 @@
       } else if (act === 'water') {
         if (!spend(3)) return;
         if (cell.dry) cell.watered = true;
-        else if (cell.kind === 'plot') mistakes.push('Watered soil that was already damp! Use "if soil is dry".');
+        else if (cell.kind === 'plot') mistakes.push('You watered soil that was already wet! Use "If soil is dry".');
       } else if (act === 'harvest') {
         if (!spend(3)) return;
         if (cell.ripe) cell.harvested = true;
-        else if (cell.kind === 'plot') mistakes.push('Harvested an unripe crop! Use "if crop is ripe".');
+        else if (cell.kind === 'plot') mistakes.push('You picked a crop that was not ready! Use "If crop is ripe".');
       } else if (act === 'recharge') {
         rover.battery = clamp(rover.battery + (cell.solar ? 80 : 55), 0, 100);
       }
@@ -381,7 +381,7 @@
     var reason = '';
     if (!pass) {
       if (mistakes.length) reason = mistakes[0];
-      else if (missed > 0) reason = missed + (missed === 1 ? ' plot still needs care!' : ' plots still need care!') + ' Check your loops or sensors.';
+      else if (missed > 0) reason = missed + (missed === 1 ? ' patch still needs care!' : ' patches still need care!') + ' Check your repeats and If blocks.';
       else reason = 'Add blocks and press Run Rover to tend the Karoo farm!';
     }
     return { pass: pass, bonusStar: bonusStar, missed: missed, mistakes: mistakes, reason: reason, grid: grid, rover: rover, trace: trace };
@@ -487,9 +487,9 @@
   }
 
   var BLOCK_LABELS = {
-    drive: 'drive forward', left: 'turn left', right: 'turn right', next_row: 'next row',
-    plant: 'plant seed', water: 'water soil', harvest: 'harvest crop', recharge: 'recharge solar',
-    call_tendRow: 'call tendRow'
+    drive: 'Move forward', left: 'Turn left', right: 'Turn right', next_row: 'Go to next row',
+    plant: 'Plant seed', water: 'Water crop', harvest: 'Harvest', recharge: 'Charge battery',
+    call_tendRow: 'Tend a whole row'
   };
 
   function renderList(list, parentEl) {
@@ -504,11 +504,12 @@
       row.className = 'fb-block-row';
 
       if (b.type === 'repeat') {
-        row.appendChild(document.createTextNode('repeat'));
+        row.appendChild(document.createTextNode('Repeat'));
         var inp = document.createElement('input');
         inp.type = 'number'; inp.min = '1'; inp.max = '12'; inp.value = String(b.count || 2);
         inp.addEventListener('change', function() { b.count = clamp(Number(inp.value) || 1, 1, 12); });
         row.appendChild(inp);
+        row.appendChild(document.createTextNode('times'));
         var tgt = document.createElement('button');
         tgt.type = 'button';
         tgt.className = 'fb-target-btn' + (state.targetContainer === b.body ? ' is-active' : '');
@@ -519,7 +520,7 @@
         });
         row.appendChild(tgt);
       } else if (b.type === 'define_tendRow') {
-        row.appendChild(document.createTextNode('define tendRow'));
+        row.appendChild(document.createTextNode('Make “Tend a whole row”:'));
         var ftgt = document.createElement('button');
         ftgt.type = 'button';
         ftgt.className = 'fb-target-btn' + (state.targetContainer === b.body ? ' is-active' : '');
@@ -530,7 +531,7 @@
         });
         row.appendChild(ftgt);
       } else if (b.type === 'if_dry' || b.type === 'if_ripe' || b.type === 'if_low') {
-        var lbl = b.type === 'if_dry' ? 'if soil is dry →' : (b.type === 'if_ripe' ? 'if crop is ripe →' : 'if battery low →');
+        var lbl = b.type === 'if_dry' ? 'If soil is dry →' : (b.type === 'if_ripe' ? 'If crop is ripe →' : 'If battery is low →');
         row.appendChild(document.createTextNode(lbl));
         var sel = document.createElement('select');
         ['water', 'harvest', 'plant', 'recharge'].forEach(function(optVal) {
@@ -579,7 +580,7 @@
     if (!state.blocks.length) {
       var emp = document.createElement('div');
       emp.className = 'fb-empty';
-      emp.textContent = 'Click blocks above to code your Farm Rover.';
+      emp.textContent = 'Tap a block above to start.';
       ws.appendChild(emp);
       return;
     }
@@ -632,11 +633,11 @@
     if ($('fbNextBtn')) $('fbNextBtn').hidden = true;
     if ($('fbLevelTitle')) $('fbLevelTitle').textContent = 'Level ' + lv.id + ' · ' + lv.title;
     if ($('fbLevelDesc')) $('fbLevelDesc').textContent = lv.desc;
-    if ($('fbPar')) $('fbPar').textContent = 'Goal: <= ' + lv.par + ' blocks';
+    if ($('fbPar')) $('fbPar').textContent = 'Target: ' + lv.par + ' blocks';
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
-    setFeedback('Build your Karoo Farm Rover program and press Run Rover!', '');
+    setFeedback('Add blocks to help your Farm Rover, then press Run Rover!', '');
   }
 
   function runProgram() {
@@ -651,8 +652,8 @@
         state.confetti.push({ x: 300 + Math.random() * 760, y: 200 + Math.random() * 140, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 3, life: 1, col: [0xFFC233, 0x1FA463, 0xFF5A1F, 0x14B8A6][i % 4] });
       }
       if (root.ThinkaSynth) root.ThinkaSynth.soccerCheer();
-      var bonusTxt = res.bonusStar ? ' ★ Efficiency bonus star!' : '';
-      setFeedback('Lekker! Level ' + lv.id + ' harvest complete!' + bonusTxt, 'pass');
+      var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
+      setFeedback('Lekker! Level ' + lv.id + ' done, the farm is happy!' + bonusTxt, 'pass');
       if ($('fbNextBtn') && state.levelIdx < LEVELS.length - 1) $('fbNextBtn').hidden = false;
     } else {
       state.wobble = 24;

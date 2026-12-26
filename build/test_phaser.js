@@ -872,6 +872,98 @@ async function canvasSurvivalAndHub(cdp, base) {
   await chrome.screenshot(cdp, path.join(SHOTS, 'v12-free-play.png'));
   ok('Hub Free Play cards: ' + hubCheck.count + ' cards, zero title/status overlap, zero right-edge clipping');
 }
+/**
+ * Pass 3 copy guard: every student-visible string in the 10 Wave 3 & 4 games
+ * stays free of developer jargon. For each game it opens every level (and
+ * every Movie 2.0 tier), taps every palette block so the program rows render,
+ * presses Run/Play, and scans the page text, every <option>, every palette
+ * chip (hidden ones too) and every Phaser canvas Text ever drawn.
+ */
+const WAVE34_GAMES = [
+  {name: 'Traffic Boss', page: 'trafficboss.html', nav: 'tbLevels', pal: 'tbPalette', run: 'tbRunBtn'},
+  {name: 'Code Breaker', page: 'codebreaker.html', nav: 'cbLevels', pal: 'cbPalette', run: 'cbRunBtn'},
+  {name: 'Farm Bot', page: 'farmbot.html', nav: 'fbLevels', pal: 'fbPalette', run: 'fbRunBtn'},
+  {name: 'Pixel Pet Lab', page: 'pixelpet.html', nav: 'ppLevels', pal: 'ppPalette', run: 'ppRunBtn'},
+  {name: 'Rhythm Runner', page: 'rhythmrunner.html', nav: 'rrLevels', pal: 'rrPalette', run: 'rrRunBtn'},
+  {name: 'Robo-Soccer', page: 'robosoccer.html', nav: 'rsLevels', pal: 'rsPalette', run: 'rsRunBtn'},
+  {name: 'Laser Vault', page: 'laservault.html', nav: 'lvLevels', pal: 'lvPalette', run: 'lvRunBtn'},
+  {name: 'Bot Factory', page: 'botfactory.html', nav: 'bfLevelDots', pal: 'bfPalette', run: 'bfRunBtn'},
+  {name: 'Beat Lab', page: 'beatlab.html', nav: 'blLevels', pal: 'blPalette', run: 'blPlayBtn'},
+  {name: 'Movie 2.0', page: 'movie2.html', nav: 'm2MissionDots', pal: 'm2Palette', run: 'm2PlayBtn', tiers: ['A', 'B', 'C']},
+];
+const WAVE34_BANNED = [
+  /\bticks?\b/i, /\bN-S\b/, /\bE-W\b/, /\bBPM\b/, /\bpar\b/i, /\bXP\b/, /facilitator/i,
+  /\bundefined\b/, /\bNaN\b/, /\[object /,
+  // Internal block/op ids leaking onto the screen (snake_case or code names).
+  /\b[a-z]+_[a-z0-9_]+\b/, /\b(tendRow|decodeByte|priorityRule|align_next)\b/,
+];
+// Records every string a Phaser Text object is given (Text calls setText from its constructor).
+const PHASER_TEXT_HOOK = '(function(){window.__phaserTexts=Object.create(null);var P;' +
+  'Object.defineProperty(window,"Phaser",{configurable:true,get:function(){return P;},set:function(v){P=v;' +
+  'try{var T=v&&v.GameObjects&&v.GameObjects.Text;if(T&&!T.prototype.__thinkaHook){var o=T.prototype.setText;' +
+  'T.prototype.setText=function(t){try{window.__phaserTexts[Array.isArray(t)?t.join("\\n"):String(t)]=1;}catch(e){}' +
+  'return o.apply(this,arguments);};T.prototype.__thinkaHook=true;}}catch(e){}}});})();';
+
+async function waveThreeFourJargon(cdp, base) {
+  const hook = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source: PHASER_TEXT_HOOK});
+  try {
+    for (const game of WAVE34_GAMES) {
+      await chrome.go(cdp, base + '/' + game.page);
+      await dismissSignInIfShown(cdp);
+      await chrome.waitFor(cdp, 'document.querySelector("#' + game.pal + ' button") !== null && document.querySelectorAll("#' + game.nav + ' button").length >= ' + (game.tiers ? 8 : 12), 10000);
+      await chrome.waitFor(cdp, 'document.querySelector("canvas") !== null', 8000);
+      const seen = await chrome.evaluate(cdp, `(function(cfg){
+        var out = [];
+        function grab() {
+          out.push(document.body.innerText);
+          document.querySelectorAll('option').forEach(function(o){ out.push(o.textContent); });
+          document.querySelectorAll('#' + cfg.pal + ' button').forEach(function(b){ out.push(b.textContent); });
+          document.querySelectorAll('[title], [aria-label]').forEach(function(el){
+            out.push(el.getAttribute('title') || ''); out.push(el.getAttribute('aria-label') || '');
+          });
+        }
+        var tiers = cfg.tiers || [null];
+        var sel = document.getElementById('m2TierSelect');
+        var startTier = sel ? sel.value : null;
+        var levels = 0;
+        tiers.forEach(function(tier){
+          if (tier && sel) { sel.value = tier; sel.onchange && sel.onchange(); }
+          var count = document.querySelectorAll('#' + cfg.nav + ' button').length;
+          for (var i = 0; i < count; i++) {
+            var btn = document.querySelectorAll('#' + cfg.nav + ' button')[i];
+            if (!btn) continue;
+            btn.click();
+            levels++;
+            grab();
+            Array.prototype.slice.call(document.querySelectorAll('#' + cfg.pal + ' button')).forEach(function(b){ b.click(); });
+            grab();
+            var run = document.getElementById(cfg.run);
+            if (run) { run.click(); grab(); if (cfg.tiers) run.click(); }
+          }
+        });
+        if (sel && startTier) { sel.value = startTier; sel.onchange && sel.onchange(); }
+        out = out.concat(Object.keys(window.__phaserTexts || {}));
+        return {levels: levels, strings: out, phaserTexts: Object.keys(window.__phaserTexts || {}).length};
+      })(${JSON.stringify(game)})`);
+      const minLevels = (game.tiers ? game.tiers.length * 8 : 12);
+      assert.ok(seen.levels >= minLevels, game.name + ' jargon scan visited every level: ' + seen.levels);
+      assert.ok(seen.phaserTexts > 0, game.name + ' jargon scan saw Phaser canvas text');
+      const hits = [];
+      for (const s of seen.strings) {
+        for (const line of String(s || '').split('\n')) {
+          for (const re of WAVE34_BANNED) {
+            if (re.test(line) && hits.length < 12) hits.push(re + ' in "' + line.trim().slice(0, 140) + '"');
+          }
+        }
+      }
+      assert.deepStrictEqual(hits, [], game.name + ' shows developer jargon to students');
+    }
+  } finally {
+    await cdp.send('Page.removeScriptToEvaluateOnNewDocument', {identifier: hook.identifier});
+  }
+  ok('Wave 3 & 4 jargon guard: all 10 games (every level, block, run message and canvas label) free of ticks, N-S/E-W, BPM, par, XP and raw block ids');
+}
+
 async function main() {
   staticChecks();
   fs.mkdirSync(SHOTS, {recursive: true});
@@ -903,6 +995,7 @@ async function main() {
     await pop(cdp, base, port, classId);
     await dashboard(cdp, base);
     await canvasSurvivalAndHub(cdp, base);
+    await waveThreeFourJargon(cdp, base);
     await installUi(cdp);
   } finally {
     if (browser) await browser.close();

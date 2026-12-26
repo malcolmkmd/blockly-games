@@ -364,7 +364,7 @@
           'Leave that window open. Close it when the class is finished.'
         ]) +
         '</div>' +
-        '<p class="race-rules">Students on the same Wi-Fi join from the address on the teacher screen. Solo games do not need Start Class. Double-click <strong>START HERE</strong>.</p>' +
+        '<p class="race-rules">Students on the same Wi-Fi join from the address on the Teacher screen. Solo games do not need Start Class. Double-click <strong>START HERE</strong>.</p>' +
         '</div>';
   }
 
@@ -398,7 +398,7 @@
       if (teacherSeat) {
         app.innerHTML = '<div class="race-gate" id="raceOpening"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
             '<h1>Opening the class</h1>' +
-            '<p class="race-lead">The teacher page is connecting. Students will use the address that appears next.</p>' +
+            '<p class="race-lead">The Teacher page is connecting. Students will use the address that appears next.</p>' +
             '<p class="race-error">' + esc(errorText) + '</p></div>';
         return;
       }
@@ -407,12 +407,12 @@
         send({type: 'join', name: nameDraft || signedName});
         app.innerHTML = '<div class="race-gate" id="raceJoin"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
             '<h1>Joining the race</h1>' +
-            '<p class="race-lead">You are racing as <strong>' + esc(nameDraft || signedName) + '</strong>. The teacher starts the race.</p></div>';
+            '<p class="race-lead">You are racing as <strong>' + esc(nameDraft || signedName) + '</strong>. Your Teacher starts the race.</p></div>';
         return;
       }
       app.innerHTML = '<div class="race-gate" id="raceJoin"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
           '<h1>Join the race</h1>' +
-          '<p class="race-lead">Type your name. The teacher starts the race.</p>' +
+          '<p class="race-lead">Type your name. Your Teacher starts the race.</p>' +
           '<label>Your name<input id="nameInput" type="text" maxlength="16" autocomplete="off" value="' +
           esc(nameDraft) + '"></label>' +
           '<div class="race-actions"><button type="button" id="joinBtn">Join</button></div>' +
@@ -494,7 +494,7 @@
             '<div class="race-joinbox"><div class="race-url" id="joinAddress">' +
             esc(address || 'No Wi-Fi address yet. Connect this laptop to the classroom Wi-Fi and start the class again.') +
             '</div>' + qrMarkup(address) + '</div>' + extras :
-            '<p class="race-lead">Wait for the teacher to start. The line changes by itself during the race.</p>') +
+            '<p class="race-lead">Wait for your Teacher to start. The line changes by itself during the race.</p>') +
         '<h2>Computer speed</h2><div class="race-lines race-diffs">' + levels +
         '</div><p class="race-rules">Same setting, different speeds. One computer is slower, one is quicker.</p>' +
         '<h2>Racers</h2><div class="race-roster">' + roster + '</div>' + fill +
@@ -537,7 +537,7 @@
             '<div class="gp-bottom"><div class="race-prompt" id="gpPrompt" aria-live="polite">' +
             promptHtml(state.line, player.pos) + '</div><p class="race-rules" id="gpRules">' +
             esc(rulesLine()) + '</p></div>' :
-            '<div class="gp-bottom"><p class="race-lead" style="margin:0">Thinka Grand Prix — Watch the bots zoom! 3 in a row triggers Turbo Boost.</p></div>';
+            '<div class="gp-bottom"><p class="race-lead" style="margin:0">Thinka Grand Prix: watch the cars zoom! Racers who type 3 letters right in a row get a Turbo Boost.</p></div>';
         app.innerHTML = '<div class="race-board race-board--gp">' +
             '<div class="gp-topbar">' +
               '<a class="race-logo" href="index.html">thinka<span>.</span> Grand Prix</a>' +
@@ -621,7 +621,7 @@
             '<div class="gp-stage-wrap" id="gpStage"></div>' +
             '<div class="gp-bottom"><p class="race-lead" style="margin:0">' +
               (winner ? '<strong>' + esc(winner.name) + '</strong> takes the chequered flag! ' : '') +
-              (teacher ? 'Click New race to run another round.' : 'Wait for the teacher to start a new race.') +
+              (teacher ? 'Click New race to run another round.' : 'Wait for your Teacher to start a new race.') +
             '</p></div>' +
             '</div>';
         bindGpControls();
@@ -646,7 +646,7 @@
         (winner ? esc(winner.name) + ' wins' : 'Race over') + '</h1>' +
         podium(state.players || []) +
         (teacher ? '<button type="button" id="againBtn">New race</button>' :
-            '<p class="race-lead">Wait for the teacher to start a new race.</p>') +
+            '<p class="race-lead">Wait for your Teacher to start a new race.</p>') +
         '</div>';
     if (teacher) {
       document.getElementById('againBtn').addEventListener('click', function() {

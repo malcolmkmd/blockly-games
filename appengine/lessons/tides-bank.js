@@ -1450,7 +1450,7 @@
   function consoleCheck(ex, src) {
     var lines = lineCount(src);
     if (lines > ex.cap) {
-      return {ok: false, over: true, why: lines + ' lines is over the cap of ' + ex.cap + '. A loop says it in fewer lines.', lines: lines};
+      return {ok: false, over: true, why: lines + ' lines is over the limit of ' + ex.cap + '. A loop says it in fewer lines.', lines: lines};
     }
     var opts = {frames: ex.frames, consts: ex.consts, watch: ex.watch, seed: ex.seed};
     var mine = runConsole(src, opts);

@@ -70,8 +70,8 @@
       if (tier === 'middle') {
         return [
           {
-            title: 'Solar Garden · Algorithm Route',
-            prompt: 'Plan an exact route: collect the seed drop, then reach the solar bed!',
+            title: 'Solar Garden · Plan the Route',
+            prompt: 'Plan each step: collect the seed drop, then reach the solar bed!',
             cols: 6, rows: 4,
             start: {x: 0, y: 2}, goal: {x: 5, y: 1},
             obstacles: [{x: 2, y: 2}, {x: 3, y: 2}, {x: 1, y: 0}],
@@ -80,7 +80,7 @@
             theme: 'garden'
           },
           {
-            title: 'Twin Bed · S-Curve Algorithm',
+            title: 'Twin Bed · S-Curve Plan',
             prompt: 'Weave through the twin rock beds to reach the greenhouse beacon!',
             cols: 6, rows: 4,
             start: {x: 0, y: 3}, goal: {x: 5, y: 0},
@@ -93,8 +93,8 @@
       }
       return [
         {
-          title: 'Studio Planner · Optimal Algorithm',
-          prompt: 'Build the shortest collision-free algorithm through both sensor nodes!',
+          title: 'Studio Planner · Shortest Plan',
+          prompt: 'Build the shortest step-by-step plan that passes both sensors without crashing!',
           cols: 7, rows: 4,
           start: {x: 0, y: 3}, goal: {x: 6, y: 0},
           obstacles: [{x: 1, y: 3}, {x: 2, y: 1}, {x: 4, y: 2}, {x: 4, y: 1}],
@@ -144,7 +144,7 @@
       return [
         {
           title: 'Karoo Route · Windpump Delivery',
-          prompt: 'Order your sequence to pick up the water drop and reach the windpump!',
+          prompt: 'Put your steps in order to pick up the water drop and reach the windpump!',
           cols: 6, rows: 4,
           start: {x: 0, y: 2}, goal: {x: 5, y: 1},
           obstacles: [{x: 2, y: 1}, {x: 2, y: 2}, {x: 4, y: 2}],
@@ -167,7 +167,7 @@
     return [
       {
         title: 'Studio Route · Signal Relay',
-        prompt: 'Sequence the packet path through both relay beacons without hitting a wall!',
+        prompt: 'Put the steps in order so the message passes both relay beacons without hitting a wall!',
         cols: 7, rows: 4,
         start: {x: 0, y: 2}, goal: {x: 6, y: 1},
         obstacles: [{x: 2, y: 2}, {x: 2, y: 1}, {x: 4, y: 1}, {x: 4, y: 2}],
@@ -177,7 +177,7 @@
       },
       {
         title: 'Studio Route · Backbone Switchback',
-        prompt: 'Weave the packet through both firewall walls to reach the Studio Tower!',
+        prompt: 'Weave the message through both walls to reach the Studio Tower!',
         cols: 7, rows: 4,
         start: {x: 0, y: 3}, goal: {x: 6, y: 0},
         obstacles: [{x: 1, y: 3}, {x: 1, y: 2}, {x: 1, y: 1}, {x: 3, y: 0}, {x: 3, y: 1}, {x: 3, y: 2}, {x: 5, y: 3}, {x: 5, y: 2}, {x: 5, y: 1}],

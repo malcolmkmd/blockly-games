@@ -46,9 +46,9 @@
     {id: 'keyboard', young: 'Keys', mid: 'Keyboard', job: 'You press these'},
     {id: 'trackpad', young: 'Pad', mid: 'Trackpad', job: 'Moves the pointer'},
     {id: 'power', young: 'Power', mid: 'Power button', job: 'Wakes the laptop'},
-    {id: 'charger', young: 'Charger', mid: 'Charger port', job: 'Feeds power'},
-    {id: 'usb', young: 'USB', mid: 'USB port', job: 'Plugs in extras'},
-    {id: 'jack', young: 'Headphones', mid: 'Headphone jack', job: 'Private sound'},
+    {id: 'charger', young: 'Charger', mid: 'Charger port', job: 'Charges the battery'},
+    {id: 'usb', young: 'USB', mid: 'USB port', job: 'Plug in a mouse or stick'},
+    {id: 'jack', young: 'Headphones', mid: 'Headphone jack', job: 'Sound just for you'},
     {id: 'vents', young: 'Vents', mid: 'Vents', job: 'Lets heat out'},
     {id: 'lid', young: 'Lid', mid: 'Lid', job: 'Opens the laptop'}
   ];
@@ -521,7 +521,7 @@
               laptopSvg({lid: 0.42}),
               {
                 bot: '<button type="button" class="ws-wake" id="xpWake">' + ctx.robot() + '</button>',
-                prompt: cap(band, 'Tap me', 'The laptop is asleep.', 'Shared laptops wait for a tap.')
+                prompt: cap(band, 'Tap me', 'The laptop is asleep.', 'Tap the bot to wake the laptop.')
               });
           ctx.setFace('asleep');
           ctx.root.querySelector('#xpWake').onclick = function() {
@@ -534,7 +534,7 @@
       },
       {
         id: 'build',
-        caption: cap(band, 'Build it', 'Drag the parts onto the laptop', 'Drop each cut-out on the matching place.'),
+        caption: cap(band, 'Build it', 'Drag the parts onto the laptop', 'Drop each piece on its matching shape.'),
         setup: function(ctx) {
           var need = band === 'foundation' ? ['screen', 'keyboard'] : ['screen', 'keyboard', 'trackpad'];
           var labels = {};
@@ -618,12 +618,12 @@
             }
             if (!target) {
               // Dropped on the bench, not near a spot: show where, no penalty.
-              ctx.hint(cap(band, 'Here!', 'Drop it on the glowing spot.', 'Drop it on its dashed outline.'));
+              ctx.hint(cap(band, 'Here!', 'Drop it on the glowing spot.', 'Drop it on its matching shape.'));
               nudge(id);
               return;
             }
             if (target !== id) {
-              bump(ctx, cap(band, 'Try again', 'That spot is for another part.', 'The cut-out belongs on its own outline.'));
+              bump(ctx, cap(band, 'Try again', 'That spot is for another part.', 'Each piece has its own shape.'));
               nudge(id);
               return;
             }
@@ -769,14 +769,14 @@
       },
       {
         id: 'lid',
-        caption: cap(band, 'Open slowly', 'Open the lid slowly', 'Drag the lid. Fast is a bump.'),
+        caption: cap(band, 'Open slowly', 'Open the lid slowly', 'Drag the lid up slowly.'),
         setup: function(ctx) {
           var last = 0;
           var lastT = Date.now();
           ctx.root.innerHTML = stageHtml(
               '<div class="ws-lid-play">' + laptopSvg({lid: 0.18}) +
               '<label class="ws-lid">Lid <input id="wsLid" type="range" min="0" max="100" value="18"></label></div>',
-              {bot: ctx.robot(), prompt: cap(band, 'Slow', 'Slide the lid open slowly.', 'Open past 90 without a rush.')});
+              {bot: ctx.robot(), prompt: cap(band, 'Slow', 'Slide the lid open slowly.', 'Open it wide, nice and slowly.')});
           ctx.setFace('idle');
           function onLid(ev) {
             var value = Number(ev.target.value);
@@ -809,11 +809,11 @@
     if (band !== 'foundation') {
       list.push({
         id: 'signal',
-        caption: cap(band, 'Signal', 'Press a key and follow the signal', 'Watch input travel to the screen.'),
+        caption: cap(band, 'Signal', 'Press a key and follow the signal', 'Press a key. Watch it reach the screen.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stageHtml(
               laptopSvg({lid: 1}),
-              {bot: ctx.robot(), prompt: cap(band, 'Press a key', 'Press any key on the real keyboard.', 'Input → process → output.')});
+              {bot: ctx.robot(), prompt: cap(band, 'Press a key', 'Press any key on the real keyboard.', 'Keys in, computer thinks, screen shows it.')});
           ctx.setFace('point');
           function go() {
             var path = ctx.root.querySelector('.ws-signal');
@@ -849,13 +849,13 @@
   function huntBank(band) {
     if (band === 'senior') {
       return [
-        {type: 'tap', part: 'screen', prompt: 'Tap the output that shows the picture.'},
+        {type: 'tap', part: 'screen', prompt: 'Tap the part that shows the picture.'},
         {type: 'label', part: 'keyboard', prompt: 'Drag the Keyboard label onto the keys.'},
         {type: 'point', part: 'trackpad', prompt: 'Thinka Bot points. Tap that part.'},
-        {type: 'port', part: 'charger', prompt: 'Find the port that feeds power.'},
+        {type: 'port', part: 'charger', prompt: 'Find where the charger plugs in.'},
         {type: 'care', part: 'vents', prompt: 'A cloth is covering the vents. Tap the blocked part.'},
         {type: 'function', part: 'usb', prompt: 'Where do you plug in a mouse stick?'},
-        {type: 'sort', part: 'keyboard', prompt: 'Tap an input device.'},
+        {type: 'sort', part: 'keyboard', prompt: 'Tap a part you use to tell the computer something.'},
         {type: 'signal', part: 'screen', prompt: 'Press a key, then tap where the picture appears.'},
         {type: 'match', part: 'webcam', prompt: 'Drag Webcam onto the camera.'},
         {type: 'practice', part: 'power', prompt: 'Safe stop: tap Power after you save.'}
@@ -866,10 +866,10 @@
         {type: 'tap', part: 'screen', prompt: 'Tap the screen.'},
         {type: 'label', part: 'keyboard', prompt: 'Drag Keyboard onto the keys.'},
         {type: 'point', part: 'trackpad', prompt: 'Tap the part Thinka Bot points at.'},
-        {type: 'port', part: 'usb', prompt: 'Find a USB port.'},
-        {type: 'care', part: 'jack', prompt: 'Headphones go here. Tap the jack.'},
+        {type: 'port', part: 'usb', prompt: 'Find a USB port, the flat plug hole.'},
+        {type: 'care', part: 'jack', prompt: 'Tap where the headphones plug in.'},
         {type: 'function', part: 'speaker', prompt: 'Which part plays the sound?'},
-        {type: 'sort', part: 'screen', prompt: 'Tap an output.'},
+        {type: 'sort', part: 'screen', prompt: 'Tap a part that shows you something.'},
         {type: 'signal', part: 'screen', prompt: 'Press a key, then tap the screen.'},
         {type: 'match', part: 'charger', prompt: 'Drag Charger onto the power port.'},
         {type: 'practice', part: 'power', prompt: 'Tap Power to finish the hunt.'}

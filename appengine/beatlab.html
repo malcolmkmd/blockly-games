@@ -178,16 +178,16 @@
           <button type="button" class="bl-btn bl-btn--sun" id="blHearBtn">♪ Hear Groove</button>
           <button type="button" class="bl-btn" id="blClearBtn">Reset</button>
           <span class="bl-bpm">
-            <button type="button" class="bl-btn" id="blBpmDown" style="padding:3px 7px;">−</button>
-            <span id="blBpmVal">110 BPM</span>
-            <button type="button" class="bl-btn" id="blBpmUp" style="padding:3px 7px;">+</button>
+            <button type="button" class="bl-btn" id="blBpmDown" style="padding:3px 7px;" aria-label="Slower">−</button>
+            <span id="blBpmVal" title="Speed: how many beats play in one minute">110 beats a minute</span>
+            <button type="button" class="bl-btn" id="blBpmUp" style="padding:3px 7px;" aria-label="Faster">+</button>
           </span>
         </div>
         <div class="bl-controls">
           <button type="button" class="bl-btn bl-btn--teal" id="blSaveBtn">Save to My Beats</button>
           <button type="button" class="bl-btn bl-btn--ember" id="blShowcaseBtn">Save to Showcase</button>
         </div>
-        <div class="bl-feedback" id="blFeedback" role="status">Build the beat and press Play &amp; Check!</div>
+        <div class="bl-feedback" id="blFeedback" role="status">Make the beat, then press Play &amp; Check!</div>
       </section>
       <section class="bl-stage-wrap" aria-label="Beat Lab studio stage">
         <div id="blStage"></div>

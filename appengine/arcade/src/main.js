@@ -1870,7 +1870,7 @@ function paintPopChrome_() {
   if (relax) {
     relax.hidden = !(Arcade.zone && Arcade.zone.id === 'pop');
     const onRelax = arcadeRelaxOn_();
-    relax.textContent = onRelax ? 'Relax: on' : 'Relax: off';
+    relax.textContent = onRelax ? 'Easy timing: on' : 'Easy timing: off';
     relax.setAttribute('aria-pressed', onRelax ? 'true' : 'false');
   }
   if (combo) {

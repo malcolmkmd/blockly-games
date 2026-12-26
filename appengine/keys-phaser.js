@@ -97,7 +97,7 @@
   function tierLabel(tier) {
     if (tier === 'junior') return 'Grades 1–2 · Home-Row Letters';
     if (tier === 'middle') return 'Grades 3–5 · Words & Robotics';
-    return 'Grades 6–9 · Code Keywords & Symbols';
+    return 'Grades 6–9 · Code Words & Symbols';
   }
 
   function recordScore(grade, score, wpm, accuracy, streak) {
@@ -315,8 +315,8 @@
 
     function updateHud() {
       if (hudScore) hudScore.setText('SCORE ' + score);
-      if (hudWpm) hudWpm.setText(calcWpm() + ' WPM');
-      if (hudAcc) hudAcc.setText(calcAcc() + '% ACC');
+      if (hudWpm) hudWpm.setText(calcWpm() + ' words a minute');
+      if (hudAcc) hudAcc.setText(calcAcc() + '% correct');
       if (hudStreak) hudStreak.setText('STREAK x' + streak);
       if (hudShield) hudShield.setText('SHIELD ' + '●'.repeat(Math.max(0, shield)) + '○'.repeat(Math.max(0, 5 - shield)));
     }
@@ -467,14 +467,14 @@
             color: CSS.sun
           }).setOrigin(0, 0.5);
 
-          hudScore = this.add.text(530, 36, 'SCORE 0', {
+          hudScore = this.add.text(515, 36, 'SCORE 0', {
             fontFamily: FONTS.display, fontSize: '20px', fontStyle: '800', color: CSS.paper1
           }).setOrigin(0.5);
-          hudWpm = this.add.text(720, 36, '0 WPM', {
-            fontFamily: FONTS.display, fontSize: '20px', fontStyle: '800', color: CSS.tide
+          hudWpm = this.add.text(705, 36, '0 words a minute', {
+            fontFamily: FONTS.display, fontSize: '17px', fontStyle: '800', color: CSS.tide
           }).setOrigin(0.5);
-          hudAcc = this.add.text(880, 36, '100% ACC', {
-            fontFamily: FONTS.display, fontSize: '20px', fontStyle: '800', color: CSS.fyn
+          hudAcc = this.add.text(885, 36, '100% correct', {
+            fontFamily: FONTS.display, fontSize: '17px', fontStyle: '800', color: CSS.fyn
           }).setOrigin(0.5);
           hudStreak = this.add.text(1055, 36, 'STREAK x0', {
             fontFamily: FONTS.display, fontSize: '20px', fontStyle: '800', color: CSS.sun
@@ -528,7 +528,7 @@
             promptBanner = this.add.text(W / 2, H - 28,
               tier === 'middle'
                 ? 'Type the falling word to fire Thinka Bot’s laser!'
-                : 'Type the falling code keyword or symbol (case-sensitive) to zap it!',
+                : 'Type the falling code word or symbol to zap it. Capital letters count!',
               {
                 fontFamily: FONTS.text,
                 fontSize: '19px',

@@ -186,7 +186,7 @@ test('relay check rejects wrong outboxes, over-cap programs and hard-coded runs'
   const long = B.parseRelay('IN\nCOPYTO 0\nCOPYTO 1\nCOPYTO 2\nIN\nOUT\nCOPYFROM 0\nOUT\nCOPYFROM 1').program;
   const over = B.relayCheck(swap, long, 1);
   assert.strictEqual(over.ok, false);
-  assert.match(over.error, /over the cap/);
+  assert.match(over.error, /over the limit of/);
   assert.strictEqual(B.relayCheck(swap, B.parseRelay(swap.ref).program, 1).ok, true);
   const add = B.relayFor(8, 'add', 3, 1);
   const wrongOrder = B.relayCheck(add, B.parseRelay('IN\nADD 0\nCOPYTO 0\nIN\nOUT').program, 1);

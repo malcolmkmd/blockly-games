@@ -67,79 +67,79 @@
       level: 1,
       landscape: 'drakensberg',
       title: 'Level 1 · First Rescue Flight',
-      prompt: 'Set the drone heading to grab the supply crate and land on the rescue pad.',
+      prompt: 'Pick an angle so the drone flies through the supply crate and lands on the green rescue pad.',
       start: {x: 20, y: 20},
       startAngle: 90,
       crate: {x: 50, y: 50},
       pad: {x: 80, y: 80},
       walls: [],
-      hint: 'Try heading 45° straight through the crate to the pad!'
+      hint: 'Try 45°: halfway between right → and up ↑. That flies straight through the crate to the pad!'
     },
     {
       level: 2,
       landscape: 'drakensberg',
       title: 'Level 2 · Crate Before Landing',
-      prompt: 'Use "if does not have supply" to fly east to the crate, then north to the pad.',
+      prompt: 'Use "has no crate yet": fly right → to the crate first, then fly up ↑ to the pad.',
       start: {x: 20, y: 20},
       startAngle: 0,
       crate: {x: 80, y: 20},
       pad: {x: 80, y: 80},
       walls: [{x0: 0, y0: 50, x1: 60, y1: 50}],
-      hint: 'If no supply → heading 0°. Else → heading 90°.'
+      hint: 'No crate yet → 0° (right →). Else → 90° (up ↑).'
     },
     {
       level: 3,
       landscape: 'karoo',
       title: 'Level 3 · Valley Dip',
-      prompt: 'Dip south-east around the storm cloud to grab the crate, then climb to the pad.',
+      prompt: 'Dip down and right ↘ under the storm cloud to grab the crate, then climb up and right ↗ to the pad.',
       start: {x: 20, y: 70},
       startAngle: 270,
       crate: {x: 50, y: 20},
       pad: {x: 80, y: 70},
       walls: [{x0: 50, y0: 50, x1: 50, y1: 100}],
-      hint: 'If no supply → heading 300°. Else → heading 60°.'
+      hint: 'No crate yet → 300° (down and right ↘). Else → 60° (up and right ↗).'
     },
     {
       level: 4,
       landscape: 'karoo',
-      title: 'Level 4 · Radar X-Zone',
-      prompt: 'Watch the shaded radar zone! Fly east while x < 80, then dive south to the pad.',
+      title: 'Level 4 · Across Radar (x)',
+      prompt: 'See the shaded radar zone? Fly right → while x (how far across) is less than 80, then dive down ↓ to the pad.',
       start: {x: 20, y: 80},
       startAngle: 0,
       crate: null,
       pad: {x: 80, y: 20},
       walls: [{x0: 0, y0: 0, x1: 65, y1: 65}],
-      hint: 'If x < 80 → heading 0°. Else → heading 270°.'
+      hint: 'If x < 80 → 0° (right →). Else → 270° (down ↓).'
     },
     {
       level: 5,
       landscape: 'cape',
-      title: 'Level 5 · Radar Y-Zone',
-      prompt: 'Use a y-coordinate radar zone to clear the storm ridge before turning west.',
+      title: 'Level 5 · Height Radar (y)',
+      prompt: 'Fly down ↓ while y (how far up) is more than 20, so you clear the storm ridge. Then turn left ← to the pad.',
       start: {x: 80, y: 80},
       startAngle: 270,
       crate: null,
       pad: {x: 20, y: 20},
       walls: [{x0: 0, y0: 100, x1: 65, y1: 35}],
-      hint: 'If y > 20 → heading 270°. Else → heading 180°.'
+      hint: 'If y > 20 → 270° (down ↓). Else → 180° (left ←).'
     },
     {
       level: 6,
       landscape: 'drakensberg',
       title: 'Level 6 · Three-Way Radar',
-      prompt: 'Combine "no supply" and a y-zone to pick up the crate, climb past the storm, and land.',
+      prompt: 'Mix "has no crate yet" with a y (how far up) check: grab the crate, climb past the storm, then land.',
       start: {x: 20, y: 40},
       startAngle: 0,
       crate: {x: 80, y: 20},
       pad: {x: 20, y: 80},
       walls: [{x0: 0, y0: 59, x1: 50, y1: 59}],
-      hint: 'If no supply → 345°. Else if y < 80 → 90°. Else → 180°.'
+      hint: 'No crate yet → 345° (right, a little down). Else if y < 80 → 90° (up ↑). Else → 180° (left ←).'
     },
     {
       level: 7,
       landscape: 'karoo',
       title: 'Level 7 · Canyon Switchback',
-      prompt: 'Thread between two storm ridges using x and y radar zones.',
+      prompt: 'Weave between two storm ridges. Use x (across) and y (up) checks to change direction.',
       start: {x: 80, y: 80},
       startAngle: 180,
       crate: {x: 80, y: 20},
@@ -148,13 +148,13 @@
         {x0: 0, y0: 70, x1: 40, y1: 70},
         {x0: 70, y0: 50, x1: 100, y1: 50}
       ],
-      hint: 'Fly south-west past y > 50, grab the crate, then head west.'
+      hint: 'While y is more than 50, fly down and left ↙. Then grab the crate and fly left ← to the pad.'
     },
     {
       level: 8,
       landscape: 'cape',
       title: 'Level 8 · Storm Crosswinds',
-      prompt: 'Navigate the four storm walls using x and y coordinates together.',
+      prompt: 'Four storm walls! Check x (across) and y (up) together to find a way round them.',
       start: {x: 20, y: 25},
       startAngle: 90,
       crate: {x: 80, y: 25},
@@ -165,13 +165,13 @@
         {x0: 50, y0: 100, x1: 50, y1: 75},
         {x0: 0, y0: 50, x1: 25, y1: 50}
       ],
-      hint: 'Use the centre opening around (50, 50) to switch quadrants!'
+      hint: 'Use the gap in the middle, near x 50 and y 50, to switch sides!'
     },
     {
       level: 9,
       landscape: 'drakensberg',
       title: 'Level 9 · Mountain Corridor',
-      prompt: 'Combine "and" conditions to steer safely through the mountain corridor.',
+      prompt: 'Use an "and" block to check two things at once and steer through the mountain corridor.',
       start: {x: 80, y: 70},
       startAngle: 180,
       crate: {x: 20, y: 20},
@@ -181,13 +181,13 @@
         {x0: 40, y0: 50, x1: 71, y1: 0},
         {x0: 80, y0: 50, x1: 100, y1: 50}
       ],
-      hint: 'Check both x and y with an "and" block so your radar zones stay clear.'
+      hint: 'Put an x check and a y check inside one "and" block. Both must be true for that angle to fly.'
     },
     {
       level: 10,
       landscape: 'cape',
       title: 'Level 10 · Master Coast Rescue',
-      prompt: 'Weave around the storm hook, grab the crate, and return to base camp!',
+      prompt: 'Fly around the storm hook, grab the crate, and come back to base camp!',
       start: {x: 20, y: 20},
       startAngle: 90,
       crate: {x: 80, y: 50},
@@ -197,7 +197,7 @@
         {x0: 40, y0: 60, x1: 60, y1: 30},
         {x0: 60, y0: 30, x1: 100, y1: 30}
       ],
-      hint: 'Climb north while y < 80, cross east, drop for the crate, then loop back!'
+      hint: 'Climb up ↑ while y < 80, fly right → across, drop down ↓ to the crate, then loop back!'
     }
   ];
 
@@ -207,6 +207,17 @@
     {fill: 0x3FA9F5, stroke: 0x1D4ED8, css: '#3FA9F5'},
     {fill: 0x8B6CF6, stroke: 0x6D28D9, css: '#8B6CF6'}
   ];
+
+  // Sky Drone words for the shared Bird blocks (bird/src/blocks.js reads
+  // window.ThinkaBlockWords). Classic Bird (?phaser=0) keeps its worm words.
+  if (getQueryParam('phaser') !== '0') {
+    root.ThinkaBlockWords = {
+      'Bird.noWorm': 'has no crate yet',
+      'Bird.noWormTooltip': 'True until the drone picks up the supply crate.',
+      'Bird.headingTooltip': 'Fly the drone at this angle: 0° goes right →, 90° goes up ↑, 180° goes left ←, 270° goes down ↓.',
+      'Bird.positionTooltip': 'x = how far across the drone is (0 is the left edge, 100 is the right edge). y = how far up it is (0 is the bottom, 100 is the top).'
+    };
+  }
 
   function getQueryParam(name) {
     var m = String((root.location && root.location.search) || '').match(
@@ -349,7 +360,7 @@
           out.push({
             kind: 'crate',
             heading: headingAngle,
-            label: 'No supply' + (headingAngle !== null ? ' → ' + headingAngle + '°' : '')
+            label: 'No crate yet' + (headingAngle !== null ? ' → ' + headingAngle + '°' : '')
           });
         } else if (t === 'bird_and' || t === 'logic_operation') {
           extractCond(firstBlock(directChild(condBlock, 'value', 'A')), headingAngle, out);
@@ -392,7 +403,7 @@
           if (allBlocks[j].getAttribute('type') === 'bird_heading') {
             var h = Number(fieldVal(allBlocks[j], 'ANGLE'));
             if (!isNaN(h)) {
-              zones.push({kind: 'heading', heading: h, label: 'Heading ' + h + '°'});
+              zones.push({kind: 'heading', heading: h, label: 'Fly at ' + h + '°'});
               break;
             }
           }
@@ -552,6 +563,7 @@
               '<span id="drRadarBadge" style="padding:2px 8px;border-radius:999px;background:#DDF0FE;border:1.5px solid #241C35;font-size:11px;font-weight:800;color:#241C35;white-space:nowrap;">📡 Radar Live</span>' +
             '</div>' +
             '<p id="drPrompt" style="margin:3px 0 0;font-size:13px;line-height:1.3;color:#5B5170;">' + activeLevel.prompt + '</p>' +
+            '<p id="drSteerKey" style="margin:4px 0 0;font-size:11.5px;font-weight:800;color:#241C35;white-space:nowrap;">🧭 Angles: 0° right → · 90° up ↑ · 180° left ← · 270° down ↓</p>' +
           '</div>' +
           '<div id="dronePhaserStage" style="flex:1;min-height:0;background:#DDF0FE;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:48px;flex:0 0 48px;">' +
@@ -561,14 +573,14 @@
               '<button type="button" id="drHintBtn" class="tk-p-sun" style="height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">💡 Tip</button>' +
             '</div>' +
             '<div id="drTelemetry" style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#241C35;">' +
-              '<span id="drChipPos" style="padding:4px 8px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x:20 y:20</span>' +
+              '<span id="drChipPos" style="padding:4px 8px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
               '<span id="drChipZones" style="padding:4px 8px;border-radius:8px;background:#DAF5E6;border:1.5px solid #241C35;">0 zones</span>' +
             '</div>' +
           '</div>' +
         '</section>' +
         '<section style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
           '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-            '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Drone Flight Computer — Snap blocks to shade radar zones live</span>' +
+            '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Flight blocks: snap them here. Each “if” shades a radar zone on the map</span>' +
             '<span id="drZoneSummary" style="font-size:12px;font-weight:700;color:#5B5170;">Ready</span>' +
           '</div>' +
           '<div id="drBlocklySlot" style="flex:1;min-height:0;position:relative;"></div>' +
@@ -640,7 +652,7 @@
       document.getElementById('drZoneSummary').textContent =
         axisZones.length > 0
           ? axisZones.map(function(z) { return z.label; }).join(' · ')
-          : (liveZones.length > 0 ? liveZones[0].label : 'Add an if / heading block');
+          : (liveZones.length > 0 ? liveZones[0].label : 'Add a "fly at angle" block');
       drawRadarLayer();
     }
 
@@ -951,7 +963,7 @@
       };
       trailPts = [{x: droneState.x, y: droneState.y}];
       document.getElementById('drChipPos').textContent =
-        'x:' + Math.round(droneState.x) + ' y:' + Math.round(droneState.y);
+        'x ' + Math.round(droneState.x) + ' · y ' + Math.round(droneState.y);
       document.getElementById('drPrompt').textContent = activeLevel.prompt;
       refreshRadarZones();
     }
@@ -1015,9 +1027,12 @@
                 color: '#241C35'
               }).setOrigin(1, 0.5).setDepth(6);
             }
-            this.add.text(STAGE_W / 2, STAGE_H - 12, 'X coordinate →', {
+            this.add.text(STAGE_W / 2, STAGE_H - 12, 'x = how far across →', {
               fontFamily: '"Andika",sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#5B5170'
             }).setOrigin(0.5, 0.5).setDepth(6);
+            this.add.text(PAD + 6, PAD - 8, '↑ y = how far up', {
+              fontFamily: '"Andika",sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#5B5170'
+            }).setOrigin(0, 1).setDepth(6);
 
             setLandscape(activeLandscape.id);
             resetDrone();
@@ -1052,18 +1067,18 @@
               droneState.hasCrate = f.hasCrate;
               trailPts.push({x: f.x, y: f.y});
               document.getElementById('drChipPos').textContent =
-                'x:' + Math.round(f.x) + ' y:' + Math.round(f.y);
+                'x ' + Math.round(f.x) + ' · y ' + Math.round(f.y);
 
               if (f.event === 'crate') {
                 TP.sfx('ok');
-                document.getElementById('drPrompt').textContent = '📦 Supply crate secured! Head to the green rescue pad!';
+                document.getElementById('drPrompt').textContent = '📦 Got the supply crate! Now fly to the green rescue pad!';
               } else if (f.event === 'bump') {
                 running = false;
                 droneState.bumped = true;
                 bumpRipple = 1;
                 TP.sfx('miss');
                 document.getElementById('drPrompt').textContent =
-                  'Storm gust bumped the drone! Adjust your heading or radar condition and try again.';
+                  'Bump! The drone hit a storm or the edge. Change an angle or a number, then try again.';
               } else if (f.event === 'win') {
                 running = false;
                 droneState.won = true;
@@ -1078,7 +1093,7 @@
               } else if (flightIdx >= flightFrames.length - 1) {
                 running = false;
                 document.getElementById('drPrompt').textContent =
-                  'Drone ran out of battery before reaching the pad — adjust your radar blocks and try again!';
+                  'The drone ran out of battery before the pad. Change your blocks and try again!';
               }
             }
 

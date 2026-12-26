@@ -84,10 +84,10 @@
       },
       {
         id: 'fold',
-        caption: cap(band, 'Squash', 'Fold six arrows into repeat 6', 'A loop says the same plan in fewer blocks.'),
+        caption: cap(band, 'Squash', 'Fold six arrows into repeat 6', 'A loop (repeat) does the same steps with fewer blocks.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Tap Repeat 6 to fold the arrows', 'Fold six arrows into repeat 6.', 'Six identical steps fold into one loop.'),
+            cap(band, 'Tap Repeat 6 to fold the arrows', 'Fold six arrows into repeat 6.', 'Six same steps fold into one repeat.'),
             tideArt(['wave', 'wave', 'wave', 'wave', 'wave', 'wave']) +
             '<div class="wd-row" id="trArrows">→ → → → → →</div>' +
             '<button type="button" class="wd-card" id="trRepeat">Repeat 6</button>');
@@ -102,7 +102,7 @@
       },
       {
         id: 'dial',
-        caption: cap(band, 'How many?', 'Turn the beam the right number of times', 'Count first, then set the loop.'),
+        caption: cap(band, 'How many?', 'Turn the beam the right number of times', 'Count first, then set the repeat number.'),
         setup: function(ctx) {
           var need = band === 'senior' ? 5 : 3;
           var n = 1;
@@ -172,7 +172,7 @@
       },
       {
         id: 'tideplay',
-        caption: cap(band, 'Tide trail', 'Open the loop maze', 'The maze is the exercise.'),
+        caption: cap(band, 'Tide trail', 'Open the loop maze', 'Now try the maze.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(), 'The tide trail is ready.',
             lightArt(3) + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play</a>');

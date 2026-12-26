@@ -81,7 +81,7 @@
           var next = 0;
           var order = band === 'foundation' ? RECIPE.slice() : ['Water', 'Cover', 'Dig', 'Seed'];
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Tap Dig first', 'Tap the steps in garden order.', 'Order the planting algorithm.'),
+            cap(band, 'Tap Dig first', 'Tap the steps in garden order.', 'Put the planting steps in order.'),
             gardenArt() + '<div class="wd-cards" id="trRecipe">' + order.map(function(name) {
               return '<button type="button" class="wd-card" data-step="' + name + '">' + name + '</button>';
             }).join('') + '</div>');
@@ -140,10 +140,10 @@
       },
       {
         id: 'twoways',
-        caption: cap(band, 'Shorter', 'Two plans both work. Tap the shorter one.', 'Compare the two algorithms.'),
+        caption: cap(band, 'Shorter', 'Two plans both work. Tap the shorter one.', 'Both plans work. Which is shorter?'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Which is shorter?', 'Both reach the protea. Tap the shorter plan.', 'Which algorithm uses fewer steps?'),
+            cap(band, 'Which is shorter?', 'Both reach the protea. Tap the shorter plan.', 'Which plan uses fewer steps?'),
             pathArt(3) + '<div class="wd-cards">' +
               '<button type="button" class="wd-card" id="trLong">Right, right, up, up, left · 5</button>' +
               '<button type="button" class="wd-card" id="trShort">Right, up, right · 3</button></div>');
@@ -154,7 +154,7 @@
             ctx.finish();
           };
           ctx.root.querySelector('#trLong').onclick = function() {
-            bump(ctx, cap(band, 'Shorter', 'Count the steps.', 'The shorter plan is more efficient.'));
+            bump(ctx, cap(band, 'Pick the short one', 'Count the steps.', 'The shorter plan is quicker.'));
           };
         }
       }
@@ -211,7 +211,7 @@
       },
       {
         id: 'gardenplay',
-        caption: cap(band, 'Garden trail', 'Open the garden maze', 'The maze is the exercise.'),
+        caption: cap(band, 'Garden trail', 'Open the garden maze', 'Now try the maze.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(), 'The garden trail is ready.',
             gardenArt() + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play</a>');

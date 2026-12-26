@@ -17,9 +17,9 @@
   var BANDS = ['foundation', 'intermediate', 'senior'];
   var BAND_KEY = 'thinkaLessonBand';
   var PARTS = [
-    {id: 'hook', minutes: 2, label: 'Hook'},
-    {id: 'explainer', minutes: 5, label: 'Explainer'},
-    {id: 'exercise', minutes: 10, label: 'Exercise'},
+    {id: 'hook', minutes: 2, label: 'Warm-up'},
+    {id: 'explainer', minutes: 5, label: 'Learn'},
+    {id: 'exercise', minutes: 10, label: 'Practise'},
     {id: 'share', minutes: 3, label: 'Share'}
   ];
 
@@ -142,8 +142,8 @@
         earlyLabel: 'Next mazes',
         levels: 3,
         terms: [
-          {word: 'sequence', meaning: 'Steps in order'},
-          {word: 'algorithm', meaning: 'Steps that solve it'}
+          {word: 'sequence', meaning: 'Steps done in order, one after another'},
+          {word: 'algorithm', meaning: 'A step-by-step plan that solves a problem'}
         ]
       }
     };
@@ -195,7 +195,7 @@
           grades: 'Gr 1–3',
           exerciseHref: 'arcade.html?zone=pop&level=1',
           exerciseLabel: 'Firefly Pop 1–2',
-          exerciseNote: 'Relax is on',
+          exerciseNote: 'Relax mode is on: no rush',
           earlyHref: 'arcade.html?zone=drag&level=1',
           earlyLabel: 'Bug Squash',
           levels: 2
@@ -307,6 +307,8 @@
       week: 5,
       id: 't1w5',
       concept: 'Sequencing',
+      // Child-facing title: the real word, then what it means.
+      title: 'Sequencing: steps in order',
       world: 'karoo',
       ready: true,
       player: 'sequence',
@@ -340,6 +342,8 @@
       week: 6,
       id: 't1w6',
       concept: 'Algorithms',
+      // Child-facing title: the real word, then what it means.
+      title: 'Algorithms: step-by-step plans',
       world: 'garden',
       ready: true,
       player: 'algorithm',
@@ -377,6 +381,8 @@
       week: 7,
       id: 't1w7',
       concept: 'Loops',
+      // Child-facing title: the real word, then what it means.
+      title: 'Loops: do it again',
       world: 'coast',
       ready: true,
       player: 'loops',
@@ -415,6 +421,8 @@
       week: 8,
       id: 't1w8',
       concept: 'Debugging',
+      // Child-facing title: the real word, then what it means.
+      title: 'Debugging: find and fix bugs',
       world: 'depot',
       ready: true,
       player: 'debug',

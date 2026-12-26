@@ -430,7 +430,7 @@ async function playGrade5(cdp, base, dataDir) {
   // The creative choice point: rules and scoring, previewed on their own Level 1.
   await scene(cdp, 'rules', 10000);
   await checkLayout(cdp, 'gr5 rules');
-  assert.match(await textOf(cdp, '.pl-previewcard .rt-readout'), /Your W5 level/);
+  assert.match(await textOf(cdp, '.pl-previewcard .rt-readout'), /Your Week 5 level/);
   await tap(cdp, '[data-rule="win:survive"]');
   await tap(cdp, '[data-rule="enemy:chase"]');
   await tap(cdp, '[data-rule="powerUp:sidekick-freeze-3s"]');
@@ -443,7 +443,7 @@ async function playGrade5(cdp, base, dataDir) {
   assert.ok(blocks.some((b) => /score \+ 25/.test(b)));
   assert.ok(!blocks.some((b) => /streak/.test(b)), 'the combo block leaves when switched off');
   assert.ok(blocks.some((b) => /freezes the rival/.test(b)));
-  assert.match(await textOf(cdp, '#plBalance'), /W4 Ledger target 60: reachable/);
+  assert.match(await textOf(cdp, '#plBalance'), /Week 4 Ledger target 60: reachable/);
   assert.strictEqual(await peek(cdp, 'r.wrong'), 1, 'choices are never wrong');
   await chrome.waitFor(cdp, "/Survived 20 seconds|Out of lives/.test(document.getElementById('plSimHud').textContent)", 15000);
   await chrome.evaluate(cdp, "document.querySelectorAll('.pl-fx').forEach(function(f){f.remove();});true");
@@ -739,7 +739,7 @@ async function layoutSweep(cdp, base) {
         await chrome.waitFor(cdp, "document.querySelector('.rt-count').classList.contains('is-full')", 2000);
         await checkLayout(cdp, 'gr7 relay2 over cap');
         await tap(cdp, '#plRun');
-        await chrome.waitFor(cdp, "/over the cap/.test(document.getElementById('plOops').textContent)", 2000);
+        await chrome.waitFor(cdp, "/over the limit of/.test(document.getElementById('plOops').textContent)", 2000);
         await typeInto(cdp, '#plCode', 'top:\nIN\nCOPYTO 0\nIN\nCOPYTO 1\nSUB 0\nJUMPN skip\nCOPYFROM 1\nOUT\nJUMP top\nskip:\nCOPYFROM 0\nOUT\nJUMP top');
       }
       if (grade === 7 && id === 'rules') {

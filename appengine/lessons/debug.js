@@ -89,7 +89,7 @@
         caption: cap(band, 'Bug!', 'The signal stops at the bug', 'Find the step that stops the plan.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Tap the wrong step', 'The trace turns purple at the bug.', 'Predict where it stops, then tap that step.'),
+            cap(band, 'Tap the wrong step', 'The path turns purple at the bug.', 'Predict where it stops, then tap that step.'),
             depotArt(true) + '<div class="wd-row">' +
               '<button type="button" class="wd-step" data-ok="1">Right</button>' +
               '<button type="button" class="wd-step is-bad" id="trBug" data-ok="0">Up</button>' +
@@ -196,12 +196,12 @@
       'Tap the bug'
     ];
     var older = [
-      'Tap the output that shows pictures',
+      'Tap the part that shows pictures',
       'Pop the firefly',
-      'Tap home-row F',
+      'Tap the bumpy F key',
       'Make a capital A',
       'Walk the stones in order',
-      'Choose the shorter algorithm',
+      'Choose the shorter plan',
       'Fold the repeat',
       'Tap the step that stops the signal'
     ];

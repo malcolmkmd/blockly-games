@@ -197,7 +197,7 @@
     var range = chapterRange();
     var saved = readJobs();
     var html = '<section class="bonus-shelf tk-card"><div class="shelf-head"><h2>Bonus shelf</h2>' +
-        '<span>One Depot Bonus job a week. XP and badges only, never stars.</span></div><div class="weeks">';
+        '<span>One Depot Bonus job a week. Bonus points and badges only, never stars.</span></div><div class="weeks">';
     for (var w = 1; w <= 8; w++) {
       var open = root.RebootBonus && RebootBonus.classTaskDone(w);
       html += '<a class="wk' + (open ? '' : ' locked') + '" href="' +
@@ -266,7 +266,7 @@
     }
     $('depotHelp').onclick = function() {
       $('depotHint').hidden = false;
-      $('depotHint').textContent = 'Pick a job ticket. Help inside a job climbs the hint ladder.';
+      $('depotHint').textContent = 'Pick a job ticket. Stuck? Tap Need help for a clue, then a ghost hand shows you, then Thinka Bot does it with you.';
     };
   }
 
@@ -376,7 +376,7 @@
     shell('Certificate');
     $('depotMain').innerHTML =
         '<div class="cert-card tk-card"><h2>Fix-it Depot certificate</h2>' +
-        '<p>You repaired PATCH and NANA. This is extra-curricular club work.</p>' +
+        '<p>You repaired PATCH and NANA. This was extra club work, just for fun.</p>' +
         '<button type="button" class="tk-btn tk-btn--go" id="printCert">Print</button> ' +
         '<button type="button" class="tk-btn" id="certMap">Job map</button></div>';
     $('printCert').onclick = function() { window.print(); };
@@ -410,7 +410,7 @@
         ThinkaBonus.recordLevel('t1w' + week, 'reboot-t1w' + week, result || {ok: true, hints: 0});
       }
       $('depotMain').innerHTML =
-          '<div class="endcard tk-card"><h2>Machine fixed</h2><p>Bonus XP only. Lesson stars stay as they are.</p>' +
+          '<div class="endcard tk-card"><h2>Machine fixed</h2><p>Bonus points only. Your lesson stars stay the same.</p>' +
           '<button type="button" class="tk-btn tk-btn--go" id="bonusAgain">Another machine</button> ' +
           '<a class="tk-btn" href="index.html">I\'m done</a></div>';
       $('bonusAgain').onclick = function() { bootBonus(week); };

@@ -34,24 +34,24 @@
   var AI_BOTS = [
     {
       id: 'ai-orbit',
-      name: 'Orbit Bot (AI)',
+      name: 'Orbit Bot 💻',
       isAI: true,
       strategy: 'orbit',
-      code: '// Orbit Bot: circles the arena & tags on radar lock\nvar a = 0;\nwhile (true) {\n  swim(a, 55);\n  if (scan(a + 90) < 60) { cannon(a + 90, 45); }\n  a = (a + 15) % 360;\n}'
+      code: '// Orbit Bot (computer): circles the arena and tags any bot its radar finds\nvar a = 0;\nwhile (true) {\n  swim(a, 55);\n  if (scan(a + 90) < 60) { cannon(a + 90, 45); }\n  a = (a + 15) % 360;\n}'
     },
     {
       id: 'ai-sniper',
-      name: 'Radar Bot (AI)',
+      name: 'Radar Bot 💻',
       isAI: true,
       strategy: 'sniper',
-      code: '// Radar Bot: sweeps 360 deg & fires energy-tag rings\nvar dir = 0;\nwhile (true) {\n  var d = scan(dir);\n  if (d < 70) { cannon(dir, d); }\n  dir = (dir + 20) % 360;\n}'
+      code: '// Radar Bot (computer): looks all the way round and fires tag rings\nvar dir = 0;\nwhile (true) {\n  var d = scan(dir);\n  if (d < 70) { cannon(dir, d); }\n  dir = (dir + 20) % 360;\n}'
     },
     {
       id: 'ai-patrol',
-      name: 'Patrol Bot (AI)',
+      name: 'Patrol Bot 💻',
       isAI: true,
       strategy: 'patrol',
-      code: '// Patrol Bot: zig-zags across mid-field\nwhile (true) {\n  if (getX() < 30) swim(0, 60);\n  else if (getX() > 70) swim(180, 60);\n  cannon(90, 45);\n}'
+      code: '// Patrol Bot (computer): zig-zags across the middle\nwhile (true) {\n  if (getX() < 30) swim(0, 60);\n  else if (getX() > 70) swim(180, 60);\n  cannon(90, 45);\n}'
     }
   ];
 
@@ -193,7 +193,7 @@
       ? '<header style="height:50px;flex:0 0 50px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#1B1530;color:#FBF6EC;border-bottom:2px solid #14B8A6;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
             '<span style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:18px;color:#FFC233;">🏆 Thinka Class Bot Tournament</span>' +
-            '<span id="baTourneyBadge" style="padding:3px 10px;border-radius:999px;background:#14B8A6;color:#241C35;font-weight:800;font-size:12px;">Live Exhibition Arena</span>' +
+            '<span id="baTourneyBadge" style="padding:3px 10px;border-radius:999px;background:#14B8A6;color:#241C35;font-weight:800;font-size:12px;">Practice Match</span>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
             '<button type="button" id="baStartBtn" class="tk-p-ember" style="height:34px;padding:0 14px;border-radius:10px;border:2px solid #FBF6EC;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:13px;cursor:pointer;">▶ Start Match</button>' +
@@ -207,7 +207,7 @@
             levelPills +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<button type="button" id="baToggleJsBtn" class="tk-p-dark" style="height:32px;padding:0 10px;border-radius:10px;border:2px solid #241C35;background:#1B1530;color:#14B8A6;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">&lt;/&gt; Live JS</button>' +
+            '<button type="button" id="baToggleJsBtn" class="tk-p-dark" style="height:32px;padding:0 10px;border-radius:10px;border:2px solid #241C35;background:#1B1530;color:#14B8A6;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">&lt;/&gt; Hide JavaScript</button>' +
             '<button type="button" id="baSubmitBtn" class="tk-p-fyn" style="height:32px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">🏆 Submit Bot to Tournament</button>' +
             '<a href="' + classicHref + '" style="display:inline-flex;align-items:center;height:32px;padding:0 10px;border-radius:10px;border:2px solid #E6DBC6;background:#FBF6EC;color:#5B5170;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;">Classic Pond</a>' +
           '</div>' +
@@ -221,7 +221,7 @@
               '<strong style="font-size:14px;color:#FFC233;">🤖 Arena Lineup</strong>' +
               '<div id="baScoreboard" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>' +
             '</div>' +
-            '<div id="baStatusBanner" style="background:#2A2147;border:2px solid #8B6CF6;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.35;color:#FBF6EC;">Exhibition match running! Hover-bots scan and fire friendly energy-tag rings.</div>' +
+            '<div id="baStatusBanner" style="background:#2A2147;border:2px solid #8B6CF6;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.35;color:#FBF6EC;">Practice match! Each bot looks around (scan) and fires friendly tag rings (cannon). The last bot with shields left wins.</div>' +
           '</aside>' +
         '</main>'
       : '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
@@ -233,20 +233,20 @@
                 '<button type="button" id="baStartBtn" class="tk-p-ember" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">▶ Start Match</button>' +
                 '<button type="button" id="baResetBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Reset</button>' +
               '</div>' +
-              '<span id="baStatusBanner" style="flex:1;text-align:right;font-size:12.5px;font-weight:800;color:#5B5170;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Energy-tag arena ready!</span>' +
+              '<span id="baStatusBanner" style="flex:1;text-align:right;font-size:12.5px;font-weight:800;color:#5B5170;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Arena ready! Press ▶ Start Match to watch your bot play.</span>' +
             '</div>' +
           '</section>' +
           '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
             '<div style="flex:1;min-height:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
               '<div style="height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-                '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Hover-Bot Strategy Workspace</span>' +
+                '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Plan your bot: snap blocks here</span>' +
                 '<span id="baRosterCount" style="font-size:12px;font-weight:800;color:#5B5170;"></span>' +
               '</div>' +
               '<div id="baWorkspaceSlot" style="flex:1;min-height:0;position:relative;"></div>' +
             '</div>' +
             '<div id="baJsPanel" style="flex:0 0 138px;display:flex;flex-direction:column;background:#1B1530;color:#FBF6EC;border:2px solid #241C35;border-radius:14px;overflow:hidden;box-shadow:0 3px 0 #241C35;">' +
               '<div style="height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#2A2147;border-bottom:1px solid #3A2F5E;">' +
-                '<span style="font-size:11.5px;font-weight:800;color:#14B8A6;">&lt;/&gt; Live Blocks → JavaScript Preview</span>' +
+                '<span style="font-size:11.5px;font-weight:800;color:#14B8A6;">&lt;/&gt; Your blocks as JavaScript (real code)</span>' +
                 '<span style="font-size:11px;color:#FFC233;font-weight:700;">Updates as you snap blocks</span>' +
               '</div>' +
               '<pre id="baJsPreview" style="margin:0;padding:8px 10px;flex:1;overflow:hidden;font-family:JetBrains Mono,ui-monospace,SFMono-Regular,monospace;font-size:12px;line-height:1.35;color:#FBF6EC;white-space:pre-wrap;"></pre>' +
@@ -293,7 +293,7 @@
       var rc = document.getElementById('baRosterCount');
       if (rc) {
         var n = getTournamentRoster().length;
-        rc.textContent = '🏆 ' + n + (n === 1 ? ' student bot' : ' student bots') + ' in tournament';
+        rc.textContent = '🏆 ' + n + (n === 1 ? ' class bot' : ' class bots') + ' in the tournament';
       }
     }
 
@@ -356,8 +356,8 @@
       var banner = document.getElementById('baStatusBanner');
       if (banner) {
         banner.textContent = tourneyMode
-          ? '🏆 Live Class Tournament running — hover-bots firing energy-tag rings!'
-          : '⚡ Match live! Hover-bots scanning & firing friendly energy-tag rings.';
+          ? '🏆 Class Tournament on! Bots are firing friendly tag rings.'
+          : '⚡ Match on! Bots look around (scan) and fire tag rings (cannon).';
       }
     }
 
@@ -527,7 +527,7 @@
         jsVisible = !jsVisible;
         var panel = document.getElementById('baJsPanel');
         if (panel) panel.style.display = jsVisible ? 'flex' : 'none';
-        toggleJsBtn.textContent = jsVisible ? '</> Live JS' : '</> Show JS';
+        toggleJsBtn.textContent = jsVisible ? '</> Hide JavaScript' : '</> Show JavaScript';
         setTimeout(function() {
           if (root.ThinkaBlocklyBridge && root.ThinkaBlocklyBridge.resize) {
             try { root.ThinkaBlocklyBridge.resize(); } catch (e) {}

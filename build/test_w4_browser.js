@@ -393,7 +393,7 @@ async function playGrade5(cdp, base, dataDir) {
   // Under the floor: the wave runs again (one wrong attempt, in purple).
   await typeWave(cdp, 0, {slips: 12});
   await chrome.waitFor(cdp, 'ThinkaRush.peek().waveTries[0]===1', 4000);
-  assert.match(await textOf(cdp, '#rsOops'), /floor is 87%/);
+  assert.match(await textOf(cdp, '#rsOops'), /pass mark is 87%/);
   assert.notStrictEqual(await oopsColour(cdp), BRICK);
   await chrome.waitFor(cdp, 'ThinkaRush.peek().waves[0] && ThinkaRush.peek().waves[0].index===0 && ThinkaRush.peek().waves[0].tries===1', 6000);
   await chrome.sleep(120);

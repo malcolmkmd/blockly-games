@@ -191,7 +191,7 @@
           this._bg.fillRect(0, 0, W, 48);
 
           var label = 'Week ' + week + ' · ' + (
-            tier === 'junior' ? 'Grades 1–3 · Home-Row Meteors' :
+            tier === 'junior' ? 'Grades 1–3 · Middle-Row Meteors' :
             (tier === 'middle' ? 'Grades 4–6 · Word Meteors' : 'Grades 7–9 · Code Token Meteors')
           );
           this._hudTitle = this.add.text(24, 24, label, {
@@ -433,7 +433,7 @@
             activeMeteor = null;
           }
           this._hintText.setColor('#1FA463');
-          this._hintText.setText('All ' + targetCount + ' meteors zapped! ' + calcWpm() + ' WPM · ' + calcAccuracy() + '% Accuracy');
+          this._hintText.setText('All ' + targetCount + ' meteors zapped! ' + calcWpm() + ' words a minute · ' + calcAccuracy() + '% right');
           this._spawnBurst(W * 0.5, 220);
           if (opts.onComplete) {
             opts.onComplete({

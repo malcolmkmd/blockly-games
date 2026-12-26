@@ -109,10 +109,10 @@
     return [
       {
         id: 'meet',
-        caption: cap(band, 'Tap', 'Tap the robot', 'Wake the robot. A sequence starts with you.'),
+        caption: cap(band, 'Tap', 'Tap the robot', 'Wake the robot to start.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage('',
-            cap(band, 'Tap Thinka Bot on the trail', 'Wake Thinka Bot.', 'A sequence starts when you begin.'),
+            cap(band, 'Tap Thinka Bot on the trail', 'Wake Thinka Bot.', 'Tap the bot to start the steps.'),
             '<button type="button" class="wd-meet" id="xpWake">' + ctx.robot() + '</button>' + karooArt());
           ctx.setFace('asleep');
           var woke = false;
@@ -130,7 +130,7 @@
       },
       {
         id: 'arrows',
-        caption: cap(band, 'Drag', 'Drag one arrow', 'Each arrow is one step in the sequence.'),
+        caption: cap(band, 'Drag', 'Drag one arrow', 'Each arrow is one step.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(),
             cap(band, 'Put one arrow. Bot walks.', 'Drag one arrow onto the stone.', 'Each arrow is one step.'),
@@ -163,10 +163,10 @@
       },
       {
         id: 'order',
-        caption: cap(band, 'Which?', 'Which way works?', 'Order matters. The wrong sequence bumps.'),
+        caption: cap(band, 'Which?', 'Which way works?', 'Order matters. The wrong order bumps.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Which path reaches the windpump?', 'Which way works?', 'Order matters. The wrong sequence bumps.'),
+            cap(band, 'Which path reaches the windpump?', 'Which way works?', 'Order matters. The wrong order bumps.'),
             '');
           var play = ctx.root.querySelector('.wd-play');
           var api = ctx.board(mapOf(plan.predict, plan.cell));
@@ -201,14 +201,14 @@
       },
       {
         id: 'program',
-        caption: cap(band, 'Go', 'Build the steps', 'Write an algorithm: the sequence that reaches the charger.'),
+        caption: cap(band, 'Go', 'Build the steps', 'Plan the steps that reach the charger.'),
         setup: function(ctx) {
           var steps = plan.program.steps;
           var blanks = [];
           var i;
           for (i = 0; i < steps.length; i++) blanks.push(null);
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Build the steps. Then Go.', 'Build the steps to the windpump.', 'Write the sequence that reaches the charger.'),
+            cap(band, 'Build the steps. Then Go.', 'Build the steps to the windpump.', 'Build the steps that reach the charger.'),
             '');
           var play = ctx.root.querySelector('.wd-play');
           var api = ctx.board(mapOf(plan.program, plan.cell));
@@ -243,11 +243,11 @@
       },
       {
         id: 'bug',
-        caption: cap(band, 'Fix', 'Tap the wrong arrow', 'Debug: one step is swapped. Tap it to fix the sequence.'),
+        caption: cap(band, 'Fix', 'Tap the wrong arrow', 'Bug hunt: one step is swapped. Tap it to fix it.'),
         setup: function(ctx) {
           var bugPlan = plan.bug;
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Tap the wrong arrow', 'One step is swapped. Tap it.', 'Debug: one step is swapped. Tap it to fix the sequence.'),
+            cap(band, 'Tap the wrong arrow', 'One step is swapped. Tap it.', 'Bug hunt: one step is swapped. Tap it to fix it.'),
             '');
           var play = ctx.root.querySelector('.wd-play');
           var api = ctx.board(mapOf(plan.program, plan.cell));
@@ -342,7 +342,7 @@
         setup: function(ctx) {
           var next = 1;
           ctx.root.innerHTML = stage(ctx.robot(),
-            cap(band, 'Tap stone 1, then the next', 'Tap the stones in order.', 'Follow the sequence of stones.'),
+            cap(band, 'Tap stone 1, then the next', 'Tap the stones in order.', 'Follow the stones in order.'),
             karooArt());
           ctx.setFace('point');
           ctx.root.querySelectorAll('.wd-stone').forEach(function(node) {
@@ -404,7 +404,7 @@
       },
       {
         id: 'trailplay',
-        caption: cap(band, 'Trail', 'Open the Karoo maze', 'The maze is the exercise.'),
+        caption: cap(band, 'Trail', 'Open the Karoo maze', 'Now try the maze.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(), 'The Karoo trail is ready.',
             karooArt() + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play the maze</a>');

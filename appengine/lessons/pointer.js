@@ -107,7 +107,7 @@
               fly.classList.add('is-on');
               ctx.done();
             } else {
-              ctx.hint(cap(band, 'Try', 'Try again', 'Hold, drag, then drop in the jar.'));
+              ctx.hint(cap(band, 'Try again', 'Try again', 'Hold, drag, then drop in the jar.'));
               fly.style.left = '22%';
               fly.style.top = '62%';
             }
@@ -116,7 +116,7 @@
       },
       {
         id: 'double',
-        caption: cap(band, 'Two', 'Double-click', 'Double-click the flower to open it.'),
+        caption: cap(band, 'Click two times', 'Double-click', 'Double-click the flower to open it.'),
         setup: function(ctx) {
           ctx.root.innerHTML = veld('<button type="button" class="pv-flower" id="pvFlower">✿</button>');
           var flower = document.getElementById('pvFlower');
@@ -132,7 +132,7 @@
       },
       {
         id: 'pad',
-        caption: cap(band, 'Pad', 'Use the trackpad', 'One finger moves. Press to click.'),
+        caption: cap(band, 'Use the pad', 'Use the trackpad', 'One finger moves. Press to click.'),
         setup: function(ctx) {
           ctx.root.innerHTML = '<div class="pv-pad" id="pvPad"><span>trackpad</span></div>';
           var pad = document.getElementById('pvPad');
@@ -145,7 +145,7 @@
             if (moved) {
               ctx.done();
             } else {
-              ctx.hint(cap(band, 'Move', 'Move first', 'Move on the pad, then press.'));
+              ctx.hint(cap(band, 'Move first', 'Move first', 'Move on the pad, then press.'));
             }
           });
         }

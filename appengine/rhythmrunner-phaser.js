@@ -14,7 +14,7 @@
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
   var HAZARDS = [
-    { v: 'hurdle', l: 'tall hurdle' },
+    { v: 'hurdle', l: 'hurdle' },
     { v: 'drone', l: 'low drone' },
     { v: 'gap', l: 'gap' },
     { v: 'coin', l: 'gold coin' },
@@ -22,25 +22,30 @@
   ];
 
   var ACTIONS = [
-    { v: 'jump', l: 'jump' },
-    { v: 'duck', l: 'duck' },
-    { v: 'super_hop', l: 'super-hop' },
-    { v: 'dash', l: 'dash' }
+    { v: 'jump', l: 'Jump' },
+    { v: 'duck', l: 'Duck' },
+    { v: 'super_hop', l: 'Super hop' },
+    { v: 'dash', l: 'Dash' }
   ];
 
   var SPEEDS = [
-    { v: 'chill', l: 'chill' },
-    { v: 'groove', l: 'groove' },
-    { v: 'turbo', l: 'turbo' }
+    { v: 'chill', l: 'slow (chill)' },
+    { v: 'groove', l: 'medium (groove)' },
+    { v: 'turbo', l: 'fast (turbo)' }
   ];
+
+  function optLabel(list, v) {
+    for (var i = 0; i < list.length; i++) if (list[i].v === v) return list[i].l;
+    return String(v || '').replace('_', ' ');
+  }
 
   // Track items: { beat: number, kind: 'hurdle' | 'drone' | 'gap' | 'coin' | 'turbo' | 'double_hurdle' }
   var LEVELS = [
     {
       id: 1,
       title: 'Hurdle Hop',
-      desc: 'Jump over all 3 tall hurdles! Add "when tall hurdle ahead → jump" and press Run Track.',
-      hint: 'Click "when ahead → action" (it starts as tall hurdle → jump!).',
+      desc: 'Jump over all 3 hurdles! Add "When hurdle ahead → Jump" and press Run Track.',
+      hint: 'Tap "When hurdle ahead → Jump", then press Run Track.',
       par: 1, beats: 12, reqSpeed: null, reqSparkles: 0,
       track: [{ beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'hurdle' }, { beat: 9, kind: 'hurdle' }],
       solution: [{ type: 'when', hazard: 'hurdle', action: 'jump' }]
@@ -48,8 +53,8 @@
     {
       id: 2,
       title: 'Drone Duck',
-      desc: 'Three buzzing low drones hover ahead! Code "when low drone ahead → duck" to slide under them.',
-      hint: 'Add a "when ahead" block and pick "low drone" → "duck".',
+      desc: 'Three buzzing drones fly low ahead! Add "When low drone ahead → Duck" to slide under them.',
+      hint: 'Add a "When … ahead" block. Pick "low drone", then "Duck".',
       par: 1, beats: 12, reqSpeed: null, reqSparkles: 0,
       track: [{ beat: 3, kind: 'drone' }, { beat: 7, kind: 'drone' }, { beat: 10, kind: 'drone' }],
       solution: [{ type: 'when', hazard: 'drone', action: 'duck' }]
@@ -57,8 +62,8 @@
     {
       id: 3,
       title: 'Jump and Duck Groove',
-      desc: 'Both tall hurdles and low drones are on the Joburg track! Add two rules: jump hurdles and duck drones.',
-      hint: 'Add "when tall hurdle → jump" and "when low drone → duck".',
+      desc: 'Hurdles and low drones are both on the Joburg track! Add two rules: jump over hurdles and duck under drones.',
+      hint: 'Add "When hurdle ahead → Jump" and "When low drone ahead → Duck".',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
@@ -72,8 +77,8 @@
     {
       id: 4,
       title: 'Gold Coin Super-Hop',
-      desc: 'High gold coins float above the sunset track! Use "when gold coin ahead → super-hop" alongside your hurdle jump.',
-      hint: 'Add "when gold coin → super-hop" and "when tall hurdle → jump".',
+      desc: 'Gold coins float high above the track! Add "When gold coin ahead → Super hop" as well as your hurdle jump.',
+      hint: 'Add "When gold coin ahead → Super hop" and "When hurdle ahead → Jump".',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'coin' }, { beat: 6, kind: 'hurdle' },
@@ -87,8 +92,8 @@
     {
       id: 5,
       title: 'Turbo Pad Streak',
-      desc: 'Hit every glowing turbo pad with "dash" for a speed streak, and jump the hurdles!',
-      hint: 'Add "when turbo pad → dash" and "when tall hurdle → jump".',
+      desc: 'Dash over every glowing turbo pad to zoom ahead, and jump the hurdles!',
+      hint: 'Add "When turbo pad ahead → Dash" and "When hurdle ahead → Jump".',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'hurdle' },
@@ -102,8 +107,8 @@
     {
       id: 6,
       title: 'Bridge Gaps & Hurdles',
-      desc: 'Wide road gaps need a "super-hop" to clear! Combine gap super-hops with hurdle jumps.',
-      hint: 'Add "when gap → super-hop" and "when tall hurdle → jump".',
+      desc: 'Wide gaps in the road need a Super hop! Super hop over gaps and jump over hurdles.',
+      hint: 'Add "When gap ahead → Super hop" and "When hurdle ahead → Jump".',
       par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'gap' }, { beat: 7, kind: 'hurdle' },
@@ -116,9 +121,9 @@
     },
     {
       id: 7,
-      title: 'Fix-It: Swapped Rules',
-      desc: 'Uh-oh! Thinka Runner is ducking into hurdles and jumping into drones! Swap the two actions to fix the bug.',
-      hint: 'Change tall hurdle to "jump" and low drone to "duck".',
+      title: 'Fix It: Mixed-Up Rules',
+      desc: 'Uh-oh! Thinka Runner ducks at hurdles and jumps at drones! Swap the two moves to fix it.',
+      hint: 'Hurdle needs "Jump". Low drone needs "Duck".',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       starter: [
         { type: 'when', hazard: 'hurdle', action: 'duck' },
@@ -136,8 +141,8 @@
     {
       id: 8,
       title: 'Double-Hurdle Combo',
-      desc: 'Watch out for 2 hurdles in a row! Add "if 2 hurdles → double jump" plus your regular hurdle jump.',
-      hint: 'Click "if 2 hurdles → double jump" and add "when tall hurdle → jump".',
+      desc: 'Watch out for 2 hurdles in a row! Add "2 hurdles in a row → Double jump" and your normal hurdle jump.',
+      hint: 'Tap "2 hurdles in a row → Double jump" and add "When hurdle ahead → Jump".',
       par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 7, kind: 'double_hurdle' },
@@ -150,9 +155,9 @@
     },
     {
       id: 9,
-      title: 'Beat-4 Sparkle Boost',
-      desc: 'Fire a sparkle boost on every 4th beat! Add "on beat 4 → sparkle boost" and handle hurdles + gold coins.',
-      hint: 'Add "on beat 4 → sparkle boost", "when tall hurdle → jump", and "when gold coin → super-hop".',
+      title: 'Sparkle on Every 4th Beat',
+      desc: 'Count 1, 2, 3, SPARKLE! Add "Every 4th beat → Sparkle", and handle the hurdles and gold coins too.',
+      hint: 'Add "Every 4th beat → Sparkle", "When hurdle ahead → Jump" and "When gold coin ahead → Super hop".',
       par: 3, beats: 16, reqSpeed: null, reqSparkles: 4,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'coin' },
@@ -167,8 +172,8 @@
     {
       id: 10,
       title: 'City Mix Track',
-      desc: 'Four obstacle types on one Table Mountain sunset course: hurdles, drones, gaps, and gold coins!',
-      hint: 'Code rules for hurdle (jump), drone (duck), gap (super-hop), and gold coin (super-hop).',
+      desc: 'Four things on one Table Mountain track: hurdles, drones, gaps and gold coins!',
+      hint: 'Add a rule for each: hurdle (Jump), drone (Duck), gap (Super hop) and gold coin (Super hop).',
       par: 4, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
@@ -183,9 +188,9 @@
     },
     {
       id: 11,
-      title: 'Groove-Speed Precision',
-      desc: 'Switch to "groove" speed and clear hurdles, low drones, turbo pads, and double hurdles!',
-      hint: 'Add "set speed groove", "if 2 hurdles → double jump", plus rules for hurdle, drone, and turbo pad.',
+      title: 'Medium Speed Run',
+      desc: 'Set your running speed to medium (groove), then clear hurdles, low drones, turbo pads and double hurdles!',
+      hint: 'Add "Set running speed: medium", "2 hurdles in a row → Double jump", and rules for hurdle, drone and turbo pad.',
       par: 5, beats: 16, reqSpeed: 'groove', reqSparkles: 0,
       track: [
         { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'drone' },
@@ -202,8 +207,8 @@
     {
       id: 12,
       title: 'Championship Sunset Sprint',
-      desc: 'Turbo speed + Beat-4 sparkle boost + full sunset track! Clear every hazard in <= 8 blocks for the bonus star!',
-      hint: 'Set speed turbo, add on beat 4 sparkle boost, double jump, and rules for hurdle, drone, gap, coin, and turbo pad.',
+      desc: 'Fast speed, a sparkle every 4th beat, and the whole sunset track! Use 8 blocks or fewer for a bonus star!',
+      hint: 'Set running speed to fast, add "Every 4th beat → Sparkle", the Double jump, and rules for hurdle, drone, gap, coin and turbo pad.',
       par: 8, beats: 16, reqSpeed: 'turbo', reqSparkles: 4,
       track: [
         { beat: 2, kind: 'turbo' }, { beat: 5, kind: 'hurdle' }, { beat: 7, kind: 'drone' },
@@ -267,12 +272,12 @@
         if (item.kind === 'double_hurdle') {
           act = hasDouble ? 'double_jump' : (rules.hurdle || 'run');
           ok = (act === 'double_jump');
-          if (!ok && !firstBumpReason) firstBumpReason = 'Bumped the double hurdle! Add "if 2 hurdles → double jump".';
+          if (!ok && !firstBumpReason) firstBumpReason = 'Bumped the double hurdle! Add "2 hurdles in a row → Double jump".';
         } else {
           act = rules[item.kind] || 'run';
           ok = (act === EXPECTED_ACTION[item.kind]);
           if (!ok && !firstBumpReason) {
-            firstBumpReason = 'Missed a ' + item.kind.replace('_', ' ') + '! Pair it with "' + EXPECTED_ACTION[item.kind].replace('_', '-') + '".';
+            firstBumpReason = 'Oops, you bumped into a ' + optLabel(HAZARDS, item.kind) + '! Add "When ' + optLabel(HAZARDS, item.kind) + ' ahead → ' + optLabel(ACTIONS, EXPECTED_ACTION[item.kind]) + '".';
           }
         }
         if (ok) cleared++;
@@ -287,10 +292,10 @@
     var bonusStar = pass && blocks.length <= level.par;
     var reason = '';
     if (!pass) {
-      if (!blocks || !blocks.length) reason = 'Add reactive rules above and press Run Track!';
+      if (!blocks || !blocks.length) reason = 'Add a rule above, then press Run Track!';
       else if (bumps > 0) reason = firstBumpReason;
-      else if (!speedOk) reason = 'Set your track speed to "' + level.reqSpeed + '" using "set speed"!';
-      else if (!sparkOk) reason = 'Add "on beat 4 → sparkle boost" to light up every 4th beat!';
+      else if (!speedOk) reason = 'Use "Set running speed" and pick ' + optLabel(SPEEDS, level.reqSpeed) + '!';
+      else if (!sparkOk) reason = 'Add "Every 4th beat → Sparkle" to light up every 4th beat!';
     }
     return {
       pass: pass, bonusStar: bonusStar, speed: speed, cleared: cleared,
@@ -418,7 +423,7 @@
     if (!state.blocks.length) {
       var emp = document.createElement('div');
       emp.className = 'rr-empty';
-      emp.textContent = 'Click rule blocks above to program Thinka Runner.';
+      emp.textContent = 'Tap a block above to start.';
       ws.appendChild(emp);
       return;
     }
@@ -428,23 +433,24 @@
       row.className = 'rr-block rr-block--' + cls;
 
       if (b.type === 'when') {
-        row.appendChild(document.createTextNode('when'));
+        row.appendChild(document.createTextNode('When'));
         row.appendChild(makeSelect(HAZARDS, b.hazard, function(v) { b.hazard = v; }));
         row.appendChild(document.createTextNode('ahead →'));
         row.appendChild(makeSelect(ACTIONS, b.action, function(v) { b.action = v; }));
       } else if (b.type === 'double_hurdle') {
-        row.appendChild(document.createTextNode('if 2 hurdles in a row → double jump'));
+        row.appendChild(document.createTextNode('2 hurdles in a row → Double jump'));
       } else if (b.type === 'on_beat4') {
-        row.appendChild(document.createTextNode('on beat 4 → sparkle boost'));
+        row.appendChild(document.createTextNode('Every 4th beat → Sparkle'));
       } else if (b.type === 'speed') {
-        row.appendChild(document.createTextNode('set speed'));
+        row.appendChild(document.createTextNode('Set running speed:'));
         row.appendChild(makeSelect(SPEEDS, b.speed, function(v) { b.speed = v; }));
       } else if (b.type === 'repeat') {
-        row.appendChild(document.createTextNode('repeat'));
+        row.appendChild(document.createTextNode('Repeat'));
         var inp = document.createElement('input');
         inp.type = 'number'; inp.min = '1'; inp.max = '8'; inp.value = String(b.count || 2);
         inp.addEventListener('change', function() { b.count = clamp(Number(inp.value) || 1, 1, 8); });
         row.appendChild(inp);
+        row.appendChild(document.createTextNode('times'));
         row.appendChild(makeSelect(ACTIONS, b.action || 'jump', function(v) { b.action = v; }));
       }
 
@@ -499,11 +505,11 @@
     if ($('rrNextBtn')) $('rrNextBtn').hidden = true;
     if ($('rrLevelTitle')) $('rrLevelTitle').textContent = 'Course ' + lv.id + ' · ' + lv.title;
     if ($('rrLevelDesc')) $('rrLevelDesc').textContent = lv.desc;
-    if ($('rrPar')) $('rrPar').textContent = 'Goal: <= ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
+    if ($('rrPar')) $('rrPar').textContent = 'Target: ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
-    setFeedback('Add reactive rules above and press Run Track to sprint to the beat!', '');
+    setFeedback('Add rules, then press Run Track to run to the beat!', '');
   }
 
   function runProgram() {
@@ -523,7 +529,7 @@
         root.ThinkaSynth.kick(null, 0.5);
         root.ThinkaSynth.marimba(null, 'G5', 0.35);
       }
-      var bonusTxt = res.bonusStar ? ' ★ Efficiency bonus star!' : '';
+      var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
       setFeedback('Sharp! Course ' + lv.id + ' cleared on the beat!' + bonusTxt, 'pass');
       if ($('rrNextBtn') && state.levelIdx < LEVELS.length - 1) $('rrNextBtn').hidden = false;
     } else {
@@ -576,7 +582,7 @@
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '24px', fontStyle: 'bold', color: '#FBF6EC'
           });
-          this.beatTxt = this.add.text(1330, 22, 'Beat 0 / 12 · CHILL', {
+          this.beatTxt = this.add.text(1330, 22, 'Beat 0 of 12 · slow', {
             fontFamily: '"Andika", system-ui, sans-serif',
             fontSize: '20px', fontStyle: 'bold', color: '#FFC233'
           }).setOrigin(1, 0);
@@ -747,7 +753,7 @@
             }
           }
 
-          this.beatTxt.setText('Beat ' + state.beatPos + ' / ' + lv.beats + ' · ' + state.speed.toUpperCase());
+          this.beatTxt.setText('Beat ' + state.beatPos + ' of ' + lv.beats + ' · ' + optLabel(SPEEDS, state.speed).split(' ')[0]);
         }
       };
 

@@ -20,11 +20,11 @@
   var EVENTS = ['petted', 'sleepy', 'hungry'];
 
   var ACTION_LABELS = {
-    feed: 'feed pet',
-    recharge: 'recharge pet',
-    play: 'play ball',
-    wash: 'bubble wash',
-    dance: 'dance'
+    feed: 'Feed pet',
+    recharge: 'Charge battery',
+    play: 'Play with pet',
+    wash: 'Give a bath',
+    dance: 'Dance'
   };
 
   function applyAction(stats, act, log) {
@@ -52,99 +52,99 @@
     {
       id: 1,
       title: 'Feed Your Pixel Pet',
-      desc: 'Pixel is super hungry (hunger = 80). Lower hunger to 45 or less by adding a feed pet block.',
-      hint: 'Click "feed pet" once, then press Run Rules.',
+      desc: 'Pixel is very hungry! Feed Pixel to bring the hunger bar down from 80 to 45 or less.',
+      hint: 'Tap "Feed pet" once, then press Run Rules.',
       ticks: 1,
       par: 1,
       init: { hunger: 80, energy: 75, happy: 65, clean: 80 },
       drift: { hunger: 0, energy: 0, happy: 0, clean: 0 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 45; },
-      failMsg: 'Pixel is still hungry! Try adding "feed pet" to bring hunger down.',
+      failMsg: 'Pixel is still hungry! Add "Feed pet" to bring hunger down.',
       solution: [{ type: 'action', action: 'feed' }]
     },
     {
       id: 2,
       title: 'Dinner and Bubble Bath',
-      desc: 'Pixel is hungry (75) and muddy (clean = 25). Feed and wash Pixel so hunger <= 45 and clean >= 60.',
-      hint: 'Add "feed pet" and "bubble wash" in sequence.',
+      desc: 'Pixel is hungry (75) and muddy (clean is only 25). Feed Pixel and give a bath so hunger is 45 or less and clean is 60 or more.',
+      hint: 'Add "Feed pet", then "Give a bath".',
       ticks: 1,
       par: 2,
       init: { hunger: 75, energy: 80, happy: 60, clean: 25 },
       drift: { hunger: 0, energy: 0, happy: 0, clean: 0 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 45 && st.clean >= 60; },
-      failMsg: 'Almost! Make sure Pixel gets both "feed pet" and "bubble wash".',
+      failMsg: 'Almost! Pixel needs both "Feed pet" and "Give a bath".',
       solution: [{ type: 'action', action: 'feed' }, { type: 'action', action: 'wash' }]
     },
     {
       id: 3,
       title: 'Joy Booster',
-      desc: 'Pixel feels bored (happy = 30). Raise happy to at least 80 using play ball or repeat!',
-      hint: 'Use "repeat 2 -> play ball" or add "play ball" and "dance".',
+      desc: 'Pixel feels bored (happy is only 30). Get happy up to 80 or more. Try playing, or use a repeat!',
+      hint: 'Use "Repeat 2 times → Play with pet".',
       ticks: 1,
       par: 1,
       init: { hunger: 25, energy: 85, happy: 30, clean: 80 },
       drift: { hunger: 0, energy: 0, happy: 0, clean: 0 },
       pettedTicks: [],
       check: function(st) { return st.happy >= 80; },
-      failMsg: 'Happy is under 80. Try "repeat 2 -> play ball" to boost happy!',
+      failMsg: 'Happy is under 80. Try "Repeat 2 times → Play with pet"!',
       solution: [{ type: 'repeat', count: 2, action: 'play' }]
     },
     {
       id: 4,
       title: 'Auto-Feeder Rule',
-      desc: 'Over 6 ticks, hunger rises +14 each tick. Add an "if hunger > 60 then feed pet" rule so hunger stays <= 60.',
-      hint: 'Add an "if / else" block: if hunger > 60 then feed pet.',
+      desc: 'For 6 hours, hunger goes up by 14 every hour. Add a rule: "If hunger is more than 60, feed pet", so hunger stays at 60 or less.',
+      hint: 'Add an "If… otherwise…" block: if hunger is more than 60, Feed pet.',
       ticks: 6,
       par: 1,
       init: { hunger: 50, energy: 80, happy: 70, clean: 80 },
       drift: { hunger: 14, energy: -2, happy: -2, clean: -2 },
       pettedTicks: [],
       check: function(st, meta) { return st.hunger <= 60 && meta.actions.filter(function(a){return a==='feed';}).length >= 2; },
-      failMsg: 'Hunger climbed too high! Add "if hunger > 60 then feed pet".',
+      failMsg: 'Hunger went too high! Add "If hunger is more than 60, Feed pet".',
       solution: [{ type: 'if', stat: 'hunger', op: '>', value: 60, thenAction: 'feed', elseAction: 'none' }]
     },
     {
       id: 5,
-      title: 'Solar Recharge Guard',
-      desc: 'Energy drops -12 every tick for 6 ticks. Keep energy >= 40 and never let it hit 0.',
-      hint: 'Add "if energy < 35 then recharge pet".',
+      title: 'Keep Pixel Charged',
+      desc: 'For 6 hours, energy goes down by 12 every hour. Keep energy at 40 or more, and never let it reach 0.',
+      hint: 'Add "If energy is less than 35, Charge battery".',
       ticks: 6,
       par: 1,
       init: { hunger: 25, energy: 40, happy: 75, clean: 80 },
       drift: { hunger: 4, energy: -12, happy: -2, clean: -1 },
       pettedTicks: [],
       check: function(st, meta) { return st.energy >= 40 && meta.minEnergy > 0; },
-      failMsg: 'Pixel ran low on battery! Add "if energy < 35 then recharge pet".',
+      failMsg: 'Pixel ran low on battery! Add "If energy is less than 35, Charge battery".',
       solution: [{ type: 'if', stat: 'energy', op: '<', value: 35, thenAction: 'recharge', elseAction: 'none' }]
     },
     {
       id: 6,
-      title: 'If / Else Care Priority',
-      desc: 'Over 6 ticks, hunger rises +12 and happy drops -10. Use ONE if/else block: if hunger > 50 feed pet, else play ball!',
-      hint: 'Use "if hunger > 50 then feed pet else play ball".',
+      title: 'Food First, Then Fun',
+      desc: 'For 6 hours, hunger goes up by 12 and happy goes down by 10 every hour. Use ONE "If… otherwise…" block: if hunger is more than 50, feed pet, otherwise play!',
+      hint: 'Use "If hunger is more than 50, Feed pet, otherwise Play with pet".',
       ticks: 6,
       par: 1,
       init: { hunger: 60, energy: 90, happy: 45, clean: 85 },
       drift: { hunger: 12, energy: -3, happy: -10, clean: -2 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 55 && st.happy >= 55; },
-      failMsg: 'Balance both stats! Try "if hunger > 50 then feed pet else play ball".',
+      failMsg: 'Look after both bars! Try "If hunger is more than 50, Feed pet, otherwise Play with pet".',
       solution: [{ type: 'if', stat: 'hunger', op: '>', value: 50, thenAction: 'feed', elseAction: 'play' }]
     },
     {
       id: 7,
-      title: 'Every 2 Ticks Routine',
-      desc: 'Over 8 ticks, hunger rises +9 and clean drops -8 each tick. Schedule feed and wash every 2 ticks!',
-      hint: 'Add "every 2 ticks -> feed pet" and "every 2 ticks -> bubble wash".',
+      title: 'A Routine Every 2 Hours',
+      desc: 'For 8 hours, hunger goes up by 9 and clean goes down by 8 every hour. Feed Pixel and give a bath every 2 hours!',
+      hint: 'Add "Every 2 hours → Feed pet" and "Every 2 hours → Give a bath".',
       ticks: 8,
       par: 2,
       init: { hunger: 30, energy: 85, happy: 70, clean: 70 },
       drift: { hunger: 9, energy: -2, happy: -2, clean: -8 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 45 && st.clean >= 55; },
-      failMsg: 'Set up a steady routine: "every 2 ticks -> feed pet" and "every 2 ticks -> bubble wash".',
+      failMsg: 'Set up a routine: "Every 2 hours → Feed pet" and "Every 2 hours → Give a bath".',
       solution: [
         { type: 'every', n: 2, action: 'feed' },
         { type: 'every', n: 2, action: 'wash' }
@@ -152,9 +152,9 @@
     },
     {
       id: 8,
-      title: 'Fix-It: Broken Care Rule',
-      desc: 'Oops! Someone coded "if energy > 80 then recharge pet" backwards. Fix the condition so energy >= 50 and hunger <= 55.',
-      hint: 'Change ">" to "<" and 80 to 50, then add "if hunger > 55 then feed pet".',
+      title: 'Fix It: Back-to-Front Rule',
+      desc: 'Oops! Someone wrote "If energy is more than 80, Charge battery". That is back to front! Fix it so energy stays 50 or more and hunger stays 55 or less.',
+      hint: 'Change "is more than" to "is less than", and 80 to 50.',
       ticks: 6,
       par: 2,
       init: { hunger: 55, energy: 35, happy: 75, clean: 80 },
@@ -165,7 +165,7 @@
         { type: 'if', stat: 'hunger', op: '>', value: 55, thenAction: 'feed', elseAction: 'none' }
       ],
       check: function(st) { return st.energy >= 50 && st.hunger <= 55; },
-      failMsg: 'Check the first rule! It should recharge when energy is LESS than (<) 50.',
+      failMsg: 'Check the first rule! Pixel should charge when energy is LESS than 50.',
       solution: [
         { type: 'if', stat: 'energy', op: '<', value: 50, thenAction: 'recharge', elseAction: 'none' },
         { type: 'if', stat: 'hunger', op: '>', value: 55, thenAction: 'feed', elseAction: 'none' }
@@ -173,16 +173,16 @@
     },
     {
       id: 9,
-      title: 'When Petted Event',
-      desc: 'You will pet Pixel on ticks 2 and 4! Add "when petted -> dance" and boost happy to at least 85.',
-      hint: 'Add "when petted -> dance" and "change happy by +20".',
+      title: 'When You Pet Pixel',
+      desc: 'You will pet Pixel in hour 2 and hour 4! Add "When petted → Dance" and get happy up to 85 or more.',
+      hint: 'Add "When petted → Dance" and "Change happy by 20".',
       ticks: 4,
       par: 2,
       init: { hunger: 25, energy: 80, happy: 30, clean: 80 },
       drift: { hunger: 3, energy: -2, happy: -4, clean: -1 },
       pettedTicks: [2, 4],
       check: function(st, meta) { return st.happy >= 85 && meta.eventHits >= 2; },
-      failMsg: 'Make sure Pixel reacts to being petted with "when petted -> dance" and reaches happy >= 85!',
+      failMsg: 'Make Pixel dance when petted with "When petted → Dance", and get happy to 85 or more!',
       solution: [
         { type: 'when', event: 'petted', action: 'dance' },
         { type: 'change', stat: 'happy', delta: 20 }
@@ -190,16 +190,16 @@
     },
     {
       id: 10,
-      title: 'Triple-Sensor Care',
-      desc: 'Over 8 ticks, hunger, clean, and energy all drift! Keep hunger <= 45, clean >= 60, and energy >= 60.',
-      hint: 'Add three "if" rules: one for hunger, one for clean, and one for energy.',
+      title: 'Three Bars to Watch',
+      desc: 'For 8 hours, hunger, clean and energy all change! Keep hunger at 45 or less, clean at 60 or more, and energy at 60 or more.',
+      hint: 'Add three "If" rules: one for hunger, one for clean and one for energy.',
       ticks: 8,
       par: 3,
       init: { hunger: 60, energy: 45, happy: 70, clean: 40 },
       drift: { hunger: 11, energy: -9, happy: -2, clean: -9 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 45 && st.clean >= 60 && st.energy >= 60; },
-      failMsg: 'One of the three stats slipped! Guard hunger (> 45), clean (< 60), and energy (< 60).',
+      failMsg: 'One bar slipped! Add a rule for hunger (more than 45), clean (less than 60) and energy (less than 60).',
       solution: [
         { type: 'if', stat: 'hunger', op: '>', value: 45, thenAction: 'feed', elseAction: 'none' },
         { type: 'if', stat: 'clean', op: '<', value: 60, thenAction: 'wash', elseAction: 'none' },
@@ -208,16 +208,16 @@
     },
     {
       id: 11,
-      title: '12-Tick Healthy Streak',
-      desc: 'Keep ALL 4 stats healthy for 12 ticks: hunger <= 50, energy >= 50, happy >= 50, clean >= 50.',
-      hint: 'Add four "if" guards — one for each stat!',
+      title: 'Healthy for 12 Hours',
+      desc: 'Keep ALL 4 bars healthy for 12 hours: hunger 50 or less, and energy, happy and clean 50 or more.',
+      hint: 'Add four "If" rules, one for each bar!',
       ticks: 12,
       par: 4,
       init: { hunger: 45, energy: 55, happy: 55, clean: 55 },
       drift: { hunger: 9, energy: -8, happy: -8, clean: -8 },
       pettedTicks: [6],
       check: function(st) { return st.hunger <= 50 && st.energy >= 50 && st.happy >= 50 && st.clean >= 50; },
-      failMsg: 'Keep all 4 bars in the healthy zone! Guard hunger, energy, happy, and clean.',
+      failMsg: 'Keep all 4 bars healthy! Add a rule for hunger, energy, happy and clean.',
       solution: [
         { type: 'if', stat: 'hunger', op: '>', value: 45, thenAction: 'feed', elseAction: 'none' },
         { type: 'if', stat: 'energy', op: '<', value: 55, thenAction: 'recharge', elseAction: 'none' },
@@ -228,8 +228,8 @@
     {
       id: 12,
       title: 'Master Pet Keeper',
-      desc: '12 ticks + petted events on ticks 4 & 8! Keep all 4 stats healthy (hunger <= 45, others >= 55) in <= 4 blocks for the efficiency bonus star!',
-      hint: 'Combine if/else (hunger vs play), energy guard, clean guard, and when petted -> dance!',
+      desc: '12 hours, and you will pet Pixel in hour 4 and hour 8! Keep hunger at 45 or less and the other bars at 55 or more. Use 4 blocks or fewer for a bonus star!',
+      hint: 'Use: If hunger… Feed pet, otherwise Play. A rule for energy. A rule for clean. And "When petted → Dance"!',
       ticks: 12,
       par: 4,
       init: { hunger: 50, energy: 50, happy: 50, clean: 50 },
@@ -238,7 +238,7 @@
       check: function(st, meta) {
         return st.hunger <= 45 && st.energy >= 55 && st.happy >= 55 && st.clean >= 55 && meta.eventHits >= 2;
       },
-      failMsg: 'Almost a Master Keeper! Keep hunger <= 45, all other stats >= 55, and dance when petted.',
+      failMsg: 'Almost a Master Keeper! Keep hunger at 45 or less, the other bars at 55 or more, and dance when petted.',
       solution: [
         { type: 'if', stat: 'hunger', op: '>', value: 45, thenAction: 'feed', elseAction: 'play' },
         { type: 'if', stat: 'energy', op: '<', value: 55, thenAction: 'recharge', elseAction: 'none' },
@@ -456,7 +456,7 @@
 
   function actionOpts(includeNone) {
     var list = ACTIONS.map(function(a) { return { v: a, l: ACTION_LABELS[a] }; });
-    if (includeNone) list.unshift({ v: 'none', l: 'nothing' });
+    if (includeNone) list.unshift({ v: 'none', l: 'do nothing' });
     return list;
   }
 
@@ -467,7 +467,7 @@
     if (!state.blocks.length) {
       var emp = document.createElement('div');
       emp.className = 'pp-empty';
-      emp.textContent = 'Click blocks above to build your Pixel Pet rules.';
+      emp.textContent = 'Tap a block above to start.';
       ws.appendChild(emp);
       return;
     }
@@ -479,38 +479,38 @@
       if (b.type === 'action') {
         row.appendChild(document.createTextNode(ACTION_LABELS[b.action] || b.action));
       } else if (b.type === 'set') {
-        row.appendChild(document.createTextNode('set'));
+        row.appendChild(document.createTextNode('Set'));
         row.appendChild(makeSelect(STATS, b.stat, function(v) { b.stat = v; }));
         row.appendChild(document.createTextNode('to'));
         row.appendChild(makeNum(b.value, 0, 100, function(v) { b.value = v; }));
       } else if (b.type === 'change') {
-        row.appendChild(document.createTextNode('change'));
+        row.appendChild(document.createTextNode('Change'));
         row.appendChild(makeSelect(STATS, b.stat, function(v) { b.stat = v; }));
         row.appendChild(document.createTextNode('by'));
         row.appendChild(makeNum(b.delta, -50, 50, function(v) { b.delta = v; }));
       } else if (b.type === 'if') {
-        row.appendChild(document.createTextNode('if'));
+        row.appendChild(document.createTextNode('If'));
         row.appendChild(makeSelect(STATS, b.stat, function(v) { b.stat = v; }));
-        row.appendChild(makeSelect(['>', '<'], b.op, function(v) { b.op = v; }));
+        row.appendChild(makeSelect([{ v: '>', l: 'is more than' }, { v: '<', l: 'is less than' }], b.op, function(v) { b.op = v; }));
         row.appendChild(makeNum(b.value, 0, 100, function(v) { b.value = v; }));
-        row.appendChild(document.createTextNode('then'));
+        row.appendChild(document.createTextNode('→'));
         row.appendChild(makeSelect(actionOpts(false), b.thenAction, function(v) { b.thenAction = v; }));
-        row.appendChild(document.createTextNode('else'));
+        row.appendChild(document.createTextNode('otherwise'));
         row.appendChild(makeSelect(actionOpts(true), b.elseAction || 'none', function(v) { b.elseAction = v; }));
       } else if (b.type === 'every') {
-        row.appendChild(document.createTextNode('every'));
+        row.appendChild(document.createTextNode('Every'));
         row.appendChild(makeNum(b.n, 1, 6, function(v) { b.n = v; }));
-        row.appendChild(document.createTextNode('ticks'));
+        row.appendChild(document.createTextNode('hours →'));
         row.appendChild(makeSelect(actionOpts(false), b.action, function(v) { b.action = v; }));
       } else if (b.type === 'when') {
-        row.appendChild(document.createTextNode('when'));
+        row.appendChild(document.createTextNode('When'));
         row.appendChild(makeSelect(EVENTS, b.event, function(v) { b.event = v; }));
         row.appendChild(document.createTextNode('→'));
         row.appendChild(makeSelect(actionOpts(false), b.action, function(v) { b.action = v; }));
       } else if (b.type === 'repeat') {
-        row.appendChild(document.createTextNode('repeat'));
+        row.appendChild(document.createTextNode('Repeat'));
         row.appendChild(makeNum(b.count, 1, 6, function(v) { b.count = v; }));
-        row.appendChild(document.createTextNode('×'));
+        row.appendChild(document.createTextNode('times →'));
         row.appendChild(makeSelect(actionOpts(false), b.action, function(v) { b.action = v; }));
       }
 
@@ -602,11 +602,11 @@
     if ($('ppNextBtn')) $('ppNextBtn').hidden = true;
     if ($('ppLevelTitle')) $('ppLevelTitle').textContent = 'Level ' + lv.id + ' · ' + lv.title;
     if ($('ppLevelDesc')) $('ppLevelDesc').textContent = lv.desc;
-    if ($('ppPar')) $('ppPar').textContent = 'Goal: <= ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
+    if ($('ppPar')) $('ppPar').textContent = 'Target: ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
-    setFeedback('Add blocks above and press Run Rules to care for your Pixel Pet.', '');
+    setFeedback('Add blocks to look after Pixel, then press Run Rules!', '');
   }
 
   function toggleSandbox(forceOn) {
@@ -624,12 +624,12 @@
     if ($('ppSandboxPanel')) $('ppSandboxPanel').hidden = false;
     if ($('ppSandboxBtn')) $('ppSandboxBtn').classList.add('is-on');
     if ($('ppNextBtn')) $('ppNextBtn').hidden = true;
-    if ($('ppLevelTitle')) $('ppLevelTitle').textContent = 'Free Pet Sandbox · ' + state.petName;
-    if ($('ppLevelDesc')) $('ppLevelDesc').textContent = 'Customise your Pixel Pet, code fun care rules, pet them, and save to My Pets or Showcase!';
+    if ($('ppLevelTitle')) $('ppLevelTitle').textContent = 'Free Pet · ' + state.petName;
+    if ($('ppLevelDesc')) $('ppLevelDesc').textContent = 'Make your pet look the way you like, add care rules, give it a pat, and save it to My Pets or the Showcase!';
     if ($('ppPar')) $('ppPar').textContent = 'Free Studio';
     renderLevels();
     renderWorkspace();
-    setFeedback('Free Pet Sandbox ready! Customise your pet or run your own care rules.', '');
+    setFeedback('Free Pet is ready! Dress up your pet or try your own care rules.', '');
   }
 
   function runProgram() {
@@ -642,7 +642,7 @@
       state.stats.clean = clamp(state.stats.clean - 4, 0, 100);
       var acts = evalTick(state.blocks, state.stats, state.tick, false, { eventHits: 0 });
       if (acts.length) triggerFx(acts[acts.length - 1]);
-      setFeedback(state.petName + ' ran ' + state.blocks.length + ' rule(s) on tick ' + state.tick + '!', 'pass');
+      setFeedback(state.petName + ' ran ' + state.blocks.length + ' rule(s) in hour ' + state.tick + '!', 'pass');
       return;
     }
 
@@ -660,7 +660,7 @@
       saveLevelDone(lv.id, res.bonusStar);
       renderLevels();
       if (root.ThinkaSynth) root.ThinkaSynth.soccerCheer();
-      var bonusTxt = res.bonusStar ? ' ★ Efficiency bonus star!' : '';
+      var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
       setFeedback('Awesome! Level ' + lv.id + ' complete!' + bonusTxt, 'pass');
       if ($('ppNextBtn') && state.levelIdx < LEVELS.length - 1) $('ppNextBtn').hidden = false;
     } else {
@@ -686,7 +686,7 @@
     var petNow = state.mode === 'level' && (lv.pettedTicks || []).indexOf(state.tick) !== -1;
     var acts = evalTick(state.blocks, state.stats, state.tick, petNow, { eventHits: 0 });
     if (acts.length) triggerFx(acts[acts.length - 1]);
-    setFeedback('Tick ' + state.tick + ': Hunger ' + state.stats.hunger + ', Energy ' + state.stats.energy + ', Happy ' + state.stats.happy + ', Clean ' + state.stats.clean + '.', '');
+    setFeedback('Hour ' + state.tick + ': Hunger ' + state.stats.hunger + ', Energy ' + state.stats.energy + ', Happy ' + state.stats.happy + ', Clean ' + state.stats.clean + '.', '');
   }
 
   function petNow() {
@@ -781,13 +781,13 @@
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '24px', fontStyle: 'bold', color: '#241C35'
           });
-          this.tickTxt = this.add.text(1330, 22, 'Tick 0 / 1', {
+          this.tickTxt = this.add.text(1330, 22, 'Hour 0 of 1', {
             fontFamily: '"Andika", system-ui, sans-serif',
             fontSize: '20px', fontStyle: 'bold', color: '#241C35'
           }).setOrigin(1, 0);
           this.barLabels = {};
           var defs = [
-            { k: 'hunger', x: 36, lbl: 'HUNGER (low = full)' },
+            { k: 'hunger', x: 36, lbl: 'HUNGER (low = full tummy)' },
             { k: 'energy', x: 366, lbl: 'ENERGY' },
             { k: 'happy', x: 696, lbl: 'HAPPY' },
             { k: 'clean', x: 1026, lbl: 'CLEAN' }
@@ -889,11 +889,11 @@
           drawStatBar(g, 696, 86, 304, 28, 'HAPPY', st.happy, st.happy < 45 ? 0x8B6CF6 : 0x1FA463, false);
           drawStatBar(g, 1026, 86, 304, 28, 'CLEAN', st.clean, st.clean < 45 ? 0x8B6CF6 : 0x14B8A6, false);
 
-          this.barLabels.hunger.setText('HUNGER: ' + st.hunger + ' (low = full)');
+          this.barLabels.hunger.setText('HUNGER: ' + st.hunger + ' (low = full tummy)');
           this.barLabels.energy.setText('ENERGY: ' + st.energy);
           this.barLabels.happy.setText('HAPPY: ' + st.happy);
           this.barLabels.clean.setText('CLEAN: ' + st.clean);
-          this.tickTxt.setText(state.mode === 'sandbox' ? ('Sandbox Tick ' + state.tick) : ('Tick ' + state.tick + ' / ' + state.maxTicks));
+          this.tickTxt.setText(state.mode === 'sandbox' ? ('Free Pet · Hour ' + state.tick) : ('Hour ' + state.tick + ' of ' + state.maxTicks));
 
           // Animated Thinka Pixel Pet
           if (state.wobble > 0) state.wobble--;
@@ -1041,8 +1041,8 @@
 
           // Mood label
           var mood = st.hunger > 60 ? 'is feeling hungry!' :
-                     st.energy < 35 ? 'needs solar energy!' :
-                     st.clean < 40 ? 'wants a bubble wash!' :
+                     st.energy < 35 ? 'needs a battery charge!' :
+                     st.clean < 40 ? 'wants a bath!' :
                      st.happy >= 75 ? 'is super happy!' : 'is ready to play!';
           this.moodTxt.setText((state.petName || 'Pixel') + ' ' + mood);
         }
@@ -1082,7 +1082,7 @@
     if ($('ppSandboxBtn')) $('ppSandboxBtn').addEventListener('click', function() { toggleSandbox(); });
     if ($('ppHintBtn')) $('ppHintBtn').addEventListener('click', function() {
       var lv = LEVELS[state.levelIdx];
-      setFeedback('Hint: ' + (state.mode === 'sandbox' ? 'Try combining "when petted -> dance" with "if hunger > 50 then feed pet"!' : lv.hint), '');
+      setFeedback('Hint: ' + (state.mode === 'sandbox' ? 'Try "When petted → Dance" together with "If hunger is more than 50, Feed pet"!' : lv.hint), '');
     });
     if ($('ppPetName')) $('ppPetName').addEventListener('input', function(e) { state.petName = e.target.value || 'Pixel'; });
     if ($('ppPetColour')) $('ppPetColour').addEventListener('change', function(e) { state.petColour = e.target.value; });

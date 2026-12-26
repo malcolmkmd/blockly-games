@@ -834,7 +834,7 @@
           ['plan.xlsx', 'scores.csv', 'budget.xlsx'];
       var others = shuffle(rand, ART).slice(0, 3).concat(['story.docx', 'credits.md', 'jump.wav'],
           grade >= 9 ? ['xlsx_notes.txt', 'csv_export.png'] : []);
-      task.title = 'By extension';
+      task.title = 'By file ending';
       task.text = 'Move every .xlsx and .csv file into docs.';
       task.fs = studio(rand, [function(t) { dir(t, 'inbox').children = files(sheets.concat(others).sort(), rand); }]);
       task.cwd = '/Studio/inbox';

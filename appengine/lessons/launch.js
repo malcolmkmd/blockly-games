@@ -218,7 +218,7 @@
     }).join('');
     return '<header class="kl-hud rt-hud td-hud ln-hud">' +
       '<a class="pr-back" href="index.html">Lessons</a>' +
-      '<span class="pr-title">W8 · ' + esc(opts.title) + '</span>' +
+      '<span class="pr-title">Week 8 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip" id="lnCrew">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">' + ART().icon('shield', 'rt-chipico') + 'CAT Desk · Safe Launch</span>' : '') +
       (run.overtime ? '<span class="pr-chip pr-chip--rush">Keep going</span>' : '') +
@@ -422,7 +422,7 @@
       return s && s.grid ? '<span class="ln-castcell" title="' + slot + (String(s.from).indexOf('own') === 0 ? ' · drawn by you' : '') + '">' +
         ART().spriteSvg(s.grid, s.w, s.h, cols, 30) + '</span>' : '';
     }).join('');
-    return '<div class="ln-cartsum"><p class="pr-kicker">Your cart · W2–W7 choices</p>' +
+    return '<div class="ln-cartsum"><p class="pr-kicker">Your game · Week 2–7 choices</p>' +
       '<div class="ln-castrow">' + cast + '<span class="ln-pal">' + cols.map(function(col) { return '<i style="background:' + col + '"></i>'; }).join('') + '</span></div>' +
       '<ul class="ln-facts"><li><b>Rules</b> ' + esc(win) + ' · rival ' + esc(enemy) + ' · ' + (Number(rules.points) || 10) + ' pts</li>' +
       '<li><b>Rhythm</b> spawn every ' + tide.spawn.everySec + ' s · ' + esc(twist) + '</li>' +
@@ -663,7 +663,7 @@
       '<p class="pr-oops" id="lnOops" role="status"></p>' +
       botBlock('') + '</div>';
     var centre = '<div class="pr-card ln-progcard" data-critical>' +
-      '<div class="rt-boardhead"><span class="rt-tag">Studio Blocks</span><b>' + esc(c.title || 'My game') + ' · cart</b>' +
+      '<div class="rt-boardhead"><span class="rt-tag">Studio Blocks</span><b>' + esc(c.title || 'My game') + ' · game</b>' +
         '<span class="rt-readout" id="lnReadout">Run the tests: they stop at the first wrong thing.</span></div>' +
       '<div class="ln-progwrap"><ol class="ln-program" id="lnProgram"></ol></div>' +
       '<div class="ln-spares"><span class="pr-kicker">Spare blocks</span>' +
@@ -671,7 +671,7 @@
         '<button type="button" class="ln-spare is-rule" id="lnAddRule" data-critical>+ if touching the ' + esc(prog.meta.names.rival) + '</button>' +
       '</div></div>';
     var right = '<div class="pr-card ln-mapcard">' +
-      '<p class="pr-kicker">' + (prog.meta.ownLevel ? 'Your W5 Level 1' : 'Starter level (W5 missed)') + '</p>' +
+      '<p class="pr-kicker">' + (prog.meta.ownLevel ? 'Your Week 5 Level 1' : 'Starter level (Week 5 missed)') + '</p>' +
       '<div class="ln-mapwrap" id="lnMap"></div>' +
       '<p class="pr-small">Orange: where it went. Purple: where it stopped.</p>' + cartSummary() +
       '<button type="button" class="pr-go" id="lnRun" data-critical>' + ART().icon('run', 'rt-ico') + 'Run the tests</button>' +
@@ -948,12 +948,12 @@
       meters([{label: 'Runs', id: 'lnRuns', value: '0'}, {label: 'Frames', id: 'lnFr', value: String(B().CHECK_FRAMES)}]) +
       '<button type="button" class="pr-hintbtn kl-hintbtn" id="lnHint" data-critical>Show the buggy line · hint</button>' +
       '<p class="pr-oops" id="lnOops" role="status"></p>' +
-      botBlock(prog.own ? 'This is your own W7 code. The Gremlin changed ' + (prog.bugs.length === 1 ? 'one thing.' : prog.bugs.length + ' things.') :
-        'This is your W7 game, written from your choices.') + '</div>';
+      botBlock(prog.own ? 'This is your own Week 7 code. The Gremlin changed ' + (prog.bugs.length === 1 ? 'one thing.' : prog.bugs.length + ' things.') :
+        'This is your Week 7 game, written from your choices.') + '</div>';
     var centre = '<div class="pr-card td-console td-ccard ln-codecard" data-critical>' +
       '<div class="rt-boardhead"><span class="rt-tag">Signal Console</span><b>' + esc((c.title || 'my game').toLowerCase().replace(/[^a-z0-9]+/g, '-')) + '.js</b>' +
         '<span class="rt-readout" id="lnReadout">Run checks compares ' + B().CHECK_FRAMES + ' frames with your working game.</span></div>' +
-      editorHtml('lnSrc', prog.src, 'your cart code') +
+      editorHtml('lnSrc', prog.src, 'your game code') +
       '<div class="td-apibar">' + ['cls(c)', 'spr(id, x, y)', 'btn(i)', 'hit(a, b)', 'rnd(n)'].map(function(a) { return '<code>' + esc(a) + '</code>'; }).join('') +
         '<code class="is-const">btn(3) = right</code></div></div>';
     var right = '<div class="pr-card td-simcard ln-simcard">' +
@@ -976,7 +976,7 @@
     }
     var prog = r.gremlin;
     var opts = {kicker: 'Explore · the Gremlin', task: studio(r.grade) ? 'One bug in your own code. Run, step, fix one line.' :
-      'A copy of your cart with one bug. Run, find the purple stop, fix it.'};
+      'A copy of your game with one bug. Run, find the purple stop, fix it.'};
     var lay = studio(r.grade) ? studioLayout(ctx, opts, prog) : arcadeLayout(ctx, opts, prog);
     shell(ctx, {title: 'The Gremlin', pips: [], stats: stats()}, lay.left, lay.centre, lay.right,
         studio(r.grade) ? 'Run checks · Step shows the lines one frame runs · fix the line · purple means look again' :
@@ -1124,7 +1124,7 @@
         '<p class="pr-kicker">Lamp ' + (t.index + 1) + ' of 8 · W' + lamp.week + ' · ' + esc(lamp.world) + '</p>' +
         '<h2 class="pr-h ln-lamph" style="--lamp:' + lamp.colour + '">' + ART().icon('lamp', 'ln-ico') + esc(lamp.world) + '</h2>' +
         '<p class="pr-task" data-critical>' + esc(lamp.task) + '</p>' +
-        meters([{label: 'This lamp', id: 'lnLampSec', value: '0 s'}, {label: 'Run', id: 'lnTime', value: totalSec() + ' s'}]) +
+        meters([{label: 'This lamp', id: 'lnLampSec', value: '0 s'}, {label: 'Total', id: 'lnTime', value: totalSec() + ' s'}]) +
         '<ol class="ln-splits" id="lnSplits">' + t.splits.map(function(s, i) {
           return '<li style="--lamp:' + r.lamps[i].colour + '"><i></i>W' + (i + 1) + '<b>' + s + ' s</b></li>';
         }).join('') + '</ol>' +
@@ -1133,7 +1133,7 @@
         botBlock(t.index === 0 ? 'Eight lamps, one per week. Your own grade. Go!' : 'Lamp ' + t.index + ' lit. Keep the signal going.') + '</div>';
       var centre = '<div class="pr-card ln-challenge" data-kind="' + lamp.kind + '" style="--lamp:' + lamp.colour + '">' +
         '<div class="rt-boardhead"><span class="rt-tag ln-weektag">Week ' + lamp.week + '</span><b>' + esc(lampTitle(lamp)) + '</b>' +
-          '<span class="rt-readout" id="lnReadout">' + (t.index ? 'Splits so far: ' + t.splits.reduce(function(a, b) { return a + b; }, 0) + ' s' : 'The clock is running.') + '</span></div>' +
+          '<span class="rt-readout" id="lnReadout">' + (t.index ? 'Time so far: ' + t.splits.reduce(function(a, b) { return a + b; }, 0) + ' s' : 'The clock is running.') + '</span></div>' +
         '<div class="ln-lampbody" id="lnLamp">' + lampHtml(lamp) + '</div></div>';
       var right = towerRail(t.index);
       shell(ctx, {title: overtime ? 'Tower Run · again' : 'Tower Run', pips: overtime ? [] : pipsAt(0, flow.length), pipNames: flow,
@@ -1384,7 +1384,7 @@
     var s = r.safe;
     var stages = [['inbox', 'Inbox triage'], ['check', 'Launch checklist'], ['pass', 'Passphrase']];
     var left = '<div class="pr-card ln-safecard">' +
-      '<p class="pr-kicker">CAT Desk · Social implications</p><h2 class="pr-h">Safe Launch</h2>' +
+      '<p class="pr-kicker">CAT Desk · Staying safe online</p><h2 class="pr-h">Safe Launch</h2>' +
       '<ol class="kl-moves ln-safesteps" id="lnSafeSteps"></ol>' +
       meters([{label: 'Mails', id: 'lnMails', value: '0 / ' + s.mails.length}, {label: 'Checks', id: 'lnChecks', value: '—'}]) +
       '<button type="button" class="pr-hintbtn kl-hintbtn" id="lnHint" data-critical>What gives it away? · hint</button>' +
@@ -1394,7 +1394,7 @@
     shell(ctx, {title: 'Safe Launch', cat: true, pips: pipsAt(1, flow.length), pipNames: flow,
       stats: stats([{label: 'Time', id: 'lnClock', value: Math.round((Date.now() - r.tower.started) / 1000) + ' s'}])}, left,
     '<div class="kl-desk rt-desk td-desk ln-desk" id="lnDesk" data-critical></div>', right,
-    'Phish or safe? Name the clue · remove personal details · credit the art you used · a long passphrase · purple means look again');
+    'Phish (a trick message) or safe? Name the clue · remove personal details · credit the art you used · a long passphrase · purple means look again');
     mountBot('wave');
     var clock = root.setInterval(function() {
       var el = document.getElementById('lnClock');
@@ -1508,7 +1508,7 @@
         }).join('') + '</ul></section>' +
         '<section><h3>' + ART().icon('log', 'rt-ico') + 'Credit what you remixed</h3>' + (ck.credits.length ? '<ul class="ln-credits">' + ck.credits.map(function(cr) {
           return '<li><label><input type="checkbox" data-credit="' + cr.slot + '"' + (s.credits[cr.slot] ? ' checked' : '') + '> ' + esc(cr.text) + '</label></li>';
-        }).join('') + '</ul>' : '<p class="pr-small">You drew every sprite yourself: nothing to credit. Nice.</p>') + '</section>' +
+        }).join('') + '</ul>' : '<p class="pr-small">You drew every character yourself: nothing to credit. Nice.</p>') + '</section>' +
         (ck.footprint ? '<section><h3>' + ART().icon('clock', 'rt-ico') + 'Digital footprint</h3><p class="pr-small">A screenshot of your game is shared with the class. What stays?</p><div class="ln-cluerow">' +
           [['copies', 'Copies can stay, even if I delete mine'], ['gone', 'Deleting it removes every copy']].map(function(x) {
             return '<button type="button" class="td-choice ln-foot' + (s.footprint === x[0] ? ' is-on' : '') + '" data-foot="' + x[0] + '" data-critical>' + esc(x[1]) + '</button>';
@@ -1539,7 +1539,7 @@
         }
         var noCredit = ck.credits.filter(function(cr) { return !s.credits[cr.slot]; })[0];
         if (noCredit) {
-          slip('You used art you did not draw: credit the ' + noCredit.slot + ' sprite.');
+          slip('You used art you did not draw: credit the ' + noCredit.slot + ' picture.');
           return;
         }
         if (ck.footprint && s.footprint !== 'copies') {
@@ -1653,7 +1653,7 @@
     }
     var prog = r.fix;
     var n = prog.bugs.length;
-    var opts = {kicker: 'Fix it · your own cart', reveal: r.grade >= 9,
+    var opts = {kicker: 'Fix it · your own game', reveal: r.grade >= 9,
       task: studio(r.grade) ? (n > 1 ? n + ' bugs that hide each other. Fix, run, fix again.' : 'One bug. Find it with Run and Step, fix it.') :
         (n > 1 ? n + ' bugs. Test after every fix: one change, then run.' : 'One bug. Run, find the purple stop, fix it.')};
     var lay = studio(r.grade) ? studioLayout(ctx, opts, prog) : arcadeLayout(ctx, opts, prog);
@@ -1699,7 +1699,7 @@
         document.getElementById('lnLog' + i).value = lines[i];
       });
     });
-    quip('Every developer keeps a bug log. Future you will thank you.');
+    quip('Every game maker keeps a bug log: a list of what broke and how it was fixed.');
     document.getElementById('lnLogGo').addEventListener('click', function() {
       var out = [];
       for (var i = 0; i < lines.length; i++) {
@@ -1924,7 +1924,7 @@
     }
     if (!ok) {
       btn.disabled = false;
-      oops(ctx, 'The cart is full (40 KB). Snap again for a smaller picture.', false);
+      oops(ctx, 'Your game file is full (40 KB). Snap again for a smaller picture.', false);
       return;
     }
     ThinkaCart.version('v1.0', 8);

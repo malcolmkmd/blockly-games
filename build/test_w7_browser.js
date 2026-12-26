@@ -448,7 +448,7 @@ async function playGrade5(cdp, base, dataDir) {
   // The creative choice point: spawn rhythm, frames and the twist, previewed on their own Level 1.
   await scene(cdp, 'twist', 10000);
   await checkLayout(cdp, 'gr5 twist');
-  assert.match(await textOf(cdp, '.td-previewcard .rt-readout'), /Your W5 level/);
+  assert.match(await textOf(cdp, '.td-previewcard .rt-readout'), /Your Week 5 level/);
   await tap(cdp, '#tdSpDown');
   await tap(cdp, '#tdBurst');
   await tap(cdp, '[data-twist="wave-pattern"]');
@@ -761,7 +761,7 @@ async function layoutSweep(cdp, base) {
         await chrome.waitFor(cdp, "document.querySelector('.td-ctask .kl-meter').classList.contains('is-over')", 2000);
         await checkLayout(cdp, 'gr' + grade + ' ' + id + ' over cap');
         await tap(cdp, '#tdRun');
-        await chrome.waitFor(cdp, "/over the cap/.test(document.getElementById('tdOops').textContent)", 2000);
+        await chrome.waitFor(cdp, "/over the limit of/.test(document.getElementById('tdOops').textContent)", 2000);
         if (grade === 7 && id === 'loop1') {
           // The draw loop end to end: the reference passes 4 frames.
           await typeInto(cdp, '#tdSrc', ex.ref);

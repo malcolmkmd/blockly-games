@@ -8,16 +8,16 @@
     {id: 'computer-care', name: 'Computer care', how: 'Finish the computer basics lesson.', colour: '#3FA9F5'},
     {id: 'steady-mouse', name: 'Steady mouse', how: 'Finish the mouse lesson.', colour: '#8B6CF6'},
     {id: 'typing-speed', name: 'Typing speed', how: 'Finish a typing lesson or save a typing score.', colour: '#14B8A6'},
-    {id: 'trail-maker', name: 'Trail maker', how: 'Finish the sequencing lesson.', colour: '#C9772B'},
+    {id: 'trail-maker', name: 'Trail maker', how: 'Finish the steps-in-order lesson.', colour: '#C9772B'},
     {id: 'loop-maker', name: 'Loop maker', how: 'Finish the loops lesson.', colour: '#8B6CF6'},
-    {id: 'bug-fixer', name: 'Bug fixer', how: 'Finish the debugging lesson.', colour: '#1FA463'},
-    {id: 'perfect-week', name: 'Perfect week', how: 'Earn three stars on a lesson exercise.', colour: '#FFC233'},
+    {id: 'bug-fixer', name: 'Bug fixer', how: 'Finish the find-and-fix-bugs lesson.', colour: '#1FA463'},
+    {id: 'perfect-week', name: 'Perfect week', how: 'Get three stars when you practise a lesson.', colour: '#FFC233'},
     {id: 'brave-try', name: 'Brave try', how: 'Finish a lesson after a wrong try.', colour: '#FF6FA3'},
     {id: 'five-bonus', name: 'Five bonus jobs', how: 'Finish five extra challenges.', colour: '#FF5A1F'},
     {id: 'ten-bonus', name: 'Ten bonus jobs', how: 'Finish ten extra challenges.', colour: '#FFC233'},
     {id: 'signal-tower', name: 'Signal tower', how: 'Light the Signal Tower.', colour: '#3FA9F5'},
-    {id: 'bench-tech', name: 'Bench tech', how: 'Fix six tickets with no wrong fix.', colour: '#C9772B'},
-    {id: 'shipped', name: 'Shipped', how: 'Launch your game, version 1.0, to the class Arcade.', colour: '#FF5A1F'}
+    {id: 'bench-tech', name: 'Bench tech', how: 'Fix six broken computers with no wrong fix.', colour: '#C9772B'},
+    {id: 'shipped', name: 'Game launched', how: 'Share your finished game in the class Arcade.', colour: '#FF5A1F'}
   ];
 
   var ICONS = {

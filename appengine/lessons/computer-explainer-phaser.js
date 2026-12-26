@@ -500,7 +500,7 @@
         lidShade.fillStyle(C.ink, 0.18);
         var sb = laptopBox('screen');
         lidShade.fillRoundedRect(sb.x, sb.y, sb.w, sb.h, 12);
-        say(['Tap me', 'The laptop is asleep.', 'Shared laptops wait for a tap.'][bi]);
+        say(['Tap me', 'The laptop is asleep.', 'Tap the bot to wake the laptop.'][bi]);
         cueBadge('tap');
         var botBox = {x: 150 - 120, y: 578 - 120, w: 240, h: 240};
         rippleAt(150, 470);
@@ -515,7 +515,7 @@
           TP.sfx('tap');
           burst(150, 470, 10);
           okBadge(250, 450);
-          say(['Hello!', 'Hello! Let us look.', 'Workshop open.'][bi], 'ok');
+          say(['Hello!', 'Hello! Let us look.', 'The workshop is open.'][bi], 'ok');
           ctx.recordAttempt(true);
           ctx.done();
         };
@@ -671,12 +671,12 @@
             return;
           }
           if (!slotId) {
-            ctx.hint(['Here!', 'Drop it on the glowing spot.', 'Drop it on its dashed outline.'][bi]);
+            ctx.hint(['Here!', 'Drop it on the glowing spot.', 'Drop it on its matching shape.'][bi]);
             return;
           }
           if (slotId !== id) {
             ctx.recordAttempt(false);
-            ctx.hint(['Try again', 'That spot is for another part.', 'The cut-out belongs on its own outline.'][bi]);
+            ctx.hint(['Try again', 'That spot is for another part.', 'Each piece has its own shape.'][bi]);
             say(['Try again', 'That spot is for another part.', 'Not that spot.'][bi], 'try');
             slots[slotId].paint(C.jac);
             goHome(chips[id]);
@@ -720,7 +720,7 @@
             okBadge(lay.x, lay.y - 250);
             ctx.done();
           } else {
-            say(['Next part', 'Now the next piece.', 'Next cut-out.'][bi]);
+            say(['Next part', 'Now the next piece.', 'Now the next piece.'][bi]);
             startGuide();
           }
         }
@@ -731,7 +731,7 @@
           slots[id].zone = zone(hit, function() {
             stopGuide();
             if (!selected) {
-              say(['Pick a part first', 'Tap a piece first.', 'Choose a cut-out first.'][bi], 'try');
+              say(['Pick a part first', 'Tap a piece first.', 'Tap a piece first.'][bi], 'try');
               return;
             }
             placePart(selected, id);
@@ -903,7 +903,7 @@
             g.strokeRoundedRect(box.x, box.y, box.w, box.h, 14);
             okBadge(c.x, box.y - 50);
             burst(c.x, c.y, 10);
-            say(['Yes!', 'Yes! Well done!', 'Correct.'][bi], 'ok');
+            say(['Yes!', 'Yes! Well done!', 'Yes, that is it!'][bi], 'ok');
             ctx.done();
           };
           zone(hit, tap, 21);
@@ -965,7 +965,7 @@
 
       // ------------------------------------------------------------ lid
       if (state.id === 'lid') {
-        say(['Slow', 'Slide the lid open slowly.', 'Open past 90 without a rush.'][bi]);
+        say(['Slow', 'Slide the lid open slowly.', 'Open it wide, nice and slowly.'][bi]);
         cueBadge('drag');
         var lidDone = false;
         var value = 18;
@@ -1060,7 +1060,7 @@
 
       // ------------------------------------------------------------ signal
       if (state.id === 'signal') {
-        say(['Press a key', 'Press any key on the real keyboard.', 'Input, process, output.'][bi]);
+        say(['Press a key', 'Press any key on the real keyboard.', 'Keys in, computer thinks, screen shows it.'][bi]);
         cueBadge('tap');
         var armed = false;
         var signalDone = false;
@@ -1080,7 +1080,7 @@
           var kg = scene.add.graphics().setDepth(24);
           kg.lineStyle(7, C.fyn, 1);
           kg.strokeRoundedRect(kb.x, kb.y, kb.w, kb.h, 14);
-          say(['Now tap the screen', 'Now tap the screen.', 'Follow it to the output.'][bi]);
+          say(['Now tap the screen', 'Now tap the screen.', 'Follow it to the screen.'][bi]);
         }
         function onKey() {
           arm();
@@ -1121,7 +1121,7 @@
             sg.lineStyle(7, C.fyn, 1);
             sg.strokeRoundedRect(sc.x, sc.y, sc.w, sc.h, 14);
             burst(c.x, c.y, 10);
-            say(['Yes!', 'Yes! Well done!', 'Output on the screen.'][bi], 'ok');
+            say(['Yes!', 'Yes! Well done!', 'It reached the screen!'][bi], 'ok');
             ctx.finish();
           };
           zone(hit, tap, 21);

@@ -32,9 +32,9 @@ Keys.Levels.MODES = {
     id: 'lessons',
     storage: 'keys_lessons',
     title: 'Lessons',
-    blurb: 'Home row first. Accuracy, then speed.',
+    blurb: 'Home row first. Get it right, then get fast.',
     kicker: 'Learn',
-    help: 'Rest your fingers on A S D F and J K L. Type the glowing letter. A wrong key stays put — try again. Accuracy matters more than speed.',
+    help: 'Rest your fingers on A S D F and J K L. Type the glowing letter. A wrong key stays put — try again. Getting it right matters more than speed.',
     levels: [
       {
         title: 'Home row · left',
@@ -84,7 +84,7 @@ Keys.Levels.MODES = {
     title: 'Race',
     blurb: 'Drive the car. Every correct key rolls you forward.',
     kicker: 'Go',
-    help: 'Type the track words. Your car only moves on correct keys. Finish the line to cross the flag. Stars love tidy accuracy and a bit of speed.',
+    help: 'Type the track words. Your car only moves on correct keys. Finish the line to cross the flag. Stars come from typing it right, then a bit of speed.',
     levels: [
       {
         title: 'Warm-up sprint',
@@ -119,7 +119,7 @@ Keys.Levels.MODES = {
     title: 'Code',
     blurb: 'Type the words that make programs go.',
     kicker: 'Hack',
-    help: 'These are coding words you will see in Maze and Bird. Type them exactly — brackets and quotes count. They are short on purpose.',
+    help: 'These are coding words you will see in Maze Worlds and Sky Drone Rescue. Type them exactly — brackets and quotes count. They are short on purpose.',
     levels: [
       {
         title: 'If',

@@ -148,6 +148,31 @@ BlocklyInterface.getCode = function() {
 };
 
 /**
+ * The Thinka skin (common/thinka-blockly.css) draws block text in bold 12pt
+ * Andika, but Blockly sizes fields with its own 11pt sans-serif.  Longer
+ * labels ("has no crate yet") then spill past their box and get cut off.
+ * Measure with the same font the skin draws.
+ * @private
+ */
+BlocklyInterface.matchThinkaFont_ = function() {
+  if (!document.body || !document.body.classList.contains('thinka-blocks')) {
+    return;
+  }
+  const proto = Blockly.blockRendering.ConstantProvider.prototype;
+  if (proto.thinkaFontMatched_) {
+    return;
+  }
+  proto.thinkaFontMatched_ = true;
+  const setFontConstants = proto.setFontConstants_;
+  proto.setFontConstants_ = function() {
+    this.FIELD_TEXT_FONTSIZE = 12;
+    this.FIELD_TEXT_FONTWEIGHT = 'bold';
+    this.FIELD_TEXT_FONTFAMILY = 'Andika, sans-serif';
+    setFontConstants.call(this);
+  };
+};
+
+/**
  * Inject Blockly workspace into page.
  * @param {!Object} options Dictionary of Blockly options.
  */
@@ -159,6 +184,7 @@ BlocklyInterface.injectBlockly = function(options) {
   options['media'] = 'third-party/blockly/media/';
   options['oneBasedIndex'] = false;
   BlocklyInterface.installDragDeleteFix_();
+  BlocklyInterface.matchThinkaFont_();
   BlocklyInterface.workspace = Blockly.inject('blockly', options);
   window['ThinkaBlocklyBridge'] = {
     'ready': true,

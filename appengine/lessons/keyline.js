@@ -153,7 +153,7 @@
     }).join('');
     return '<header class="kl-hud">' +
       '<a class="pr-back" href="index.html">Lessons</a>' +
-      '<span class="pr-title">W3 · ' + esc(opts.title) + '</span>' +
+      '<span class="pr-title">Week 3 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">CAT Desk · Doc Lab</span>' : '') +
       (run.overtime ? '<span class="pr-chip pr-chip--rush">Keep going</span>' : '') +
@@ -532,8 +532,8 @@
 
   var WARM = [
     {id: 'bumps', label: 'Find the bumps', type: 'fj', verb: 'Feel the bumps on F and J. Press F, then J.',
-      why: 'Index fingers live on the bumps. Everything else is a reach.'},
-    {id: 'home', label: 'Home row', type: 'asdf jkl;', verb: 'Left hand asdf, right hand jkl;',
+      why: 'Your pointer fingers live on the bumps. Every other key is a reach.'},
+    {id: 'home', label: 'Home row (middle)', type: 'asdf jkl;', verb: 'Left hand asdf, right hand jkl;',
       why: 'Thumbs on Space. Fingers come home after every reach.'},
     {id: 'peek', label: 'No peeking', type: 'flask lad', verb: 'The cover slides on. Type it anyway.',
       why: 'Eyes on the screen, not the keys. Your fingers know the way.'},
@@ -542,7 +542,7 @@
     {id: 'symbols', label: 'Shift + numbers', type: 'R12.50!', verb: 'Shift + 1 makes ! on the number row.',
       why: 'The top mark on a key needs Shift.'},
     {id: 'fix', label: 'Arrows and Backspace', verb: 'Fix the sign: make it say hot pies.',
-      why: '← moves the caret. Backspace deletes to the left. End jumps to the end.'},
+      why: '← moves the cursor (the blinking line). Backspace deletes to the left. End jumps to the end.'},
     {id: 'undo', label: 'Ctrl+Z combo', verb: 'Thinka Bot wiped the sign. Press Ctrl+Z.',
       why: 'Hold Ctrl, tap Z. Undo works in nearly every app.'}
   ];
@@ -571,7 +571,7 @@
       return i < index ? 'done' : (i === index ? 'now' : '');
     }), pipNames: WARM.map(function(w) { return w.label; }),
       stats: [{label: 'Score', id: 'klScore', value: run.score}]},
-    warmRail(index), centre, right, 'Type on your real keyboard · the keys on screen mirror your keys');
+    warmRail(index), centre, right, 'Type on your real keyboard · the keys on screen copy your keys');
     mountBot(index === 0 ? 'wave' : 'point');
   }
 
@@ -1045,7 +1045,7 @@
         'placeholder="Dune Dash" value="' + esc(ch.title) + '" data-critical></label>' +
       '<label class="kl-field">Tagline <small id="klWords">0/6 words</small><input id="klTagline" class="kl-input" type="text" ' +
         'maxlength="48" spellcheck="false" placeholder="Outrun the dust storm" value="' + esc(ch.tagline) + '" data-critical></label>' +
-      botBlock(studio ? 'It goes in the header comment.' : 'I\'ll paint it on your stall sign.') +
+      botBlock(studio ? 'It goes in the note at the top of your code.' : 'I\'ll paint it on your stall sign.') +
       '<button type="button" class="pr-go" id="klSaveTitle" data-critical disabled>' + (studio ? 'Write the header' : 'Paint the sign') + '</button>' +
       '</div>';
     var centre = studio ?
@@ -1411,7 +1411,7 @@
 
   var DRILLS = [
     {id: 'jump', label: 'Ctrl+→ word jumps', keys: ['Ctrl+ArrowRight', 'Ctrl+ArrowLeft'], text: 'let rival = jackal;', caret: 0,
-      task: 'Hop word by word until the caret sits before jackal.', why: 'Ctrl+← and Ctrl+→ jump a whole word. Arrows crawl one letter.',
+      task: 'Hop word by word until the cursor sits before jackal.', why: 'Ctrl+← and Ctrl+→ jump a whole word. Arrows crawl one letter.',
       done: function(st) { return st.caret === 12 && !B().selection(st); }},
     {id: 'ends', label: 'Home and End', keys: ['End', 'Home'], text: 'x += speed', caret: 3,
       task: 'End, type ; then Home, type // and a space.', goal: '// x += speed;',
@@ -1421,7 +1421,7 @@
       why: 'Add Shift to any jump and it selects instead of moving.'},
     {id: 'tail', label: 'Shift+End, Delete', keys: ['Shift+End', 'Delete'], text: 'move(hero); // TODO tidy', caret: 11,
       task: 'Select to the end of the line and delete the comment.', goal: 'move(hero);',
-      why: 'Shift+End takes everything to the right of the caret.'},
+      why: 'Shift+End selects everything to the right of the cursor.'},
     {id: 'lines', label: 'Move a line', keys: ['Shift+ArrowDown', 'Ctrl+X', 'ArrowUp', 'Ctrl+V'],
       text: 'cls(0);\nspr(hero, x, y);\nmap(0, 0);\nflip();', caret: 25,
       task: 'Draw the map first: move line 3 above line 2.', goal: 'cls(0);\nmap(0, 0);\nspr(hero, x, y);\nflip();',
@@ -1591,7 +1591,7 @@
         '<div class="kl-par"><div><small>Par</small><b id="klPar">' + h.par + '</b></div>' +
           '<div><small>Strokes</small><b id="klStrokeNum">0</b></div>' +
           '<div class="kl-par-bar"><i id="klStrokeBar"></i></div></div>' +
-        '<p class="pr-small">Every key press is a stroke. Shift and Ctrl on their own are free. Make it match, then putt.</p>' +
+        '<p class="pr-small">Every key press is a stroke. Par is the target. Shift and Ctrl alone are free. Match it, then putt.</p>' +
         '<button type="button" class="pr-hintbtn kl-hintbtn" id="klFirst" data-critical>Show the first stroke · hint</button>' +
         '<div class="kl-firststroke" id="klFirstKeys" hidden></div>' +
         '<p class="pr-oops" id="klOops" role="status"></p>' +

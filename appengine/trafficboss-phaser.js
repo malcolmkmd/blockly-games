@@ -9,16 +9,22 @@
   var REPORT_KEY = 'thinkaReport_trafficboss';
 
   var COND_LABELS = {
-    ped_waiting: 'pedestrian waiting',
+    ped_waiting: 'a learner is waiting',
     no_amb: 'no ambulance',
-    amb_ns: 'ambulance on N-S',
-    amb_ew: 'ambulance on E-W',
-    power_off: 'grid power off',
-    ns_q_1: 'N-S queue >= 1',
-    ns_q_2: 'N-S queue >= 2',
-    ew_q_1: 'E-W queue >= 1',
-    ew_q_2: 'E-W queue >= 2'
+    amb_ns: 'ambulance on Up-Down road',
+    amb_ew: 'ambulance on Left-Right road',
+    power_off: 'the power is off',
+    ns_q_1: '1 or more cars on Up-Down',
+    ns_q_2: '2 or more cars on Up-Down',
+    ew_q_1: '1 or more cars on Left-Right',
+    ew_q_2: '2 or more cars on Left-Right'
   };
+
+  // Child-facing road names. Internally the roads stay NS (drawn up-down)
+  // and EW (drawn left-right).
+  var ROAD_NAME = { NS: 'Up-Down road', EW: 'Left-Right road' };
+  // Light values stay GO / STOP in programs; children see the colour.
+  var LIGHT_WORD = { GO: 'Green', STOP: 'Red' };
 
   function makeVehicles(spec) {
     var out = [];
@@ -50,9 +56,10 @@
   var LEVELS = [
     {
       id: 1,
-      title: 'L1 · Basic N-S Green Wave',
-      goal: 'Clear all 4 cars heading North-South. Set the N-S light to GO and wait 4 ticks.',
-      hint: 'Add "set N-S light GO", then add "wait 4 ticks".',
+      title: 'L1 · Green Light, Go!',
+      goal: '4 cars are waiting on the Up-Down road. Turn the Up-Down light green, then wait 4 seconds. One car drives across each second.',
+      hint: 'Add "Up-Down road light: Green", then add "wait 4 seconds" (change the 2 to a 4).',
+      aim: 'Goal: turn the UP-DOWN light green, then wait 4 seconds.',
       par: 2,
       maxTicks: 10,
       powerOutAt: null,
@@ -66,9 +73,10 @@
     },
     {
       id: 2,
-      title: 'L2 · Alternate N-S and E-W Safely',
-      goal: '3 cars wait on N-S and 3 on E-W. Clear N-S first, switch N-S to STOP, then clear E-W with zero collisions.',
-      hint: 'Always set N-S to STOP before setting E-W to GO!',
+      title: 'L2 · Take Turns',
+      goal: '3 cars wait on the Up-Down road and 3 on the Left-Right road. Let Up-Down go first, turn it red, then let Left-Right go. No crashes!',
+      hint: 'Always turn the Up-Down light red before you turn the Left-Right light green!',
+      aim: 'Goal: Up-Down cars go first, then Left-Right cars. No crashes!',
       par: 5,
       maxTicks: 12,
       powerOutAt: null,
@@ -88,9 +96,10 @@
     },
     {
       id: 3,
-      title: 'L3 · Pedestrian Crosswalk Pause',
-      goal: 'Clear 2 N-S cars, open the crosswalk so 2 school learners cross safely, then clear the final 2 N-S cars.',
-      hint: 'Use "open crosswalk" to pause traffic and let waiting learners cross safely.',
+      title: 'L3 · Learners Crossing',
+      goal: 'Let 2 Up-Down cars across, then let the 2 school learners cross the road, then let the last 2 Up-Down cars across.',
+      hint: '"Let learners cross" turns both lights red for 1 second so learners walk across safely. Then turn the Up-Down light green again.',
+      aim: 'Goal: 2 cars, then 2 learners cross, then 2 more cars.',
       par: 5,
       maxTicks: 12,
       powerOutAt: null,
@@ -110,9 +119,10 @@
     },
     {
       id: 4,
-      title: 'L4 · Sensor-Driven Queue',
-      goal: 'Use the road sensor: repeat 6 times — if E-W queue >= 3 give E-W GO, else give N-S GO (or clear remaining E-W).',
-      hint: 'Inside repeat 6, check if E-W queue >= 3 -> E-W GO; else if N-S queue >= 1 -> N-S GO; else E-W GO; wait 1.',
+      title: 'L4 · Count the Cars',
+      goal: 'A road sensor counts the waiting cars. Repeat 6 times: if 3 or more cars wait on Left-Right, give Left-Right the green light. Otherwise give Up-Down green, or finish Left-Right when Up-Down is empty.',
+      hint: 'Inside "repeat 6 times": if at least 3 cars on Left-Right → Up-Down red, Left-Right green. Otherwise: if at least 1 car on Up-Down → Left-Right red, Up-Down green; otherwise → Left-Right green. Then wait 1 second.',
+      aim: 'Goal: give green to the road with more cars waiting.',
       par: 12,
       maxTicks: 12,
       powerOutAt: null,
@@ -154,9 +164,10 @@
     },
     {
       id: 5,
-      title: 'L5 · Ambulance Priority Override',
-      goal: 'An ambulance arrives on E-W at tick 2! Give the E-W ambulance immediate GO whenever it is waiting.',
-      hint: 'In repeat 6: if ambulance on E-W -> N-S STOP, E-W GO; else -> E-W STOP, N-S GO; wait 1.',
+      title: 'L5 · Ambulance First!',
+      goal: 'An ambulance comes on the Left-Right road after 2 seconds! Whenever it is waiting, give Left-Right the green light straight away.',
+      hint: 'Repeat 6 times: if ambulance on Left-Right road → Up-Down red, Left-Right green; otherwise → Left-Right red, Up-Down green. Then wait 1 second.',
+      aim: 'Goal: let the ambulance through first!',
       par: 8,
       maxTicks: 12,
       powerOutAt: null,
@@ -188,9 +199,10 @@
     },
     {
       id: 6,
-      title: 'L6 · Fix-It: Debug the Signal Schedule',
-      goal: 'This broken schedule sets N-S and E-W to GO at the same time! Fix it so all 4 vehicles clear with zero collisions.',
-      hint: 'Add "set N-S light STOP" before "set E-W light GO".',
+      title: 'L6 · Fix-It: Crash Alert',
+      goal: 'This broken plan turns BOTH roads green at the same time. Crash! Fix it so all 4 cars get across with no crashes.',
+      hint: 'Wait 2 seconds for the Up-Down cars, then turn Up-Down red before Left-Right turns green.',
+      aim: 'Goal: fix the plan so only one road is green at a time.',
       par: 5,
       maxTicks: 12,
       powerOutAt: null,
@@ -215,8 +227,9 @@
     {
       id: 7,
       title: 'L7 · Rush-Hour Taxis',
-      goal: 'Joburg minibus taxis arrive on both roads! Balance queues dynamically using if/else inside a repeat loop.',
-      hint: 'Repeat 10: if N-S queue >= 2 -> N-S GO; else if E-W queue >= 1 -> E-W GO; else N-S GO; wait 1.',
+      goal: 'Joburg minibus taxis pour in on both roads! Inside a repeat block, use if and otherwise blocks to give the busy road its turn.',
+      hint: 'Repeat 10 times: if at least 2 cars on Up-Down → Left-Right red, Up-Down green; otherwise if at least 1 car on Left-Right → Up-Down red, Left-Right green; otherwise → Up-Down green. Then wait 1 second.',
+      aim: 'Goal: share the green light between two busy roads.',
       par: 12,
       maxTicks: 14,
       powerOutAt: null,
@@ -260,9 +273,10 @@
     },
     {
       id: 8,
-      title: 'L8 · Load-Shedding Solar Switch',
-      goal: 'Grid power cuts out at tick 3! Detect when grid power is off and switch on solar backup so all 6 vehicles clear.',
-      hint: 'Inside repeat 8: if grid power off -> switch solar backup; then alternate or balance queues and wait 1.',
+      title: 'L8 · Load-Shedding: Solar Power',
+      goal: 'The power goes off after 3 seconds (load-shedding)! When the power is off, turn on solar power so all 6 cars still get across.',
+      hint: 'Repeat 8 times: if the power is off → turn on solar power. Then: if at least 1 car on Up-Down → Up-Down green, otherwise → Left-Right green. Then wait 1 second.',
+      aim: 'Goal: keep the lights working when the power goes off.',
       par: 10,
       maxTicks: 14,
       powerOutAt: 3,
@@ -299,9 +313,10 @@
     },
     {
       id: 9,
-      title: 'L9 · AND Logic: Safe Crosswalk',
-      goal: 'Open the crosswalk ONLY when a pedestrian is waiting AND there is no ambulance! Otherwise clear traffic safely.',
-      hint: 'Use "if pedestrian waiting AND no ambulance" -> open crosswalk; else clear N-S (ambulance first) or E-W.',
+      title: 'L9 · Both Must Be True (AND)',
+      goal: 'Let learners cross ONLY when a learner is waiting AND there is no ambulance. AND means both things must be true. Otherwise, keep the cars moving.',
+      hint: 'Use "if [a learner is waiting] and [no ambulance]" → let learners cross. Otherwise: if at least 1 car on Up-Down → Up-Down green, otherwise → Left-Right green. Then wait 1 second.',
+      aim: 'Goal: learners cross only when it is safe.',
       par: 11,
       maxTicks: 14,
       powerOutAt: null,
@@ -343,9 +358,10 @@
     },
     {
       id: 10,
-      title: 'L10 · OR Logic: Dual Ambulance Corridor',
-      goal: 'Ambulances arrive on BOTH N-S and E-W! Use OR logic to prioritize whichever ambulance arrives immediately.',
-      hint: 'Check "if ambulance on N-S OR ambulance on E-W", then give the active ambulance lane GO!',
+      title: 'L10 · Either One Is True (OR)',
+      goal: 'Ambulances come on BOTH roads! OR means at least one of the two things is true. If there is an ambulance on Up-Down OR on Left-Right, give that road green first.',
+      hint: 'Use "if [ambulance on Up-Down road] or [ambulance on Left-Right road]". Inside it: if ambulance on Up-Down → Up-Down green, otherwise → Left-Right green.',
+      aim: 'Goal: whichever road has an ambulance goes first.',
       par: 16,
       maxTicks: 14,
       powerOutAt: null,
@@ -399,9 +415,10 @@
     },
     {
       id: 11,
-      title: 'L11 · Reusable priorityRule (20 Ticks)',
-      goal: 'Define a reusable "priorityRule" procedure and call it across 20 ticks to clear taxis, cars, ambulances, and learners!',
-      hint: 'Define priorityRule (ambulances -> safe crosswalk -> queue balance), then repeat 20: call priorityRule.',
+      title: 'L11 · My Traffic Plan (Function)',
+      goal: 'Build your Traffic Plan once, then use it 20 times! A function is a group of blocks with a name that you can use again. The plan: ambulances first, then learners, then the road with cars.',
+      hint: 'Inside "my Traffic Plan is": ambulance on Up-Down? → Up-Down green. Otherwise ambulance on Left-Right? → Left-Right green. Otherwise a learner waiting? → let learners cross. Otherwise share green. Then "repeat 20 times: do my Traffic Plan".',
+      aim: 'Goal: build a Traffic Plan, then use it 20 times.',
       par: 23,
       maxTicks: 24,
       powerOutAt: null,
@@ -474,8 +491,9 @@
     {
       id: 12,
       title: 'L12 · Championship: Joburg Peak Hour',
-      goal: 'Peak hour in Joburg! Handle ambulances, minibus taxis, learners, AND load-shedding at tick 4. Beat par for a bonus star!',
-      hint: 'Put "if grid power off -> switch solar backup" inside priorityRule, then call priorityRule 20 times.',
+      goal: 'Peak hour in Joburg! Ambulances, minibus taxis, learners, and load-shedding after 4 seconds. Use 25 blocks or fewer for a bonus star!',
+      hint: 'Put "if the power is off → turn on solar power" at the top of your Traffic Plan, then do the plan 20 times.',
+      aim: 'Goal: ambulances, taxis, learners and load-shedding!',
       par: 25,
       maxTicks: 26,
       powerOutAt: 4,
@@ -655,10 +673,10 @@
 
     if (sim.nsLight === 'GO' && sim.ewLight === 'GO') {
       sim.collisions++;
-      sim.jamReason = 'Both N-S and E-W lights were GO at the same time — set one road to STOP first!';
+      sim.jamReason = 'Both roads were green at the same time, so cars crashed. Turn one road red first!';
     } else if (sim.crosswalkOpen && (sim.nsLight === 'GO' || sim.ewLight === 'GO')) {
       sim.collisions++;
-      sim.jamReason = 'Keep both roads on STOP while learners cross the crosswalk!';
+      sim.jamReason = 'Keep both lights red while learners cross the road!';
     } else if (sim.crosswalkOpen) {
       var crossed = Math.min(3, sim.pedQueue.length);
       sim.pedQueue.splice(0, crossed);
@@ -681,7 +699,7 @@
       if (allQ[i].kind === 'ambulance' && allQ[i].waited > allQ[i].maxWait) {
         sim.ambDelayed = true;
         if (!sim.jamReason) {
-          sim.jamReason = 'An ambulance waited too long on ' + allQ[i].lane + ' — give it immediate GO!';
+          sim.jamReason = 'An ambulance waited too long on the ' + ROAD_NAME[allQ[i].lane] + '. Give it a green light straight away!';
         }
       }
     }
@@ -799,9 +817,9 @@
     var reason = '';
     if (!pass) {
       if (sim.jamReason) reason = sim.jamReason;
-      else if (!solarOk) reason = 'Grid power went out — switch on solar backup when grid power is off!';
-      else if (!allPedsDone) reason = 'Learners are still waiting at the crosswalk (' + sim.clearedPeds + '/' + sim.totalPeds + ' crossed).';
-      else if (!allVehiclesDone) reason = 'Cleared ' + sim.clearedVehicles + '/' + sim.totalVehicles + ' vehicles. Add more ticks or balance both queues!';
+      else if (!solarOk) reason = 'The power went off (load-shedding). Turn on solar power when the power is off!';
+      else if (!allPedsDone) reason = 'Some learners are still waiting to cross (' + sim.clearedPeds + ' of ' + sim.totalPeds + ' crossed).';
+      else if (!allVehiclesDone) reason = 'Only ' + sim.clearedVehicles + ' of ' + sim.totalVehicles + ' cars got across. Wait more seconds, or give both roads a turn!';
     }
     return {
       pass: pass,
@@ -882,7 +900,7 @@
         levelsDone: done,
         totalLevels: LEVELS.length,
         updatedAt: new Date().toISOString(),
-        summary: 'Traffic Boss: ' + done + '/' + LEVELS.length + ' smart intersection missions completed.'
+        summary: 'Traffic Boss: ' + done + '/' + LEVELS.length + ' traffic light missions done.'
       }));
     } catch (e) {}
   }
@@ -929,9 +947,9 @@
     state.confetti = [];
     if ($('tbGoalTitle')) $('tbGoalTitle').textContent = lv.title;
     if ($('tbGoalText')) $('tbGoalText').textContent = lv.goal;
-    if ($('tbParBadge')) $('tbParBadge').textContent = 'Par: ' + lv.par + ' blocks';
+    if ($('tbParBadge')) $('tbParBadge').textContent = 'Target: ' + lv.par + ' blocks';
     if ($('tbNextBtn')) $('tbNextBtn').hidden = true;
-    setFeedback('Program the smart intersection and press Run Signals!', '');
+    setFeedback('Add blocks to plan the traffic lights, then press Run Signals!', '');
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
@@ -989,49 +1007,52 @@
         row.className = 'tb-block ' + blockKindClass(b.type);
 
         if (b.type === 'set_ns' || b.type === 'set_ew') {
-          row.appendChild(document.createTextNode(b.type === 'set_ns' ? 'set N-S light ' : 'set E-W light '));
+          row.appendChild(document.createTextNode(b.type === 'set_ns' ? 'Up-Down road light: ' : 'Left-Right road light: '));
           var sel = document.createElement('select');
           ['GO', 'STOP'].forEach(function(optVal) {
             var o = document.createElement('option');
-            o.value = optVal; o.textContent = optVal;
+            o.value = optVal; o.textContent = LIGHT_WORD[optVal];
             if (b.val === optVal) o.selected = true;
             sel.appendChild(o);
           });
           sel.addEventListener('change', function() { b.val = sel.value; });
           row.appendChild(sel);
         } else if (b.type === 'crosswalk') {
-          row.appendChild(document.createTextNode('open crosswalk (pause traffic)'));
+          row.appendChild(document.createTextNode('let learners cross (both lights red, 1 second)'));
         } else if (b.type === 'solar') {
-          row.appendChild(document.createTextNode('switch solar backup ON'));
+          row.appendChild(document.createTextNode('turn on solar power'));
         } else if (b.type === 'wait' || b.type === 'repeat' || b.type === 'if_ns_q' || b.type === 'if_ew_q') {
-          var lbl = b.type === 'wait' ? 'wait ' : (b.type === 'repeat' ? 'repeat ' : (b.type === 'if_ns_q' ? 'if N-S queue >= ' : 'if E-W queue >= '));
+          var lbl = b.type === 'wait' ? 'wait ' : (b.type === 'repeat' ? 'repeat ' : 'if at least ');
           row.appendChild(document.createTextNode(lbl));
           var inp = document.createElement('input');
           inp.type = 'number'; inp.min = '1'; inp.max = '20'; inp.style.width = '46px';
           inp.value = String(b.n || 1);
           inp.addEventListener('change', function() { b.n = parseInt(inp.value, 10) || 1; });
           row.appendChild(inp);
-          if (b.type === 'wait') row.appendChild(document.createTextNode(' ticks'));
+          if (b.type === 'wait') row.appendChild(document.createTextNode(' seconds (1 car each second)'));
           if (b.type === 'repeat') row.appendChild(document.createTextNode(' times'));
+          if (b.type === 'if_ns_q') row.appendChild(document.createTextNode(' cars wait on Up-Down road'));
+          if (b.type === 'if_ew_q') row.appendChild(document.createTextNode(' cars wait on Left-Right road'));
         } else if (b.type === 'if_amb_ns') {
-          row.appendChild(document.createTextNode('if ambulance on N-S'));
+          row.appendChild(document.createTextNode('if ambulance on Up-Down road'));
         } else if (b.type === 'if_amb_ew') {
-          row.appendChild(document.createTextNode('if ambulance on E-W'));
+          row.appendChild(document.createTextNode('if ambulance on Left-Right road'));
         } else if (b.type === 'if_ped') {
-          row.appendChild(document.createTextNode('if pedestrian waiting'));
+          row.appendChild(document.createTextNode('if a learner is waiting to cross'));
         } else if (b.type === 'if_power') {
-          row.appendChild(document.createTextNode('if grid power off'));
+          row.appendChild(document.createTextNode('if the power is off (load-shedding)'));
         } else if (b.type === 'if_and' || b.type === 'if_or') {
           row.appendChild(document.createTextNode('if '));
           row.appendChild(makeCondSelect(b.a || 'ped_waiting', function(v) { b.a = v; }));
-          row.appendChild(document.createTextNode(b.type === 'if_and' ? ' AND ' : ' OR '));
+          row.appendChild(document.createTextNode(b.type === 'if_and' ? ' and ' : ' or '));
           row.appendChild(makeCondSelect(b.b || 'no_amb', function(v) { b.b = v; }));
+          row.appendChild(document.createTextNode(b.type === 'if_and' ? ' (both true)' : ' (either one true)'));
         } else if (b.type === 'else') {
-          row.appendChild(document.createTextNode('else'));
+          row.appendChild(document.createTextNode('otherwise (else)'));
         } else if (b.type === 'define_priorityRule') {
-          row.appendChild(document.createTextNode('define priorityRule'));
+          row.appendChild(document.createTextNode('my Traffic Plan is:'));
         } else if (b.type === 'call_priorityRule') {
-          row.appendChild(document.createTextNode('call priorityRule'));
+          row.appendChild(document.createTextNode('do my Traffic Plan'));
         }
 
         var del = document.createElement('button');
@@ -1073,7 +1094,7 @@
     if (!ws) return;
     ws.innerHTML = '';
     if (state.blocks.length === 0) {
-      ws.innerHTML = '<div class="tb-empty">Click blocks above to build your smart intersection program.</div>';
+      ws.innerHTML = '<div class="tb-empty">Click a block above to start your traffic light plan.</div>';
       return;
     }
     renderBlockList(state.blocks, ws);
@@ -1097,7 +1118,7 @@
     var lv = LEVELS[state.levelIdx];
     if (!state.blocks || state.blocks.length === 0) {
       state.wobble = 1;
-      setFeedback('Add at least one signal block before running the intersection!', 'retry');
+      setFeedback('Add at least one block first, then press Run Signals.', 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
       return;
     }
@@ -1108,21 +1129,21 @@
       saveProgress(lv.id, res.bonus);
       renderLevels();
       spawnConfetti();
-      var bonusTxt = res.bonus ? ' ★ Efficiency Bonus Star!' : '';
-      setFeedback('Zero collisions! Cleared ' + res.sim.clearedVehicles + ' vehicles & ' + res.sim.clearedPeds + ' learners in ' + res.used + ' blocks.' + bonusTxt, 'pass');
+      var bonusTxt = res.bonus ? ' ★ Bonus star: you hit the target!' : '';
+      setFeedback('No crashes! ' + res.sim.clearedVehicles + ' cars and ' + res.sim.clearedPeds + ' learners got across safely, using ' + res.used + ' blocks.' + bonusTxt, 'pass');
       if ($('tbNextBtn') && state.levelIdx < LEVELS.length - 1) $('tbNextBtn').hidden = false;
       if (window.ThinkaSfx && ThinkaSfx.win) ThinkaSfx.win();
       if (window.ThinkaSynth && ThinkaSynth.playNote) ThinkaSynth.playNote('C5', 0.14);
     } else {
       state.wobble = 1;
-      setFeedback('Traffic jam check: ' + res.reason, 'retry');
+      setFeedback('Not yet: ' + res.reason, 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
     }
   }
 
   function drawVehicle(g, x, y, horizontal, kind, pulse) {
-    var w = horizontal ? 62 : 38;
-    var h = horizontal ? 38 : 62;
+    var w = horizontal ? 62 : 36;
+    var h = horizontal ? 38 : 52;
     var bodyCol = kind === 'ambulance' ? 0xFFFFFF : (kind === 'taxi' ? 0xFFFDF7 : 0xFF5A1F);
     g.fillStyle(bodyCol, 1);
     g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 9);
@@ -1165,13 +1186,22 @@
           this.g = this.add.graphics();
           var style = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#241C35' };
           hudTexts.tick = this.add.text(32, 24, '', style);
-          hudTexts.cleared = this.add.text(230, 24, '', style);
-          hudTexts.safety = this.add.text(555, 24, '', style);
-          hudTexts.power = this.add.text(875, 24, '', style);
-          hudTexts.nsSensor = this.add.text(780, 128, '', { fontFamily: 'Andika, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#241C35' });
-          hudTexts.ewSensor = this.add.text(225, 488, '', { fontFamily: 'Andika, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#241C35' });
-          hudTexts.pedSensor = this.add.text(780, 520, '', { fontFamily: 'Andika, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#241C35' });
-          hudTexts.cityTag = this.add.text(34, 718, 'JOBURG / PRETORIA SMART CROSSROADS · SOLAR-READY', { fontFamily: 'Andika, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#6B617A' });
+          hudTexts.cleared = this.add.text(300, 24, '', style);
+          hudTexts.safety = this.add.text(700, 24, '', style);
+          hudTexts.power = this.add.text(990, 24, '', style);
+          var padStyle = { fontFamily: 'Andika, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#241C35' };
+          hudTexts.nsSensor = this.add.text(780, 128, '', padStyle);
+          hudTexts.ewSensor = this.add.text(165, 488, '', padStyle);
+          hudTexts.pedSensor = this.add.text(780, 578, '', padStyle);
+          // Road signs painted on the asphalt: the same words as the blocks.
+          var signStyle = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '24px', fontStyle: 'bold', color: '#241C35', align: 'center' };
+          hudTexts.nsRoad = this.add.text(683, 640, '↑ UP-DOWN ROAD ↓', signStyle).setOrigin(0.5);
+          hudTexts.ewRoad = this.add.text(1080, 360, '← LEFT-RIGHT ROAD →', signStyle).setOrigin(0.5);
+          var poleStyle = { fontFamily: 'Andika, sans-serif', fontSize: '17px', fontStyle: 'bold', color: '#241C35', align: 'left' };
+          hudTexts.nsPole = this.add.text(860, 250, 'Up-Down\nlight', poleStyle).setOrigin(0, 0.5);
+          hudTexts.ewPole = this.add.text(505, 572, 'Left-Right\nlight', Object.assign({}, poleStyle, { align: 'right' })).setOrigin(1, 0.5);
+          hudTexts.aim = this.add.text(34, 714, '', { fontFamily: 'Andika, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#241C35' });
+          state.hud = hudTexts;
         },
         update: function(time, delta) {
           var g = this.g;
@@ -1195,11 +1225,12 @@
           g.strokeRoundedRect(18, 12, 1330, 52, 14);
 
           var powered = !sim.gridPowerOff || sim.solarBackup;
-          hudTexts.tick.setText('Tick: ' + sim.tick + '/' + sim.level.maxTicks);
-          hudTexts.cleared.setText('Cleared: ' + sim.clearedVehicles + '/' + sim.totalVehicles + ' cars · ' + sim.clearedPeds + '/' + sim.totalPeds + ' learners');
-          hudTexts.safety.setText(sim.collisions === 0 ? 'Shield: 0 Collisions ✓' : 'Jam Alert: ' + sim.collisions + ' conflict');
+          hudTexts.tick.setText('Time: ' + sim.tick + ' of ' + sim.level.maxTicks + ' seconds');
+          hudTexts.cleared.setText('Across: ' + sim.clearedVehicles + '/' + sim.totalVehicles + ' cars · ' + sim.clearedPeds + '/' + sim.totalPeds + ' learners');
+          hudTexts.safety.setText(sim.collisions === 0 ? 'No crashes ✓' : 'Crash! Try again');
           hudTexts.safety.setColor(sim.collisions === 0 ? '#1FA463' : '#8B6CF6');
-          hudTexts.power.setText(sim.solarBackup ? 'Power: Solar Backup ON ☀' : (sim.gridPowerOff ? 'Power: Load-Shedding!' : 'Power: City Grid ON'));
+          hudTexts.power.setText(sim.solarBackup ? 'Power: solar ON ☀' : (sim.gridPowerOff ? 'Power: OFF (load-shedding)' : 'Power: ON'));
+          hudTexts.aim.setText(sim.level.aim || '');
           hudTexts.power.setColor(sim.solarBackup ? '#1FA463' : (sim.gridPowerOff ? '#8B6CF6' : '#241C35'));
 
           // 4 city park blocks with Jacaranda trees
@@ -1272,26 +1303,40 @@
             g.fillStyle(goCol, 1);
             g.fillCircle(px, py + 12, 11);
           }
-          drawSignal(cx + 148, cy - 140, sim.nsLight, 'N-S');
-          drawSignal(cx - 148, cy + 140, sim.ewLight, 'E-W');
+          drawSignal(cx + 148, cy - 140, sim.nsLight, 'Up-Down');
+          drawSignal(cx - 148, cy + 140, sim.ewLight, 'Left-Right');
 
-          // Queue sensor pads
+          // Road signs (cream, like painted road signs) and light-pole tags
+          var focusNs = sim.level.id === 1;
+          var signs = [
+            { t: hudTexts.nsRoad, focus: focusNs },
+            { t: hudTexts.ewRoad, focus: false }
+          ];
+          for (var si = 0; si < signs.length; si++) {
+            var sb = signs[si].t.getBounds();
+            g.fillStyle(0xFBF6EC, 1);
+            g.fillRoundedRect(sb.x - 12, sb.y - 6, sb.width + 24, sb.height + 12, 10);
+            g.lineStyle(signs[si].focus ? 5 : 3, signs[si].focus ? 0xFF5A1F : 0x241C35, 1);
+            g.strokeRoundedRect(sb.x - 12, sb.y - 6, sb.width + 24, sb.height + 12, 10);
+          }
+
+          // Car counters (road sensors)
           g.fillStyle(0xFFFFFF, 0.94);
-          g.fillRoundedRect(768, 116, 240, 44, 10);
-          g.fillRoundedRect(212, 476, 240, 44, 10);
-          g.fillRoundedRect(768, 508, 260, 44, 10);
+          g.fillRoundedRect(768, 116, 300, 44, 10);
+          g.fillRoundedRect(152, 476, 300, 44, 10);
+          g.fillRoundedRect(768, 566, 300, 44, 10);
           g.lineStyle(2.5, 0x241C35, 1);
-          g.strokeRoundedRect(768, 116, 240, 44, 10);
-          g.strokeRoundedRect(212, 476, 240, 44, 10);
-          g.strokeRoundedRect(768, 508, 260, 44, 10);
+          g.strokeRoundedRect(768, 116, 300, 44, 10);
+          g.strokeRoundedRect(152, 476, 300, 44, 10);
+          g.strokeRoundedRect(768, 566, 300, 44, 10);
 
-          hudTexts.nsSensor.setText('N-S Queue: ' + sim.nsQueue.length + (hasAmb(sim.nsQueue) ? ' 🚑' : ''));
-          hudTexts.ewSensor.setText('E-W Queue: ' + sim.ewQueue.length + (hasAmb(sim.ewQueue) ? ' 🚑' : ''));
-          hudTexts.pedSensor.setText('Crosswalk: ' + sim.pedQueue.length + ' waiting');
+          hudTexts.nsSensor.setText('Up-Down: ' + sim.nsQueue.length + ' cars waiting' + (hasAmb(sim.nsQueue) ? ' 🚑' : ''));
+          hudTexts.ewSensor.setText('Left-Right: ' + sim.ewQueue.length + ' cars waiting' + (hasAmb(sim.ewQueue) ? ' 🚑' : ''));
+          hudTexts.pedSensor.setText('Crossing: ' + sim.pedQueue.length + ' learners waiting');
 
           // Render queued N-S vehicles
           for (var ni = 0; ni < Math.min(4, sim.nsQueue.length); ni++) {
-            drawVehicle(g, cx - 50, cy - 165 - ni * 72, false, sim.nsQueue[ni].kind, state.pulse);
+            drawVehicle(g, cx - 50, cy - 155 - ni * 56, false, sim.nsQueue[ni].kind, state.pulse);
           }
           // Render queued E-W vehicles
           for (var ei = 0; ei < Math.min(5, sim.ewQueue.length); ei++) {
@@ -1369,7 +1414,12 @@
       renderWorkspace();
     },
     runProgram: runProgram,
-    getState: function() { return state; }
+    getState: function() { return state; },
+    // Every word drawn on the canvas, for the jargon check in build/test_phaser.js.
+    canvasText: function() {
+      var h = state.hud || {};
+      return Object.keys(h).map(function(k) { return h[k] && h[k].text ? h[k].text : ''; });
+    }
   };
 
   if (typeof document !== 'undefined') {

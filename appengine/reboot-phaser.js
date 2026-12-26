@@ -175,7 +175,7 @@
           },
           {
             kind: 'tap',
-            prompt: 'Step 2: Tap the Power Switch to boot up!',
+            prompt: 'Step 2: Tap the Power Switch to start it up!',
             targetLabel: '⚡ Power On',
             targetX: 730,
             targetY: 320
@@ -189,8 +189,8 @@
         steps: [
           {
             kind: 'drag',
-            prompt: 'Step 1: Drag the Junk Cache folder into the Recycle Bin!',
-            partLabel: '🗂️ Junk Cache',
+            prompt: 'Step 1: Drag the Junk Files folder into the Recycle Bin!',
+            partLabel: '🗂️ Junk Files',
             partColor: 0x8B6CF6,
             targetLabel: 'Recycle Bin',
             targetX: 830,
@@ -209,20 +209,20 @@
     senior: [
       {
         customer: 'Ticket #101 — No Classroom Wi-Fi',
-        issue: 'Wi-Fi toggle is off and antenna module is loose.',
+        issue: 'The Wi-Fi switch is off and the network cable is loose.',
         deviceSprite: 'part-laptop',
         steps: [
           {
             kind: 'tap',
             prompt: 'Step 1: Flip the Wi-Fi Switch ON.',
-            targetLabel: '📶 Wi-Fi Toggle',
+            targetLabel: '📶 Wi-Fi Switch',
             targetX: 680,
             targetY: 310
           },
           {
             kind: 'drag',
-            prompt: 'Step 2: Plug the Network Cable into the LAN port.',
-            partLabel: '🌐 LAN Cable',
+            prompt: 'Step 2: Plug the network cable into the LAN port (the wired internet socket).',
+            partLabel: '🌐 Network Cable',
             partColor: 0x14B8A6,
             targetLabel: 'LAN Port',
             targetX: 840,
@@ -230,7 +230,7 @@
           },
           {
             kind: 'tap',
-            prompt: 'Step 3: Tap Ping Test to confirm green network health!',
+            prompt: 'Step 3: Tap Ping Test. It sends a quick “hello?” to check the internet answers!',
             targetLabel: '✅ Run Ping Test',
             targetX: 745,
             targetY: 425
@@ -239,28 +239,28 @@
       },
       {
         customer: 'Ticket #102 — Blank Projector & Frozen App',
-        issue: 'HDMI is disconnected and the presentation app froze.',
+        issue: 'The HDMI cable (the screen cable) is unplugged and the slideshow app froze.',
         deviceSprite: 'part-laptop',
         steps: [
           {
             kind: 'drag',
-            prompt: 'Step 1: Plug the HDMI Cable into the Display Port.',
+            prompt: 'Step 1: Plug the HDMI cable into the screen port.',
             partLabel: '📺 HDMI Cable',
             partColor: 0xFF5A1F,
-            targetLabel: 'Display Port',
+            targetLabel: 'Screen Port',
             targetX: 840,
             targetY: 345
           },
           {
             kind: 'tap',
-            prompt: 'Step 2: Tap Force Quit on the frozen app window.',
+            prompt: 'Step 2: Tap Force Quit to close the stuck app.',
             targetLabel: '⏹ Force Quit App',
             targetX: 725,
             targetY: 325
           },
           {
             kind: 'tap',
-            prompt: 'Step 3: Tap Relaunch to verify clean display output.',
+            prompt: 'Step 3: Tap Relaunch to open the app again and check the picture.',
             targetLabel: '🚀 Relaunch App',
             targetX: 745,
             targetY: 420
@@ -269,13 +269,13 @@
       },
       {
         customer: 'Ticket #103 — Slow Disk & Hot CPU',
-        issue: 'Temp logs filled the SSD and dust clogged the intake fan.',
+        issue: 'Temp files filled the SSD (storage drive). Dust blocks the CPU (brain) fan.',
         deviceSprite: 'part-laptop',
         steps: [
           {
             kind: 'drag',
-            prompt: 'Step 1: Drag Temp Logs to the Cleanup Bin.',
-            partLabel: '📦 Temp Logs',
+            prompt: 'Step 1: Drag the old Temp Files into the Cleanup Bin.',
+            partLabel: '📦 Temp Files',
             partColor: 0x8B6CF6,
             targetLabel: 'Cleanup Bin',
             targetX: 835,
@@ -283,7 +283,7 @@
           },
           {
             kind: 'drag',
-            prompt: 'Step 2: Drag Air Duster over the clogged CPU fan.',
+            prompt: 'Step 2: Drag the Air Duster over the dusty CPU fan.',
             partLabel: '💨 Air Duster',
             partColor: 0x3FA9F5,
             targetLabel: 'CPU Fan Vent',
@@ -292,8 +292,8 @@
           },
           {
             kind: 'tap',
-            prompt: 'Step 3: Tap Verify Health to sign off the ticket.',
-            targetLabel: '✅ Verify Health',
+            prompt: 'Step 3: Tap Health Check to make sure the laptop is fixed.',
+            targetLabel: '✅ Health Check',
             targetX: 745,
             targetY: 315
           }
@@ -568,7 +568,7 @@
             stars += 3;
             saveRepairProgress(grade, repairs, streak, stars);
             updateHud();
-            setBanner('Awesome repair! Happy customer checked out (+3 ★)!', true);
+            setBanner('Awesome repair! Your customer is happy (+3 ★)!', true);
           } else {
             setBanner('Nice! Step ' + (stepIndex + 1) + ' done — ready for the next step!', true);
           }

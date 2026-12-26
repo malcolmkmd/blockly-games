@@ -639,7 +639,7 @@ Maze.Levels.STAGES = [
       {
         id: 'debug',
         name: 'Debugging',
-        description: 'Somebody left broken code behind.  Find the mistake.',
+        description: 'Somebody left broken blocks behind.  Find the mistake.',
         explainer: [
           {doodle: 'broken', text: 'Maze.explainDebug1'},
           {doodle: 'run', text: 'Maze.explainDebug2'},
@@ -1288,7 +1288,7 @@ Maze.Levels.STAGES = [
       },
       {
         id: 'nested-loops',
-        name: 'Nested loops',
+        name: 'Loops inside loops',
         description: 'Put a loop inside a loop.',
         explainer: [
           {doodle: 'path-bend', text: 'Maze.explainNested1'},
@@ -1402,7 +1402,7 @@ Maze.Levels.STAGES = [
   {
     stage: 4,
     name: 'Stage 4',
-    theme: 'Conditionals',
+    theme: 'If blocks',
     units: [
       {
         id: 'until',
@@ -1554,7 +1554,7 @@ Maze.Levels.STAGES = [
       },
       {
         id: 'debug-conditionals',
-        name: 'Debugging conditionals',
+        name: 'Fixing if blocks',
         description: 'Coming soon.',
         levels: [],
       },
@@ -1600,7 +1600,7 @@ Maze.Levels.STAGES = [
       },
       {
         id: 'nested-if',
-        name: 'Nested conditionals',
+        name: 'Ifs inside ifs',
         description: 'Coming soon.',
         levels: [],
       },
@@ -1665,7 +1665,7 @@ Maze.Levels.STAGES = [
   {
     stage: 8,
     name: 'Stage 8',
-    theme: 'Boolean logic',
+    theme: 'True or false',
     units: [
       {
         id: 'boolean-and-or',

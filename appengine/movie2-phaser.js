@@ -60,6 +60,17 @@
     {id: 'tree', label: 'Tree', icon: '🌳'}
   ];
 
+  var STEP_WORDS = {
+    backdrop: 'Backdrop', add: 'Add', move_spot: 'Move to', glide: 'Glide', bounce: 'Bounce',
+    spin: 'Spin', grow: 'Grow', shrink: 'Shrink', hop: 'Hop', wiggle: 'Wiggle', wait: 'Wait',
+    repeat: 'Repeat', play_together: 'Play together', layer: 'Layer', show_grid: 'Show grid',
+    move_xy: 'Move to x (across), y (down)', time_move: 'Move with time', loop_scroll: 'Scroll round and round',
+    if_time: 'If time is more than', say: 'Say', weather: 'Weather', pose: 'Pose',
+    ease_move: 'Smooth move', gravity: 'Fall with gravity', orbit: 'Orbit around', trail: 'Trail',
+    parallax: 'Parallax: back 1, middle 2, front 4', trigger_touch: 'When one touches another',
+    key_jump: 'When the Space key is pressed: jump', draw_star_fn: 'drawStar(size)'
+  };
+
   var REPEAT_WORDS = [
     {val: 2, word: 'twice'},
     {val: 3, word: 'three times'},
@@ -394,7 +405,7 @@
       {
         id: 'A3', title: 'Glide!',
         goal: 'Make the Lion glide to the right.',
-        hint: 'Add the Lion, then snap Glide right.',
+        hint: 'Add the Lion, then tap Glide and pick right.',
         solution: [{type: 'add', actor: 'lion', spot: 'middle-left'}, {type: 'glide', actor: 'lion', dir: 'right', dist: 'medium'}],
         check: function(samples) {
           var a0 = samples[0].s.actors.lion;
@@ -405,7 +416,7 @@
       {
         id: 'A4', title: 'Bounce',
         goal: 'Make the Soccer Ball bounce up and down.',
-        hint: 'Add Soccer Ball, then snap Bounce.',
+        hint: 'Add the Soccer Ball, then tap Bounce.',
         solution: [{type: 'add', actor: 'ball', spot: 'bottom-middle'}, {type: 'bounce', actor: 'ball'}],
         check: function(samples) {
           var ys = samples.map(function(x) { return x.s.actors.ball ? x.s.actors.ball.y : null; }).filter(function(v) { return v !== null; });
@@ -417,7 +428,7 @@
       {
         id: 'A5', title: 'Spin the rocket',
         goal: 'Make the Rocket spin around.',
-        hint: 'Add Rocket, then snap Spin.',
+        hint: 'Add the Rocket, then tap Spin.',
         solution: [{type: 'backdrop', backdrop: 'space'}, {type: 'add', actor: 'rocket', spot: 'middle'}, {type: 'spin', actor: 'rocket'}],
         check: function(samples) {
           var a0 = samples[0].s.actors.rocket;
@@ -428,7 +439,7 @@
       {
         id: 'A6', title: 'Grow',
         goal: 'Make the Star grow bigger.',
-        hint: 'Add Star, then snap Grow.',
+        hint: 'Add the Star, then tap Grow.',
         solution: [{type: 'backdrop', backdrop: 'space'}, {type: 'add', actor: 'star', spot: 'middle'}, {type: 'grow', actor: 'star'}],
         check: function(samples) {
           var a0 = samples[0].s.actors.star;
@@ -439,7 +450,7 @@
       {
         id: 'A7', title: 'Again and again',
         goal: 'Use Repeat so Thinka Bot hops three times.',
-        hint: 'Add Thinka Bot, then snap Repeat (three times · hop).',
+        hint: 'Add Thinka Bot, then tap Repeat and pick three times and hop.',
         solution: [{type: 'add', actor: 'bot', spot: 'bottom-middle'}, {type: 'repeat', actor: 'bot', count: 3, action: 'hop'}],
         check: function(samples) {
           var s = samples[samples.length - 1].s;
@@ -449,7 +460,7 @@
       {
         id: 'A8', title: 'All together',
         goal: 'Use Play Together so the Lion glides while the Sun spins.',
-        hint: 'Add Lion and Sun, then snap Play Together.',
+        hint: 'Add the Lion and the Sun, then tap Play together.',
         solution: [
           {type: 'backdrop', backdrop: 'safari'},
           {type: 'add', actor: 'lion', spot: 'bottom-left'},
@@ -468,7 +479,7 @@
       {
         id: 'B1', title: 'Layers',
         goal: 'Put Mountains on the back layer and Thinka Bot on the front layer.',
-        hint: 'Use Layer blocks: Mountains → back, Thinka Bot → front.',
+        hint: 'Use Layer blocks: Mountains at the back, Thinka Bot at the front.',
         solution: [
           {type: 'add', actor: 'mountains', spot: 'middle', layer: 'back'},
           {type: 'layer', actor: 'mountains', layer: 'back'},
@@ -482,8 +493,8 @@
       },
       {
         id: 'B2', title: 'Grid target',
-        goal: 'Turn on Show Grid and move the Rocket to the gold marker (x=70, y=30).',
-        hint: 'Snap Show Grid, add Rocket, and Move XY to 70, 30.',
+        goal: 'Turn on Show grid, then move the Rocket to the gold marker: x = 70 (across), y = 30 (down).',
+        hint: 'Tap Show grid, add the Rocket, then Move to x, y with 70 and 30.',
         marker: {x: 70, y: 30},
         solution: [
           {type: 'show_grid'},
@@ -497,9 +508,9 @@
         }
       },
       {
-        id: 'B3', title: 'Time motion',
-        goal: 'Make the Soccer Player walk across the pitch using time.',
-        hint: 'Add Soccer Player and snap x = time × speed.',
+        id: 'B3', title: 'Move with time',
+        goal: 'Make the Soccer Player walk across the pitch. The more time passes, the further they go.',
+        hint: 'Add the Soccer Player, then tap Move with time (x = time × speed).',
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'soccer', spot: 'bottom-left'},
@@ -513,7 +524,7 @@
       {
         id: 'B4', title: 'Double speed',
         goal: 'Make the Soccer Ball move twice as fast (speed 2).',
-        hint: 'Snap x = time × speed for Soccer Ball with speed 2.',
+        hint: 'Use Move with time for the Soccer Ball, and pick speed 2.',
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'ball', spot: 'bottom-left'},
@@ -527,7 +538,7 @@
       {
         id: 'B5', title: 'Loop a background',
         goal: 'Make Clouds scroll across the sky in a loop.',
-        hint: 'Add Clouds and snap Loop Scroll.',
+        hint: 'Add the Clouds, then tap Scroll round and round.',
         solution: [
           {type: 'add', actor: 'clouds', spot: 'top-left'},
           {type: 'loop_scroll', actor: 'clouds'}
@@ -538,9 +549,9 @@
         }
       },
       {
-        id: 'B6', title: 'Launch condition',
-        goal: 'When time > 5, launch the Rocket upward.',
-        hint: 'Add Rocket at Bottom Middle and snap If time > 5.',
+        id: 'B6', title: 'Launch time',
+        goal: 'When more than 5 seconds have passed, launch the Rocket up.',
+        hint: 'Add the Rocket at Bottom Middle, then tap "If time is more than…" and pick 5 seconds.',
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'add', actor: 'rocket', spot: 'bottom-middle'},
@@ -555,7 +566,7 @@
       {
         id: 'B7', title: 'Speech bubble',
         goal: 'Make Thinka Bot say "Goal!".',
-        hint: 'Add Thinka Bot and snap Say "Goal!".',
+        hint: 'Add Thinka Bot, then tap Say and type "Goal!".',
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'bot', spot: 'middle'},
@@ -569,7 +580,7 @@
       {
         id: 'B8', title: 'Weather',
         goal: 'Pick the Skate Park backdrop and add Rain.',
-        hint: 'Snap Backdrop → Skate Park and Weather → Rain.',
+        hint: 'Tap Backdrop and pick Skate Park. Then tap Weather and pick rain.',
         solution: [
           {type: 'backdrop', backdrop: 'skate'},
           {type: 'weather', weather: 'rain'}
@@ -581,7 +592,7 @@
       {
         id: 'B9', title: 'Character kit pose',
         goal: 'Switch Thinka Bot into the Jump pose.',
-        hint: 'Add Thinka Bot and snap Pose → Jump.',
+        hint: 'Add Thinka Bot, then tap Pose and pick jump.',
         solution: [
           {type: 'add', actor: 'bot', spot: 'bottom-middle'},
           {type: 'pose', actor: 'bot', pose: 'jump'}
@@ -592,7 +603,7 @@
         }
       },
       {
-        id: 'B10', title: 'Short 3-part scene',
+        id: 'B10', title: 'A short 3-part story',
         goal: 'Build a mini story using at least 3 features (backdrop, weather, speech, time, or pose).',
         hint: 'Combine a backdrop, weather, a moving character, and a speech bubble.',
         solution: [
@@ -617,8 +628,8 @@
     C: [
       {
         id: 'C1', title: 'Ease-out stop',
-        goal: 'Move the Soccer Ball across using ease-out so it slows down smoothly.',
-        hint: 'Add Soccer Ball and snap Ease Move with ease-out.',
+        goal: 'Move the Soccer Ball across with ease-out, so it slows down gently at the end. (Easing means changing speed during a move.)',
+        hint: 'Add the Soccer Ball, tap Smooth move, and pick "slow down at the end (ease-out)".',
         solution: [
           {type: 'add', actor: 'ball', spot: 'middle-left'},
           {type: 'ease_move', actor: 'ball', ease: 'ease-out', axis: 'x'}
@@ -630,8 +641,8 @@
       },
       {
         id: 'C2', title: 'Bounce landing',
-        goal: 'Make Thinka Bot land vertically with bounce easing.',
-        hint: 'Snap Ease Move with Thinka Bot, axis y, ease bounce.',
+        goal: 'Make Thinka Bot move up and down (y) and land with a bounce (bounce easing).',
+        hint: 'Tap Smooth move: Thinka Bot, "bounce at the end", "up and down (y)".',
         solution: [
           {type: 'add', actor: 'bot', spot: 'top-middle'},
           {type: 'ease_move', actor: 'bot', ease: 'bounce', axis: 'y'}
@@ -643,8 +654,8 @@
       },
       {
         id: 'C3', title: 'Gravity drop',
-        goal: 'Drop the Soccer Ball under gravity until it lands on the ground.',
-        hint: 'Add Soccer Ball at Top Middle and snap Gravity.',
+        goal: 'Let gravity (the pull towards the ground) make the Soccer Ball fall faster and faster until it lands.',
+        hint: 'Add the Soccer Ball at Top Middle, then tap Fall with gravity.',
         solution: [
           {type: 'add', actor: 'ball', spot: 'top-middle'},
           {type: 'gravity', actor: 'ball', gravity: 18}
@@ -655,9 +666,9 @@
         }
       },
       {
-        id: 'C4', title: 'Sin/Cos orbit',
-        goal: 'Make the Moon orbit the Planet using sin and cos.',
-        hint: 'Add Planet, add Moon, then snap Orbit.',
+        id: 'C4', title: 'Circle orbit (sin and cos)',
+        goal: 'Make the Moon go round the Planet in a circle. Sin and cos work out where each point on the circle is.',
+        hint: 'Add the Planet, add the Moon, then tap Orbit in a circle.',
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'add', actor: 'planet', spot: 'middle'},
@@ -675,7 +686,7 @@
       {
         id: 'C5', title: 'Sparkle trail',
         goal: 'Fly the Rocket across Space leaving a Sparkle trail.',
-        hint: 'Pick Space backdrop and snap Trail → Sparkle.',
+        hint: 'Pick the Space backdrop, then tap Trail and pick sparkle.',
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'add', actor: 'rocket', spot: 'bottom-left'},
@@ -688,8 +699,8 @@
       },
       {
         id: 'C6', title: 'Parallax layers',
-        goal: 'Set three parallax layers scrolling at different speeds.',
-        hint: 'Snap Parallax with back=1, middle=2, front=4.',
+        goal: 'Make three layers scroll at different speeds: far away slow, close up fast. This is parallax, and it makes a flat scene look deep.',
+        hint: 'Tap Parallax: back = 1, middle = 2, front = 4.',
         solution: [
           {type: 'backdrop', backdrop: 'fynbos'},
           {type: 'parallax', back: 1, middle: 2, front: 4}
@@ -701,8 +712,8 @@
       },
       {
         id: 'C7', title: 'Touch trigger',
-        goal: 'When the Soccer Ball touches the Goal, show celebration stars.',
-        hint: 'Move Soccer Ball across with Ease Move, add Goal on Middle Right, and snap When Touches.',
+        goal: 'When the Soccer Ball touches the Goal, show celebration stars. (A trigger is a rule that waits for something to happen.)',
+        hint: 'Move the Soccer Ball across with Smooth move, add the Goal at Middle Right, then tap "When one touches another".',
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'ball', spot: 'middle-left'},
@@ -716,8 +727,8 @@
       },
       {
         id: 'C8', title: 'Key event',
-        goal: 'Make Thinka Bot jump when Space is pressed.',
-        hint: 'Add Thinka Bot and snap When Key Pressed (Space → Jump).',
+        goal: 'Make Thinka Bot jump when the Space key is pressed.',
+        hint: 'Add Thinka Bot, then tap "When the Space key is pressed".',
         solution: [
           {type: 'add', actor: 'bot', spot: 'bottom-middle'},
           {type: 'key_jump', actor: 'bot'}
@@ -729,9 +740,9 @@
         }
       },
       {
-        id: 'C9', title: 'Function drawStar(size)',
-        goal: 'Call drawStar(size) three times with different sizes.',
-        hint: 'Snap drawStar(size) three times.',
+        id: 'C9', title: 'Your own block: drawStar(size)',
+        goal: 'Use drawStar(size) three times with different sizes. A function is a block you make once and use again. Size is the value you give it each time.',
+        hint: 'Tap drawStar(size) three times, and pick small, medium and big.',
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'draw_star_fn', size: 14},
@@ -745,8 +756,8 @@
       },
       {
         id: 'C10', title: 'Showcase piece',
-        goal: 'Create a showcase animation using easing, a trigger, and parallax.',
-        hint: 'Combine Parallax, Ease Move, and When Touches.',
+        goal: 'Make a showcase animation with easing (changing speed), a trigger (a rule that waits) and parallax (layers at different speeds).',
+        hint: 'Use Parallax, Smooth move and "When one touches another" together.',
         solution: [
           {type: 'backdrop', backdrop: 'township'},
           {type: 'parallax', back: 1, middle: 2, front: 4},
@@ -812,32 +823,32 @@
       {type: 'wiggle', label: '〰️ Wiggle', cls: 'motion', def: {type: 'wiggle', actor: 'lion'}},
       {type: 'wait', label: '⏳ Wait', cls: 'timing', def: {type: 'wait'}},
       {type: 'repeat', label: '🔁 Repeat', cls: 'timing', def: {type: 'repeat', actor: 'bot', count: 3, action: 'hop'}},
-      {type: 'play_together', label: '🎭 Play Together', cls: 'timing', def: {type: 'play_together', actor1: 'lion', action1: 'glide', actor2: 'sun', action2: 'spin'}}
+      {type: 'play_together', label: '🎭 Play together', cls: 'timing', def: {type: 'play_together', actor1: 'lion', action1: 'glide', actor2: 'sun', action2: 'spin'}}
     ],
     B: [
       {type: 'backdrop', label: '🎨 Backdrop', cls: 'stage', def: {type: 'backdrop', backdrop: 'soccer'}},
       {type: 'add', label: '✨ Add Character', cls: 'stage', def: {type: 'add', actor: 'bot', spot: 'middle'}},
       {type: 'layer', label: '📚 Layer', cls: 'stage', def: {type: 'layer', actor: 'bot', layer: 'front'}},
-      {type: 'show_grid', label: '#️⃣ Show Grid', cls: 'stage', def: {type: 'show_grid'}},
-      {type: 'move_xy', label: '🎯 Move x, y', cls: 'motion', def: {type: 'move_xy', actor: 'rocket', x: 70, y: 30}},
-      {type: 'time_move', label: '⏱️ x = time × speed', cls: 'motion', def: {type: 'time_move', actor: 'soccer', speed: 1}},
-      {type: 'loop_scroll', label: '🔁 Loop Scroll', cls: 'timing', def: {type: 'loop_scroll', actor: 'clouds'}},
-      {type: 'if_time', label: '❓ If time > n', cls: 'event', def: {type: 'if_time', actor: 'rocket', threshold: 5}},
+      {type: 'show_grid', label: '#️⃣ Show grid', cls: 'stage', def: {type: 'show_grid'}},
+      {type: 'move_xy', label: '🎯 Move to x, y', cls: 'motion', def: {type: 'move_xy', actor: 'rocket', x: 70, y: 30}},
+      {type: 'time_move', label: '⏱️ Move with time (x = time × speed)', cls: 'motion', def: {type: 'time_move', actor: 'soccer', speed: 1}},
+      {type: 'loop_scroll', label: '🔁 Scroll round and round', cls: 'timing', def: {type: 'loop_scroll', actor: 'clouds'}},
+      {type: 'if_time', label: '❓ If time is more than…', cls: 'event', def: {type: 'if_time', actor: 'rocket', threshold: 5}},
       {type: 'say', label: '💬 Say', cls: 'fx', def: {type: 'say', actor: 'bot', text: 'Goal!'}},
       {type: 'weather', label: '🌧️ Weather', cls: 'fx', def: {type: 'weather', weather: 'rain'}},
       {type: 'pose', label: '🤖 Pose', cls: 'fx', def: {type: 'pose', actor: 'bot', pose: 'jump'}}
     ],
     C: [
       {type: 'backdrop', label: '🎨 Backdrop', cls: 'stage', def: {type: 'backdrop', backdrop: 'space'}},
-      {type: 'add', label: '✨ Add Sprite', cls: 'stage', def: {type: 'add', actor: 'ball', spot: 'middle-left'}},
-      {type: 'ease_move', label: '📈 Ease Move', cls: 'motion', def: {type: 'ease_move', actor: 'ball', ease: 'ease-out', axis: 'x'}},
-      {type: 'gravity', label: '🍎 Gravity', cls: 'motion', def: {type: 'gravity', actor: 'ball', gravity: 18}},
-      {type: 'orbit', label: '🪐 Orbit (sin/cos)', cls: 'motion', def: {type: 'orbit', center: 'planet', actor: 'moon', radius: 18}},
+      {type: 'add', label: '✨ Add character', cls: 'stage', def: {type: 'add', actor: 'ball', spot: 'middle-left'}},
+      {type: 'ease_move', label: '📈 Smooth move (easing)', cls: 'motion', def: {type: 'ease_move', actor: 'ball', ease: 'ease-out', axis: 'x'}},
+      {type: 'gravity', label: '🍎 Fall with gravity', cls: 'motion', def: {type: 'gravity', actor: 'ball', gravity: 18}},
+      {type: 'orbit', label: '🪐 Orbit in a circle (sin/cos)', cls: 'motion', def: {type: 'orbit', center: 'planet', actor: 'moon', radius: 18}},
       {type: 'trail', label: '✨ Trail', cls: 'fx', def: {type: 'trail', actor: 'rocket', trail: 'sparkle'}},
-      {type: 'parallax', label: '🏔️ Parallax', cls: 'fx', def: {type: 'parallax', back: 1, middle: 2, front: 4}},
-      {type: 'trigger_touch', label: '⚡ When Touches', cls: 'event', def: {type: 'trigger_touch', actor1: 'ball', actor2: 'goal'}},
-      {type: 'key_jump', label: '⌨️ When Key Space', cls: 'event', def: {type: 'key_jump', actor: 'bot'}},
-      {type: 'draw_star_fn', label: 'ƒ drawStar(size)', cls: 'timing', def: {type: 'draw_star_fn', size: 20}}
+      {type: 'parallax', label: '🏔️ Parallax (far moves slower)', cls: 'fx', def: {type: 'parallax', back: 1, middle: 2, front: 4}},
+      {type: 'trigger_touch', label: '⚡ When one touches another', cls: 'event', def: {type: 'trigger_touch', actor1: 'ball', actor2: 'goal'}},
+      {type: 'key_jump', label: '⌨️ When the Space key is pressed', cls: 'event', def: {type: 'key_jump', actor: 'bot'}},
+      {type: 'draw_star_fn', label: 'ƒ drawStar(size): my star block', cls: 'timing', def: {type: 'draw_star_fn', size: 20}}
     ]
   };
 
@@ -981,7 +992,7 @@
     if (!studio.program.length) {
       var empty = win.document.createElement('div');
       empty.style.cssText = 'color:#5B5170;font-size:13px;font-weight:700;padding:12px;text-align:center;';
-      empty.textContent = 'Tap any block above to add it to your movie.';
+      empty.textContent = 'Tap a block above to add it to your movie.';
       el.appendChild(empty);
       return;
     }
@@ -994,7 +1005,7 @@
       row.appendChild(badge);
 
       var lbl = win.document.createElement('span');
-      lbl.textContent = step.type.replace(/_/g, ' ');
+      lbl.textContent = STEP_WORDS[step.type] || step.type.replace(/_/g, ' ');
       row.appendChild(lbl);
 
       if (step.type === 'backdrop') {
@@ -1035,7 +1046,7 @@
         row.appendChild(makeSelect([{id: '1', label: 'speed 1'}, {id: '2', label: 'speed 2'}, {id: '3', label: 'speed 3'}], String(step.speed || 1), function(v) { step.speed = Number(v); }));
       } else if (step.type === 'if_time') {
         row.appendChild(makeSelect(CHARACTERS, step.actor, function(v) { step.actor = v; }));
-        row.appendChild(makeSelect([{id: '3', label: 'time > 3'}, {id: '5', label: 'time > 5'}, {id: '7', label: 'time > 7'}], String(step.threshold || 5), function(v) { step.threshold = Number(v); }));
+        row.appendChild(makeSelect([{id: '3', label: '3 seconds'}, {id: '5', label: '5 seconds'}, {id: '7', label: '7 seconds'}], String(step.threshold || 5), function(v) { step.threshold = Number(v); }));
       } else if (step.type === 'say') {
         row.appendChild(makeSelect(CHARACTERS, step.actor, function(v) { step.actor = v; }));
         var it = win.document.createElement('input'); it.type = 'text'; it.value = step.text || 'Goal!'; it.style.width = '96px';
@@ -1048,8 +1059,14 @@
         row.appendChild(makeSelect(['idle', 'walk', 'jump'], step.pose, function(v) { step.pose = v; }));
       } else if (step.type === 'ease_move') {
         row.appendChild(makeSelect(CHARACTERS, step.actor, function(v) { step.actor = v; }));
-        row.appendChild(makeSelect(['linear', 'ease-in', 'ease-out', 'bounce', 'elastic'], step.ease, function(v) { step.ease = v; }));
-        row.appendChild(makeSelect(['x', 'y'], step.axis || 'x', function(v) { step.axis = v; }));
+        row.appendChild(makeSelect([
+          {id: 'linear', label: 'same speed all the way (linear)'},
+          {id: 'ease-in', label: 'start slow (ease-in)'},
+          {id: 'ease-out', label: 'slow down at the end (ease-out)'},
+          {id: 'bounce', label: 'bounce at the end'},
+          {id: 'elastic', label: 'springy (elastic)'}
+        ], step.ease, function(v) { step.ease = v; }));
+        row.appendChild(makeSelect([{id: 'x', label: 'across (x)'}, {id: 'y', label: 'up and down (y)'}], step.axis || 'x', function(v) { step.axis = v; }));
       } else if (step.type === 'gravity') {
         row.appendChild(makeSelect(CHARACTERS, step.actor, function(v) { step.actor = v; }));
       } else if (step.type === 'orbit') {
@@ -1082,7 +1099,7 @@
     var goal = $('m2GoalText');
     if (isFree) {
       if (kicker) kicker.textContent = 'Free Studio · ' + tierTitle(studio.tier);
-      if (goal) goal.textContent = 'Create your own animation and save it to My Movies or Showcase!';
+      if (goal) goal.textContent = 'Make your own animation, then save it to My Movies or the Showcase!';
       if (!studio.program.length) {
         studio.program = [
           {type: 'backdrop', backdrop: 'safari'},
@@ -1098,7 +1115,7 @@
       if (goal) goal.textContent = m.goal;
       studio.program = [];
     }
-    setFeedback('Snap blocks on the left, then press Play!', '');
+    setFeedback('Tap blocks on the left, then press Play!', '');
     renderDots();
     renderPalette();
     renderProgram();
@@ -1119,7 +1136,7 @@
     var playBtn = $('m2PlayBtn');
     if (playBtn) playBtn.textContent = '⏸ Pause';
     if (studio.freeStudio) {
-      setFeedback('Playing your Free Studio movie! Save it anytime.', 'pass');
+      setFeedback('Playing your Free Studio movie! Save it any time.', 'pass');
       if (win.ThinkaSfx && win.ThinkaSfx.win) win.ThinkaSfx.win();
       return {pass: true, free: true};
     }
@@ -1439,7 +1456,7 @@
 
           this.hudText.setText(studio.tier === 'A'
             ? (studio.playing ? '▶ Playing' : '● Ready')
-            : ('t = ' + studio.time.toFixed(1) + 's'));
+            : ('Time: ' + studio.time.toFixed(1) + ' seconds'));
         }
       };
       studio.handle = win.ThinkaPhaser.mount(parent, {
@@ -1483,18 +1500,18 @@
       var m = MISSIONS[studio.tier][studio.missionIdx];
       studio.program = JSON.parse(JSON.stringify(m.solution));
       renderProgram();
-      setFeedback('Starter blocks loaded! Press Play to watch and check.', '');
+      setFeedback('Here are some starter blocks! Press Play to watch and check.', '');
     };
     $('m2ClearBtn').onclick = function() {
       studio.program = [];
       renderProgram();
-      setFeedback('Cleared! Snap new blocks to build your movie.', '');
+      setFeedback('Cleared! Tap new blocks to build your movie.', '');
     };
     $('m2SaveMovieBtn').onclick = function() { saveMovie(false); };
     $('m2ShowcaseBtn').onclick = function() { saveMovie(true); };
     $('m2HelpBtn').onclick = function() {
       var m = !studio.freeStudio && MISSIONS[studio.tier][studio.missionIdx];
-      setFeedback(m ? ('Hint: ' + m.hint) : 'Snap blocks from the palette, press Play, and click Save Movie or Showcase!', '');
+      setFeedback(m ? ('Hint: ' + m.hint) : 'Tap blocks on the left, press Play, then Save Movie or Showcase!', '');
     };
     $('m2SoundBtn').onclick = function() {
       if (win.ThinkaSfx && win.ThinkaSfx.toggleMute) {

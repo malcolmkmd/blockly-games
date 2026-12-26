@@ -101,7 +101,7 @@
     {
       level: 12,
       id: 'bonus-12-warp-101',
-      title: 'Level 12 · Warp Pad 101',
+      title: 'Level 12 · First Warp Pad',
       world: 'lab',
       parBlocks: 5,
       startDir: 1,
@@ -143,7 +143,7 @@
       world: 'space',
       parBlocks: 6,
       startDir: 1,
-      prompt: 'Chain Warp Pad A and Warp Pad B across three space decks and collect all 3 stars!',
+      prompt: 'Use Warp Pad A, then Warp Pad B, to hop across three space decks and collect all 3 stars!',
       grid: [
         [0,0,0,0,0,0,0,0],
         [0,2,4,7,0,0,0,0],
@@ -162,7 +162,7 @@
       world: 'lab',
       parBlocks: 8,
       startDir: 2, // SOUTH
-      prompt: 'Master challenge! Combine Warp A, the Key, Warp B, and the Locked Door to win!',
+      prompt: 'Master challenge! Use Warp A, grab the Key, use Warp B, then open the Locked Door to win!',
       grid: [
         [0,0,0,0,0,0,0,0],
         [0,2,0,0,0,7,5,0],
@@ -225,7 +225,7 @@
     },
     {
       level: 6, title: 'Level 6 · Left Sensor', world: 'lab', parBlocks: 5, startDir: 1,
-      prompt: 'Use an If Path Left block so Thinka Bot turns automatically!',
+      prompt: 'Use an “if path to the left” block so Thinka Bot turns by itself!',
       grid: [
         [0,0,0,0,0,0,0,0],[0,0,3,4,1,1,0,0],[0,0,0,0,0,1,0,0],
         [0,0,0,0,0,4,0,0],[0,0,0,0,0,1,0,0],[0,2,1,4,1,1,0,0],
@@ -261,7 +261,7 @@
     },
     {
       level: 10, title: 'Level 10 · Deep Station', world: 'space', parBlocks: 8, startDir: 1,
-      prompt: 'Navigate the full station maze and collect all 3 stars!',
+      prompt: 'Find your way through the whole station maze and collect all 3 stars!',
       grid: [
         [0,0,0,0,0,0,0,0],[0,2,4,1,1,1,0,0],[0,0,0,0,0,1,0,0],
         [0,0,3,0,0,4,0,0],[0,0,1,0,0,1,0,0],[0,0,4,1,1,1,0,0],
@@ -307,8 +307,8 @@
 
     if (!start) return {solvable: false, steps: 0, path: [], starsCount: stars.length, reason: 'Place a Start (Thinka Bot) tile.'};
     if (!goal) return {solvable: false, steps: 0, path: [], starsCount: stars.length, reason: 'Place a Goal (Flag) tile.'};
-    if (warpA.length === 1) return {solvable: false, steps: 0, path: [], starsCount: stars.length, reason: 'Warp A needs a matching second Warp A pad.'};
-    if (warpB.length === 1) return {solvable: false, steps: 0, path: [], starsCount: stars.length, reason: 'Warp B needs a matching second Warp B pad.'};
+    if (warpA.length === 1) return {solvable: false, steps: 0, path: [], starsCount: stars.length, reason: 'Warp Pads come in pairs. Add a second Warp A pad.'};
+    if (warpB.length === 1) return {solvable: false, steps: 0, path: [], starsCount: stars.length, reason: 'Warp Pads come in pairs. Add a second Warp B pad.'};
 
     function warpTarget(x, y, v) {
       var list = v === TILE.WARP_A ? warpA : (v === TILE.WARP_B ? warpB : null);
@@ -340,7 +340,7 @@
           starsCount: stars.length,
           hasKeyDoor: keysCount > 0 || doorsCount > 0,
           hasTeleporter: warpA.length >= 2 || warpB.length >= 2,
-          reason: 'Solvable in ' + (cur.path.length - 1) + ' steps!'
+          reason: 'Thinka Bot can finish in ' + (cur.path.length - 1) + ' steps!'
         };
       }
       for (var i = 0; i < dirs.length; i++) {
@@ -371,7 +371,7 @@
 
     var hint = doorsCount > 0 && keysCount === 0
       ? 'Add a Golden Key so Thinka Bot can unlock the door!'
-      : 'Connect Start to Goal with an open path (or paired Warp pads).';
+      : 'Make an open path from Start to the Flag (or use a matching pair of Warp Pads).';
     return {
       solvable: false,
       steps: 0,
@@ -631,11 +631,11 @@
               '<div id="mwGoalChips" style="display:flex;gap:6px;font-size:11px;font-weight:800;color:#241C35;">' +
                 '<span id="mwChipGoal" style="padding:3px 8px;border-radius:999px;background:#F2EADB;">1★ Goal</span>' +
                 '<span id="mwChipStars" style="padding:3px 8px;border-radius:999px;background:#F2EADB;">2★ Stars</span>' +
-                '<span id="mwChipBudget" style="padding:3px 8px;border-radius:999px;background:#F2EADB;">3★ ≤ 5 blocks</span>' +
+                '<span id="mwChipBudget" style="padding:3px 8px;border-radius:999px;background:#F2EADB;">3★ Max 5 blocks</span>' +
               '</div>' +
               '<div id="mwPlayBtns" style="display:flex;gap:6px;">' +
                 '<button type="button" id="mwRunBtn" style="height:38px;padding:0 16px;border-radius:10px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;">▶ Run</button>' +
-                '<button type="button" id="mwDemoBtn" title="Run smart path demo" style="height:38px;padding:0 11px;border-radius:10px;border:2px solid #241C35;background:#FFC233;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">⚡ Demo</button>' +
+                '<button type="button" id="mwDemoBtn" title="Watch Thinka Bot find the way" style="height:38px;padding:0 11px;border-radius:10px;border:2px solid #241C35;background:#FFC233;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">⚡ Demo</button>' +
                 '<button type="button" id="mwResetBtn" style="height:38px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#F2EADB;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Reset</button>' +
               '</div>' +
             '</div>' +
@@ -647,7 +647,7 @@
             '<div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
                 '<h2 style="margin:0;font-size:22px;color:#241C35;">🛠 Build Your Own Maze</h2>' +
-                '<span id="mwBfsBadge" style="padding:6px 14px;border-radius:999px;font-weight:800;font-size:14px;background:#DAF5E6;color:#1FA463;border:2px solid #1FA463;">✓ Solvable!</span>' +
+                '<span id="mwBfsBadge" style="padding:6px 14px;border-radius:999px;font-weight:800;font-size:14px;background:#DAF5E6;color:#1FA463;border:2px solid #1FA463;">✓ Bot can finish!</span>' +
               '</div>' +
               '<p id="mwBfsReason" style="margin:0 0 12px 0;font-size:14px;font-weight:700;color:#5B5170;">Tap a tile below, then click or drag on the left grid to paint your maze!</p>' +
               '<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">' +
@@ -792,7 +792,8 @@
       chipGoal.style.background = botState.won ? '#DAF5E6' : '#F2EADB';
       chipStars.textContent = '2★ Stars ' + botState.starsGot + '/' + botState.totalStars;
       chipStars.style.background = (botState.totalStars === 0 || botState.starsGot >= botState.totalStars) && botState.won ? '#DAF5E6' : '#F2EADB';
-      chipBudget.textContent = '3★ ≤ ' + par + ' blocks' + (blockCount ? ' (' + blockCount + ')' : '');
+      chipBudget.textContent = blockCount ? ('3★ ' + blockCount + ' of ' + par + ' blocks') : ('3★ Max ' + par + ' blocks');
+      chipBudget.title = 'Use ' + par + ' blocks or fewer for the third star.';
       chipBudget.style.background = botState.won && blockCount <= par ? '#DAF5E6' : '#F2EADB';
 
       // Highlight active world button
@@ -818,15 +819,15 @@
       var reason = document.getElementById('mwBfsReason');
       var pubBtn = document.getElementById('mwPublishBtn');
       if (bfs.solvable) {
-        badge.textContent = '✓ Solvable (' + bfs.steps + ' steps)';
+        badge.textContent = '✓ Bot can finish (' + bfs.steps + ' steps)';
         badge.style.background = '#DAF5E6';
         badge.style.color = '#1FA463';
         badge.style.borderColor = '#1FA463';
-        reason.textContent = 'Awesome! BFS verified a valid route from Start to Goal' + (bfs.hasKeyDoor ? ' (with Key & Door)' : '') + (bfs.hasTeleporter ? ' (with Warp Pads)' : '') + '.';
+        reason.textContent = 'Awesome! Thinka Bot checked: there is a way from Start to the Flag' + (bfs.hasKeyDoor ? ' (with the Key & Door)' : '') + (bfs.hasTeleporter ? ' (with Warp Pads)' : '') + '.';
         pubBtn.disabled = false;
         pubBtn.style.opacity = '1';
       } else {
-        badge.textContent = 'Not solvable yet';
+        badge.textContent = 'No way through yet';
         badge.style.background = '#ECE6FF';
         badge.style.color = '#6E4FE0';
         badge.style.borderColor = '#8B6CF6';
@@ -1048,7 +1049,7 @@
       var blocks = ws ? ws.getTopBlocks(true) : [];
       if (!blocks || !blocks.length) {
         // Gentle jacaranda hint (never red!)
-        document.getElementById('mwPrompt').textContent = 'Drag a Move Forward block into the workspace (or tap ⚡ Demo to watch Thinka Bot)!';
+        document.getElementById('mwPrompt').textContent = 'Drag a Move Forward block into the white space on the right (or tap ⚡ Demo to watch Thinka Bot)!';
         TP.sfx('miss');
         return;
       }
@@ -1131,7 +1132,7 @@
       animatePath(path, totalBlocks);
       if (bumped) {
         TP.sfx('miss');
-        document.getElementById('mwPrompt').textContent = 'Thinka Bot bumped a wall or locked door — adjust your blocks and try again!';
+        document.getElementById('mwPrompt').textContent = 'Bump! Thinka Bot hit a wall or a locked door. Change your blocks and try again!';
       }
     }
 

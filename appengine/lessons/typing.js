@@ -142,7 +142,7 @@
           var word = band === 'senior' ? 'print' : (band === 'intermediate' ? 'bread' : 'jam');
           var typed = '';
           ctx.root.innerHTML = stage(stall(word) + board(),
-              cap(band, 'Type ' + word, 'Type ' + word, 'Accuracy first: ' + word),
+              cap(band, 'Type ' + word, 'Type ' + word, 'Careful, not fast: ' + word),
               ctx.robot());
           bind(ctx, function(key) {
             if (!key || key === 'SHIFT') {
@@ -167,12 +167,12 @@
       },
       {
         id: 'both',
-        caption: cap(band, 'Mouse and keys', 'Click the stall, then type', 'Hands move between pointer and keys.'),
+        caption: cap(band, 'Mouse and keys', 'Click the stall, then type', 'Your hand moves from the mouse to the keys.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(
               stall('Evening stall') +
               '<button type="button" class="tk-btn" id="tpClick">Open stall</button>' + board(),
-              cap(band, 'Click, then J', 'Click the stall, then press J.', 'Mouse, then home row.'),
+              cap(band, 'Click, then J', 'Click the stall, then press J.', 'Mouse first, then the keys.'),
               ctx.robot());
           var opened = false;
           ctx.root.querySelector('#tpClick').onclick = function() {
@@ -200,7 +200,7 @@
     if (band !== 'foundation') {
       list.push({
         id: 'symbols',
-        caption: cap(band, 'Code marks', 'Type a bracket pair', 'Code uses ( ) and = .'),
+        caption: cap(band, 'Find ( and )', 'Type a bracket pair', 'Coders use ( ) and = a lot.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(
               stall('Code stall') +
@@ -307,7 +307,7 @@
           ctx.root.innerHTML = stage(
               stall('Market Lane · Evening') +
               '<a class="tk-btn tk-btn--go mk-play" id="tpPlay" href="' + href + '">Play</a>',
-              'The game is the exercise.',
+              'Now play the game.',
               ctx.robot());
           ctx.root.querySelector('#tpPlay').addEventListener('click', function() {
             try {

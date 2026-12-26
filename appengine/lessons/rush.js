@@ -179,7 +179,7 @@
     return ['Wave 1', 'Wave 2', 'Story', 'Sound'];
   }
 
-  var EXPLORE = ['Benchmark', 'Net speed', 'Ghost'];
+  var EXPLORE = ['Speed test', 'Net speed', 'Ghost'];
 
   // ---------------------------------------------------------------------
   // Shell: HUD 48 · stage (left rail · centre · right rail) · status 40.
@@ -195,7 +195,7 @@
     }).join('');
     return '<header class="kl-hud rs-hud">' +
       '<a class="pr-back" href="index.html">Lessons</a>' +
-      '<span class="pr-title">W4 · ' + esc(opts.title) + '</span>' +
+      '<span class="pr-title">Week 4 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">' + ART().sheetIcon() + 'CAT Desk · Market Ledger</span>' : '') +
       (run.overtime ? '<span class="pr-chip pr-chip--rush">Keep going</span>' : '') +
@@ -335,7 +335,7 @@
   function dashPopHtml() {
     return '<div class="rs-dashpop" id="rsDashPop" role="dialog" aria-label="Market Dash" hidden>' +
       '<div class="rs-dashpop-art">' + ART().dashCart() + '</div>' +
-      '<p class="pr-kicker">Projector moment · team race</p>' +
+      '<p class="pr-kicker">Big screen · team race</p>' +
       '<h2 class="pr-h">Market Dash</h2>' +
       '<p class="pr-small">Your table is a team. You type your own grade\'s passage, so every grade counts the same.</p>' +
       '<p class="rs-dash-hub" id="rsDashHub"><i></i><span>Checking the class hub…</span></p>' +
@@ -384,16 +384,16 @@
       hub.querySelector('span').textContent = text;
     }
     if (!root.fetch || (root.location && root.location.protocol === 'file:')) {
-      say(false, 'Needs Start Class on the teacher laptop.');
+      say(false, 'Ask your Teacher to switch on the class hub.');
       return;
     }
     root.fetch('/race/info').then(function(res) {
       if (!res.ok) {
         throw new Error('no race');
       }
-      say(true, 'Class hub is on. Join when your teacher opens the race.');
+      say(true, 'Class hub is on. Join when your Teacher opens the race.');
     }).catch(function() {
-      say(false, 'Ask your teacher to start Market Dash.');
+      say(false, 'Ask your Teacher to start Market Dash.');
     });
   }
 
@@ -566,7 +566,7 @@
   // thinkaMetric_keys so the reports and Market Dash can use it.
 
   function exploreRail(active) {
-    var lines = ['A timed passage. It sets your baseline.', 'Speed minus mistakes: net speed.', 'Race the ghost of your baseline.'];
+    var lines = ['Type for 60 seconds. See where you start.', 'Net speed = speed minus mistakes.', 'Race a ghost of your first try.'];
     return '<div class="pr-card kl-moves-card rs-explore">' +
       '<p class="pr-kicker">Explore · Evening Rush</p><h2 class="pr-h">How fast is fast?</h2>' +
       '<ol class="kl-moves">' + EXPLORE.map(function(m, i) {
@@ -598,16 +598,16 @@
     var centre = '<div class="pr-card rs-typecard" data-critical>' +
       '<div class="rs-awning">' + ART().awningLanterns(700) + '</div>' +
       '<div class="rs-passage' + (studio ? ' is-code' : '') + '" id="rsPassageBox"><p class="kl-typed rs-typed" id="rsTyped">' + typedHtml(text, 0) + '</p></div>' +
-      '<div class="rs-clock"><span>60-second benchmark</span><div class="kl-pbar rs-timebar"><i id="rsTime"></i></div><b id="rsLeft">60 s</b></div>' +
+      '<div class="rs-clock"><span>60-second speed test</span><div class="kl-pbar rs-timebar"><i id="rsTime"></i></div><b id="rsLeft">60 s</b></div>' +
       '<div class="kl-kbwrap">' + KA().keyboard({fingers: r.grade === 4, nav: false}) + '</div></div>';
     var right = '<div class="pr-card kl-tally">' +
-      '<p class="pr-kicker">Your baseline</p>' +
-      meterHtml([{label: 'Speed', id: 'rsGross', value: '0'}, {label: 'Net WPM', id: 'rsNet', value: '0', cls: 'kl-meter--combo'},
+      '<p class="pr-kicker">Your starting speed</p>' +
+      meterHtml([{label: 'Speed', id: 'rsGross', value: '0'}, {label: 'Net words/min', id: 'rsNet', value: '0', cls: 'kl-meter--combo'},
         {label: 'Accuracy', id: 'rsAcc', value: '100%'}, {label: 'Mistakes', id: 'rsSlips', value: '0'}]) +
       '<p class="pr-task" data-critical>Type the passage. The clock starts on your first key.</p>' +
-      '<p class="pr-small">The benchmark never counts as wrong. It is just your starting line.</p>' +
+      '<p class="pr-small">The speed test is never marked wrong. It is just your starting line.</p>' +
       '<p class="pr-oops" id="rsOops" role="status"></p></div>';
-    shell(ctx, {title: 'Benchmark', pips: pipsAt(0, 3), pipNames: EXPLORE, stats: stats()},
+    shell(ctx, {title: 'Speed test', pips: pipsAt(0, 3), pipNames: EXPLORE, stats: stats()},
     exploreRail(0), centre, right, 'Type on your real keyboard · a wrong key bounces in purple · the clock is 60 seconds');
     mountBot('wave');
     var kb = ctx.root.querySelector('.kl-kb');
@@ -650,7 +650,7 @@
       paintScore(ctx);
       paint();
       pose('proud');
-      stamp(ctx.root.querySelector('.rs-typecard'), 'Baseline ' + net + ' net WPM · ' + acc + '%');
+      stamp(ctx.root.querySelector('.rs-typecard'), 'Start: ' + net + ' words a minute · ' + acc + '%');
       ctx.advance();
     }
 
@@ -713,9 +713,9 @@
         '<span class="rs-typist-stats"><i>' + t.wpm + ' words a minute</i><i>' + t.mistakes + ' mistakes</i></span>' +
         '<span class="rs-typist-net" id="rsNet_' + t.id + '"></span></button>';
     }).join('');
-    var mine = r.bench ? 'Your benchmark: ' + r.bench.grossWpm + ' speed, ' + r.bench.slips + ' mistakes, ' + r.bench.netWpm + ' net.' : '';
+    var mine = r.bench ? 'Your speed test: ' + r.bench.grossWpm + ' words a minute, ' + r.bench.slips + ' mistakes, ' + r.bench.netWpm + ' net.' : '';
     var centre = '<div class="pr-card rs-hook" data-critical>' +
-      '<p class="pr-kicker">The Grade 9 question</p>' +
+      '<p class="pr-kicker">The big question</p>' +
       '<h2 class="rs-hook-q">Who gets more typed?</h2>' +
       '<div class="rs-typists">' + cards + '</div>' +
       '<p class="rs-hook-rule" id="rsRule">Tap a typist, or press A or B.</p></div>';
@@ -787,18 +787,18 @@
       '<div class="rs-track" id="rsTrack">' +
         '<div class="rs-track-line' + (studio ? ' is-code' : '') + '" id="rsLine">' + charsHtml(text, 0, -1) + '</div>' +
       '</div>' +
-      '<div class="rs-ghost-legend"><span class="rs-legend-ghost">' + ART().ghost() + 'Ghost · ' + base + ' WPM</span>' +
+      '<div class="rs-ghost-legend"><span class="rs-legend-ghost">' + ART().ghost() + 'Ghost · ' + base + ' words/min</span>' +
         '<span class="rs-legend-you"><i></i>You</span><b id="rsGhostGap">Ready</b></div>' +
       '<div class="kl-kbwrap">' + KA().keyboard({fingers: r.grade === 4, nav: false}) + '</div></div>';
     var right = '<div class="pr-card kl-tally">' +
-      '<p class="pr-kicker">Beat your baseline</p>' +
-      meterHtml([{label: 'Baseline', id: 'rsBase', value: base + ' WPM'}, {label: 'Ghost time', id: 'rsGhostT',
+      '<p class="pr-kicker">Beat your first try</p>' +
+      meterHtml([{label: 'First try', id: 'rsBase', value: base + ' w/min'}, {label: 'Ghost time', id: 'rsGhostT',
         value: (text.length / cps).toFixed(1) + ' s'}]) +
       '<p class="pr-task" data-critical>Type the line before the lantern gets there.</p>' +
       '<p class="pr-small">It starts when you do. Then the evening rush begins.</p>' +
       '<p class="pr-oops" id="rsOops" role="status"></p></div>';
     shell(ctx, {title: 'Ghost', pips: pipsAt(2, 3), pipNames: EXPLORE, stats: stats()},
-    exploreRail(2), centre, right, 'Type the line · the pale lantern is your baseline speed');
+    exploreRail(2), centre, right, 'Type the line · the pale lantern types at your first-try speed');
     mountBot('point');
     var kb = ctx.root.querySelector('.kl-kb');
     guide(kb, text.charAt(0));
@@ -1138,7 +1138,7 @@
       if (!res.passed && !r.overtime && (r.waveTries[w] || 0) < 1) {
         // Under the floor: a wrong attempt, in purple. Same wave, new customers.
         r.waveTries[w] = (r.waveTries[w] || 0) + 1;
-        var notice = 'Accuracy ' + res.accuracyPct + '%. The floor is ' + res.floor + '%. Same wave, new customers. Slow down a little.';
+        var notice = 'Accuracy ' + res.accuracyPct + '%. The pass mark is ' + res.floor + '%. Same wave, new customers. Slow down a little.';
         oops(ctx, notice);
         r.waves[w] = null;
         root.setTimeout(function() {
@@ -1290,11 +1290,11 @@
         '<code>' + esc(indentOf(l.indent) + l.text) + '</code><em>✓</em></li>';
     }).join('');
     var left = '<div class="pr-card rs-bpcard">' +
-      '<p class="pr-kicker">' + (sk.spec ? 'Spec + skeleton' : 'Blueprint') + ' · cart v0.0</p>' +
+      '<p class="pr-kicker">' + (sk.spec ? 'Plan + starter code' : 'Blueprint') + ' · game v0.0</p>' +
       '<h2 class="pr-h">' + esc(B().codeTitle(c)) + '</h2>' +
       '<div class="rs-blueprint" data-critical><div class="rs-bp-stamp">BLUEPRINT<br><small>Signal Console · 240×136</small></div>' +
         '<ol class="rs-bp-lines" id="rsBpLines">' + printed + '</ol></div>' +
-      botBlock(sk.spec ? 'The comments are your spec. The code follows it.' : 'Brackets and semicolons count double here.') + '</div>';
+      botBlock(sk.spec ? 'The comments are your plan (the spec). The code follows it.' : 'Brackets and semicolons count double here.') + '</div>';
     var centre = '<div class="pr-card rs-ide" data-critical>' +
       '<div class="kl-codebox rs-codebox"><div class="kl-codebar"><i></i><i></i><i></i><b>main.js · Signal Console</b>' +
         '<span class="rs-run" id="rsRunState">editing</span></div>' +
@@ -1302,9 +1302,9 @@
       '<div class="rs-console"><div class="rs-console-screen" id="rsConsole">' + ART().consoleRun(frame, pal, hero, 0) + '</div>' +
         '<div class="rs-console-side"><b>v0.0</b><span>cls · spr · print</span><span>' + sk.lines.length + ' lines</span></div></div></div>';
     var right = '<div class="pr-card kl-tally">' +
-      '<p class="pr-kicker">Symbol accuracy · floor ' + sk.floor + '%</p>' +
+      '<p class="pr-kicker">Symbol accuracy · pass mark ' + sk.floor + '%</p>' +
       meterHtml([{label: 'Accuracy', id: 'rsAcc', value: '100%'}, {label: 'Symbols', id: 'rsSym', value: '100%', cls: 'kl-meter--combo'},
-        {label: 'Lines', id: 'rsLines', value: '0/' + sk.lines.length}, {label: 'WPM', id: 'rsWpm', value: '0'}]) +
+        {label: 'Lines', id: 'rsLines', value: '0/' + sk.lines.length}, {label: 'Words/min', id: 'rsWpm', value: '0'}]) +
       '<div class="rs-gauge" id="rsGauge">' + ART().floorGauge(100, sk.floor) + '</div>' +
       '<div class="rs-nextkey"><small>Next key</small><span id="rsNextKey"></span></div>' +
       '<button type="button" class="pr-hintbtn kl-hintbtn" id="rsShowKey" data-critical>Show the next symbol · hint</button>' +
@@ -1375,7 +1375,7 @@
       document.getElementById('rsRunState').classList.add('is-on');
       document.getElementById('rsConsole').innerHTML = ART().consoleRun(frame, pal, hero, 1);
       if (!res.passed) {
-        oops(ctx, 'Symbols ' + res.symbolPct + '%. The floor is ' + res.floor + '%. It runs, but slow down on brackets.');
+        oops(ctx, 'Symbols ' + res.symbolPct + '%. The pass mark is ' + res.floor + '%. It runs, but slow down on brackets.');
       } else {
         ctx.recordAttempt(true, {});
       }
@@ -1494,7 +1494,7 @@
       }).join('') +
       '<button type="button" class="rs-starter rs-starter--own' + (st.starter === 'own' ? ' is-on' : '') + '" data-starter="own" data-critical>' +
         '<b>Write my own</b><span>' + sp.sentences[0] + (sp.sentences[1] !== sp.sentences[0] ? '–' + sp.sentences[1] : '') + ' sentences, your words.</span></button></div>' +
-      botBlock(studio ? 'It becomes const STORY in your cart.' : 'This goes on your title screen.') + '</div>';
+      botBlock(studio ? 'It becomes const STORY in your game code.' : 'This goes on your title screen.') + '</div>';
     var centre = '<div class="pr-card rs-storycard" data-critical>' +
       '<div class="rs-opframe"><div class="rs-opscreen" id="rsOpening"></div></div>' +
       '<div class="rs-typebox">' +
@@ -1785,10 +1785,10 @@
     }
     var centre = '<div class="pr-card rs-packs" data-critical><div class="rs-packgrid">' + B().PACK_IDS.map(packCard).join('') + '</div></div>';
     var right = '<div class="pr-card rs-mysounds">' +
-      '<p class="pr-kicker">Your cart\'s sounds</p>' +
+      '<p class="pr-kicker">Your game\'s sounds</p>' +
       '<ul class="rs-soundlist" id="rsSoundList"></ul>' +
       '<p class="rs-mute" id="rsMute"></p>' +
-      '<p class="pr-small">Your teacher\'s Mute class silences every cart. The waves still show.</p>' +
+      '<p class="pr-small">If your Teacher mutes the class, you will see the sound waves instead.</p>' +
       '<button type="button" class="pr-go" id="rsSaveSound" data-critical>Save sound palette</button></div>';
     shell(ctx, {title: 'Sound Palette', pips: pipsAt(at, flow.length), pipNames: flow, stats: stats()},
     left, centre, right, 'Press a sound to hear it · tap a pack to choose it · nothing here is marked');

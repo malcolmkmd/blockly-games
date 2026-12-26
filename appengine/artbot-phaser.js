@@ -20,16 +20,30 @@
   'use strict';
 
   var BRUSHES = [
-    {id: 'neon', label: '✨ Neon Glow', bg: 0x1B1530, bgCss: '#1B1530', defaultColor: '#14B8A6'},
+    {id: 'neon', label: '✨ Neon', bg: 0x1B1530, bgCss: '#1B1530', defaultColor: '#14B8A6'},
     {id: 'chalk', label: '🖍 Chalk', bg: 0x2A2147, bgCss: '#2A2147', defaultColor: '#FFC233'},
-    {id: 'rainbow', label: '🌈 Rainbow Spark', bg: 0x1B1530, bgCss: '#1B1530', defaultColor: '#FF5A1F'}
+    {id: 'rainbow', label: '🌈 Rainbow', bg: 0x1B1530, bgCss: '#1B1530', defaultColor: '#FF5A1F'}
   ];
 
   var SYMMETRIES = [
-    {id: 1, label: '1×'},
-    {id: 2, label: '2× Mirror'},
-    {id: 4, label: '4× Radial'}
+    {id: 1, label: 'Plain', title: 'Draw just one copy.'},
+    {id: 2, label: '🦋 Mirror', title: 'Mirror your drawing left and right, like butterfly wings.'},
+    {id: 4, label: '❄️ 4-Way', title: 'Mirror your drawing four ways, like a snowflake.'}
   ];
+
+  // Level missions for the Turtle levels (same goals as Classic Turtle).
+  var MISSIONS = {
+    1: 'Draw a square: 4 equal sides, with a 90° turn at each corner.',
+    2: 'Draw a pentagon: 5 equal sides. Each turn is 72°.',
+    3: 'Draw a yellow star. Use the colour block to pick yellow first.',
+    4: 'Draw a small yellow star. Lift the pen, then draw a line above it.',
+    5: 'Draw four stars in a square shape. Lift the pen between stars.',
+    6: 'Draw three yellow stars and one white line.',
+    7: 'Draw the stars, then draw four white lines.',
+    8: 'Draw 360 white lines close together. It looks like a full moon!',
+    9: 'Add a black circle so the full moon becomes a crescent moon.',
+    10: 'Free draw! Make anything you like with all the blocks.'
+  };
 
   var RAINBOW = ['#FF5A1F', '#FFC233', '#1FA463', '#14B8A6', '#3FA9F5', '#8B6CF6', '#FF6FA3'];
 
@@ -38,7 +52,7 @@
       id: 'ndebele',
       name: 'Ndebele Pattern',
       badge: '◆ Ndebele',
-      prompt: 'Ndebele Geometric Pattern — bold stepped diamonds and vivid South African lines!',
+      prompt: 'Ndebele pattern: bold step-shaped diamonds in bright South African colours!',
       buildOps: function() {
         var ops = [];
         var cols = ['#FF5A1F', '#FFC233', '#14B8A6', '#3FA9F5', '#FFFFFF'];
@@ -81,7 +95,7 @@
       id: 'crest',
       name: 'Soccer Crest',
       badge: '⚽ Soccer Crest',
-      prompt: 'Soccer Jersey Crest — shield outline, championship star, and diagonal stripes!',
+      prompt: 'Soccer crest: a shield, a winner’s star, and slanted stripes!',
       buildOps: function() {
         var ops = [];
         // Shield outer frame
@@ -117,7 +131,7 @@
       id: 'galaxy',
       name: 'Spiral Galaxy',
       badge: '🌌 Spiral Galaxy',
-      prompt: 'Spiral Galaxy — nested loop angles spinning out into glowing star arms!',
+      prompt: 'Spiral galaxy: a loop inside a loop turns a bit each time and spins out star arms!',
       buildOps: function() {
         var ops = [];
         var x = 0, y = 0, heading = 0;
@@ -138,7 +152,7 @@
       id: 'spirograph',
       name: 'Spirograph Stamp',
       badge: '🌸 Spirograph',
-      prompt: 'Spirograph Stamp — repeating rotated polygons creating a glowing mandala!',
+      prompt: 'Spirograph: draw a shape, turn a little, repeat. A glowing flower appears!',
       buildOps: function() {
         var ops = [];
         var petals = 12;
@@ -278,7 +292,7 @@
 
     var symBtns = SYMMETRIES.map(function(s) {
       var on = s.id === symmetry;
-      return '<button type="button" class="tk-p-white" data-ab-sym="' + s.id + '" ' +
+      return '<button type="button" class="tk-p-white" data-ab-sym="' + s.id + '" title="' + s.title + '" ' +
         'style="height:30px;padding:0 9px;border-radius:999px;border:2px solid #241C35;background:' + (on ? '#14B8A6' : '#FFFFFF') + ';color:#241C35;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">' +
         s.label + '</button>';
     }).join('');
@@ -313,24 +327,24 @@
               '<div style="display:flex;align-items:center;gap:4px;">' + symBtns + '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<span style="font-size:11.5px;font-weight:800;color:#5B5170;white-space:nowrap;">Art Missions:</span>' +
+              '<span style="font-size:11.5px;font-weight:800;color:#5B5170;white-space:nowrap;">Watch Art Bot draw:</span>' +
               '<div style="display:flex;align-items:center;gap:5px;">' + tplBtns + '</div>' +
             '</div>' +
           '</div>' +
           '<div id="artBotPhaserStage" style="flex:1;min-height:0;background:#1B1530;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:46px;flex:0 0 46px;">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<button type="button" id="abRunBtn" class="tk-p-ember" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">▶ Paint Code</button>' +
+              '<button type="button" id="abRunBtn" class="tk-p-ember" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">▶ Paint It!</button>' +
               '<button type="button" id="abClearBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Clear</button>' +
             '</div>' +
             '<button type="button" id="abSaveBtn" class="tk-p-fyn" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">⭐ Save to Showcase</button>' +
           '</div>' +
-          '<div id="abPrompt" style="font-size:12.5px;font-weight:700;color:#5B5170;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pick an Art Mission or snap blocks on the right, then press Paint Code!</div>' +
+          '<div id="abPrompt" style="font-size:12.5px;font-weight:700;color:#5B5170;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Snap blocks on the right, then press ▶ Paint It! Or tap a demo to watch Art Bot draw.</div>' +
         '</section>' +
         '<section style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
           '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-            '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Art Bot Blocks — Loops, Angles &amp; Colours</span>' +
-            '<span style="font-size:12px;font-weight:700;color:#5B5170;">Level ' + levelNum + ' of 10</span>' +
+            '<span id="abMission" style="font-weight:800;font-size:13px;color:#241C35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">🎯 Mission: ' + (MISSIONS[levelNum] || MISSIONS[10]) + '</span>' +
+            '<span style="font-size:12px;font-weight:700;color:#5B5170;white-space:nowrap;flex-shrink:0;">Level ' + levelNum + ' of 10</span>' +
           '</div>' +
           '<div id="abBlocklySlot" style="flex:1;min-height:0;position:relative;"></div>' +
         '</section>' +
@@ -492,7 +506,7 @@
       }
       opQueue = ops;
       opIdx = 0;
-      document.getElementById('abPrompt').textContent = '🎨 Thinka Art Bot is painting your Blockly program!';
+      document.getElementById('abPrompt').textContent = '🎨 Art Bot is painting your blocks!';
       TP.sfx('click');
     }
 
@@ -552,7 +566,7 @@
       savedCount++;
       var badge = document.getElementById('abSavedBadge');
       if (badge) badge.style.display = 'inline-block';
-      document.getElementById('abPrompt').textContent = '⭐ Artwork saved to your Showcase & Parent Report!';
+      document.getElementById('abPrompt').textContent = '⭐ Saved! Your art is in your Showcase and on your Parent Report.';
       TP.sfx('win');
       return entry;
     }

@@ -49,7 +49,7 @@
         goal: 'Wake up Thinka Bot so it can say Hello!',
         fix: 'Start must come FIRST!',
         rows: [
-          {label: '🛑  Stop everything first!', color: 0xFF5A1F, tag: 'OOPS', bug: true},
+          {label: '🛑  Stop everything first!', color: 0xFF5A1F, tag: 'FIRST', bug: true},
           {label: '▶  Start', color: 0x1FA463, tag: 'START'},
           {label: '👋  Wave hand', color: 0x3FA9F5, tag: 'MOVE'},
           {label: '💬  Say "Hello!"', color: 0x14B8A6, tag: 'TALK'}
@@ -119,7 +119,7 @@
       },
       {
         goal: 'Stop the rover safely when a wall is right ahead.',
-        fix: 'If wall ahead -> STOP, not speed up!',
+        fix: 'If a wall is ahead → STOP. Don’t speed up!',
         rows: [
           {label: '🔁  Forever:', color: 0x14B8A6, tag: 'LOOP'},
           {label: '  ❓  If wall ahead:', color: 0x3FA9F5, tag: 'IF'},
@@ -149,10 +149,10 @@
       },
       {
         goal: 'Open the green door only when you have the key.',
-        fix: 'Check IF hasKey == true!',
+        fix: 'Only open the door IF you have the key!',
         rows: [
           {label: '🚶  Walk to the green door', color: 0x3FA9F5, tag: 'MOVE'},
-          {label: '❓  If hasKey == false: open door!', color: 0xFF5A1F, tag: 'IF', bug: true},
+          {label: '❓  If you DON’T have the key: open door!', color: 0xFF5A1F, tag: 'IF', bug: true},
           {label: '🚪  Step through doorway', color: 0x14B8A6, tag: 'STEP'},
           {label: '⭐  Win the level!', color: 0x1FA463, tag: 'GOAL'}
         ]
@@ -161,7 +161,7 @@
         goal: 'Count down 3, 2, 1, Blast Off!',
         fix: 'Subtract 1 each time, not add 1!',
         rows: [
-          {label: '📦  Set countdown = 3', color: 0x1FA463, tag: 'VAR'},
+          {label: '📦  Set countdown to 3', color: 0x1FA463, tag: 'SET'},
           {label: '🔁  Repeat 3 times:', color: 0x14B8A6, tag: 'LOOP'},
           {label: '    ➕  Change countdown by +1!', color: 0xFF5A1F, tag: 'MATH', bug: true},
           {label: '🚀  Say "Blast off!"', color: 0x3FA9F5, tag: 'END'}
@@ -171,18 +171,18 @@
         goal: 'Add 10 points every time the player catches a star.',
         fix: 'Add +10, not -10!',
         rows: [
-          {label: '⚡  When star caught:', color: 0x14B8A6, tag: 'EVENT'},
-          {label: '    🔊  Play chime sound', color: 0x3FA9F5, tag: 'SFX'},
+          {label: '⚡  When star caught:', color: 0x14B8A6, tag: 'WHEN'},
+          {label: '    🔊  Play chime sound', color: 0x3FA9F5, tag: 'SOUND'},
           {label: '    ➖  Change score by -10!', color: 0xFF5A1F, tag: 'SCORE', bug: true},
-          {label: '    ✨  Spawn next star', color: 0x1FA463, tag: 'NEXT'}
+          {label: '    ✨  Show the next star', color: 0x1FA463, tag: 'NEXT'}
         ]
       },
       {
         goal: 'Turn the night-light ON when the room gets dark.',
-        fix: 'Turn lamp ON when light < 20!',
+        fix: 'Turn the lamp ON when the light is below 20!',
         rows: [
           {label: '📡  Read light sensor', color: 0x3FA9F5, tag: 'SENSOR'},
-          {label: '❓  If brightness < 20:', color: 0x14B8A6, tag: 'IF'},
+          {label: '❓  If the light is below 20:', color: 0x14B8A6, tag: 'IF'},
           {label: '      🌑  Turn night-light OFF!', color: 0xFF5A1F, tag: 'LAMP', bug: true},
           {label: '✅  Else: keep light off', color: 0x1FA463, tag: 'ELSE'}
         ]
@@ -190,12 +190,12 @@
     ],
     senior: [
       {
-        goal: 'Loop exactly 5 times (i = 0, 1, 2, 3, 4). Spot the off-by-one bug!',
-        fix: 'Use i < 5 instead of i <= 5!',
+        goal: 'Loop exactly 5 times (i = 0, 1, 2, 3, 4). Find the off-by-one bug: one loop too many!',
+        fix: 'Use i < 5, not i <= 5. With <= the loop runs 6 times!',
         rows: [
-          {label: '1  let steps = 0;', color: 0x3FA9F5, tag: 'INIT'},
+          {label: '1  let steps = 0;', color: 0x3FA9F5, tag: 'SET UP'},
           {label: '2  for (let i = 0; i <= 5; i++) {', color: 0xFF5A1F, tag: 'LOOP', bug: true},
-          {label: '3    steps = steps + 1;', color: 0x14B8A6, tag: 'BODY'},
+          {label: '3    steps = steps + 1;', color: 0x14B8A6, tag: 'INSIDE'},
           {label: '4  }  // should run 5 times', color: 0x1FA463, tag: 'END'}
         ]
       },
@@ -203,38 +203,38 @@
         goal: 'Award a trophy when score is 100 or higher.',
         fix: 'Use >= 100 instead of < 100!',
         rows: [
-          {label: '1  function checkWin(score) {', color: 0x3FA9F5, tag: 'FN'},
-          {label: '2    if (score < 100) {', color: 0xFF5A1F, tag: 'COND', bug: true},
+          {label: '1  function checkWin(score) {', color: 0x3FA9F5, tag: 'FUNCTION'},
+          {label: '2    if (score < 100) {', color: 0xFF5A1F, tag: 'CHECK', bug: true},
           {label: '3      giveTrophy();', color: 0x14B8A6, tag: 'WIN'},
           {label: '4    } }', color: 0x1FA463, tag: 'END'}
         ]
       },
       {
-        goal: 'Walk until battery reaches 0 without an infinite loop!',
-        fix: 'Decrease battery inside while loop!',
+        goal: 'Walk until the battery reaches 0, without a loop that never ends!',
+        fix: 'Take 1 off the battery (battery--) inside the loop, not battery++!',
         rows: [
-          {label: '1  let battery = 5;', color: 0x3FA9F5, tag: 'INIT'},
+          {label: '1  let battery = 5;', color: 0x3FA9F5, tag: 'SET UP'},
           {label: '2  while (battery > 0) {', color: 0x14B8A6, tag: 'LOOP'},
           {label: '3    moveForward(); battery++;', color: 0xFF5A1F, tag: 'UPDATE', bug: true},
           {label: '4  }', color: 0x1FA463, tag: 'END'}
         ]
       },
       {
-        goal: 'Sum all numbers in the array [2, 4, 6] to get 12.',
-        fix: 'Use total += nums[i], not total = nums[i]!',
+        goal: 'Add up every number in the array (list) [2, 4, 6] to get 12.',
+        fix: 'Use total += nums[i] to add on. total = nums[i] throws the old total away!',
         rows: [
-          {label: '1  let total = 0;', color: 0x3FA9F5, tag: 'INIT'},
+          {label: '1  let total = 0;', color: 0x3FA9F5, tag: 'SET UP'},
           {label: '2  for (let i = 0; i < nums.length; i++) {', color: 0x14B8A6, tag: 'LOOP'},
           {label: '3    total = nums[i];', color: 0xFF5A1F, tag: 'SUM', bug: true},
-          {label: '4  } return total;', color: 0x1FA463, tag: 'RET'}
+          {label: '4  } return total;', color: 0x1FA463, tag: 'RETURN'}
         ]
       },
       {
-        goal: 'Compare player pin to secretPin without overwriting it!',
-        fix: 'Use === instead of = in if()!',
+        goal: 'Check if the player’s pin matches secretPin, without changing it!',
+        fix: 'Use === to compare. A single = changes the value!',
         rows: [
-          {label: '1  const secretPin = 42;', color: 0x3FA9F5, tag: 'CONST'},
-          {label: '2  if (pin = secretPin) {', color: 0xFF5A1F, tag: 'COND', bug: true},
+          {label: '1  const secretPin = 42;', color: 0x3FA9F5, tag: 'SET UP'},
+          {label: '2  if (pin = secretPin) {', color: 0xFF5A1F, tag: 'CHECK', bug: true},
           {label: '3    unlockDoor();', color: 0x14B8A6, tag: 'CALL'},
           {label: '4  }', color: 0x1FA463, tag: 'END'}
         ]
@@ -243,29 +243,29 @@
         goal: 'Return the double of n (double(4) should return 8).',
         fix: 'Multiply by 2, not divide!',
         rows: [
-          {label: '1  function double(n) {', color: 0x3FA9F5, tag: 'FN'},
+          {label: '1  function double(n) {', color: 0x3FA9F5, tag: 'FUNCTION'},
           {label: '2    const answer = n / 2;', color: 0xFF5A1F, tag: 'MATH', bug: true},
-          {label: '3    return answer;', color: 0x14B8A6, tag: 'RET'},
+          {label: '3    return answer;', color: 0x14B8A6, tag: 'RETURN'},
           {label: '4  }', color: 0x1FA463, tag: 'END'}
         ]
       },
       {
         goal: 'Get the FIRST item from the list ["bot", "cat", "dog"].',
-        fix: 'Arrays start at index 0, not 1!',
+        fix: 'Arrays (lists) start counting at 0, so the first item is pets[0]!',
         rows: [
-          {label: '1  const pets = ["bot", "cat", "dog"];', color: 0x3FA9F5, tag: 'ARR'},
-          {label: '2  const first = pets[1];', color: 0xFF5A1F, tag: 'INDEX', bug: true},
+          {label: '1  const pets = ["bot", "cat", "dog"];', color: 0x3FA9F5, tag: 'LIST'},
+          {label: '2  const first = pets[1];', color: 0xFF5A1F, tag: 'PICK', bug: true},
           {label: '3  showPet(first);', color: 0x14B8A6, tag: 'CALL'},
           {label: '4  // expected: "bot"', color: 0x1FA463, tag: 'NOTE'}
         ]
       },
       {
-        goal: 'Only allow speed up when turbo is true AND fuel > 0.',
-        fix: 'Use && (AND), not || (OR)!',
+        goal: 'Only speed up when turbo is on AND fuel is more than 0.',
+        fix: 'Use && (AND: both true), not || (OR: either one)!',
         rows: [
-          {label: '1  function boost(turbo, fuel) {', color: 0x3FA9F5, tag: 'FN'},
+          {label: '1  function boost(turbo, fuel) {', color: 0x3FA9F5, tag: 'FUNCTION'},
           {label: '2    if (turbo || fuel > 0) {', color: 0xFF5A1F, tag: 'LOGIC', bug: true},
-          {label: '3      speed += 20;', color: 0x14B8A6, tag: 'BODY'},
+          {label: '3      speed += 20;', color: 0x14B8A6, tag: 'INSIDE'},
           {label: '4    } }', color: 0x1FA463, tag: 'END'}
         ]
       }
@@ -519,7 +519,7 @@
 
         // Card header strip
         var headStrip = s.add.rectangle(cardX + cardW / 2, cardY + 34, cardW - 4, 64, C.paper2);
-        var headTitle = s.add.text(cardX + 28, cardY + 34, tier === 'senior' ? 'CODE SNIPPET — TAP THE BUGGY LINE' : 'BLOCK PLAN — TAP THE BUGGY BLOCK', {
+        var headTitle = s.add.text(cardX + 28, cardY + 34, tier === 'senior' ? 'CODE — TAP THE LINE WITH THE BUG' : 'BLOCK PLAN — TAP THE BLOCK WITH THE BUG', {
           fontFamily: FONTS.display,
           fontSize: '20px',
           fontStyle: '800',

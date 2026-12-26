@@ -260,10 +260,10 @@
 
     var ruleMissing = null;
     if (trace.allDoorsOpen && lv.requireRule) {
-      if (lv.requireRule === 'repeat' && !usedTypes.repeat) ruleMissing = 'Use a Repeat block to rotate the row of mirrors!';
-      if (lv.requireRule === 'repeat_until' && !usedTypes.repeat_until) ruleMissing = 'Use a Repeat Until block to aim the mirror!';
-      if (lv.requireRule === 'if_cond' && !usedTypes.if_cond) ruleMissing = 'Use an If block to check the plate and switch beam colour!';
-      if (lv.requireRule === 'define_3x' && (!usedTypes.define || callCount < 3)) ruleMissing = 'Define the procedure and call it 3 times!';
+      if (lv.requireRule === 'repeat' && !usedTypes.repeat) ruleMissing = 'Use a Repeat block to turn the row of mirrors!';
+      if (lv.requireRule === 'repeat_until' && !usedTypes.repeat_until) ruleMissing = 'Use the "Keep turning mirror 1 until…" block to aim the mirror!';
+      if (lv.requireRule === 'if_cond' && !usedTypes.if_cond) ruleMissing = 'Use an If block to check the plate and change the beam colour!';
+      if (lv.requireRule === 'define_3x' && (!usedTypes.define || callCount < 3)) ruleMissing = 'Make your "Aim next mirror" block, then use it 3 times!';
     }
 
     var pass = trace.allDoorsOpen && !ruleMissing;
@@ -272,8 +272,8 @@
     var reason = pass
       ? 'Vault unlocked! ' + stars + '★'
       : (ruleMissing || (!trace.powered
-          ? 'Step on all pressure plates to power the laser emitter!'
-          : 'The laser beam has not reached every matching vault door yet.'));
+          ? 'Step on every pressure plate to switch the laser on!'
+          : 'The laser has not hit every vault door of its colour yet.'));
 
     return {
       pass: pass,
@@ -290,7 +290,7 @@
     {
       id: 1, grades: 'Gr 4–5', concept: 'Cause and effect', parBlocks: 2,
       title: 'First Reflection',
-      goal: 'Rotate Mirror 1 right once so the ember beam bounces down into the vault door, then fire!',
+      goal: 'Turn mirror 1 right once so the orange laser bounces down into the vault door. Then fire!',
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       mirrors: [{ x: 4, y: 1, angle: 2 }], // needs angle 3 ('\')
@@ -301,7 +301,7 @@
     {
       id: 2, grades: 'Gr 4–5', concept: 'Sequence', parBlocks: 3,
       title: 'Double Bounce',
-      goal: 'Turn Mirror 1 right and Mirror 2 right to route the laser around the corner into the vault.',
+      goal: 'Turn mirror 1 right and mirror 2 right, so the laser bounces around the corner into the vault.',
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       mirrors: [{ x: 4, y: 1, angle: 2 }, { x: 4, y: 4, angle: 2 }], // M0->3('\'), M1->3('\') -> East
@@ -314,9 +314,9 @@
       ]
     },
     {
-      id: 3, grades: 'Gr 4–5', concept: 'Bot movement', parBlocks: 3,
+      id: 3, grades: 'Gr 4–5', concept: 'Moving the bot', parBlocks: 3,
       title: 'Power Plate',
-      goal: 'Move Thinka Bot forward 2 tiles onto the glowing pressure plate to power the laser!',
+      goal: 'Move Thinka Bot forward 2 squares onto the glowing plate. That switches the laser on!',
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
       plates: [{ x: 3, y: 4 }],
@@ -325,9 +325,9 @@
       solution: [{ type: 'move' }, { type: 'move' }, { type: 'fire_beam' }]
     },
     {
-      id: 4, grades: 'Gr 4–5', concept: 'Combining', parBlocks: 4,
+      id: 4, grades: 'Gr 4–5', concept: 'Putting steps together', parBlocks: 4,
       title: 'Power and Aim',
-      goal: 'Move Thinka Bot onto the pressure plate, then rotate Mirror 1 right to unlock the vault.',
+      goal: 'Move Thinka Bot onto the plate, then turn mirror 1 right to open the vault.',
       bot: { x: 2, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
       plates: [{ x: 4, y: 4 }],
@@ -341,9 +341,9 @@
       ]
     },
     {
-      id: 5, grades: 'Gr 4–5', concept: 'Debugging', parBlocks: 2,
-      title: 'Fix-It: Broken Mirror',
-      goal: 'Mirror 1 and Mirror 3 are right, but Mirror 2 is tilted wrong! Debug and rotate Mirror 2.',
+      id: 5, grades: 'Gr 4–5', concept: 'Fixing mistakes', parBlocks: 2,
+      title: 'Fix It: Wonky Mirror',
+      goal: 'Mirrors 1 and 3 are fine, but mirror 2 is tilted the wrong way! Find the mistake and turn mirror 2.',
       bot: { x: 1, y: 5, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       mirrors: [
@@ -362,7 +362,7 @@
     {
       id: 6, grades: 'Gr 6–7', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
       title: 'Mirror Relay Loop',
-      goal: 'All 4 mirrors need 1 right turn to complete the relay. Use Repeat 4× { Rotate Next Mirror }!',
+      goal: 'All 4 mirrors need 1 turn right. Use "Repeat 4 times: turn the next mirror"!',
       bot: { x: 0, y: 5, dir: 0 },
       emitter: { x: 0, y: 0, dir: 0, color: 'teal' },
       mirrors: [
@@ -379,9 +379,9 @@
       ]
     },
     {
-      id: 7, grades: 'Gr 6–7', concept: 'Until loop', parBlocks: 2, requireRule: 'repeat_until',
-      title: 'Auto-Aim Until Lock',
-      goal: 'Mirror 1 starts flat. Use "Repeat until beam hits vault" to rotate it until the crystal locks!',
+      id: 7, grades: 'Gr 6–7', concept: 'Repeat until', parBlocks: 2, requireRule: 'repeat_until',
+      title: 'Keep Turning Until It Hits',
+      goal: 'Mirror 1 starts flat. Use "Keep turning mirror 1 until the beam hits the vault"!',
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
       mirrors: [{ x: 5, y: 1, angle: 0 }], // needs 3('\') -> S to (5,5)
@@ -395,7 +395,7 @@
     {
       id: 8, grades: 'Gr 6–7', concept: 'Planning', parBlocks: 2,
       title: 'Splitter Crystal',
-      goal: 'Aim Mirror 1 into the splitter crystal so the beam splits up AND down to unlock both vault doors!',
+      goal: 'Aim mirror 1 at the splitter crystal. It splits the beam up AND down to open both vault doors!',
       bot: { x: 1, y: 5, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
       mirrors: [{ x: 3, y: 1, angle: 2 }, { x: 3, y: 3, angle: 2 }], // M0->3('\') S, M1->3('\') E into splitter at (6,3)
@@ -409,9 +409,9 @@
       ]
     },
     {
-      id: 9, grades: 'Gr 8–9', concept: 'Conditionals', parBlocks: 3, requireRule: 'if_cond',
+      id: 9, grades: 'Gr 8–9', concept: 'If blocks', parBlocks: 3, requireRule: 'if_cond',
       title: 'Teal Vault Filter',
-      goal: 'Move onto the plate, then use "If plate pressed → switch beam to Teal" to open the Teal vault door!',
+      goal: 'Move onto the plate. Then use "If the plate is pressed → make the beam teal" to open the teal vault door!',
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
       plates: [{ x: 2, y: 4 }],
@@ -424,9 +424,9 @@
       ]
     },
     {
-      id: 10, grades: 'Gr 8–9', concept: 'Logic AND', parBlocks: 4,
-      title: 'Dual Pressure Plates (AND)',
-      goal: 'Both plates must be held down together! Push the crate onto Plate 1, then step onto Plate 2.',
+      id: 10, grades: 'Gr 8–9', concept: 'Both at once (AND)', parBlocks: 4,
+      title: 'Two Plates at Once (AND)',
+      goal: 'Both plates must be pressed at the same time! Push the crate onto plate 1, then step onto plate 2.',
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       crates: [{ x: 2, y: 4 }],
@@ -440,9 +440,9 @@
       ]
     },
     {
-      id: 11, grades: 'Gr 8–9', concept: 'Functions', parBlocks: 4, requireRule: 'define_3x',
-      title: 'Procedure: Turn & Fire',
-      goal: 'Define "align_next" once and call it 3 times to align all 3 mirrors into the vault!',
+      id: 11, grades: 'Gr 8–9', concept: 'Making your own block', parBlocks: 4, requireRule: 'define_3x',
+      title: 'Make Your Own Block',
+      goal: 'Make an "Aim next mirror" block once, then use it 3 times to line up all 3 mirrors!',
       bot: { x: 0, y: 5, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
       mirrors: [
@@ -462,7 +462,7 @@
     {
       id: 12, grades: 'Gr 8–9', concept: 'Master vault', parBlocks: 5,
       title: 'The Grand Laser Vault',
-      goal: 'Push the crate onto Plate 1 (bot lands on Plate 2), switch beam to Gold, and aim Mirror 1 into the splitter to open both Gold doors!',
+      goal: 'Push the crate onto plate 1 (your bot ends up on plate 2). Make the beam gold, then aim mirror 1 at the splitter to open both gold doors!',
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
       crates: [{ x: 2, y: 4 }],
@@ -483,56 +483,56 @@
   ];
 
   var PALETTE_DEFS = {
-    move: { label: 'Move Bot Forward', block: { type: 'move' }, color: '#14B8A6' },
-    turn_left: { label: 'Turn Bot Left', block: { type: 'turn_left' }, color: '#FFC233' },
-    turn_right: { label: 'Turn Bot Right', block: { type: 'turn_right' }, color: '#FFC233' },
-    rotate_m0_r: { label: 'Rotate Mirror 1 Right', block: { type: 'rotate_mirror', index: 0, dir: 'right' }, color: '#FFC233' },
-    rotate_m0_l: { label: 'Rotate Mirror 1 Left', block: { type: 'rotate_mirror', index: 0, dir: 'left' }, color: '#FFC233' },
-    rotate_m1_r: { label: 'Rotate Mirror 2 Right', block: { type: 'rotate_mirror', index: 1, dir: 'right' }, color: '#FFC233' },
-    rotate_m2_r: { label: 'Rotate Mirror 3 Right', block: { type: 'rotate_mirror', index: 2, dir: 'right' }, color: '#FFC233' },
-    rotate_next_r: { label: 'Rotate Next Mirror Right', block: { type: 'rotate_mirror', index: 'next', dir: 'right' }, color: '#FFC233' },
-    colour_teal: { label: 'Change Beam → Teal', block: { type: 'change_colour', color: 'teal' }, color: '#14B8A6' },
-    colour_gold: { label: 'Change Beam → Gold', block: { type: 'change_colour', color: 'gold' }, color: '#FFC233' },
-    fire_beam: { label: 'Fire Laser Beam', block: { type: 'fire_beam' }, color: '#FF5A1F' },
+    move: { label: 'Move forward (pushes crates)', block: { type: 'move' }, color: '#14B8A6' },
+    turn_left: { label: 'Turn left', block: { type: 'turn_left' }, color: '#FFC233' },
+    turn_right: { label: 'Turn right', block: { type: 'turn_right' }, color: '#FFC233' },
+    rotate_m0_r: { label: 'Turn mirror 1 right', block: { type: 'rotate_mirror', index: 0, dir: 'right' }, color: '#FFC233' },
+    rotate_m0_l: { label: 'Turn mirror 1 left', block: { type: 'rotate_mirror', index: 0, dir: 'left' }, color: '#FFC233' },
+    rotate_m1_r: { label: 'Turn mirror 2 right', block: { type: 'rotate_mirror', index: 1, dir: 'right' }, color: '#FFC233' },
+    rotate_m2_r: { label: 'Turn mirror 3 right', block: { type: 'rotate_mirror', index: 2, dir: 'right' }, color: '#FFC233' },
+    rotate_next_r: { label: 'Turn the next mirror right', block: { type: 'rotate_mirror', index: 'next', dir: 'right' }, color: '#FFC233' },
+    colour_teal: { label: 'Make the beam teal', block: { type: 'change_colour', color: 'teal' }, color: '#14B8A6' },
+    colour_gold: { label: 'Make the beam gold', block: { type: 'change_colour', color: 'gold' }, color: '#FFC233' },
+    fire_beam: { label: 'Fire laser', block: { type: 'fire_beam' }, color: '#FF5A1F' },
     repeat_4_next: {
-      label: 'Repeat 4× { Rotate Next Mirror }',
+      label: 'Repeat 4 times: turn the next mirror',
       block: { type: 'repeat', times: 4, body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] },
       color: '#8B6CF6'
     },
     repeat_until_m0: {
-      label: 'Repeat Until Vault Locks { Rotate M1 }',
+      label: 'Keep turning mirror 1 until the beam hits the vault',
       block: { type: 'repeat_until', cond: 'beam_hits_target', body: [{ type: 'rotate_mirror', index: 0, dir: 'right' }] },
       color: '#8B6CF6'
     },
     if_plate_teal: {
-      label: 'If Plate Pressed → Beam Teal',
+      label: 'If the plate is pressed → make the beam teal',
       block: { type: 'if_cond', cond: 'plate_pressed', thenBody: [{ type: 'change_colour', color: 'teal' }], elseBody: [] },
       color: '#8B6CF6'
     },
     define_align: {
-      label: 'Define align_next { Rotate + Fire }',
+      label: 'Make “Aim next mirror”: turn + fire',
       block: { type: 'define', name: 'align_next', body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }, { type: 'fire_beam' }] },
       color: '#8B6CF6'
     },
-    call_align: { label: 'Do align_next', block: { type: 'call', name: 'align_next' }, color: '#1FA463' }
+    call_align: { label: 'Aim next mirror', block: { type: 'call', name: 'align_next' }, color: '#1FA463' }
   };
 
   function blockLabel(b) {
     if (!b) return '';
-    if (b.type === 'move') return 'Move Bot Forward';
-    if (b.type === 'turn_left') return 'Turn Bot Left';
-    if (b.type === 'turn_right') return 'Turn Bot Right';
+    if (b.type === 'move') return 'Move forward (pushes crates)';
+    if (b.type === 'turn_left') return 'Turn left';
+    if (b.type === 'turn_right') return 'Turn right';
     if (b.type === 'rotate_mirror') {
-      var who = b.index === 'next' ? 'Next Mirror' : ('Mirror ' + (Number(b.index) + 1));
-      return 'Rotate ' + who + ' ' + (b.dir === 'left' ? 'Left' : 'Right');
+      var who = b.index === 'next' ? 'the next mirror' : ('mirror ' + (Number(b.index) + 1));
+      return 'Turn ' + who + ' ' + (b.dir === 'left' ? 'left' : 'right');
     }
-    if (b.type === 'change_colour') return 'Change Beam → ' + b.color;
-    if (b.type === 'fire_beam') return 'Fire Laser Beam';
-    if (b.type === 'repeat') return 'Repeat ' + b.times + '× { Rotate Next Mirror }';
-    if (b.type === 'repeat_until') return 'Repeat Until Vault Locks { Rotate M1 }';
-    if (b.type === 'if_cond') return 'If Plate Pressed → Beam Teal';
-    if (b.type === 'define') return 'Define ' + b.name + ' { Rotate + Fire }';
-    if (b.type === 'call') return 'Do ' + b.name;
+    if (b.type === 'change_colour') return 'Make the beam ' + (b.color === 'ember' ? 'orange' : b.color);
+    if (b.type === 'fire_beam') return 'Fire laser';
+    if (b.type === 'repeat') return 'Repeat ' + b.times + ' times: turn the next mirror';
+    if (b.type === 'repeat_until') return 'Keep turning mirror 1 until the beam hits the vault';
+    if (b.type === 'if_cond') return 'If the plate is pressed → make the beam teal';
+    if (b.type === 'define') return 'Make “Aim next mirror”: turn + fire';
+    if (b.type === 'call') return 'Aim next mirror';
     return b.type;
   }
 
@@ -663,7 +663,7 @@
     if (state.blocks.length === 0) {
       var empty = document.createElement('div');
       empty.className = 'lv-empty';
-      empty.textContent = 'Add laser & bot blocks above, then press Run & Fire!';
+      empty.textContent = 'Tap a block above to start.';
       list.appendChild(empty);
       return;
     }
@@ -694,7 +694,7 @@
     if ($('lvGradeBadge')) $('lvGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
     if ($('lvGoalTitle')) $('lvGoalTitle').textContent = 'Vault ' + lv.id + ': ' + lv.title;
     if ($('lvGoalText')) $('lvGoalText').textContent = lv.goal;
-    setFeedback('Align mirrors, power plates, and press Run & Fire!', 'idle');
+    setFeedback('Turn the mirrors so the laser hits the vault door, then press Run & Fire!', 'idle');
     renderDots();
     renderPalette();
     renderProgram();
@@ -718,7 +718,7 @@
       state.completed[lv.id] = Math.max(prev, sim.stars);
       saveProgress();
       renderDots();
-      setFeedback('Vault ' + lv.id + ' unlocked! ' + sim.stars + '★ — ' + lv.concept + ' mastered.', 'pass');
+      setFeedback('Vault ' + lv.id + ' unlocked! ' + sim.stars + '★ — ' + lv.concept + ' done!', 'pass');
       if (root.ThinkaSynth) root.ThinkaSynth.vaultUnlock();
     } else {
       setFeedback('Not unlocked yet: ' + sim.reason, 'retry');
@@ -752,7 +752,7 @@
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '20px', fontStyle: 'bold', color: '#FBF6EC'
           });
-          this.powerTxt = this.add.text(W - OX, 28, 'EMITTER: READY', {
+          this.powerTxt = this.add.text(W - OX, 28, 'LASER: READY', {
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '15px', fontStyle: 'bold', color: '#14B8A6'
           }).setOrigin(1, 0);
@@ -771,7 +771,7 @@
           g.fillStyle(0x1B1530, 1);
           g.fillRoundedRect(0, 0, W, H, 16);
 
-          this.powerTxt.setText(tr.powered ? ('BEAM: ' + st.emitter.color.toUpperCase()) : 'POWER PLATE NEEDED');
+          this.powerTxt.setText(tr.powered ? ('LASER: ' + ({ ember: 'ORANGE', teal: 'TEAL', gold: 'GOLD' }[st.emitter.color] || String(st.emitter.color).toUpperCase())) : 'STEP ON THE PLATE TO SWITCH ON');
           this.powerTxt.setColor(tr.powered ? '#14B8A6' : '#FFC233');
 
           // Grid floor tiles
@@ -904,7 +904,7 @@
       state.blocks = [];
       state.sim = simulateLevel(LEVELS[state.levelIdx], []);
       renderProgram();
-      setFeedback('Vault reset! Try a fresh sequence.', 'idle');
+      setFeedback('Vault reset! Try new steps.', 'idle');
     };
     if ($('lvNextBtn')) $('lvNextBtn').onclick = function() {
       selectLevel((state.levelIdx + 1) % LEVELS.length);

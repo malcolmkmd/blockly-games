@@ -196,7 +196,7 @@
     }).join('');
     return '<header class="kl-hud rt-hud">' +
       '<a class="pr-back" href="index.html">Lessons</a>' +
-      '<span class="pr-title">W5 · ' + esc(opts.title) + '</span>' +
+      '<span class="pr-title">Week 5 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip" id="rtCrew">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">' + ART().icon('net', 'rt-chipico') + 'CAT Desk · Network Lab</span>' : '') +
       (run.overtime ? '<span class="pr-chip pr-chip--rush">Keep going</span>' : '') +
@@ -679,7 +679,7 @@
           r.score += 60;
           paintScore(ctx);
           pose('cheer');
-          quip('Same blocks, right order. That is sequencing.');
+          quip('Same blocks, right order. That is sequencing: steps in the right order.');
           stamp(ctx.root.querySelector('.rt-boardcard'), 'In order');
           root.setTimeout(function() { ctx.finish(); }, wait(ctx, 500));
           return;
@@ -1019,7 +1019,7 @@
       return P.filter(function(l) { return l.id === id; })[0];
     }
     var centre = '<div class="pr-card rt-parsons" data-critical>' +
-      '<div class="rt-boardhead"><span class="rt-tag">Parsons</span><b>cart.js · TIC() runs 30 times a second</b><span class="rt-readout" id="rtReadout">Tap the lines in the order they should run.</span></div>' +
+      '<div class="rt-boardhead"><span class="rt-tag">Line order</span><b>cart.js · TIC() runs 30 times a second</b><span class="rt-readout" id="rtReadout">Tap the lines in the order they should run.</span></div>' +
       '<div class="rt-parsgrid">' +
         '<div class="rt-pars-col"><p class="rt-colhead">Shuffled lines</p><ol class="rt-lines" id="rtTray"></ol></div>' +
         '<div class="rt-pars-col"><p class="rt-colhead">Your program</p><ol class="rt-lines rt-lines--prog" id="rtProg"></ol></div>' +
@@ -1034,7 +1034,7 @@
       '<button type="button" class="pr-go rt-run" id="rtRun" data-critical>' + ART().icon('run') + 'Run</button>' +
       '<p class="pr-small">A line that runs too early stops the signal. It never counts as wrong here.</p>' +
       '<p class="pr-oops" id="rtOops" role="status"></p></div>';
-    shell(ctx, {title: 'Parsons', pips: pipsAt(0, 2), pipNames: exploreNames(r.grade), stats: stats()},
+    shell(ctx, {title: 'Line order', pips: pipsAt(0, 2), pipNames: exploreNames(r.grade), stats: stats()},
         exploreRail(0, 'Explore · Signal Console', 'Code runs in order', lines, 'Computers follow your order exactly. Even the silly bits.'),
         centre, right, 'Tap a shuffled line to add it · tap a placed line to send it back · Run checks the order');
     mountBot('think');
@@ -1260,8 +1260,8 @@
       '<p class="pr-task" data-critical>' + esc(puzzle.task) + '</p>' +
       '<p class="rt-example"><span>in</span>' + example.map(function(v) { return '<i>' + v + '</i>'; }).join('') +
         '<span>→ out</span>' + exampleOut.map(function(v) { return '<i class="is-out">' + v + '</i>'; }).join('') + '</p>' +
-      meters([{label: 'Size par', id: 'rtSizePar', value: puzzle.sizePar}, {label: 'Speed par', id: 'rtSpeedPar', value: puzzle.speedPar},
-        {label: 'Size cap', id: 'rtCap', value: puzzle.cap}, {label: 'Runs', id: 'rtRuns', value: '0'}]) +
+      meters([{label: 'Line target', id: 'rtSizePar', value: puzzle.sizePar}, {label: 'Step target', id: 'rtSpeedPar', value: puzzle.speedPar},
+        {label: 'Line limit', id: 'rtCap', value: puzzle.cap}, {label: 'Runs', id: 'rtRuns', value: '0'}]) +
       '<ul class="rt-ops">' + puzzle.ops.map(function(op) {
         return '<li><b>' + op + (B().NEEDS_SLOT[op] ? ' n' : '') + '</b>' + esc(OP_HELP[op]) + '</li>';
       }).join('') + '</ul>' +
@@ -1282,7 +1282,7 @@
       }).join('') + (puzzle.ops.some(function(op) { return B().NEEDS_SLOT[op]; }) ? '<span class="rt-padpick">pad ' + [0, 1, 2].map(function(p) {
         return '<button type="button" class="rt-padbtn' + (p === 0 ? ' is-on' : '') + '" data-pad="' + p + '">' + p + '</button>';
       }).join('') + '</span>' : '') + '</div>' +
-      '<div class="rt-count"><span>Size <b id="rtCount">0</b> / ' + puzzle.cap + '</span><span id="rtErr" class="rt-err"></span></div>' +
+      '<div class="rt-count"><span>Lines <b id="rtCount">0</b> / ' + puzzle.cap + '</span><span id="rtErr" class="rt-err"></span></div>' +
       '<button type="button" class="pr-go rt-run" id="rtRun" data-critical>' + ART().icon('run') + 'Run the relay</button></div>';
     shell(ctx, {title: overtime ? 'Keep going' : 'Signal Relays', pips: pipsAt(overtime ? 0 : index, overtime ? 1 : flow.length),
       pipNames: overtime ? ['Overtime'] : flow, stats: stats()}, left, centre, right,
@@ -1386,7 +1386,7 @@
         return;
       }
       if (p.program.length > puzzle.cap) {
-        oops(ctx, 'Size ' + p.program.length + ' is over the cap of ' + puzzle.cap + '. Trim a line.', false);
+        oops(ctx, p.program.length + ' lines is over the limit of ' + puzzle.cap + '. Remove a line.', false);
         return;
       }
       st.busy = true;
@@ -1412,7 +1412,7 @@
           saveRelayBest(puzzle, result);
           var atPar = check.size <= puzzle.sizePar;
           pose('cheer');
-          quip(atPar ? 'Size par. Lean relay.' : 'Delivered. Size par is ' + puzzle.sizePar + '.');
+          quip(atPar ? 'Line target met. Lean relay.' : 'Delivered. The line target is ' + puzzle.sizePar + '.');
           document.getElementById('rtReadout').textContent = 'Outbox matches · size ' + check.size + ' · ' + check.steps + ' steps.';
           stamp(ctx.root.querySelector('.rt-stationcard'), 'Size ' + check.size + ' · speed ' + check.steps);
           if (overtime) {
@@ -1820,7 +1820,7 @@
       return {id: s.id, name: B().starterName(s.id, theme)};
     }));
     var left = '<div class="pr-card rt-tools">' +
-      '<p class="pr-kicker">Your cart · Level 1 · choice point</p><h2 class="pr-h">Paint your Level 1</h2>' +
+      '<p class="pr-kicker">Your game · Level 1 · your choice</p><h2 class="pr-h">Paint your Level 1</h2>' +
       '<p class="rt-sub">Start from a layout</p>' +
       '<div class="rt-starters">' + starters.map(function(s) {
         return '<button type="button" class="rt-starter" data-starter="' + s.id + '" data-critical>' + esc(s.name) + '</button>';
@@ -1843,11 +1843,11 @@
         '<span class="rt-readout" id="rtReadout">12×8 · ' + esc((root.ThinkaCart && ThinkaCart.THEMES[theme] || {label: 'Custom'}).label) + ' palette</span></div>' +
         mapSvg + '</div>';
     var right = '<div class="pr-card rt-solver">' +
-      '<p class="pr-kicker">ThinkaSolver · live check</p>' +
+      '<p class="pr-kicker">Thinka checker · can it be finished?</p>' +
       '<div class="rt-verdict" id="rtVerdict" data-critical></div>' +
       meters([{label: 'Par', id: 'rtMapPar', value: '–'}, {label: 'Turns', id: 'rtMapTurns', value: '–'},
         {label: 'Collect', id: 'rtMapItems', value: '0'}, {label: 'Hazards', id: 'rtMapHaz', value: '0'}]) +
-      '<p class="rt-sub">Intro sequence · ' + (senior ? 'code' : 'blocks') + '</p>' +
+      '<p class="rt-sub">Intro steps · ' + (senior ? 'code' : 'blocks') + '</p>' +
       '<div class="rt-introwrap">' + (senior ? '<p class="rt-codeline">function intro() {</p>' : '') +
       '<ol class="rt-intro" id="rtIntro"></ol>' + (senior ? '<p class="rt-codeline">}</p>' : '') + '</div>' +
       '<div class="rt-introchips" id="rtIntroChips">' + B().INTRO_STEPS.map(function(s) {
@@ -1856,7 +1856,7 @@
       '<div class="rt-saverow"><button type="button" class="pr-back" id="rtPlayIntro" data-critical>Play intro</button>' +
       '<button type="button" class="pr-go" id="rtSaveMap" data-critical>Save Level 1</button></div></div>';
     shell(ctx, {title: 'Level 1', pips: pipsAt(flow.length - 1, flow.length), pipNames: flow, stats: stats()}, left, centre, right,
-        'Pick a tool, then click or drag on the map · the solver checks it live · save when it can be finished');
+        'Pick a tool, then click or drag on the map · the checker tests it as you paint · save when it can be finished');
     mountBot('wave');
     var hit = document.getElementById('rtHit');
     var cells = '';
@@ -2098,7 +2098,7 @@
       r.score += 150;
       paintScore(ctx);
       pose('proud');
-      quip('Level 1 saved. Your cart is v0.1.');
+      quip('Level 1 saved. Your game is now version 0.1.');
       document.getElementById('rtSaveMap').disabled = true;
       stamp(ctx.root.querySelector('.rt-mapcard'), 'Level 1 saved · par ' + level.par);
       root.setTimeout(function() { finishLesson(ctx); }, wait(ctx, 700));

@@ -28,6 +28,17 @@ goog.require('BlocklyGames');
  */
 Bird.Blocks.init = function() {
   /**
+   * Block words.  A themed page (Sky Drone Rescue) may set
+   * window.ThinkaBlockWords to swap the worm words for its own.
+   * @param {string} name Message name.
+   * @returns {string} Text.
+   */
+  const word = function(name) {
+    const over = window['ThinkaBlockWords'];
+    return (over && over[name]) || BlocklyGames.getMsg(name, false);
+  };
+
+  /**
    * Common HSV hue for all variable blocks.
    */
   const VARIABLES_HUE = 330;
@@ -41,16 +52,16 @@ Bird.Blocks.init = function() {
     // Block for no worm condition.
     {
       "type": "bird_noWorm",
-      "message0": BlocklyGames.getMsg('Bird.noWorm', false),
+      "message0": word('Bird.noWorm'),
       "output": "Boolean",
       "colour": VARIABLES_HUE,
-      "tooltip": BlocklyGames.getMsg('Bird.noWormTooltip', false),
+      "tooltip": word('Bird.noWormTooltip'),
     },
 
     // Block for moving bird in a direction.
     {
       "type": "bird_heading",
-      "message0": BlocklyGames.getMsg('Bird.heading', false) + "%1",
+      "message0": word('Bird.heading') + "%1",
       "args0": [
         {
           "type": "field_angle",
@@ -61,7 +72,7 @@ Bird.Blocks.init = function() {
       "previousStatement": null,
       "nextStatement": null,
       "colour": MOVEMENT_HUE,
-      "tooltip": BlocklyGames.getMsg('Bird.headingTooltip', false),
+      "tooltip": word('Bird.headingTooltip'),
     },
 
     // Block for getting bird's x or y position.
@@ -72,12 +83,12 @@ Bird.Blocks.init = function() {
         {
           "type": "field_dropdown",
           "name": "XY",
-          "options": [["x", "X"], ["y", "Y"]],
+          "options": [[word('Bird.xLabel'), "X"], [word('Bird.yLabel'), "Y"]],
         }
       ],
       "output": "Number",
       "colour": VARIABLES_HUE,
-      "tooltip": BlocklyGames.getMsg('Bird.positionTooltip', false),
+      "tooltip": word('Bird.positionTooltip'),
     },
 
     // Block for comparing bird's x or y position with a number.

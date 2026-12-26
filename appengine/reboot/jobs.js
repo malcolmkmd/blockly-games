@@ -145,12 +145,12 @@
       hints: ['Click Drive in the path to go back up.', 'The ghost clicks Drive.', 'You go back with Thinka Bot.']
     }),
     job('5.3', 'Find the files', 'Navigate', 'folders', 'GSF', {
-      mode: 'find', copy: 'Find both files in the generated folders.',
+      mode: 'find', copy: 'Find both files hidden in the folders.',
       hints: ['Open folders until you see the file.', 'The ghost opens the next folder.', 'One file is found with you.']
     }),
-    job('5.4', 'Take a run', 'Shift and click', 'select', 'SF', {
+    job('5.4', 'Pick a row', 'Shift and click', 'select', 'SF', {
       mode: 'shift', copy: 'Click the first file, then Shift+click the last.',
-      hints: ['Hold Shift and click the last file.', 'The ghost Shift-clicks.', 'The run is selected with you.']
+      hints: ['Hold Shift and click the last file.', 'The ghost Shift-clicks.', 'The row of files is picked with you.']
     }),
     job('5.5', 'Add one more', 'Ctrl and click', 'select', 'SF', {
       mode: 'ctrl', copy: 'Ctrl+click to add one more file.',
@@ -189,8 +189,8 @@
       hints: ['Use the wheel or two fingers.', 'The ghost scrolls down.', 'The page moves with you.']
     }),
     job('7.2', 'Grab the bar', 'Scrollbar', 'scroll', 'SF', {
-      mode: 'bar', copy: 'Drag the chunky scrollbar thumb.',
-      hints: ['Hold the bar on the right and drag down.', 'The ghost drags the thumb.', 'The thumb moves with you.']
+      mode: 'bar', copy: 'Drag the chunky scroll bar on the right.',
+      hints: ['Hold the bar on the right and drag down.', 'The ghost drags the scroll bar.', 'The scroll bar moves with you.']
     }),
     job('7.3', 'Jump keys', 'Page keys', 'scroll', 'SF', {
       mode: 'page', optional: true, copy: 'Press Page Down or End to jump.',
@@ -217,7 +217,7 @@
       hints: ['Hold Shift, then tap the symbol key.', 'The ghost holds Shift.', 'The symbol is typed with you.']
     }),
     job('8.4', 'The password', 'Putting it together', 'type', 'SF', {
-      pool: 'password', lines: 2, copy: 'Type both generated passwords.',
+      pool: 'password', lines: 2, copy: 'Type both passwords.',
       hints: ['Copy every letter and symbol.', 'The ghost types the password.', 'The password is typed with you.']
     }),
     job('9.1', 'Move the cursor', 'Arrows in text', 'edit', 'GSF', {
@@ -232,7 +232,7 @@
       mode: 'rub', copy: 'Backspace rubs left. Delete rubs right.',
       hints: ['Backspace removes the letter before the cursor.', 'The ghost presses Backspace.', 'One letter is rubbed out with you.']
     }),
-    job('9.4', 'Tidy fixes', 'Efficient editing', 'edit', 'SF', {
+    job('9.4', 'Tidy fixes', 'Fewer key presses', 'edit', 'SF', {
       mode: 'tidy', optional: true, copy: 'Fix three lines with tidy key presses.',
       hints: ['Use arrows, then rub out the extra letter.', 'The ghost fixes the next line.', 'One line is fixed with you.']
     }),

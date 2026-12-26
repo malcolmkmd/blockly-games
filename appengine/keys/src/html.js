@@ -91,9 +91,9 @@ ${BlocklyGames.html.headerBar(ij, appName, suffix, false, true, modesHtml)}
     <input id="keysCatcher" class="keys-catcher" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here">
   </div>
   <div class="keys-stats" id="keysStats">
-    <div class="keys-stat"><span class="keys-stat-label">Accuracy</span><span class="keys-stat-value" id="keysAccuracy">100%</span></div>
-    <div class="keys-stat"><span class="keys-stat-label">WPM</span><span class="keys-stat-value" id="keysWpm">0</span></div>
-    <div class="keys-stat"><span class="keys-stat-label">Errors</span><span class="keys-stat-value" id="keysErrors">0</span></div>
+    <div class="keys-stat"><span class="keys-stat-label">Correct</span><span class="keys-stat-value" id="keysAccuracy">100%</span></div>
+    <div class="keys-stat"><span class="keys-stat-label">Words a minute</span><span class="keys-stat-value" id="keysWpm">0</span></div>
+    <div class="keys-stat"><span class="keys-stat-label">Misses</span><span class="keys-stat-value" id="keysErrors">0</span></div>
   </div>
   <div class="keys-keyboard" id="keysKeyboard" aria-hidden="true">${Keys.html.keyboard_()}</div>
   <p class="keys-tap" id="keysTap">Tap the words or any key to start. On a tablet, tap here so the keyboard opens.</p>

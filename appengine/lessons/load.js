@@ -342,7 +342,7 @@
     infoBand = (lesson && lesson.bands && lesson.bands[sceneBand]) || {};
     terms = lesson && lesson.bands && lesson.bands.senior && lesson.bands.senior.terms;
     if (root.document && root.document.title && lesson && lesson.concept) {
-      root.document.title = lesson.concept + ' — Thinka Lessons';
+      root.document.title = (lesson.title || lesson.concept) + ' — Thinka Lessons';
     }
     var exerciseScenes = null;
     var grade = info.grade || gradeNow();

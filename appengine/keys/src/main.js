@@ -290,7 +290,7 @@ function wireHelp(mode) {
   }
   BlocklyGames.bindClick(help, function() {
     const copy = mode ? mode.help :
-        'Keys has three games. Lessons teach the keyboard. Race drives a car as you type. Code types the words you will see in Maze and Bird.';
+        'Meteor Type has three games. Lessons teach the keyboard. Race drives a car as you type. Code mode types the coding words you will see in Maze Worlds and Sky Drone Rescue.';
     showOverlay({
       title: 'How to play',
       copy: copy,
@@ -622,8 +622,8 @@ function finishLevel() {
 
   const next = BlocklyGames.LEVEL + 1;
   const hasNext = next <= Keys.mode.levels.length;
-  const copy = 'Accuracy ' + Math.round(stats.accuracy) +
-      '% · ' + Math.round(stats.wpm) + ' WPM · ' +
+  const copy = Math.round(stats.accuracy) +
+      '% correct · ' + Math.round(stats.wpm) + ' words a minute · ' +
       stats.errors + (stats.errors === 1 ? ' miss' : ' misses');
   showOverlay({
     title: hasNext ? 'Nice typing!' : 'Mode complete!',
@@ -800,7 +800,7 @@ function keysTeacherUnlock(level, _origin, callback) {
     // Never window.prompt: a div dialog with a masked text box.
     BlocklyGames.teacherCodeBox_(
         'This level is locked',
-        'Ask your teacher to type the teacher code.',
+        'Ask your Teacher to type the Teacher code.',
         function(entered) {
           if (ThinkaConfig.checkTeacherPassword(entered)) {
             BlocklyGames.saveTeacherUnlock(BlocklyGames.storageName, level);

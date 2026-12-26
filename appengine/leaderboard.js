@@ -126,7 +126,7 @@
       list.appendChild(li);
     });
     $('boardSource').textContent = source === 'class' ? 'Everyone on this class laptop' :
-        'This laptop only (Start Class is not running)';
+        'This laptop only (the class link is off)';
     var pick = $('boardPick');
     var needGrade = source === 'local' && !session() && !(window.ThinkaRewards && localGradeKnown());
     pick.hidden = !needGrade;

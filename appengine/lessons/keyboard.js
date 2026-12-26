@@ -118,7 +118,7 @@
     return [
       {
         id: 'mirror',
-        caption: cap(band, 'Press a key', 'Press any letter. The stall lights up.', 'The on-screen keys mirror the real keyboard.'),
+        caption: cap(band, 'Press a key', 'Press any letter. The stall lights up.', 'The keys on the screen copy your real keyboard.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(stallHtml('Keys stall') + keysBoard(),
               cap(band, 'Press a letter', 'Press a real key.', 'Watch the matching key light.'),
@@ -140,7 +140,7 @@
         caption: cap(band, 'Find the glow', 'Find the glowing letter', 'Tap the glowing key.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(stallHtml('Find ' + glow) + keysBoard({glow: glow}),
-              cap(band, 'Tap ' + glow, 'Find the glowing ' + glow, 'Home-row ' + glow + ' has a bump.'),
+              cap(band, 'Tap ' + glow, 'Find the glowing ' + glow, 'Find ' + glow + '. Feel for its bump.'),
               ctx.robot());
           ctx.setFace('point');
           bindKeys(ctx, function(key) {
@@ -160,7 +160,7 @@
         caption: cap(band, 'Space hops', 'Space makes Thinka Bot hop', 'Press Space.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(stallHtml('Hop') + keysBoard(),
-              cap(band, 'Press Space', 'Space is the long key.', 'Space inserts a gap.'),
+              cap(band, 'Press Space', 'Space is the long key.', 'Space adds a gap between words.'),
               ctx.robot());
           ctx.setFace('idle');
           bindKeys(ctx, function(key) {
@@ -180,7 +180,7 @@
         caption: cap(band, 'Enter', 'Enter starts a new line of stalls', 'Press Enter.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(stallHtml('Next stall') + keysBoard(),
-              cap(band, 'Press Enter', 'Enter starts the next line.', 'Enter confirms the line.'),
+              cap(band, 'Press Enter', 'Enter starts the next line.', 'Enter finishes the line.'),
               ctx.robot());
           bindKeys(ctx, function(key) {
             if (key === 'ENTER') {
@@ -199,7 +199,7 @@
         caption: cap(band, 'Backspace', 'Backspace eats a wrong letter', 'Press Backspace.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(stallHtml('Oops') + keysBoard(),
-              cap(band, 'Eat the wrong letter', 'Backspace removes it.', 'Backspace deletes left.'),
+              cap(band, 'Eat the wrong letter', 'Backspace removes it.', 'Backspace rubs out the letter before.'),
               ctx.robot());
           ctx.root.querySelector('#mkSign').textContent = 'Q';
           bindKeys(ctx, function(key) {
@@ -217,10 +217,10 @@
       },
       {
         id: 'bumps',
-        caption: cap(band, 'Bumps', 'Feel the F and J bumps', 'Home row bumps help you find keys.'),
+        caption: cap(band, 'Bumps', 'Feel the F and J bumps', 'The F and J bumps help you find keys without looking.'),
         setup: function(ctx) {
-          ctx.root.innerHTML = stage(stallHtml('Home row') + keysBoard({glow: 'F'}),
-              cap(band, 'Tap F then J', 'Tap F, then J.', 'Index fingers rest on F and J.'),
+          ctx.root.innerHTML = stage(stallHtml('Bumpy keys') + keysBoard({glow: 'F'}),
+              cap(band, 'Tap F then J', 'Tap F, then J.', 'Your pointer fingers rest on F and J.'),
               ctx.robot());
           var need = 'F';
           bindKeys(ctx, function(key) {
@@ -294,7 +294,7 @@
     var rounds = letters.map(function(letter, index) {
       return {
         id: 'keyhunt' + (index + 1),
-        caption: cap(band, 'Find ' + letter, 'Find ' + letter + ' at the stall', 'Home-row hunt: ' + letter),
+        caption: cap(band, 'Find ' + letter, 'Find ' + letter + ' at the stall', 'Find the letter ' + letter),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(stallHtml('Market hunt') + keysBoard({glow: letter}),
               'Press ' + letter, ctx.robot());
@@ -320,7 +320,7 @@
         ctx.root.innerHTML = stage(
             stallHtml('Market Lane') +
             '<a class="tk-btn tk-btn--go mk-play" id="mkPlay" href="' + href + '">Play</a>',
-            cap(band, 'Tap Play', 'The game is the exercise.', 'Keys, Catch or Zap, from this lesson.'),
+            cap(band, 'Tap Play', 'Now play the game.', 'Play Keys, Catch or Zap.'),
             ctx.robot());
         ctx.root.querySelector('#mkPlay').addEventListener('click', function() {
           try {

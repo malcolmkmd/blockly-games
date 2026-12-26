@@ -627,6 +627,18 @@
     depot: 'Fix-it Depot'
   };
 
+  // One plain line about what the child does this week.
+  var WEEK_BLURBS = {
+    1: 'Meet the screen, keys and trackpad.',
+    2: 'Point, click and drag.',
+    3: 'Find the keys and feel the bumps.',
+    4: 'Type words and capital letters.',
+    5: 'Put steps in the right order.',
+    6: 'Plan your steps, then go.',
+    7: 'Repeat steps the quick way.',
+    8: 'Find the mistake and fix it.'
+  };
+
   function lessonHref(week, band, then) {
     var lesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(week);
     var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || '';
@@ -665,15 +677,15 @@
       kicker.textContent = behind ? 'Finish Week ' + behind + ' first' : 'This week\'s lesson';
     }
     if (name && lesson) {
-      name.textContent = 'Week ' + week + ' · ' + lesson.concept;
+      name.textContent = 'Week ' + week + ' · ' + (lesson.title || lesson.concept);
     }
     if (blurb && lesson) {
-      blurb.textContent = (WORLD_NAMES[world] || 'This week') + '.';
+      blurb.textContent = (WORLD_NAMES[world] || 'This week') + '. ' + (WEEK_BLURBS[week] || '');
     }
     if (then) {
       then.hidden = !behind;
       then.textContent = behind && nowLesson ?
-          'Then straight on to Week ' + now + ' · ' + nowLesson.concept + '.' : '';
+          'Then straight on to Week ' + now + ' · ' + (nowLesson.title || nowLesson.concept) + '.' : '';
     }
     if (play) {
       play.href = lessonHref(week, band, behind ? now : 0);

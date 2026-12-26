@@ -11,11 +11,11 @@
   var BIT_PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
 
   var COND_LABELS = {
-    parity_odd: 'parity is odd',
-    bit1_on: 'bit 1 is 1',
-    bit8_on: 'bit 8 is 1',
-    byte_gt_90: 'byte > 90',
-    is_encrypted: 'text is encrypted'
+    parity_odd: 'the count of 1s is odd',
+    bit1_on: 'lamp 1 is on',
+    bit8_on: 'lamp 8 is on',
+    byte_gt_90: 'the number is more than 90',
+    is_encrypted: 'there is secret text'
   };
 
   function popcount(n) {
@@ -48,9 +48,9 @@
   var LEVELS = [
     {
       id: 1,
-      title: 'L1 · 4-Bit Binary Number (5)',
-      goal: 'Light up the 4-bit binary lamps to build decimal 5 (0101), then decode binary!',
-      hint: 'Set bit 4 to 1, set bit 1 to 1, then run "decode binary".',
+      title: 'L1 · Light Up the Number 5',
+      goal: 'Each lamp has a number above it: 8, 4, 2, 1. Turn on lamps that add up to 5. Example: 4 + 1 = 5, so switch on lamp 4 and lamp 1, then read the number. Counting with on/off lamps is called binary.',
+      hint: 'Add "switch lamp 4 on", then "switch lamp 1 on", then "read the number".',
       mode: '4bit',
       par: 3,
       startByte: 0,
@@ -66,9 +66,9 @@
     },
     {
       id: 2,
-      title: 'L2 · 4-Bit Binary to Decimal (13)',
-      goal: 'Build decimal 13 (1101) using the 8, 4, 2, 1 place-value lamps, then decode binary.',
-      hint: '8 + 4 + 1 = 13. Turn on bits 8, 4, and 1, then decode binary!',
+      title: 'L2 · Make 13',
+      goal: 'Turn on the lamps that add up to 13, then read the number. Tip: start with the biggest lamp that fits (8), then see what is left.',
+      hint: '8 + 4 + 1 = 13. Switch on lamps 8, 4 and 1, then read the number.',
       mode: '4bit',
       par: 4,
       startByte: 0,
@@ -85,9 +85,9 @@
     },
     {
       id: 3,
-      title: 'L3 · 8-Bit Byte Power-Up (42)',
-      goal: 'Build the full 8-bit byte for decimal 42 (00101010), then decode binary.',
-      hint: '32 + 8 + 2 = 42. Set bits 32, 8, and 2 to 1, then decode binary.',
+      title: 'L3 · All 8 Lamps: Make 42',
+      goal: 'Now there are 8 lamps: 128, 64, 32, 16, 8, 4, 2, 1. Turn on lamps that add up to 42, then read the number. A row of 8 lamps is called a byte.',
+      hint: '32 + 8 + 2 = 42. Switch on lamps 32, 8 and 2, then read the number.',
       mode: '8bit',
       par: 4,
       startByte: 0,
@@ -104,9 +104,9 @@
     },
     {
       id: 4,
-      title: 'L4 · Fix-It: Flip the Corrupted Bit',
-      goal: 'Byte 00101011 (43) has one corrupted bit! Fix the starter program so it flips the right bit to reach 42 (00101010).',
-      hint: 'Change "flip bit 2" to "flip bit 1" so 43 becomes 42!',
+      title: 'L4 · Fix-It: One Wrong Lamp',
+      goal: 'The lamps show 43 (00101011), but the answer must be 42. One lamp is wrong! Fix the program so it flips the right lamp.',
+      hint: 'Flipping lamp 1 turns it off, and 43 − 1 = 42. Change "flip lamp 2" to "flip lamp 1".',
       mode: '8bit',
       par: 2,
       startByte: 43,
@@ -124,9 +124,9 @@
     },
     {
       id: 5,
-      title: 'L5 · Binary to ASCII Letters ("HI")',
-      goal: 'In ASCII, 01000001 (65) is "A". Loop over the incoming 2-byte packet [72, 73] to decode "HI".',
-      hint: 'Use "for each item in packet", and put "ascii to letter" inside it.',
+      title: 'L5 · Numbers Become Letters (ASCII)',
+      goal: 'Computers keep letters as numbers. The code is called ASCII: 65 is "A", 66 is "B", 67 is "C", and so on. The message is [72, 73]. Turn each number into a letter to spell "HI".',
+      hint: 'Add "for each number in the message". Click inside it, then add "number → letter".',
       mode: 'packet',
       par: 2,
       startByte: 72,
@@ -144,9 +144,9 @@
     },
     {
       id: 6,
-      title: 'L6 · Decode a 4-Letter Thinka Word',
-      goal: 'Define a reusable "decodeByte" procedure and loop over the 4-byte packet [67, 79, 68, 69] to reveal "CODE".',
-      hint: 'Define decodeByte with "ascii to letter", then inside "for each in packet" call decodeByte.',
+      title: 'L6 · Make Your Own Block (Function)',
+      goal: 'Make a block called "Decode Letter". A function is a group of blocks with a name that you can use again. Use it on each number in [67, 79, 68, 69] to spell "CODE".',
+      hint: 'Put "number → letter" inside "Decode Letter is:". Then put "do Decode Letter" inside "for each number in the message".',
       mode: 'packet',
       par: 4,
       startByte: 67,
@@ -169,9 +169,9 @@
     },
     {
       id: 7,
-      title: 'L7 · Caesar Cipher +3 Encode',
-      goal: 'Encrypt the message "BOT" by shifting every letter forward by +3 on the Caesar cipher dial -> "ERW".',
-      hint: 'Add "shift letter by 3" to encode BOT into ERW.',
+      title: 'L7 · Secret Code: Shift Forward 3',
+      goal: 'Hide the word "BOT" by moving every letter 3 places forward in the alphabet: B → E, O → R, T → W. This secret code is called a Caesar cipher. The answer is "ERW".',
+      hint: 'Add "shift letters forward by 3".',
       mode: 'cipher',
       par: 1,
       startByte: 66,
@@ -185,9 +185,9 @@
     },
     {
       id: 8,
-      title: 'L8 · Crack a Caesar Secret Message',
-      goal: 'An encrypted signal "WKLQND" arrived with a +3 Caesar shift! Un-caesar it by 3 to reveal the secret word.',
-      hint: 'Use "un-caesar text by 3" to shift WKLQND back to THINKA.',
+      title: 'L8 · Crack the Secret Message',
+      goal: 'A secret message "WKLQND" arrived. Every letter was moved 3 places forward. Move each letter 3 places back to read it: W → T, K → H, and so on.',
+      hint: 'Use "shift letters back by 3" to turn WKLQND back into a word.',
       mode: 'cipher',
       par: 1,
       startByte: 84,
@@ -201,9 +201,9 @@
     },
     {
       id: 9,
-      title: 'L9 · Loop Over a Packet Stream',
-      goal: 'Decode a 6-byte telemetry stream [83, 65, 70, 69, 84, 89] into its ASCII word ("SAFETY").',
-      hint: 'Use "for each item in packet" with "ascii to letter" inside.',
+      title: 'L9 · A Longer Message',
+      goal: 'Turn the 6 numbers [83, 65, 70, 69, 84, 89] into letters (ASCII) to spell "SAFETY".',
+      hint: 'Use "for each number in the message" with "number → letter" inside.',
       mode: 'packet',
       par: 2,
       startByte: 83,
@@ -221,9 +221,9 @@
     },
     {
       id: 10,
-      title: 'L10 · Even-Parity Error Detector',
-      goal: 'Noise flipped bit 1 on two bytes in [76, 65, 82, 75]! Detect odd parity, repair each corrupted byte, and decode "MASK".',
-      hint: 'Inside "for each in packet": if parity is odd -> check even parity; then ascii to letter.',
+      title: 'L10 · Even Check: Find the Mistakes (Parity)',
+      goal: 'Noise broke 2 numbers in [76, 65, 82, 75]. A good number here always has an EVEN count of lamps that are on (1s). If the count is odd, it is broken. The even check fixes it. Then spell "MASK".',
+      hint: 'Inside "for each number": "if the count of 1s is odd" → "even check". After that, "number → letter".',
       mode: 'parity',
       par: 4,
       startByte: 76,
@@ -246,9 +246,9 @@
     },
     {
       id: 11,
-      title: 'L11 · XOR Mask Decrypt',
-      goal: 'Each byte in [77, 86, 91, 74] was locked with XOR key 15. Decrypt the packet with XOR 15 and convert to ASCII ("BYTE").',
-      hint: 'Inside "for each in packet": xor byte with 15, then ascii to letter.',
+      title: 'L11 · Flip Switches with a Key (XOR)',
+      goal: 'Each number in [77, 86, 91, 74] was locked with key 15. XOR means: wherever the key has a lamp on, flip that lamp. Flip with key 15 again to unlock, then spell "BYTE".',
+      hint: 'Inside "for each number": "flip switches with key 15", then "number → letter".',
       mode: 'xor',
       par: 3,
       startByte: 77,
@@ -267,9 +267,9 @@
     },
     {
       id: 12,
-      title: 'L12 · Master Cyber Vault',
-      goal: 'Unlock the Thinka Vault! Repair odd-parity noise in [93, 89, 79, 95, 69], XOR decrypt with key 10, convert ASCII, then un-caesar by 3 ("SPARK").',
-      hint: 'for each in packet -> if parity is odd -> check even parity; xor byte with 10; ascii to letter; then after the loop: un-caesar text by 3!',
+      title: 'L12 · Master Code Vault',
+      goal: 'Unlock the Thinka Vault! For each number in [93, 89, 79, 95, 69]: fix it with the even check, flip switches with key 10, and turn it into a letter. Then shift the word back by 3 to get "SPARK".',
+      hint: 'For each number: (if the count of 1s is odd → even check), flip switches with key 10, number → letter. After the loop: shift letters back by 3.',
       mode: 'vault',
       par: 6,
       startByte: 93,
@@ -409,9 +409,9 @@
     var reason = '';
     if (!pass) {
       if (!sim.decoded) {
-        reason = 'Add "decode binary", "ascii to letter", or a cipher block to produce output!';
+        reason = 'Add "read the number", "number → letter", or a shift block so the vault shows an answer!';
       } else {
-        reason = 'Got "' + sim.output + '" instead of "' + level.target + '". Check your bit values, parity, XOR key, or Caesar shift!';
+        reason = 'You got "' + sim.output + '" but the vault needs "' + level.target + '". Check your lamps, even check, key, or shift!';
       }
     }
     return {
@@ -493,7 +493,7 @@
         levelsDone: done,
         totalLevels: LEVELS.length,
         updatedAt: new Date().toISOString(),
-        summary: 'Code Breaker: ' + done + '/' + LEVELS.length + ' binary, ASCII, parity, and cipher vaults unlocked.'
+        summary: 'Code Breaker: ' + done + '/' + LEVELS.length + ' number and secret-code vaults unlocked.'
       }));
     } catch (e) {}
   }
@@ -540,9 +540,9 @@
     state.confetti = [];
     if ($('cbGoalTitle')) $('cbGoalTitle').textContent = lv.title;
     if ($('cbGoalText')) $('cbGoalText').textContent = lv.goal;
-    if ($('cbParBadge')) $('cbParBadge').textContent = 'Par: ' + lv.par + ' blocks';
+    if ($('cbParBadge')) $('cbParBadge').textContent = 'Target: ' + lv.par + ' blocks';
     if ($('cbNextBtn')) $('cbNextBtn').hidden = true;
-    setFeedback('Build your binary or cipher decoder and press Run Decoder!', '');
+    setFeedback('Add blocks to crack the code, then press Run Decoder!', '');
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
@@ -583,7 +583,7 @@
         row.className = 'cb-block ' + blockClass(b.type);
 
         if (b.type === 'set_bit' || b.type === 'flip_bit') {
-          row.appendChild(document.createTextNode(b.type === 'set_bit' ? 'set bit ' : 'flip bit '));
+          row.appendChild(document.createTextNode(b.type === 'set_bit' ? 'switch lamp ' : 'flip lamp '));
           var posSel = document.createElement('select');
           BIT_PLACES.forEach(function(p) {
             var o = document.createElement('option');
@@ -593,12 +593,13 @@
           });
           posSel.addEventListener('change', function() { b.pos = parseInt(posSel.value, 10); });
           row.appendChild(posSel);
+          if (b.type === 'flip_bit') row.appendChild(document.createTextNode(' (on ↔ off)'));
           if (b.type === 'set_bit') {
-            row.appendChild(document.createTextNode(' to '));
+            row.appendChild(document.createTextNode(' '));
             var vSel = document.createElement('select');
             [1, 0].forEach(function(v) {
               var o = document.createElement('option');
-              o.value = String(v); o.textContent = String(v);
+              o.value = String(v); o.textContent = v ? 'on (1)' : 'off (0)';
               if (b.val === v) o.selected = true;
               vSel.appendChild(o);
             });
@@ -606,27 +607,28 @@
             row.appendChild(vSel);
           }
         } else if (b.type === 'decode_bin') {
-          row.appendChild(document.createTextNode('decode binary -> decimal'));
+          row.appendChild(document.createTextNode('read the number (add up the lamps that are on)'));
         } else if (b.type === 'ascii_letter') {
-          row.appendChild(document.createTextNode('ascii byte -> letter'));
+          row.appendChild(document.createTextNode('number → letter (ASCII: 65 is A)'));
         } else if (b.type === 'shift_letter' || b.type === 'uncaesar') {
-          row.appendChild(document.createTextNode(b.type === 'shift_letter' ? 'shift letter by ' : 'un-caesar text by '));
+          row.appendChild(document.createTextNode(b.type === 'shift_letter' ? 'shift letters forward by ' : 'shift letters back by '));
           var inp = document.createElement('input');
           inp.type = 'number'; inp.min = '-25'; inp.max = '25'; inp.style.width = '48px';
           inp.value = String(b.n || 3);
           inp.addEventListener('change', function() { b.n = parseInt(inp.value, 10) || 0; });
           row.appendChild(inp);
         } else if (b.type === 'xor_byte') {
-          row.appendChild(document.createTextNode('xor byte with mask '));
+          row.appendChild(document.createTextNode('flip switches with key '));
           var mInp = document.createElement('input');
           mInp.type = 'number'; mInp.min = '0'; mInp.max = '255'; mInp.style.width = '54px';
           mInp.value = String(b.mask || 15);
           mInp.addEventListener('change', function() { b.mask = parseInt(mInp.value, 10) || 0; });
           row.appendChild(mInp);
+          row.appendChild(document.createTextNode(' (XOR)'));
         } else if (b.type === 'check_parity') {
-          row.appendChild(document.createTextNode('check even parity (repair odd bit)'));
+          row.appendChild(document.createTextNode('even check: if the 1s are odd, fix lamp 1 (parity)'));
         } else if (b.type === 'for_each') {
-          row.appendChild(document.createTextNode('for each item in packet'));
+          row.appendChild(document.createTextNode('for each number in the message'));
         } else if (b.type === 'if_cond') {
           row.appendChild(document.createTextNode('if '));
           var cSel = document.createElement('select');
@@ -639,9 +641,9 @@
           cSel.addEventListener('change', function() { b.cond = cSel.value; });
           row.appendChild(cSel);
         } else if (b.type === 'define_decodeByte') {
-          row.appendChild(document.createTextNode('define decodeByte'));
+          row.appendChild(document.createTextNode('Decode Letter is:'));
         } else if (b.type === 'call_decodeByte') {
-          row.appendChild(document.createTextNode('call decodeByte'));
+          row.appendChild(document.createTextNode('do Decode Letter'));
         }
 
         var del = document.createElement('button');
@@ -683,7 +685,7 @@
     if (!ws) return;
     ws.innerHTML = '';
     if (state.blocks.length === 0) {
-      ws.innerHTML = '<div class="cb-empty">Click blocks above to build your binary or cipher decoder.</div>';
+      ws.innerHTML = '<div class="cb-empty">Click a block above to start cracking the code.</div>';
       return;
     }
     renderBlockList(state.blocks, ws);
@@ -707,7 +709,7 @@
     var lv = LEVELS[state.levelIdx];
     if (!state.blocks || state.blocks.length === 0) {
       state.wobble = 1;
-      setFeedback('Add at least one decoder block before running the Cyber Vault!', 'retry');
+      setFeedback('Add at least one block first, then press Run Decoder.', 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
       return;
     }
@@ -718,14 +720,14 @@
       saveProgress(lv.id, res.bonus);
       renderLevels();
       spawnConfetti();
-      var bonusTxt = res.bonus ? ' ★ Efficiency Bonus Star!' : '';
-      setFeedback('Vault unlocked! Output "' + res.sim.output + '" matched target in ' + res.used + ' blocks.' + bonusTxt, 'pass');
+      var bonusTxt = res.bonus ? ' ★ Bonus star: you hit the target!' : '';
+      setFeedback('Vault unlocked! You got "' + res.sim.output + '" using ' + res.used + ' blocks.' + bonusTxt, 'pass');
       if ($('cbNextBtn') && state.levelIdx < LEVELS.length - 1) $('cbNextBtn').hidden = false;
       if (window.ThinkaSfx && ThinkaSfx.win) ThinkaSfx.win();
       if (window.ThinkaSynth && ThinkaSynth.playNote) ThinkaSynth.playNote('E5', 0.14);
     } else {
       state.wobble = 1;
-      setFeedback('Check your decoder: ' + res.reason, 'retry');
+      setFeedback('Not yet: ' + res.reason, 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
     }
   }
@@ -746,7 +748,7 @@
           this.g = this.add.graphics();
           var hStyle = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '21px', fontStyle: 'bold', color: '#241C35' };
           var sStyle = { fontFamily: 'Andika, monospace', fontSize: '18px', fontStyle: 'bold', color: '#241C35' };
-          texts.header = this.add.text(36, 22, 'BINARY LAMP REGISTER (8-BIT PLACE VALUES)', hStyle);
+          texts.header = this.add.text(36, 22, 'NUMBER LAMPS (BINARY): ADD UP THE LAMPS THAT ARE ON', hStyle);
           texts.decPill = this.add.text(975, 22, '', hStyle);
 
           for (var i = 0; i < 8; i++) {
@@ -755,18 +757,18 @@
             lampVals.push(this.add.text(lx, 146, '0', { fontFamily: 'Bricolage Grotesque, monospace', fontSize: '34px', fontStyle: 'bold', color: '#241C35' }).setOrigin(0.5));
           }
 
-          texts.dialTitle = this.add.text(260, 248, 'CAESAR CIPHER DIAL', hStyle).setOrigin(0.5);
+          texts.dialTitle = this.add.text(260, 248, 'LETTER SHIFT DIAL', hStyle).setOrigin(0.5);
           texts.dialInfo = this.add.text(260, 415, 'Shift: 0', { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '24px', fontStyle: 'bold', color: '#241C35' }).setOrigin(0.5);
 
-          texts.pktTitle = this.add.text(560, 248, 'SIGNAL PACKET STREAM & PARITY', hStyle);
+          texts.pktTitle = this.add.text(560, 248, 'MESSAGE NUMBERS & EVEN CHECK', hStyle);
           for (var p = 0; p < 6; p++) {
             pktTexts.push(this.add.text(575 + (p % 3) * 245, 305 + Math.floor(p / 3) * 78, '', sStyle));
           }
 
-          texts.vaultTitle = this.add.text(560, 520, 'CYBER VAULT TERMINAL', hStyle);
+          texts.vaultTitle = this.add.text(560, 520, 'CODE VAULT', hStyle);
           texts.targetLine = this.add.text(560, 566, '', { fontFamily: 'monospace', fontSize: '24px', fontStyle: 'bold', color: '#14B8A6' });
           texts.outputLine = this.add.text(560, 614, '', { fontFamily: 'monospace', fontSize: '24px', fontStyle: 'bold', color: '#241C35' });
-          texts.botCaption = this.add.text(260, 688, 'THINKA CYBER BOT · CAT DATA LAB', { fontFamily: 'Andika, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#6B617A' }).setOrigin(0.5);
+          texts.botCaption = this.add.text(260, 688, 'THINKA CODE BOT · SECRET CODE LAB', { fontFamily: 'Andika, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#6B617A' }).setOrigin(0.5);
         },
         update: function(time, delta) {
           var g = this.g;
@@ -792,8 +794,8 @@
           g.lineStyle(3, 0x241C35, 1);
           g.strokeRoundedRect(22, 14, 1322, 198, 18);
 
-          var chPreview = (sim.activeByte >= 32 && sim.activeByte <= 126) ? (' · ASCII "' + String.fromCharCode(sim.activeByte) + '"') : '';
-          texts.decPill.setText('DEC: ' + sim.activeByte + chPreview);
+          var chPreview = (sim.activeByte >= 32 && sim.activeByte <= 126) ? (' · letter "' + String.fromCharCode(sim.activeByte) + '"') : '';
+          texts.decPill.setText('Number: ' + sim.activeByte + chPreview);
 
           for (var i = 0; i < 8; i++) {
             var place = BIT_PLACES[i];
@@ -844,7 +846,7 @@
           g.fillCircle(dcx, dcy, 58);
           g.lineStyle(3, 0x241C35, 1);
           g.strokeCircle(dcx, dcy, 58);
-          texts.dialInfo.setText('Shift: ' + (sim.dialShift >= 0 ? '+' + sim.dialShift : String(sim.dialShift)));
+          texts.dialInfo.setText(sim.dialShift === 0 ? 'Shift: 0' : ('Shift: ' + Math.abs(sim.dialShift) + (sim.dialShift > 0 ? ' forward' : ' back')));
 
           // Thinka Cyber Bot avatar below dial
           var bx = 260;
@@ -877,10 +879,10 @@
               g.fillRoundedRect(px, py, 228, 60, 12);
               g.lineStyle(2.5, pillBorder, 1);
               g.strokeRoundedRect(px, py, 228, 60, 12);
-              var tag = ps.parityFixed ? 'FIXED ✓' : (ps.odd ? 'ODD!' : 'EVEN');
+              var tag = ps.parityFixed ? 'fixed ✓' : (ps.odd ? 'odd: broken!' : 'even: OK');
               pktTexts[p].setText(toBin8(ps.cur) + String.fromCharCode(10) + ps.cur + ' · ' + tag);
             } else if (p === 0 && sim.packetStatus.length === 0) {
-              pktTexts[p].setText(lv.inputText ? ('Input text: "' + lv.inputText + '"') : ('Single byte: ' + toBin8(sim.activeByte)));
+              pktTexts[p].setText(lv.inputText ? ('Input text: "' + lv.inputText + '"') : ('Lamps: ' + toBin8(sim.activeByte)));
             } else {
               pktTexts[p].setText('');
             }
@@ -894,7 +896,7 @@
           g.strokeRoundedRect(524 + wob, 500, 820, 240, 18);
 
           texts.targetLine.setText('TARGET : ' + lv.target);
-          texts.outputLine.setText('OUTPUT : ' + (sim.decoded ? sim.output : '(waiting for Run Decoder)'));
+          texts.outputLine.setText('ANSWER : ' + (sim.decoded ? sim.output : '(press Run Decoder)'));
           texts.outputLine.setColor(vaultPass ? '#1FA463' : (state.wobble > 0.05 ? '#8B6CF6' : '#241C35'));
 
           // Confetti

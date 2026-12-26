@@ -1032,7 +1032,7 @@
       return res;
     }
     if (parsed.program.length > puzzle.cap) {
-      res.error = 'Size ' + parsed.program.length + ' is over the cap of ' + puzzle.cap + '.';
+      res.error = parsed.program.length + ' lines is over the limit of ' + puzzle.cap + '.';
       return res;
     }
     var shown = runJump(parsed, puzzle.inbox, puzzle.pads);
@@ -1614,7 +1614,7 @@
   ];
   var ENEMY = [
     {id: 'patrol', label: 'Patrol', note: 'Walks back and forth on its row.'},
-    {id: 'chase', label: 'Chase', note: 'Steps toward the hero every other tick.'},
+    {id: 'chase', label: 'Chase', note: 'Steps toward the hero every other move.'},
     {id: 'bounce', label: 'Bounce', note: 'Flies diagonally, bouncing off walls.'}
   ];
   var POWER = [

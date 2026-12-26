@@ -49,7 +49,7 @@
     if (tier === 'junior') {
       return [
         {
-          prompt: 'Tap the broken step to squash the purple code bug!',
+          prompt: 'Tap the wrong step to squash the bug!',
           fix: 'Fixed: Move Right instead of Up!',
           rows: [
             {label: '▶  Start at the depot', color: C.fyn},
@@ -73,7 +73,7 @@
     if (tier === 'middle') {
       return [
         {
-          prompt: 'Gremlin Trace: Tap the faulty block in the Arcade Crew program!',
+          prompt: 'Gremlin hunt: tap the block that goes wrong!',
           fix: 'Fixed: Turn Right to stay on the trail!',
           rows: [
             {label: '1.  moveForward(2)', color: C.sky},
@@ -83,7 +83,7 @@
           ]
         },
         {
-          prompt: 'Fix the loop counter bug before the Signal Tower launches!',
+          prompt: 'The loop repeats too many times. Tap that bug!',
           fix: 'Fixed: repeat(4) matches all 4 sea stars!',
           rows: [
             {label: '1.  resetTideBot()', color: C.fyn},
@@ -96,7 +96,7 @@
     }
     return [
       {
-        prompt: 'Studio Debug: Locate and squash the logic bug before launch!',
+        prompt: 'Bug hunt (debugging): find the line that can never work!',
         fix: 'Fixed: score >= target unlocks the launch gate!',
         rows: [
           {label: 'let energy = 10;', color: C.sky},
@@ -106,7 +106,7 @@
         ]
       },
       {
-        prompt: 'Final pre-flight check: squash the off-by-one bug!',
+        prompt: 'Last check before launch: find the loop that never runs!',
         fix: 'Fixed: i < lamps.length lights all 8 lamps!',
         rows: [
           {label: 'const lamps = [1, 2, 3, 4, 5, 6, 7, 8];', color: C.sky},
@@ -309,7 +309,7 @@
           }
 
           var title = tier === 'junior' ? 'Week 8 · Bug Squash & Signal Tower' :
-              (tier === 'middle' ? 'Week 8 · Arcade Debug & Launch' : 'Week 8 · Studio Debug & Launch');
+              (tier === 'middle' ? 'Week 8 · Find the Bug & Launch' : 'Week 8 · Debugging (Fix Bugs) & Launch');
 
           this._hudTitle = this.add.text(22, 22, title, {
             fontFamily: root.ThinkaPhaser.FONTS.display,

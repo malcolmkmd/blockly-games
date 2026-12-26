@@ -21,14 +21,14 @@
       {prompt: 'Which part do you slide a finger on?', answer: 'Trackpad', choices: ['Trackpad', 'Speaker', 'Camera']}
     ],
     intermediate: [
-      {prompt: 'A key press is which step?', answer: 'Input', choices: ['Input', 'Output', 'Storage']},
+      {prompt: 'A key press goes into the computer. That is called?', answer: 'Input', choices: ['Input', 'Output', 'Storage']},
       {prompt: 'The chip that follows instructions is?', answer: 'Processor', choices: ['Processor', 'Screen', 'Cable']},
       {prompt: 'A saved file lives in?', answer: 'Storage', choices: ['Storage', 'Speaker', 'Trackpad']}
     ],
     senior: [
       {prompt: 'RAM is which kind of memory?', answer: 'Working memory', choices: ['Working memory', 'Long-term storage', 'Output']},
-      {prompt: 'The class hub laptop is the?', answer: 'Server', choices: ['Server', 'Client only', 'Printer']},
-      {prompt: 'Your laptop sending progress is a?', answer: 'Client', choices: ['Client', 'Battery', 'Trackpad']}
+      {prompt: 'The hub laptop shares work with the whole class. It is the?', answer: 'Server', choices: ['Server', 'Client only', 'Printer']},
+      {prompt: 'Your laptop sends its progress to the hub. Your laptop is a?', answer: 'Client', choices: ['Client', 'Battery', 'Trackpad']}
     ]
   };
 

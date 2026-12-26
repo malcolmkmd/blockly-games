@@ -1215,7 +1215,7 @@
         }
         document.getElementById('bnPing').textContent =
             xhr.status === 200 ? ('Hub answered in ' + (Date.now() - t0) + ' ms') :
-              'Hub did not answer. Start Class on the teacher laptop.';
+              'Hub did not answer. Ask your Teacher to start the class hub.';
       };
       xhr.send();
     };
@@ -1315,10 +1315,10 @@
     screen: [{id: 'small', label: 'Small screen', cost: 300}, {id: 'big', label: 'Big screen', cost: 700}],
     controls: [{id: 'two', label: '2 buttons', cost: 200}, {id: 'stick', label: 'Joystick + 4', cost: 450},
       {id: 'keys', label: 'Keyboard', cost: 500}],
-    speaker: [{id: 'none', label: 'No speaker', cost: 0}, {id: 'mono', label: 'Mono', cost: 150},
-      {id: 'stereo', label: 'Stereo', cost: 280}],
-    cart: [{id: '8', label: '8 sprite slots', cost: 200}, {id: '16', label: '16 sprite slots', cost: 400},
-      {id: '32', label: '32 sprite slots', cost: 700}],
+    speaker: [{id: 'none', label: 'No speaker', cost: 0}, {id: 'mono', label: 'One speaker', cost: 150},
+      {id: 'stereo', label: 'Two speakers', cost: 280}],
+    cart: [{id: '8', label: '8 characters', cost: 200}, {id: '16', label: '16 characters', cost: 400},
+      {id: '32', label: '32 characters', cost: 700}],
     wrap: [{id: 'ember', label: 'Ember wrap', cost: 80}, {id: 'sky', label: 'Sky wrap', cost: 80}]
   };
 
@@ -1330,6 +1330,13 @@
     storage: [{id: 'hdd500', label: 'HDD 500 GB', cost: 500}, {id: 'ssd128', label: 'SSD 128 GB', cost: 700},
       {id: 'ssd256', label: 'SSD 256 GB', cost: 1100}, {id: 'ssd512', label: 'SSD 512 GB', cost: 1800}],
     screen: [{id: 'hd', label: 'HD screen', cost: 900}, {id: 'fhd', label: 'FHD screen', cost: 1400}]
+  };
+
+  // Slot headings in plain words. Grades 7–9 see the real term with its meaning.
+  var SLOT_NAMES = {
+    screen: 'Screen', controls: 'Controls', speaker: 'Sound', cart: 'Game cartridge · how many characters',
+    wrap: 'Colour wrap', cpu: 'CPU · the brain that does the work', ram: 'RAM · short-term memory for open apps',
+    storage: 'Storage · keeps files (SSD is faster than HDD)'
   };
 
   function machineCost(spec, pick) {
@@ -1360,11 +1367,11 @@
       var pct = Math.min(100, Math.round(cost / budget * 100));
       var html = '<div class="bn-card bn-machine" data-critical>';
       html += '<div class="bn-machine-grid"><p class="bn-kicker">' +
-          (senior ? 'Spec your dev machine' : 'Build your cabinet') + '</p>';
+          (senior ? 'Choose your coding computer' : 'Build your arcade cabinet') + '</p>';
       html += '<p class="bn-quote">Stay inside ' + (senior ? 'R6 500' : 'T$2 000') +
           '. Tap a part, or drag it into the drawing.</p>';
       Object.keys(spec).forEach(function(key) {
-        html += '<div><p class="bn-kicker">' + key + '</p>';
+        html += '<div><p class="bn-kicker">' + esc(SLOT_NAMES[key] || key) + '</p>';
         spec[key].forEach(function(item) {
           html += '<button type="button" class="bn-opt' + (pick[key] === item.id ? ' is-on' : '') +
             '" data-key="' + key + '" data-id="' + item.id + '" data-critical>' +

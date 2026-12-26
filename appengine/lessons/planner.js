@@ -214,7 +214,7 @@
     }).join('');
     return '<header class="kl-hud rt-hud pl-hud">' +
       '<a class="pr-back" href="index.html">Lessons</a>' +
-      '<span class="pr-title">W6 · ' + esc(opts.title) + '</span>' +
+      '<span class="pr-title">Week 6 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip" id="plCrew">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">' + ART().icon('db', 'rt-chipico') + 'CAT Desk · Seed Bank</span>' : '') +
       (run.overtime ? '<span class="pr-chip pr-chip--rush">Keep going</span>' : '') +
@@ -595,21 +595,21 @@
     var k = 0;
     var done = [];
     var busy = false;
-    var lines = ['Bigger seed goes down at each comparator.', 'Pick the rule that works in both gardens.'];
+    var lines = ['At each check, the taller packet goes down.', 'Pick the rule that works in both gardens.'];
     var centre = '<div class="pr-card rt-boardcard pl-netcard" data-critical>' +
-      '<div class="rt-boardhead"><span class="rt-tag">Explore</span><b>Sorting network · seed packets by height</b><span class="rt-readout" id="plReadout">Comparator 1 of 5</span></div>' +
+      '<div class="rt-boardhead"><span class="rt-tag">Explore</span><b>Sorting machine · seed packets by height</b><span class="rt-readout" id="plReadout">Check 1 of 5</span></div>' +
       '<div class="rt-boardwrap pl-netwrap" id="plNet"></div></div>';
     var right = '<div class="pr-card pl-compcard">' +
-      '<p class="pr-kicker">You are the comparator</p>' +
+      '<p class="pr-kicker">You are the checker</p>' +
       '<div class="pl-vs" id="plVs"></div>' +
       '<p class="pr-task" data-critical>Is the top packet taller? Then swap.</p>' +
       '<div class="pl-swaprow"><button type="button" class="pr-go pl-swap" id="plSwap" data-critical>Swap</button>' +
       '<button type="button" class="pr-back pl-keep" id="plKeep" data-critical>Keep</button></div>' +
-      '<p class="pr-small">One rule, five times: <code>if top &gt; bottom → swap</code>. That rule is an algorithm.</p>' +
+      '<p class="pr-small">One rule, five times: <code>if top &gt; bottom → swap</code>. That rule is an algorithm: a step-by-step plan.</p>' +
       '<p class="pr-oops" id="plOops" role="status"></p></div>';
-    shell(ctx, {title: 'Sorting network', pips: pipsAt(0, 2), pipNames: exploreNames(r.grade), stats: stats()},
-        exploreRail(0, 'Explore · Fynbos Garden', 'Sort the seed packets', lines, 'Shortest packet on top. Same rule at every comparator.'),
-        centre, right, 'At each lit comparator: swap if the top packet is taller, keep if not · mistakes are purple and free');
+    shell(ctx, {title: 'Sorting machine', pips: pipsAt(0, 2), pipNames: exploreNames(r.grade), stats: stats()},
+        exploreRail(0, 'Explore · Fynbos Garden', 'Sort the seed packets', lines, 'Shortest packet on top. Same rule at every check.'),
+        centre, right, 'At each lit check: swap if the top packet is taller, keep if not · mistakes are purple and free');
     mountBot('point');
 
     function paint(out) {
@@ -679,7 +679,7 @@
     var e = B().EXPLORE_RULE;
     var puzzle = B().exploreRulePuzzle();
     var busy = false;
-    var lines = ['Bigger seed goes down at each comparator.', 'Pick the rule that works in both gardens.'];
+    var lines = ['At each check, the taller packet goes down.', 'Pick the rule that works in both gardens.'];
     var centre = '<div class="pr-card rt-boardcard pl-twocard" data-critical>' +
       '<div class="rt-boardhead"><span class="rt-tag">Explore</span><b>One plan · two gardens</b><span class="rt-readout" id="plReadout">Same blocks run in both gardens.</span></div>' +
       '<div class="pl-twin">' + [0, 1].map(function(gi) {
@@ -1201,8 +1201,8 @@
       '<p class="pr-task" data-critical>' + esc(puzzle.task) + '</p>' +
       '<span class="rt-twist">' + esc({jumpz: 'New: JUMPZ', jumpn: 'New: JUMPN', 'loop-back': 'New: a loop inside the loop',
         'jumpz+add': 'Overtime: a total and a stop sign'}[puzzle.introduces] || 'New twist') + '</span>' +
-      meters([{label: 'Size par', id: 'plSizePar', value: puzzle.sizePar}, {label: 'Speed par', id: 'plSpeedPar', value: puzzle.speedPar},
-        {label: 'Size cap', id: 'plCap', value: puzzle.cap}, {label: 'Runs', id: 'plRuns', value: '0'}]) +
+      meters([{label: 'Line target', id: 'plSizePar', value: puzzle.sizePar}, {label: 'Step target', id: 'plSpeedPar', value: puzzle.speedPar},
+        {label: 'Line limit', id: 'plCap', value: puzzle.cap}, {label: 'Runs', id: 'plRuns', value: '0'}]) +
       '<ul class="rt-ops pl-ops">' + puzzle.ops.map(function(op) {
         return '<li><b>' + op + (B().JUMP_SLOT[op] ? ' n' : (B().JUMP_TARGET[op] ? ' a' : '')) + '</b>' + esc(OP_HELP[op]) + '</li>';
       }).join('') + '</ul>' +
@@ -1227,11 +1227,11 @@
       }).join('') + '</span>' : '') + '<span class="rt-padpick">label ' + B().JUMP_LABELS.map(function(l, k) {
         return '<button type="button" class="rt-padbtn pl-labbtn' + (k === 0 ? ' is-on' : '') + '" data-lab="' + l + '">' + l + '</button>';
       }).join('') + '</span></div>' +
-      '<div class="rt-count"><span>Size <b id="plCount">0</b> / ' + puzzle.cap + '</span><span id="plErr" class="rt-err"></span></div>' +
+      '<div class="rt-count"><span>Lines <b id="plCount">0</b> / ' + puzzle.cap + '</span><span id="plErr" class="rt-err"></span></div>' +
       '<button type="button" class="pr-go rt-run" id="plRun" data-critical>' + ART().icon('run', 'rt-ico') + 'Run the relay</button></div>';
     shell(ctx, {title: overtime ? 'Keep going' : 'Signal Relays', pips: pipsAt(overtime ? 0 : index, overtime ? 1 : flow.length),
       pipNames: overtime ? ['Overtime'] : flow, stats: stats()}, left, centre, right,
-    'One instruction per line · a label is a word and a colon (top:) · JUMP top goes back there · labels don\'t count towards size');
+    'One instruction per line · a label is a word and a colon (top:) · JUMP top goes back there · labels don\'t count as lines');
     mountBot(index === 0 ? 'wave' : 'think');
     var code = document.getElementById('plCode');
     var gutter = document.getElementById('plGutter');
@@ -1344,7 +1344,7 @@
         return;
       }
       if (p.program.length > puzzle.cap) {
-        oops(ctx, 'Size ' + p.program.length + ' is over the cap of ' + puzzle.cap + '. Trim a line.', false);
+        oops(ctx, p.program.length + ' lines is over the limit of ' + puzzle.cap + '. Remove a line.', false);
         return;
       }
       st.busy = true;
@@ -1370,7 +1370,7 @@
           saveRelayBest(puzzle, result);
           var atPar = check.size <= puzzle.sizePar;
           pose('cheer');
-          quip(atPar ? 'Size par. Lean relay.' : 'Delivered. Size par is ' + puzzle.sizePar + '.');
+          quip(atPar ? 'Line target met. Lean relay.' : 'Delivered. The line target is ' + puzzle.sizePar + '.');
           document.getElementById('plReadout').textContent = 'Outbox matches · size ' + check.size + ' · ' + check.steps + ' steps.';
           stamp(ctx.root.querySelector('.pl-stationcard'), 'Size ' + check.size + ' · speed ' + check.steps);
           if (overtime) {
@@ -1640,7 +1640,7 @@
       }).join('') + '</ol>' +
       '<div class="pl-request pl-request--card"><span class="pl-req-ico">' + ART().icon('send', 'rt-ico') + '</span><p data-critical id="plReq">' + esc(request.text) + '</p></div>' +
       '<span class="rt-twist">' + esc((overtime ? 'Overtime: ' : 'New: ') + request.adds) + '</span>' +
-      meters([{label: 'Edit par', id: 'plEditPar', value: request.par}, {label: 'Edits', id: 'plEdits', value: '0'}]) +
+      meters([{label: 'Edit target', id: 'plEditPar', value: request.par}, {label: 'Edits', id: 'plEdits', value: '0'}]) +
       '<button type="button" class="pr-hintbtn kl-hintbtn" id="plHint" data-critical>Odd record out · hint</button>' +
       '<p class="pr-oops" id="plOops" role="status"></p>' +
       botBlock(index === 0 ? 'Fields have types. Match the value to the type.' :
@@ -1847,7 +1847,7 @@
       }
       saveQueryBest(result);
       pose('cheer');
-      quip(st.edits <= request.par ? 'Sent at edit par. Clean query.' : 'Sent. Edit par was ' + request.par + '.');
+      quip(st.edits <= request.par ? 'Sent within the edit target. Clean query.' : 'Sent. The edit target was ' + request.par + '.');
       stamp(ctx.root.querySelector('.pl-desk'), request.count ? 'Sent · ' + ran.count : 'Sent · ' + ran.count + ' records');
       if (overtime) {
         if (root.ThinkaBonus && ThinkaBonus.recordRound) {
@@ -2183,11 +2183,11 @@
     var c0 = cart();
     var lv = levelTiles();
     var left = '<div class="pr-card pl-rulecardrail">' +
-      '<p class="pr-kicker">Your cart · Rules · choice point</p><h2 class="pr-h">Choose your rules</h2>' +
+      '<p class="pr-kicker">Your game · Rules · your choice</p><h2 class="pr-h">Choose your rules</h2>' +
       choiceGroups(rules) + '</div>';
     var centre = '<div class="pr-card pl-previewcard" data-critical>' +
       '<div class="rt-boardhead"><span class="rt-tag pl-tag">Preview</span><b>' + esc(c0.title || 'My game') + ' · Level 1</b>' +
-        '<span class="rt-readout">' + (lv.own ? 'Your W5 level' : 'A starter level (no Level 1 yet)') + '</span>' +
+        '<span class="rt-readout">' + (lv.own ? 'Your Week 5 level' : 'A starter level (no Level 1 yet)') + '</span>' +
         '<button type="button" class="pr-back" id="plReplay" data-critical>Replay</button></div>' +
       '<div class="pl-simhud" id="plSimHud"></div>' +
       '<div class="pl-simwrap" id="plSim"></div></div>';
@@ -2207,7 +2207,7 @@
       }).join('');
       var res = sim.replay(rules);
       var bal = B().balanceCheck(c0.balance, rules, res.items);
-      document.getElementById('plBalance').textContent = bal ? 'W4 Ledger target ' + bal.target + ': ' + (bal.ok ? 'reachable (up to ' + bal.max + ')' :
+      document.getElementById('plBalance').textContent = bal ? 'Week 4 Ledger target ' + bal.target + ': ' + (bal.ok ? 'reachable (up to ' + bal.max + ')' :
           'out of reach (max ' + bal.max + '). Raise the points?') : 'Up to ' + maxScore(res.items) + ' points on this level.';
     }
 
@@ -2221,7 +2221,7 @@
 
     bindChoices(ctx, rules, function(key) {
       touched[key] = 1;
-      quip({win: 'The win rule decides when the game ends.', enemy: 'Your rival now follows that rule every tick.',
+      quip({win: 'The win rule decides when the game ends.', enemy: 'Your rival now follows that rule on every move.',
         powerUp: 'One power-up, first pickup only.', points: 'Points per collectible.', combo: 'Streaks pay double.'}[key] || 'Watch the preview.');
       paint();
     });
@@ -2262,7 +2262,7 @@
       return writesEnemy ? B().enemyName(rules) + '(e, hero)' : 'score()';
     };
     var left = '<div class="pr-card pl-rulecardrail">' +
-      '<p class="pr-kicker">Your cart · Rules · choice point</p><h2 class="pr-h">Rules in code</h2>' +
+      '<p class="pr-kicker">Your game · Rules · your choice</p><h2 class="pr-h">Rules in code</h2>' +
       choiceGroups(rules) + '</div>';
     var centre = '<div class="pr-card pl-console" data-critical>' +
       '<div class="rt-boardhead"><span class="rt-tag">Signal Console</span><b>' + esc(c0.title || 'My game') + ' · rules.js</b>' +
@@ -2276,8 +2276,8 @@
     var right = '<div class="pr-card pl-simcard">' +
       '<p class="pr-kicker">Live preview · 240×136</p>' +
       '<div class="pl-screen"><div class="pl-simhud" id="plSimHud"></div><div class="pl-simwrap" id="plSim"></div></div>' +
-      '<p class="pr-small">' + (writesEnemy ? 'Your W5 level, played with your rival function. Change a line and watch it move.' :
-        'Your W5 level, your rival rule, your score(). Edit a number and watch.') + '</p>' +
+      '<p class="pr-small">' + (writesEnemy ? 'Your Week 5 level, played with your rival function. Change a line and watch it move.' :
+        'Your Week 5 level, your rival rule, your score(). Edit a number and watch.') + '</p>' +
       '<p class="pr-oops" id="plOops" role="status"></p>' +
       '<div class="rt-saverow"><button type="button" class="pr-back" id="plReplay" data-critical>Replay</button>' +
       '<button type="button" class="pr-go" id="plSaveRules" data-critical>Save · v0.2</button></div></div>';
@@ -2326,7 +2326,7 @@
       if (enemyPre) {
         enemyPre.textContent = B().enemySource(rules);
       }
-      document.getElementById('plReadout').textContent = fnName() + (writesEnemy ? ' runs every rival tick' : ' runs on every pickup');
+      document.getElementById('plReadout').textContent = fnName() + (writesEnemy ? ' runs every time the rival moves' : ' runs on every pickup');
       compiled = compile();
       paintGutter(compiled.ok ? -1 : (compiled.line === undefined ? -1 : compiled.line));
       var cases = compiled.cases || [];
@@ -2351,7 +2351,7 @@
         edited = false;
       }
       quip(writesEnemy ? ({enemy: rules.enemy === 'chase' ? 'chase() is half-written. Add up and down.' : 'Read ' + B().enemyName(rules) +
-        '(): it returns one move per tick.', win: 'RULES.win decides when the game ends.'}[key] || 'RULES changed. Watch the preview.') :
+        '(): it returns one move each turn.', win: 'RULES.win decides when the game ends.'}[key] || 'RULES changed. Watch the preview.') :
         ({enemy: 'The rival function changed: read it.', win: 'RULES.win decides when the game ends.', powerUp: 'One power-up, first pickup only.'}[key] ||
           'score() was rewritten from your numbers.'));
       paint();
@@ -2398,7 +2398,7 @@
     var ok = root.ThinkaCart ? ThinkaCart.patch('rules', record) : true;
     if (!ok) {
       btn.disabled = false;
-      oops(ctx, 'The cart is full (40 KB). Trim your code a little.', false);
+      oops(ctx, 'Your game file is full (40 KB). Trim your code a little.', false);
       return;
     }
     // The saved preview plays exactly the saved code (Studio Crew) or the blocks (Arcade Crew).
@@ -2414,7 +2414,7 @@
     r.score += 150;
     paintScore(ctx);
     pose('proud');
-    quip('Rules saved. Your cart is v0.2.');
+    quip('Rules saved. Your game is now version 0.2.');
     stamp(host, 'Rules saved · v0.2');
     root.setTimeout(function() { finishLesson(ctx); }, wait(ctx, 700));
   }

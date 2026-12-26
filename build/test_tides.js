@@ -335,7 +335,7 @@ test('console diagnostics: 8 spr lines instead of a loop break the cap; spawning
     [0, 1, 2, 3, 4, 5, 6, 7].map((i) => '  spr(CRAB, crabs[' + i + '].x, crabs[' + i + '].y);').join('\n'));
   assert.ok(B.runConsole(unrolled, {frames: 2}).ok, 'the unrolled version draws the crabs');
   const res = B.consoleCheck(draw, unrolled);
-  assert.ok(res.over && /over the cap/.test(res.why), 'but needs more lines than the cap allows');
+  assert.ok(res.over && /over the limit of/.test(res.why), 'but needs more lines than the cap allows');
   const spawn = B.consoleFor(8, 'c8-spawn', 1, {maxEntities: 12});
   const noCap = B.consoleCheck(spawn, spawn.ref.replace(' && crabs.length < MAX', ''));
   assert.ok(!noCap.ok && /over your machine's MAX of 12/.test(noCap.why), noCap.why);

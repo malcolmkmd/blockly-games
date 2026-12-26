@@ -54,18 +54,18 @@
     if (tier === 'middle') {
       return [
         {id: 'track', kind: 'hover', prompt: 'Hold your pointer inside the glowing firefly ring!', targetR: 38, count: 1, moving: true},
-        {id: 'click', kind: 'click', prompt: 'Click all 3 precision beacons accurately!', targetR: 36, count: 3},
+        {id: 'click', kind: 'click', prompt: 'Click all 3 beacons, right in the middle!', targetR: 36, count: 3},
         {id: 'dblclick', kind: 'dblclick', prompt: 'Double-click the crystal core to charge it!', targetR: 38, count: 1},
         {id: 'rclick', kind: 'rclick', prompt: 'Right-click the purple shield to inspect it!', targetR: 40, count: 1},
         {id: 'drag', kind: 'drag', prompt: 'Drag the power cell into Thinka Bot\u2019s docking port!', targetR: 40, count: 1}
       ];
     }
     return [
-      {id: 'track', kind: 'hover', prompt: 'Track the orbital studio beacon smoothly!', targetR: 32, count: 1, moving: true, fast: true},
-      {id: 'dblclick', kind: 'dblclick', prompt: 'Double-click the studio node to activate it!', targetR: 32, count: 1},
-      {id: 'rclick', kind: 'rclick', prompt: 'Right-click the locked module to inspect properties!', targetR: 34, count: 1},
-      {id: 'drag', kind: 'drag', prompt: 'Drag the sprite module into its exact slot!', targetR: 34, count: 1},
-      {id: 'precision', kind: 'click', prompt: 'Click all 4 studio targets with high accuracy!', targetR: 30, count: 4}
+      {id: 'track', kind: 'hover', prompt: 'Keep your pointer on the moving beacon!', targetR: 32, count: 1, moving: true, fast: true},
+      {id: 'dblclick', kind: 'dblclick', prompt: 'Double-click the studio light to switch it on!', targetR: 32, count: 1},
+      {id: 'rclick', kind: 'rclick', prompt: 'Right-click the locked box to see its menu!', targetR: 34, count: 1},
+      {id: 'drag', kind: 'drag', prompt: 'Drag the game picture into its exact slot!', targetR: 34, count: 1},
+      {id: 'precision', kind: 'click', prompt: 'Click all 4 studio targets without missing!', targetR: 30, count: 4}
     ];
   }
 
@@ -414,7 +414,7 @@
         _finishAll: function() {
           completed = true;
           this._feedbackText.setColor('#1FA463');
-          this._feedbackText.setText('Week 2 Phaser Lab Complete! Accuracy ' + accuracy() + '%');
+          this._feedbackText.setText('Week 2 done! You hit ' + accuracy() + '% of your clicks.');
           this._spawnBurst(W * 0.5, H * 0.5, C.sun);
           if (opts.onComplete) {
             opts.onComplete({

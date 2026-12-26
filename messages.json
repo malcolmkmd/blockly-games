@@ -49,11 +49,11 @@
   },
   "Games.linesOfCode1": {
     "desc": "alert - Displayed when a level is complete.",
-    "msg": "You solved this level with 1 line of JavaScript:"
+    "msg": "You solved this level with 1 line of JavaScript (real code):"
   },
   "Games.linesOfCode2": {
     "desc": "alert - Displayed when a level is complete.  %1 is an integer greater than 1.",
-    "msg": "You solved this level with %1 lines of JavaScript:"
+    "msg": "You solved this level with %1 lines of JavaScript (real code):"
   },
   "Games.nextLevel": {
     "desc": "alert - This is displayed when the user solves the level, inviting them to procede to the next level of difficulty.  %1 is an integer greater than 1.",
@@ -63,17 +63,17 @@
     "desc": "alert - This is displayed when the user solves the most difficult level and is going to go to the next game.",
     "msg": "Are you ready for the next challenge?"
   },
- "Games.submitTitle": {
+  "Games.submitTitle": {
     "desc": "Label in front of a field where the user is requested to type a title for their work.\n{{Identical|Title}}",
-     "msg": "Title:"
+    "msg": "Title:"
   },
   "Games.linkTooltip": {
     "desc": "tooltip - Pressing this button will cause the current program to be saved and for a URL to be shown to later retrieve it.",
     "msg": "Save and link to blocks."
   },
- "Games.runTooltip": {
+  "Games.runTooltip": {
     "desc": "tooltip - Pressing this button runs the computer program the user has written.",
-     "msg": "Run the program you wrote."
+    "msg": "Run your blocks and watch what happens."
   },
   "Games.runProgram": {
     "desc": "button label - Pressing this button runs the computer program the user has written.",
@@ -81,7 +81,7 @@
   },
   "Games.resetTooltip": {
     "desc": "tooltip - Pressing this button restores the player to the start position and enables the user's program to be run again.",
-    "msg": "Stop the program and reset the level."
+    "msg": "Stop and go back to the start."
   },
   "Games.resetProgram": {
     "desc": "button label - Pressing this button causes the output of the program to be erased but does not delete the user's program).\n{{Identical|Reset}}",
@@ -137,7 +137,7 @@
   },
   "Games.xmlError": {
     "desc": "alert - There was a problem loading a file previously saved by the user.  The most likely reason for the problem is that it was created with an earlier, incompatible version of Blockly.  This message will be followed by technical information useful to engineers trying to understand the problem.",
-    "msg": "Could not load your saved file. Perhaps it was created with a different version of Blockly?"
+    "msg": "Could not open your saved blocks. Try starting this level again."
   },
   "Games.submitted": {
     "desc": "alert - After the user has submitted his/her program to the gallery, it must wait for approval.  Please make this message funny!",
@@ -153,7 +153,7 @@
   },
   "Games.breakLink": {
     "desc": "Warning dialog. Options are 'OK' and 'Cancel'.",
-    "msg": "Once you start editing JavaScript, you can't go back to editing blocks. Is this OK?"
+    "msg": "Once you change the JavaScript, you can't go back to blocks. Is that OK?"
   },
   "Games.blocks": {
     "desc": "Label on a tab that contains blocks editor.\n{{Identical|Block}}",
@@ -165,7 +165,7 @@
   },
   "Games.helpAbort": {
     "desc": "callout - This dialog gives the user the option to skip this level.",
-    "msg": "This level is extremely difficult. Would you like to skip it and go onto the next game? You can always come back later."
+    "msg": "This level is very tricky. Do you want to skip it and try the next game? You can come back later."
   },
   "Index.clear": {
     "desc": "Confirmation prompt for deleting all the user's data.",
@@ -265,23 +265,23 @@
   },
   "Puzzle.traits": {
     "desc": "Prompt for a couple of traits of an animal (e.g. Duck: feathers, beak).\n{{Identical|Trait}}",
-    "msg": "traits:"
+    "msg": "it has:"
   },
   "Puzzle.error0": {
     "desc": "A congratulatory message displayed if the user placed all of the blocks correctly.\n\nParameters:\n* %1 - number of blocks correctly placed.  It is always an integer greater than 1.\n\nThe use of a new line character is optional.",
-    "msg": "Perfect!\nAll %1 blocks are correct."
+    "msg": "Perfect!\nAll %1 blocks are in the right place."
   },
   "Puzzle.error1": {
     "desc": "An encouraging error message displayed if the user placed all blocks except 1 correctly.\n\nIf the number of incorrect blocks is 2 or more, Puzzle.error2 is used instead.",
-    "msg": "Almost! One block is incorrect."
+    "msg": "Almost! One block is in the wrong place."
   },
   "Puzzle.error2": {
     "desc": "An error message displayed if the user misplaced multiple blocks.\n\nParameters:\n* %1 - number of blocks incorrectly placed, which is always greater than 1 (or the message Puzzle.error1 would be used).",
-    "msg": "%1 blocks are incorrect."
+    "msg": "%1 blocks are in the wrong place. Keep going!"
   },
   "Puzzle.tryAgain": {
     "desc": "A message indicating that a visually distinguished block is incorrect and that the user should try to fix it.\n\nThe use of a new line character is optional.",
-    "msg": "The highlighted block is not correct.\nKeep trying."
+    "msg": "The glowing block is in the wrong place.\nTry again."
   },
   "Puzzle.checkAnswers": {
     "desc": "A label on a button the user can press to check his/her answers.",
@@ -289,7 +289,7 @@
   },
   "Puzzle.helpText": {
     "desc": "Instructions for the puzzle.  For context, see [https://blockly.games/puzzle Blockly Puzzle].",
-    "msg": "For each animal (green), attach its picture, choose its number of legs, and make a stack of its traits."
+    "msg": "For each green animal block: snap on its picture, pick how many legs it has, and stack the things it has (like fur or feathers)."
   },
   "Maze.moveForward": {
     "desc": "block text - Imperative or infinitive of a verb for a person moving (walking) in the direction he/she is facing.",
@@ -309,7 +309,7 @@
   },
   "Maze.helpIfElse": {
     "desc": "callout - This is shown when the 'if-else' block is introduced.  For 'if-else' concatenate the words for 'if' and 'else/otherwise'.",
-    "msg": "If-else blocks will do one thing or the other."
+    "msg": "An 'if / else' block does one thing or the other, never both."
   },
   "Maze.pathAhead": {
     "desc": "[[Translating:Blockly#Drop-Down_Menus dropdown]] - Condensed form of 'if there is a path ahead', as in: 'if path ahead, go forward'.  Prefer translation that has text in common with 'if path to the left' and 'if path to the right'.",
@@ -329,23 +329,23 @@
   },
   "Maze.moveForwardTooltip": {
     "desc": "tooltip - Moves the icon on the screen representing the player forward one square on the maze board.",
-    "msg": "Moves the player forward one space."
+    "msg": "Moves one square forward."
   },
   "Maze.turnTooltip": {
     "desc": "tooltip - Turns the icon on the screen representing the player 90 degrees counter-clockwise (left) or clockwise (right).",
-    "msg": "Turns the player left or right by 90 degrees."
+    "msg": "Turns left or right, a quarter turn (90°)."
   },
   "Maze.ifTooltip": {
     "desc": "tooltip - 'path' refers to a path through a maze.",
-    "msg": "If there is a path in the specified direction, then do some actions."
+    "msg": "If there is a path that way, do the blocks inside."
   },
   "Maze.ifelseTooltip": {
     "desc": "tooltip - 'path' refers to a path through a maze.",
-    "msg": "If there is a path in the specified direction, then do the first block of actions. Otherwise, do the second block of actions."
+    "msg": "If there is a path that way, do the first blocks. If not, do the second blocks."
   },
   "Maze.whileTooltip": {
     "desc": "tooltip - Repeat the enclosed commands until the maze has been successfully completed (the end point reached).",
-    "msg": "Repeat the enclosed actions until finish point is reached."
+    "msg": "Keep doing the blocks inside until you reach the flag."
   },
   "Maze.capacity0": {
     "desc": "warning - No more blocks may be added until some are removed.  Please include '%0' in the translated string.  It will be replaced with '0' and made bold.",
@@ -373,15 +373,15 @@
   },
   "Maze.helpOneTopBlock": {
     "desc": "callout - This is displayed if a user attempts to run a program composed of multiple stacks of blocks, letting them know they need to create a single stack.",
-    "msg": "On this level, you need to stack together all of the blocks in the white workspace."
+    "msg": "On this level, join all your blocks into one stack in the white area."
   },
   "Maze.helpRun": {
     "desc": "callout - This is shown after the user has created a program on the first level.",
-    "msg": "Run your program to see what happens."
+    "msg": "Press Run to see what happens."
   },
   "Maze.helpReset": {
     "desc": "callout - This is shown after the user has run a program that does not solve the maze.",
-    "msg": "Your program didn't solve the maze. Press 'Reset' and try again."
+    "msg": "That didn't reach the flag. Press 'Reset' and try again."
   },
   "Maze.helpRepeat": {
     "desc": "callout - This is shown when the 'repeat' block is introduced.  The word 'path' refers to a path through a maze, and 'block' refers to a child's building block.",
@@ -389,7 +389,7 @@
   },
   "Maze.helpCapacity": {
     "desc": "callout - This is shown after the user has used all the blocks permitted on this level.",
-    "msg": "You have used up all the blocks for this level. To create a new block, you first need to delete an existing block."
+    "msg": "You have used all the blocks for this level. To add a new block, delete one first."
   },
   "Maze.helpRepeatMany": {
     "desc": "callout - This is a hint that the user should place a second block inside of a a 'repeat' block.",
@@ -397,19 +397,19 @@
   },
   "Maze.helpSkins": {
     "desc": "callout - This is a hint that the user can change the appearance of the player that moves within the maze.",
-    "msg": "Choose your favourite player from this menu."
+    "msg": "Pick your favourite player here."
   },
   "Maze.helpIf": {
     "desc": "callout - This is shown when the 'if' block is introduced.  An example of an 'if' block is: 'if there is a path to the left, turn left'.",
-    "msg": "An 'if' block will do something only if the condition is true. Try turning left if there is a path to the left."
+    "msg": "An 'if' block only runs when its question is true. Try: turn left if there is a path to the left."
   },
   "Maze.helpMenu": {
     "desc": "callout - %1 will be replaced with an image of the dropdown menu that the user needs to click.",
-    "msg": "Click on %1 in the 'if' block to change its condition."
+    "msg": "Click %1 in the 'if' block to change its question."
   },
   "Maze.helpWallFollow": {
     "desc": "callout - This advises the user to solve a maze by keeping his/her left hand in contact with the wall while proceeding through it.  The final sentence is a warning that only advanced programmers should attempt this problem, as beginners tend to get frustrated.",
-    "msg": "Can you solve this complicated maze? Try following the left-hand wall. Advanced programmers only!"
+    "msg": "Can you solve this big maze? Try keeping the wall on your left the whole way. A tricky one!"
   },
   "Maze.repeatTimes": {
     "desc": "block text - Imperative or infinitive of a verb to repeat the following commands a fixed number of times.  %1 will be replaced by a number the user types in.",
@@ -417,7 +417,7 @@
   },
   "Maze.repeatTimesTooltip": {
     "desc": "tooltip - Repeat the enclosed commands a fixed number of times.",
-    "msg": "Do the enclosed actions the given number of times."
+    "msg": "Do the blocks inside this many times."
   },
   "Maze.whilePath": {
     "desc": "block text - Imperative or infinitive of a verb to repeat the following commands for as long as a path exists in a direction.  This is followed by a dropdown menu of directions.",
@@ -425,7 +425,7 @@
   },
   "Maze.whilePathTooltip": {
     "desc": "tooltip - Repeat the enclosed commands for as long as there is a path in the chosen direction.",
-    "msg": "Do the enclosed actions while there is a path in this direction."
+    "msg": "Keep doing the blocks inside while there is a path that way."
   },
   "Maze.helpRepeatCount": {
     "desc": "callout - This is shown when the counted 'repeat' block is introduced.  The word 'block' refers to a child's building block.",
@@ -481,7 +481,7 @@
   },
   "Maze.unlockUnit": {
     "desc": "button - Asks the teacher for a password so the class can skip ahead to a locked topic.",
-    "msg": "Unlock with teacher password"
+    "msg": "Ask your Teacher to unlock this"
   },
   "Maze.explainNext": {
     "desc": "button - Goes to the next page of a topic's picture-book explainer.",
@@ -665,51 +665,59 @@
   },
   "Bird.heading": {
     "desc": "block text - the compass direction toward which a traveler or vehicle is or should be moving; course.\n{{Identical|Heading}}",
-    "msg": "heading"
+    "msg": "fly at angle"
   },
   "Bird.noWormTooltip": {
     "desc": "tooltip - The bird wants to get the worm.",
-    "msg": "The condition when the bird has not gotten the worm."
+    "msg": "True until the bird picks up the worm."
   },
   "Bird.headingTooltip": {
     "desc": "tooltip - Move in the direction of the given angle, where 0 means going horizontally to the right, and 90 straight up and 270 straight down.",
-    "msg": "Move in the direction of the given angle: 0 is to the right, 90 is straight up, etc."
+    "msg": "Fly at this angle: 0° goes right →, 90° goes up ↑, 180° goes left ←, 270° goes down ↓."
   },
   "Bird.positionTooltip": {
     "desc": "tooltip - (x, y) marks the coordinate of bird, (0, 0) is the bottom left corner and (100, 100) top right.",
-    "msg": "x and y mark the bird's position. When x = 0 the bird is near the left edge, when x = 100 it's near the right edge. When y = 0 the bird is at the bottom, when y = 100 it's at the top."
+    "msg": "x = how far across (0 is the left edge, 100 is the right edge). y = how far up (0 is the bottom, 100 is the top)."
   },
   "Bird.helpHeading": {
     "desc": "callout - This is shown as instruction for the first level.",
-    "msg": "Change the heading angle to make the bird get the worm and land in her nest."
+    "msg": "Change the angle so the bird flies through the worm and lands in her nest. 0° is right, 90° is up."
   },
   "Bird.helpHasWorm": {
     "desc": "callout - This is shown when the 'does not have worm' block is introduced.",
-    "msg": "Use this block to go in one heading if you have the worm, or a different heading if you don't have the worm."
+    "msg": "Use this block to fly one way if you don't have the worm yet, and another way once you do."
   },
   "Bird.helpX": {
     "desc": "callout - This is shown when the 'x smaller than 50' block is introduced.",
-    "msg": "'x' is your current horizontal position. Use this block to go in one heading if 'x' is less than a number, or a different heading otherwise."
+    "msg": "'x' is how far across you are (0 = left edge, 100 = right edge). Fly one way while 'x' is less than a number, and another way after that."
   },
   "Bird.helpElse": {
     "desc": "callout - This is shown when the user first needs to modify an 'if' block.",
-    "msg": "Click the icon to modify the 'if' block."
+    "msg": "Click the gear icon to change the 'if' block."
   },
   "Bird.helpElseIf": {
     "desc": "callout - This is shown when the user first needs to modify an 'if' block to have an 'else if' and an 'else'.\n\nMake sure to translate consistently with:\n* {{msg-blockly|CONTROLS IF MSG ELSEIF}}\n* {{msg-blockly|CONTROLS IF MSG ELSE}}",
-    "msg": "This level needs both an 'else if' and an 'else' block."
+    "msg": "This level needs an 'else if' and an 'else' inside the 'if' block."
   },
   "Bird.helpAnd": {
     "desc": "callout - This is shown to introduce the user to the logical 'and' block.\n\nMake sure to translate consistently with:\n* {{msg-blockly|LOGIC OPERATION AND}}",
-    "msg": "The 'and' block is true only if both its inputs are true."
+    "msg": "The 'and' block is only true when both sides are true."
   },
   "Bird.helpMutator": {
     "desc": "callout - This is shown to demonstrate how to drag a block.\n\nTranslate consistently with:\n* {{msg-blockly|CONTROLS IF MSG ELSE}}\n* {{msg-blockly|CONTROLS IF MSG IF}}",
     "msg": "Drag an 'else' block into the 'if' block."
   },
+  "Bird.xLabel": {
+    "desc": "dropdown - the x position, explained for young players as how far across.",
+    "msg": "x (across)"
+  },
+  "Bird.yLabel": {
+    "desc": "dropdown - the y position, explained for young players as how far up.",
+    "msg": "y (up)"
+  },
   "Turtle.moveTooltip": {
     "desc": "tooltip - In this and subsequent messages, 'turtle' refers to a stylized turtle on the screen to represent a position and direction.  This imaginary turtle is carrying a pen in its tail, so moving the turtle draws a line (or curve, etc.).  You are encouraged to play with the [https://blockly.games/turtle Turtle application] before doing this translation.",
-    "msg": "Moves the turtle forward or backward by the specified amount."
+    "msg": "Moves the pen forward or back. Bigger numbers go further."
   },
   "Turtle.moveForward": {
     "desc": "[[Translating:Blockly#Drop-Down_Menus dropdown]] - Infinitive or imperative of a verb telling a turtle to move (walk) in the direction he/she is facing.  This is followed by a number indicating how far (how many pixels) to go.  Prefer a translation that has text in common with the translation of 'move backward'.  See [[Translating:Blockly#Drop-Down_Menus]].",
@@ -721,7 +729,7 @@
   },
   "Turtle.turnTooltip": {
     "desc": "'Left' means counter-clockwise/anti-clockwise, and 'right' means clockwise.",
-    "msg": "Turns the turtle left or right by the specified number of degrees."
+    "msg": "Turns left or right. 90° is a square corner, 360° is a full spin."
   },
   "Turtle.turnRight": {
     "desc": "[[Translating:Blockly#Drop-Down_Menus dropdown]] - Infinitive or imperative of verb telling a turtle to rotate clockwise.  This is followed by a number indicating how far (how many degrees) to turn.  Prefer a translation that has text in common with the translation of 'turn left by'.",
@@ -733,15 +741,15 @@
   },
   "Turtle.widthTooltip": {
     "desc": "tooltip",
-    "msg": "Changes the width of the pen."
+    "msg": "Makes the line thinner or thicker."
   },
   "Turtle.setWidth": {
     "desc": "block text - Infinitive or imperative of a verb to set the width of the lines that should be drawn in the future by an imaginary pen.  This is followed by a number indicating the width in pixels (1 or greater).",
-    "msg": "set width to"
+    "msg": "set pen size to"
   },
   "Turtle.colourTooltip": {
     "desc": "tooltip - Changes the colour of ink in the pen carried by the turtle.",
-    "msg": "Changes the colour of the pen."
+    "msg": "Changes the colour of the line."
   },
   "Turtle.setColour": {
     "desc": "block text - Infinitive or imperative of a verb to specify the colour of the lines that should be drawn in the future by an imaginary pen.  This is followed by a block showing the colour.",
@@ -749,7 +757,7 @@
   },
   "Turtle.penTooltip": {
     "desc": "tooltip - Lifting the pen off the writing surface prevents anything from being drawn.  Lowering it (after it has been lifted) enables it to draw again.",
-    "msg": "Lifts or lowers the pen, to stop or start drawing."
+    "msg": "Pen up: move without drawing. Pen down: draw again."
   },
   "Turtle.penUp": {
     "desc": "block text - Infinitive or imperative of a verb to lift up a pen so that moving it leaves no mark on the writing surface.",
@@ -761,7 +769,7 @@
   },
   "Turtle.turtleVisibilityTooltip": {
     "desc": "tooltip",
-    "msg": "Makes the turtle (circle and arrow) visible or invisible."
+    "msg": "Shows or hides the drawing bot (the circle and arrow)."
   },
   "Turtle.hideTurtle": {
     "desc": "block text - Infinitive or imperative of a verb telling a turtle to hide itself (become invisible).",
@@ -777,7 +785,7 @@
   },
   "Turtle.printTooltip": {
     "desc": "tooltip - Note that 'print' refers to displaying text on the screen, not on an external printer.",
-    "msg": "Draws text in the turtle's direction at its location."
+    "msg": "Writes words on the drawing, facing the way the pen points."
   },
   "Turtle.print": {
     "desc": "block text - Infinitive or imperative of a verb telling a turtle to display text on the screen.  This is always followed by a block indicating what should be printed.\n{{Identical|Print}}",
@@ -789,15 +797,15 @@
   },
   "Turtle.fontTooltip": {
     "desc": "tooltip - This is shown on the block that lets the user specify the font [family], size, and style that should be used for subsequent displays of text.",
-    "msg": "Sets the font used by the print block."
+    "msg": "Picks the letter style for the print block."
   },
   "Turtle.font": {
     "desc": "block text - This precedes a dropdown menu specifying the typographic font [family] that should be used when displaying text.\n{{Identical|Font}}",
-    "msg": "font"
+    "msg": "letter style"
   },
   "Turtle.fontSize": {
     "desc": "block text - This precedes a number specifying the size of the typographic font that should be used when displaying text.  This appears in the same block as 'font', so that word should not be repeated.\n{{Identical|Font size}}",
-    "msg": "font size"
+    "msg": "size"
   },
   "Turtle.fontNormal": {
     "desc": "[[Translating:Blockly#Drop-Down_Menus dropdown]] - Specifies that a typographic font should be normal (neither in italics or bold).",
@@ -833,27 +841,27 @@
   },
   "Turtle.helpUseLoop": {
     "desc": "Dialog telling user to seek a better answer.",
-    "msg": "Your solution works, but you can do better."
+    "msg": "Your drawing works. Can you do it with fewer blocks?"
   },
   "Turtle.helpUseLoop3": {
     "desc": "Dialog telling user to seek a simpler answer.",
-    "msg": "Draw the shape with just three blocks."
+    "msg": "Draw the shape with just three blocks. Try a repeat block."
   },
   "Turtle.helpUseLoop4": {
     "desc": "Dialog telling user to seek a simpler answer.",
-    "msg": "Draw the star with just four blocks."
+    "msg": "Draw the star with just four blocks. Try a repeat block."
   },
   "Turtle.helpText1": {
     "desc": "Instructions.",
-    "msg": "Create a program that draws a square."
+    "msg": "Draw a square: 4 equal sides, with a 90° turn at each corner."
   },
   "Turtle.helpText2": {
     "desc": "Instructions.",
-    "msg": "Change your program to draw a pentagon instead of a square."
+    "msg": "Change your blocks to draw a pentagon (5 equal sides) instead of a square."
   },
   "Turtle.helpText3a": {
     "desc": "Introducing a new block.",
-    "msg": "There's a new block that allows you to change the colour:"
+    "msg": "Here is a new block that changes the colour:"
   },
   "Turtle.helpText3b": {
     "desc": "Instructions.",
@@ -861,15 +869,15 @@
   },
   "Turtle.helpText4a": {
     "desc": "Introducing a new block.\n\nCross-reference to ensure consistent terminology:\n* {{msg-blockly|Turtle.penTooltip}}",
-    "msg": "There's a new block that allows you to lift your pen off the paper when you move:"
+    "msg": "Here is a new block that lifts the pen, so you can move without drawing:"
   },
   "Turtle.helpText4b": {
     "desc": "Instructions.",
-    "msg": "Draw a small yellow star, then draw a line above it."
+    "msg": "Draw a small yellow star, lift the pen, then draw a line above it."
   },
   "Turtle.helpText5": {
     "desc": "Instructions.",
-    "msg": "Instead of one star, can you draw four stars arranged in a square?"
+    "msg": "Instead of one star, can you draw four stars in a square shape?"
   },
   "Turtle.helpText6": {
     "desc": "Instructions.",
@@ -881,15 +889,15 @@
   },
   "Turtle.helpText8": {
     "desc": "Instructions.",
-    "msg": "Drawing 360 white lines will look like the full moon."
+    "msg": "Draw 360 white lines close together. It will look like a full moon!"
   },
   "Turtle.helpText9": {
     "desc": "Instructions.",
-    "msg": "Can you add a black circle so that the moon becomes a crescent?"
+    "msg": "Add a black circle to turn the full moon into a crescent moon."
   },
   "Turtle.helpText10": {
     "desc": "Instructions.",
-    "msg": "Draw anything you want. You've got a huge number of new blocks you can explore. Have fun!"
+    "msg": "Free draw! Draw anything you like. There are lots of new blocks to try. Have fun!"
   },
   "Turtle.helpText10Reddit": {
     "desc": "Instructions on publishing your drawing.",
@@ -897,7 +905,7 @@
   },
   "Turtle.helpToolbox": {
     "desc": "Instructions for accessing blocks that are hidden inside categories.",
-    "msg": "Choose a category to see the blocks."
+    "msg": "Pick a group to see its blocks."
   },
   "Movie.x": {
     "desc": "Label for an x-coordinate (horizontal) input.",
@@ -943,9 +951,9 @@
     "desc": "Command to draw a circle.",
     "msg": "circle"
   },
- "Movie.rectTooltip": {
+  "Movie.rectTooltip": {
     "desc": "tooltip",
-     "msg": "Draws a rectangle at the specified location and with the specified width and height."
+    "msg": "Draws a rectangle at the specified location and with the specified width and height."
   },
   "Movie.rectDraw": {
     "desc": "Command to draw a rectangle.\n{{Identical|Rectangle}}",
@@ -1205,47 +1213,47 @@
   },
   "Pond.scanTooltip": {
     "desc": "Tooltip for the block that allows players to scan for enemies.",
-    "msg": "Scan for enemies. Specify a direction (0-360). Returns the distance to the closest enemy in that direction. Returns Infinity if no enemy found."
+    "msg": "Looks in one direction (0–360°) and gives back how far away the closest bot is. Gives back Infinity if it sees nothing."
   },
   "Pond.cannonTooltip": {
     "desc": "Tooltip for the block that allows players to shoot at other players.",
-    "msg": "Fire the cannon. Specify a direction (0-360) and a range (0-70)."
+    "msg": "Fires the cannon. Give it a direction (0–360°) and a distance (0–70)."
   },
   "Pond.swimTooltip": {
     "desc": "Tooltip for the block that allows players to move.",
-    "msg": "Swim forward. Specify a direction (0-360)."
+    "msg": "Swims forward in a direction (0–360°)."
   },
   "Pond.stopTooltip": {
     "desc": "Tooltip for the block that allows players to stop.",
-    "msg": "Stop swimming. Player will slow to a stop."
+    "msg": "Stops swimming. Your bot slows down, then stops."
   },
   "Pond.healthTooltip": {
     "desc": "Tooltip for the block that reports the player's health.",
-    "msg": "Returns the player's current health (0 is dead, 100 is healthy)."
+    "msg": "Gives back your bot's health (0 is knocked out, 100 is full health)."
   },
   "Pond.speedTooltip": {
     "desc": "Tooltip for the block that reports the player's speed.",
-    "msg": "Returns the current speed of the player (0 is stopped, 100 is full speed)."
+    "msg": "Gives back how fast your bot is going (0 is stopped, 100 is full speed)."
   },
   "Pond.locXTooltip": {
     "desc": "Tooltip for the block that reports the player's horizontal location.",
-    "msg": "Returns the X coordinate of the player (0 is the left edge, 100 is the right edge)."
+    "msg": "Gives back how far across your bot is (0 is the left edge, 100 is the right edge)."
   },
   "Pond.locYTooltip": {
     "desc": "Tooltip for the block that reports the player's vertical location.",
-    "msg": "Returns the Y coordinate of the player (0 is the bottom edge, 100 is the top edge)."
+    "msg": "Gives back how far up your bot is (0 is the bottom edge, 100 is the top edge)."
   },
   "Pond.logTooltip": {
     "desc": "Tooltip for the block that prints debugging information.",
-    "msg": "Prints a number to your browser's console."
+    "msg": "Writes a number in the browser's console, a hidden message box coders use to check their code."
   },
   "Pond.docsTooltip": {
     "desc": "Tooltip for the button that opens the language reference documentation.",
-    "msg": "Display the language documentation."
+    "msg": "Open the code guide."
   },
   "Pond.documentation": {
     "desc": "Text on the button that opens the language reference documentation.\n{{Identical|Documentation}}",
-    "msg": "Documentation"
+    "msg": "Code guide"
   },
   "Pond.playerName": {
     "desc": "Generic name for the player of this video game.\n{{Identical|Player}}",
@@ -1265,35 +1273,35 @@
   },
   "Pond.helpUseScan": {
     "desc": "Dialog telling user to seek a better answer.  Do not translate the word 'scan'.",
-    "msg": "Your solution works, but you can do better. Use 'scan' to tell the cannon how far to shoot."
+    "msg": "Your code works, but you can do better. Use 'scan' to tell the cannon how far to shoot."
   },
   "Pond.helpText1": {
     "desc": "Instructions. Do not translate the word 'cannon'.",
-    "msg": "Use the 'cannon' command to hit the target. The first parameter is the angle, the second parameter is the range. Find the right combination."
+    "msg": "Use the 'cannon' command to hit the target. The first number is the angle (which way). The second number is the distance (how far). Find the right pair."
   },
   "Pond.helpText2": {
     "desc": "Instructions.  Do not translate 'while (true)'.",
-    "msg": "This target needs to be hit many times. Use a 'while (true)' loop to do something indefinitely."
+    "msg": "This target needs lots of hits. Use a 'while (true)' loop to keep doing something forever."
   },
   "Pond.helpText3a": {
     "desc": "Instructions.  Do not translate 'scan'.",
-    "msg": "This opponent moves back and forth, making it hard to hit. The 'scan' expression returns the exact range to the opponent in the specified direction."
+    "msg": "This bot moves back and forth, so it is hard to hit. 'scan' gives back the exact distance to a bot in the direction you pick."
   },
   "Pond.helpText3b": {
     "desc": "Instructions.  Do not translate 'cannon'.",
-    "msg": "This range is exactly what the 'cannon' command needs to fire accurately."
+    "msg": "That distance is exactly what the 'cannon' command needs to hit."
   },
   "Pond.helpText4": {
     "desc": "Instructions.  Do not translate the word 'swim'.",
-    "msg": "This opponent is too far away to use the cannon (which has a limit of 70 meters). Instead, use the 'swim' command to start swimming towards the opponent and crash into it."
+    "msg": "This bot is too far away for the cannon (it only reaches 70 metres). Use the 'swim' command to swim towards it and bump into it."
   },
   "Pond.helpText5": {
     "desc": "Instructions.  Do not translate the word 'stop'.",
-    "msg": "This opponent is also too far away to use the cannon. But you are too weak to survive a collision. Swim towards the opponent while your horizontal location is less than than 50. Then 'stop' and use the cannon."
+    "msg": "This bot is also too far for the cannon, and a crash would knock you out. Swim towards it while your x (how far across) is less than 50. Then 'stop' and use the cannon."
   },
   "Pond.helpText6": {
     "desc": "Instructions.",
-    "msg": "This opponent will move away when it is hit. Swim towards it if it is out of range (70 meters)."
+    "msg": "This bot moves away when it is hit. Swim towards it when it is too far away (more than 70 metres)."
   },
   "Gallery": {
     "desc": "Display of art created by user's programs.\n{{Identical|Gallery}}",

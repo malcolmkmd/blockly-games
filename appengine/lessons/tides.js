@@ -227,7 +227,7 @@
     }).join('');
     return '<header class="kl-hud rt-hud td-hud">' +
       '<a class="pr-back" href="index.html">Lessons</a>' +
-      '<span class="pr-title">W7 · ' + esc(opts.title) + '</span>' +
+      '<span class="pr-title">Week 7 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip" id="tdCrew">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">' + ART().icon('survey', 'rt-chipico') + 'CAT Desk · Survey Loop</span>' : '') +
       (run.overtime ? '<span class="pr-chip pr-chip--rush">Keep going</span>' : '') +
@@ -649,7 +649,7 @@
       '<div class="td-foldbox" id="tdFold"></div>' +
       '<p class="pr-task" data-critical id="tdAsk">Tap the block where the pattern starts again.</p>' +
       '<div class="td-picks" id="tdPicks"></div>' +
-      '<p class="pr-small">Same blocks, same order, again and again: that chunk is the loop body.</p>' +
+      '<p class="pr-small">Same blocks, same order, again and again: that chunk is what goes inside the loop.</p>' +
       '<p class="pr-oops" id="tdOops" role="status"></p></div>';
     shell(ctx, {title: 'Spot the chunk', pips: pipsAt(0, 2), pipNames: exploreNames(r.grade), stats: stats()},
         exploreRail(0, 'Explore · Tidepool Coast', 'Fold the repeats', lines, 'Twelve blocks. Or is it one chunk three times?'),
@@ -871,7 +871,7 @@
       '<button type="button" class="pr-hintbtn kl-hintbtn" id="tdHint" data-critical>Repeating chunk · hint</button>' +
       '<p class="pr-oops" id="tdOops" role="status"></p>' +
       legendHtml(puzzle) +
-      botBlock(index === 0 ? 'Without a loop it takes ' + puzzle.loopFree + ' blocks. The cap is ' + puzzle.cap + '.' :
+      botBlock(index === 0 ? 'Without a loop it takes ' + puzzle.loopFree + ' blocks. The block limit is ' + puzzle.cap + '.' :
           (puzzle.animate ? 'Step, flip. Step, flip. That is a walk cycle.' : (puzzle.introduces === 'forever' ? 'Forever has no number. It just keeps going.' :
             'Find the chunk. Count it.'))) + '</div>';
     var centre = '<div class="pr-card rt-boardcard td-boardcard" data-critical>' +
@@ -1429,7 +1429,7 @@
         '<span class="rt-readout" id="tdReadout">TIC() is called again and again.</span></div>' +
       '<div class="td-ticrow"><pre class="td-code td-code--big" id="tdTicCode">' + esc(E.src) + '</pre>' +
       '<div class="td-screen td-screen--big"><canvas id="tdCanvas" width="240" height="136" tabindex="0" aria-label="Signal Console screen"></canvas>' +
-        '<div class="td-screenbar"><span class="td-ringdot" id="tdRing"></span><b id="tdFrame">TIC #0</b><span id="tdX">x = 0</span><span>30 fps</span></div></div></div>' +
+        '<div class="td-screenbar"><span class="td-ringdot" id="tdRing"></span><b id="tdFrame">TIC #0</b><span id="tdX">x = 0</span><span>30 a second</span></div></div></div>' +
       '<div class="td-timeline" id="tdTimeline"></div></div>';
     var right = '<div class="pr-card td-askcard">' +
       '<p class="pr-kicker">One second of game</p>' +
@@ -1491,7 +1491,7 @@
     var done = false;
     var lines = ['TIC() runs 30 times a second.', 'A for loop visits every crab.'];
     var centre = '<div class="pr-card td-console td-arraycard" data-critical>' +
-      '<div class="rt-boardhead"><span class="rt-tag">Signal Console</span><b>crabs.js · 10 crabs in an array</b>' +
+      '<div class="rt-boardhead"><span class="rt-tag">Signal Console</span><b>crabs.js · 10 crabs in an array (a list)</b>' +
         '<span class="rt-readout" id="tdReadout">Pick the loop condition.</span></div>' +
       '<div class="td-ticrow"><pre class="td-code td-code--big" id="tdArrCode"></pre>' +
       '<div class="td-screen td-screen--big"><canvas id="tdCanvas" width="240" height="136" aria-label="Signal Console screen"></canvas>' +
@@ -1561,17 +1561,17 @@
       '<p class="pr-kicker">Signal Console · ' + (overtime ? 'overtime' : 'loop ' + (index + 1) + ' of ' + total) + '</p>' +
       '<h2 class="pr-h">' + esc(ex.name) + '</h2>' +
       '<p class="pr-task" data-critical>' + esc(ex.task) + '</p>' +
-      '<span class="rt-twist">' + esc({'array-loop': 'New: loop over an array', 'update-loop': 'New: update every entity', collision: 'New: the collision loop',
-        spawn: 'New: timed spawns, capped', 'spawn-wave': 'New: a loop inside the spawn', 'remove-safely': 'New: remove while looping',
+      '<span class="rt-twist">' + esc({'array-loop': 'New: loop over an array', 'update-loop': 'New: move every crab', collision: 'New: the collision loop',
+        spawn: 'New: crabs on a timer, with a limit', 'spawn-wave': 'New: a loop inside the spawn', 'remove-safely': 'New: remove while looping',
         'collision+collect': 'Overtime: two collision loops', 'spawn+collision': 'Overtime: spawn + collide', 'wave+remove': 'Overtime: waves + remove'}[ex.introduces] || 'New twist') + '</span>' +
       meters([{label: 'Lines', id: 'tdLines', value: '0 / ' + ex.cap}, {label: 'No-loop', id: 'tdFree', value: ex.loopFree === Infinity ? '∞' : ex.loopFree + ' lines'},
         {label: r.grade >= 8 ? 'MAX (W1)' : 'Entities', id: 'tdEnt', value: r.grade >= 8 ? String(ex.max) : String(ex.entities)},
         {label: 'Runs', id: 'tdRuns', value: '0'}]) +
       '<button type="button" class="pr-hintbtn kl-hintbtn" id="tdHint" data-critical>Show the loop line · hint</button>' +
       '<p class="pr-oops" id="tdOops" role="status"></p>' +
-      botBlock(index === 0 ? 'Checks run ' + ex.frames + ' frames against the reference. Crashes count.' : 'Read TIC() top to bottom: update, then draw.') + '</div>';
+      botBlock(index === 0 ? 'Checks compare ' + ex.frames + ' frames with a working answer. A crash counts as a wrong run.' : 'Read TIC() top to bottom: update, then draw.') + '</div>';
     var centre = '<div class="pr-card td-console td-ccard" data-critical>' +
-      '<div class="rt-boardhead"><span class="rt-tag">Signal Console</span><b>' + esc(ex.id) + '.js · TIC() at 30 fps</b>' +
+      '<div class="rt-boardhead"><span class="rt-tag">Signal Console</span><b>' + esc(ex.id) + '.js · TIC() 30 times a second</b>' +
         '<span class="rt-readout" id="tdReadout">Edit the code. The screen runs it live.</span></div>' +
       editorHtml('tdSrc', ex.starter, 'console program') +
       '<div class="td-apibar">' + ['cls(c)', 'spr(id, x, y)', 'print(text, x, y, c)', 'btn(i)', 'hit(a, b)', 'rnd(n)'].map(function(a) {
@@ -1584,7 +1584,7 @@
         '<div class="td-screenbar"><span class="td-ringdot" id="tdRing"></span><b id="tdFrame">TIC #0</b><span id="tdState"></span></div></div>' +
       '<label class="td-toggle"><input type="checkbox" id="tdBoxes"> <span>' + ART().icon('hitbox', 'td-tico') + 'Collision view: hitboxes</span></label>' +
       '<div class="td-watch" id="tdWatch"></div>' +
-      '<p class="pr-small">Click the screen to steer with the arrow keys. The checks use the scripted joypad.</p>' +
+      '<p class="pr-small">Click the screen to steer with the arrow keys. The checks press the keys for you.</p>' +
       '<div class="rt-saverow"><button type="button" class="pr-back" id="tdReplay" data-critical>Replay</button>' +
       '<button type="button" class="pr-go" id="tdRun" data-critical>' + ART().icon('run', 'rt-ico') + 'Run checks</button></div></div>';
     shell(ctx, {title: overtime ? 'Keep going' : 'Console loops', pips: pipsAt(overtime ? 0 : index, overtime ? 1 : flow.length),
@@ -1722,7 +1722,7 @@
       ta.readOnly = true;
       refresh();
       pose('cheer');
-      quip(res.lines <= ex.refLines ? 'Every frame matches. Tight loop.' : 'Every frame matches the reference.');
+      quip(res.lines <= ex.refLines ? 'Every frame matches. Tight loop.' : 'Every frame matches the working answer.');
       document.getElementById('tdReadout').textContent = ex.frames + ' frames match · ' + res.lines + ' lines.';
       stamp(ctx.root.querySelector('.td-ccard'), ex.frames + ' frames · ' + res.lines + ' lines');
       if (overtime) {
@@ -2063,7 +2063,7 @@
         '<span class="pl-pts">× <button type="button" class="pl-stepbtn" data-step="cx:-1" aria-label="less">−</button><b id="tdTw2">' + t.x + '</b>' +
         '<button type="button" class="pl-stepbtn" data-step="cx:1" aria-label="more">+</button></span>';
     }
-    return '<div class="pl-group"><p class="pl-gtitle">Spawn rhythm</p><div class="td-spawnrow">' +
+    return '<div class="pl-group"><p class="pl-gtitle">Spawn rhythm · how often crabs appear</p><div class="td-spawnrow">' +
         '<span class="pl-pts">every <button type="button" class="pl-stepbtn" id="tdSpDown" aria-label="spawn sooner" data-critical>−</button><b id="tdSp">' + tide.spawn.everySec + ' s</b>' +
         '<button type="button" class="pl-stepbtn" id="tdSpUp" aria-label="spawn later" data-critical>+</button></span>' +
         '<button type="button" class="pl-combo' + (tide.spawn.burst ? ' is-on' : '') + '" id="tdBurst" aria-pressed="' + (tide.spawn.burst ? 'true' : 'false') + '">' +
@@ -2244,11 +2244,11 @@
     var slot = 'hero';
     var colours = palette();
     var left = '<div class="pr-card pl-rulecardrail td-twistrail">' +
-      '<p class="pr-kicker">Your cart · Game loop · choice point</p><h2 class="pr-h">Spawns, frames, twist</h2>' +
+      '<p class="pr-kicker">Your game · Game loop · your choice</p><h2 class="pr-h">Spawns, frames, twist</h2>' +
       twistGroups(tide) + '</div>';
     var centre = '<div class="pr-card pl-previewcard td-previewcard" data-critical>' +
       '<div class="rt-boardhead"><span class="rt-tag td-tag">Preview</span><b>' + esc(c0.title || 'My game') + ' · Level 1</b>' +
-        '<span class="rt-readout">' + (lv.own ? 'Your W5 level' : 'A starter level (no Level 1 yet)') + '</span>' +
+        '<span class="rt-readout">' + (lv.own ? 'Your Week 5 level' : 'A starter level (no Level 1 yet)') + '</span>' +
         '<button type="button" class="pr-back" id="tdReplay" data-critical>Replay</button></div>' +
       '<div class="pl-simhud" id="tdSimHud"></div>' +
       '<div class="pl-simwrap" id="tdSim"></div>' +
@@ -2262,7 +2262,7 @@
         '<div class="td-framebox is-edit"><small>Frame 2 · tap a pixel</small><div id="tdF2" data-critical></div></div></div>' +
       '<div class="td-styles">' + [['step', 'Step'], ['bob', 'Bob'], ['wave', 'Lean']].map(function(s) {
         return '<button type="button" class="pl-combo' + (tide.anim.style === s[0] ? ' is-on' : '') + '" data-style="' + s[0] + '">' + s[1] + '</button>';
-      }).join('') + '<span class="pl-pts">fps <button type="button" class="pl-stepbtn" id="tdFpsDown" aria-label="slower">−</button><b id="tdFps">' + tide.anim.fps + '</b>' +
+      }).join('') + '<span class="pl-pts">speed <button type="button" class="pl-stepbtn" id="tdFpsDown" aria-label="slower">−</button><b id="tdFps">' + tide.anim.fps + '</b>' +
         '<button type="button" class="pl-stepbtn" id="tdFpsUp" aria-label="faster">+</button></span></div>' +
       '<div class="td-swatches" id="tdSwatches"></div>' +
       '<div class="td-walk"><div class="td-walkstage" id="tdWalk"></div><p><b>Walk cycle</b><span id="tdWalkNote">frame 1 → frame 2, forever</span></p></div>' +
@@ -2379,7 +2379,7 @@
     document.getElementById('tdAnim').addEventListener('change', function(ev) {
       tide.anim.frames = ev.target.checked ? 2 : 1;
       touched.frames = 1;
-      quip(ev.target.checked ? 'Frame 1, frame 2, forever: a walk cycle.' : 'One frame: the sprites glide.');
+      quip(ev.target.checked ? 'Frame 1, frame 2, forever: a walk cycle.' : 'One frame: the characters glide.');
       paint();
     });
     [['tdFpsUp', 1], ['tdFpsDown', -1]].forEach(function(x) {
@@ -2417,7 +2417,7 @@
     var survey = r.surveyResult && r.surveyResult.spawn ? 'Your Survey Loop said: a crab every ' + r.surveyResult.spawn + ' s.' : '';
     var compiled = null;
     var left = '<div class="pr-card pl-rulecardrail td-twistrail">' +
-      '<p class="pr-kicker">Your cart · Game loop · choice point</p><h2 class="pr-h">Spawns and twist in code</h2>' +
+      '<p class="pr-kicker">Your game · Game loop · your choice</p><h2 class="pr-h">Spawns and twist in code</h2>' +
       twistGroups(tide, {survey: survey}) + '</div>';
     var centre = '<div class="pr-card td-console td-gamecard" data-critical>' +
       '<div class="rt-boardhead"><span class="rt-tag">Signal Console</span><b>' + esc(c0.title || 'My game') + ' · game.js</b>' +
@@ -2465,7 +2465,7 @@
         return '<span class="pl-case' + (c.ok ? '' : ' is-off') + '">twist(' + c.arg + ') <b>→ ' + esc(String(c.got)) + '</b>' + (c.ok ? '' : ' (want ' + c.want + ')') + '</span>';
       }).join('') + (compiled.ok ? '' : '<span class="pl-case is-no">' + esc(compiled.why) + '</span>');
       document.getElementById('tdSave').disabled = !compiled.ok;
-      document.getElementById('tdReadout').textContent = compiled.ok ? 'twist() passes · TIC() at 30 fps' : 'Fix the line in purple';
+      document.getElementById('tdReadout').textContent = compiled.ok ? 'twist() passes · TIC() runs 30 times a second' : 'Fix the line in purple';
       paintGutter();
       return compiled;
     }
@@ -2568,7 +2568,7 @@
     }
     if (!ok) {
       btn.disabled = false;
-      oops(ctx, 'The cart is full (40 KB). Trim your code a little.', false);
+      oops(ctx, 'Your game file is full (40 KB). Trim your code a little.', false);
       return;
     }
     var sim = B().simulate(levelTiles().tiles, record, {cap: 10});
@@ -2577,7 +2577,7 @@
     r.score += 150;
     paintScore(ctx);
     pose('proud');
-    quip('Game loop saved. Your cart is v0.3.');
+    quip('Game loop saved. Your game is now version 0.3.');
     stamp(host, 'Game loop saved · v0.3');
     root.setTimeout(function() { finishLesson(ctx); }, wait(ctx, 700));
   }

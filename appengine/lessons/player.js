@@ -413,9 +413,9 @@
   function bandChoices(bands) {
     var order = ['foundation', 'intermediate', 'senior'];
     var labels = {
-      foundation: 'Foundation',
-      intermediate: 'Intermediate',
-      senior: 'Senior'
+      foundation: 'Grades 1–3',
+      intermediate: 'Grades 4–6',
+      senior: 'Grades 7–9'
     };
     var out = [];
     var i;
@@ -426,7 +426,7 @@
       if (bands && !bands[id]) {
         continue;
       }
-      label = (bands && bands[id] && bands[id].label) || labels[id];
+      label = labels[id] || (bands && bands[id] && bands[id].label);
       out.push({id: id, label: label});
     }
     return out;
@@ -1014,7 +1014,7 @@
     var lesson = root.ThinkaLessons && ThinkaLessons.lessonByWeek(then);
     return {
       week: then,
-      title: 'Week ' + then + (lesson && lesson.concept ? ' · ' + lesson.concept : ''),
+      title: 'Week ' + then + (lesson && lesson.concept ? ' · ' + (lesson.title || lesson.concept) : ''),
       href: 'lesson-play.html?week=' + then + '&band=' + encodeURIComponent(state.band) +
           (grade ? '&grade=' + encodeURIComponent(grade) : '')
     };

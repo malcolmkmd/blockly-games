@@ -535,7 +535,7 @@
     var res = {ok: false, size: program.length, steps: shown.steps, outbox: shown.outbox, want: want, error: shown.error,
       errorAt: shown.errorAt, trace: shown.trace, firstWrong: -1};
     if (program.length > puzzle.cap) {
-      res.error = 'Size ' + program.length + ' is over the cap of ' + puzzle.cap + '.';
+      res.error = program.length + ' lines is over the limit of ' + puzzle.cap + '.';
       return res;
     }
     if (!shown.ok) {
@@ -701,9 +701,9 @@
     var tasks = [
       {id: 'trace', kind: 'order', title: 'Trace a save', prompt: 'Ping the hub, then put the hops of a save in order.',
         items: shuffle(rand, HOPS.slice(1)).map(function(h) { return h.id; }), answer: ['ap', 'switch', 'hub']},
-      {id: 'lanwan', kind: 'sort', title: 'LAN or WAN?', prompt: 'Sort each job: inside the school LAN, or out on the WAN?',
+      {id: 'lanwan', kind: 'sort', title: 'LAN or WAN?', prompt: 'Sort each job: inside the school network (LAN), or out on the wide internet (WAN)?',
         cards: sorted},
-      {id: 'ip', kind: 'pick', title: 'IP addressing', prompt: 'Which address can a new laptop use on this LAN?',
+      {id: 'ip', kind: 'pick', title: 'IP addresses', prompt: 'Which IP address (a laptop\'s number on the network) can a new laptop use here?',
         hubIp: hubIp, mask: '255.255.255.0', choices: ipChoices},
       {id: 'fix', kind: 'pick', title: 'Fix the broken route', prompt: lab + ' can\'t save. Pick the one fix.',
         lab: lab, labIp: broken, choices: fixChoices}

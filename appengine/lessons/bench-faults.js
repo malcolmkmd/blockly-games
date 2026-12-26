@@ -214,19 +214,19 @@
         decide: true}
     ],
     7: [
-      {id: 'cpu-hot', tier: 2, prompt: 'The fan screams. One app is using the CPU.',
+      {id: 'cpu-hot', tier: 2, prompt: 'The fan screams. One app is working the CPU (the brain) too hard.',
         symptoms: [{id: 'keys', label: 'Keys', ok: true}, {id: 'screen', label: 'Screen', ok: true},
           {id: 'speed', label: 'Speed', ok: false}, {id: 'heat', label: 'Heat', ok: false}],
         bad: ['cpu'], answer: 'end-task',
         fixIds: ['end-task', 'close-apps', 'clear-vents', 'restart'],
-        hintHalf: ['cpu', 'ram', 'gpu'], hintArea: 'the processor load'},
-      {id: 'ram-full', tier: 2, prompt: 'RAM reads 3.8 of 4 GB. The disk light flickers.',
+        hintHalf: ['cpu', 'ram', 'gpu'], hintArea: 'how hard the processor is working'},
+      {id: 'ram-full', tier: 2, prompt: 'RAM (short-term memory) is 3.8 of 4 GB full. The disk light flickers.',
         symptoms: [{id: 'keys', label: 'Keys', ok: true}, {id: 'screen', label: 'Screen', ok: true},
           {id: 'speed', label: 'Speed', ok: false}, {id: 'power', label: 'Power', ok: true}],
         bad: ['ram'], answer: 'close-apps',
         fixIds: ['close-apps', 'swap-memory', 'end-task', 'restart'],
         hintHalf: ['ram', 'ssd', 'cpu'], hintArea: 'working memory'},
-      {id: 'hdd-slow', tier: 3, prompt: 'Disk sits at 100% on an old spinning drive.',
+      {id: 'hdd-slow', tier: 3, prompt: 'The old spinning hard drive is busy at 100%. Everything waits.',
         symptoms: [{id: 'keys', label: 'Keys', ok: true}, {id: 'screen', label: 'Screen', ok: true},
           {id: 'speed', label: 'Speed', ok: false}, {id: 'save', label: 'Save', ok: false}],
         bad: ['ssd'], answer: 'fit-ssd',
@@ -319,7 +319,7 @@
       kind: 'spec',
       tier: 2,
       who: who,
-      prompt: grade >= 8 ? 'Task view: CPU 12%, RAM 3.7 / 4.0 GB, disk 18%.' :
+      prompt: grade >= 8 ? 'Task view: CPU (brain) 12%, RAM (memory) 3.7 of 4.0 GB, disk 18%.' :
           'The readout shows memory almost full.',
       readout: {cpu: 12, ramUsed: 3.7, ramTotal: 4, disk: 18},
       answer: 'close-apps',

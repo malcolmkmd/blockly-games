@@ -54,7 +54,9 @@ test('the race page tells teachers to double-click Start Class', () => {
   assert.match(client, /right-click it, choose <strong>Open<\/strong>/);
   assert.doesNotMatch(client, /python3 serve\.py/);
   assert.match(html, /race\/qr\.js/);
-  assert.match(hub, /Double-click Start Class to host/);
+  // The hub card is for children: plain words, and the Teacher starts it.
+  assert.match(hub, /data-blurb="Race your class on the same Wi-Fi\. Your Teacher starts the race\."/);
+  assert.doesNotMatch(hub, /Double-click Start Class to host/);
 });
 
 console.log('\n' + passed + ' tests passed');

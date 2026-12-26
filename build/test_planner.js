@@ -332,7 +332,7 @@ test('jump relays explain mistakes: unknown words, missing labels, the toolbox, 
   assert.match(B.parseJump('top:\ntop:\nIN', zeros.ops).errors[0].text, /used twice/);
   assert.strictEqual(B.parseJump('Top:\nin\njumpz TOP\nout\njump top', zeros.ops).errors.length, 0, 'case does not matter');
   const long = 'top:\n' + 'IN\nOUT\n'.repeat(4) + 'JUMP top';
-  assert.match(B.jumpCheck(zeros, long, 3).error, /over the cap/);
+  assert.match(B.jumpCheck(zeros, long, 3).error, /over the limit of/);
   // Hard-coding this inbox's answer fails on a fresh inbox.
   const max = B.jumpRelays(7, 3)[1];
   const cheat = max.inbox.map((v, i) => (i % 2 ? 'IN\nOUT' : 'IN')).join('\n');

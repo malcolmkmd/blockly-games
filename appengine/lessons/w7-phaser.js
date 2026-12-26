@@ -68,7 +68,7 @@
       return [
         {
           title: 'Coastal Tides · Arcade Loop Runner',
-          prompt: 'Set the loop counter so Thinka Bot sweeps all 5 tidepool sea stars!',
+          prompt: 'Set how many times the loop repeats so Thinka Bot reaches all 5 sea stars!',
           targetRepeat: 5,
           patternLabel: '➡ East + 🌊 Scan',
           options: [3, 4, 5, 6],
@@ -87,7 +87,7 @@
     return [
       {
         title: 'Studio Tides · Survey Loop',
-        prompt: 'Configure the exact loop iterations to survey all 6 coastal nodes!',
+        prompt: 'Set exactly how many times the loop runs to check all 6 coast points!',
         targetRepeat: 6,
         patternLabel: 'for (i = 1..N) scanNode()',
         options: [3, 4, 5, 6],
@@ -95,7 +95,7 @@
       },
       {
         title: 'Studio Tides · Beacon Cycle',
-        prompt: 'Run 4 complete coastal cycles to synchronise the lighthouse signal!',
+        prompt: 'Run the loop 4 full times so the lighthouse flashes in time!',
         targetRepeat: 4,
         patternLabel: 'repeat(N) { step(); pulse(); }',
         options: [2, 3, 4, 5],

@@ -160,29 +160,29 @@
       <div class="tb-goal">
         <div class="tb-goal-head">
           <strong id="tbGoalTitle">Level 1</strong>
-          <span class="tb-par" id="tbParBadge">Par: 2 blocks</span>
+          <span class="tb-par" id="tbParBadge">Target: 2 blocks</span>
         </div>
-        <div id="tbGoalText">Clear every vehicle and learner safely with zero collisions.</div>
+        <div id="tbGoalText">Get every car and learner across safely, with no crashes.</div>
       </div>
 
       <div class="tb-palette" id="tbPalette" aria-label="Coding blocks">
-        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ns">set N-S light</button>
-        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ew">set E-W light</button>
-        <button type="button" class="tb-chip tb-chip--safe" data-add="crosswalk">open crosswalk</button>
-        <button type="button" class="tb-chip tb-chip--safe" data-add="solar">switch solar backup</button>
-        <button type="button" class="tb-chip tb-chip--safe" data-add="wait">wait N ticks</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="repeat">repeat N</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ns_q">if N-S queue &gt;= N</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ew_q">if E-W queue &gt;= N</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ns">if ambulance N-S</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ew">if ambulance E-W</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ped">if pedestrian</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_power">if grid power off</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_and">if A AND B</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_or">if A OR B</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="else">else</button>
-        <button type="button" class="tb-chip tb-chip--fn" data-add="define_priorityRule">define priorityRule</button>
-        <button type="button" class="tb-chip tb-chip--fn" data-add="call_priorityRule">call priorityRule</button>
+        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ns">Up-Down road light</button>
+        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ew">Left-Right road light</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="crosswalk">let learners cross</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="solar">turn on solar power</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="wait">wait seconds</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="repeat">repeat times</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ns_q">if cars wait on Up-Down</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ew_q">if cars wait on Left-Right</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ns">if ambulance on Up-Down</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ew">if ambulance on Left-Right</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ped">if a learner is waiting</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_power">if the power is off</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_and">if both true (and)</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_or">if either true (or)</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="else">otherwise (else)</button>
+        <button type="button" class="tb-chip tb-chip--fn" data-add="define_priorityRule">make my Traffic Plan</button>
+        <button type="button" class="tb-chip tb-chip--fn" data-add="call_priorityRule">do my Traffic Plan</button>
       </div>
 
       <div class="tb-workspace" id="tbWorkspace" aria-label="Program blocks"></div>
@@ -195,7 +195,7 @@
       </div>
 
       <div class="tb-feedback" id="tbFeedback" role="status" aria-live="polite">
-        Program the Joburg smart intersection and press Run Signals!
+        Add blocks to plan the traffic lights, then press Run Signals!
       </div>
     </section>
 

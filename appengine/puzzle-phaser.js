@@ -182,10 +182,10 @@
     {
       id: 'inputs-outputs',
       num: 4,
-      title: 'Round 4 · Inputs vs Outputs',
-      shortTitle: 'Inputs vs Outputs',
+      title: 'Round 4 · Inputs or Outputs?',
+      shortTitle: 'Inputs or Outputs',
       mode: 'sort',
-      prompt: 'Sort each card into Inputs (Sensing) or Outputs (Acting)!',
+      prompt: 'Sort each card: Inputs bring things IN (sensing). Outputs send things OUT (acting).',
       accent: 0x8B6CF6,
       accentCss: '#8B6CF6',
       bins: [
@@ -216,11 +216,11 @@
     {
       id: 'speed-round',
       num: 5,
-      title: 'Round 5 · 45s Speed Round',
+      title: 'Round 5 · 45-Second Speed Round',
       shortTitle: 'Speed Round',
       mode: 'speed',
       durationSec: 45,
-      prompt: 'Lightning round! Tap the matching answer before the 45-second timer ends for bonus stars!',
+      prompt: 'Speed round! Tap the right answer before the 45 seconds run out to win bonus stars!',
       accent: 0xFFC233,
       accentCss: '#FFC233',
       questions: [
@@ -918,7 +918,7 @@
         state.speedActive = false;
         if (speedTimerEvent) { speedTimerEvent.remove(false); speedTimerEvent = null; }
         var earned = state.speedScore >= 6 ? 3 : (state.speedScore >= 3 ? 2 : 1);
-        showRoundCompleteBanner(scene, round, earned, 'Lightning score: ' + state.speedScore + ' / ' + round.questions.length + ' right!');
+        showRoundCompleteBanner(scene, round, earned, 'Speed round: ' + state.speedScore + ' / ' + round.questions.length + ' right!');
       }
 
       function paintQuestion() {
@@ -962,7 +962,7 @@
                 burstStars(scene, bx, by, C.fyn);
                 cheerBot('Zoom! +1 bonus point!');
                 state.speedIdx++;
-                if (roundProgressText) roundProgressText.setText('Speed: ' + state.speedScore + ' / ' + round.questions.length);
+                if (roundProgressText) roundProgressText.setText('Right: ' + state.speedScore + ' / ' + round.questions.length);
                 speedTimerText.setText('⏱ ' + Math.ceil(state.speedTimeLeft) + 's · Score ' + state.speedScore);
                 notifyHeader();
                 scene.time.delayedCall(220, paintQuestion);
@@ -1011,7 +1011,7 @@
 
       if (headerBadge) headerBadge.setText(round.title);
       if (roundProgressText) {
-        roundProgressText.setText((round.mode === 'sort' ? 'Sorted: 0 / ' : (round.mode === 'speed' ? 'Speed: 0 / ' : 'Matched: 0 / ')) + state.totalCount);
+        roundProgressText.setText((round.mode === 'sort' ? 'Sorted: 0 / ' : (round.mode === 'speed' ? 'Right: 0 / ' : 'Matched: 0 / ')) + state.totalCount);
       }
       cheerBot(round.prompt);
 

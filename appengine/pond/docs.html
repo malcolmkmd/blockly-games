@@ -3,22 +3,21 @@
   <head>
     <meta charset="utf-8">
     <meta name="google" value="notranslate">
-    <title>Thinka Games : Pond Documentation</title>
+    <title>Thinka Games : Bot Arena Code Guide</title>
     <link rel="stylesheet" href="../common/common.css">
     <link rel="stylesheet" href="docs/style.css">
   </head>
   <body>
     <script src="docs/docs.js"></script>
-    <h1>Pond Documentation</h1>
+    <h1>Bot Arena Code Guide</h1>
+    <p>Tap a heading to open it. Each part shows a block, the real JavaScript it makes, and what it does.</p>
 
-    <h2 id="pond">Pond</h2>
+    <h2 id="pond">Bot commands</h2>
 
     <div id="pond-content">
       <h3>Angles</h3>
 
-      <p>The compass is oriented so that due east (right) is 0 degrees, 90 is north,
-      180 is west, 270 is south.
-      Angles wrap as expected: -90 is south, 450 is north.</p>
+      <p>Angles say which way to point. 0° is right (east), 90° is up (north), 180° is left (west) and 270° is down (south). Angles go round and round: -90 is the same as 270 (down), and 450 is the same as 90 (up).</p>
 
       <p><img src="docs/compass.png" height=145 width=150 style="padding: 0 2em;"></p>
 
@@ -59,15 +58,12 @@
       </p>
       <pre class="js pondSpec spec">cannon(<i>angle</i>, <i>range</i>)</pre>
 
-      <p>The <code>cannon()</code> function fires a cannonball towards the specified
-      angle and range.  The angle is independent of the direction of the duck.
-      The range can be 0-70 metres, with greater ranges truncated to 70.</p>
+      <p><code>cannon()</code> fires a cannonball. Give it an angle (which way) and a range (how far). The angle does not depend on which way your bot is facing. The range can be 0 to 70 metres. Anything bigger than 70 is treated as 70.</p>
 
-      <p>The cannon takes about one second to reload after firing.
-      If <code>cannon()</code> is called during this time, nothing happens.
+      <p>The cannon needs about one second to reload after it fires. If you call <code>cannon()</code> while it reloads, nothing happens.
       <span class="js">
-        <code>cannon()</code> returns <code>true</code> if a cannonball was fired,
-        or <code>false</code> if the cannon is reloading.
+        <code>cannon()</code> gives back <code>true</code> if a cannonball was fired,
+        or <code>false</code> if the cannon was still reloading.
       </span>
       </p>
 
@@ -101,19 +97,11 @@
         <pre class="js pondSpec spec">scan(<i>angle</i>)
 scan(<i>angle</i>, <i>width</i>)</pre>
 
-        <p>The <code>scan()</code> function activates the duck's radar.  This function
-        returns the range to the nearest opponent in the specified direction.
-        The angle is independent of the direction of the duck.  Sunk opponents are
-        not detected.  If there is no opponent in that direction,
-        then <code>Infinity</code> is returned.</p>
+        <p><code>scan()</code> switches on your bot's radar. It gives back the distance to the closest bot in the direction you pick. The angle does not depend on which way your bot is facing. Knocked-out bots are not found. If there is no bot that way, it gives back <code>Infinity</code> (a special number meaning “nothing found”).</p>
 
         <p class="js">
-          The second (optional) parameter of <code>scan()</code> specifies the width
-          of the scanning beam.  This can be from 1 degree to 20 degrees.  Advanced
-          players may wish to start scanning with a width of 20 for a fast scan, then
-          progressively decrease the width to get more accuracy.  If not specified,
-          the width is 5.
-          This parameter is only available with JavaScript, not with blocks.
+          The second number for <code>scan()</code> is optional. It sets how wide the radar beam is, from 1° to 20°. Tip: start with a wide beam (20) to search fast, then make it narrower to aim better. If you leave it out, the width is 5.
+          You can only use this number in JavaScript, not with blocks.
         </p>
       </div>
 
@@ -146,19 +134,14 @@ scan(<i>angle</i>, <i>width</i>)</pre>
         <pre class="js pondSpec spec">swim(<i>angle</i>)
 swim(<i>angle</i>, <i>speed</i>)</pre>
 
-        <p>The <code>swim()</code> function starts the duck moving.  The duck will
-        continue moving in the specified direction indefinitely.</p>
+        <p><code>swim()</code> starts your bot moving. It keeps going in that direction until you tell it to change or stop.</p>
 
         <p class="js">
-          The second (optional) parameter of <code>swim()</code> specifies the speed.
-          This can be from 0 (stopped) to 100 (fast).  Direction of movement may only
-          be changed if the speed is 50 or less.  If not specified, the speed is 50.
-          This parameter is only available with JavaScript, not with blocks.
+          The second number for <code>swim()</code> is optional. It sets the speed, from 0 (stopped) to 100 (fast). Your bot can only change direction when its speed is 50 or less. If you leave it out, the speed is 50.
+          You can only use this number in JavaScript, not with blocks.
         </p>
 
-        <p>Crashing into the edges of the pond will damage your duck.  Crashing into
-        other ducks will damage both ducks.  The amount of damage is proportional to
-        your speed.</p>
+        <p>Crashing into the edge of the arena hurts your bot. Crashing into another bot hurts both bots. The faster you go, the more it hurts.</p>
       </div>
 
 
@@ -179,9 +162,7 @@ swim(<i>angle</i>, <i>speed</i>)</pre>
         </p>
         <pre class="js pondSpec spec">stop()</pre>
 
-        <p>The <code>stop()</code> function stops the duck from moving.  The duck will
-        take a moment to slow down before stopping completely. <span class="js"> This
-        is the same as calling <code>swim()</code> with a speed of zero.</span></p>
+        <p><code>stop()</code> stops your bot. It slows down for a moment before it stops completely. <span class="js"> This is the same as <code>swim()</code> with a speed of 0.</span></p>
       </div>
 
 
@@ -214,9 +195,7 @@ swim(<i>angle</i>, <i>speed</i>)</pre>
         <pre class="js pondSpec spec">getX()
 getY()</pre>
 
-        <p>The <code>getX()</code> and <code>getY()</code> functions return the
-        duck's horizontal and vertical positions.  Values are between 0 and 100,
-        starting from the lower-left corner.</p>
+        <p><code>getX()</code> gives back how far across your bot is, and <code>getY()</code> gives back how far up it is. Both go from 0 to 100, starting at the bottom-left corner: x = 0 is the left edge, y = 0 is the bottom.</p>
 
         <p><img src="docs/map.png" height=190 width=244 style="padding: 0 2em;"></p>
       </div>
@@ -239,9 +218,7 @@ getY()</pre>
         </p>
         <pre class="js pondSpec spec">speed()</pre>
 
-        <p>The <code>speed()</code> function returns the duck's current speed.
-        Values are between 0 (stopped) and 100 (fast).  This function may be used to
-        detect collisions (which instantly stop the duck).</p>
+        <p><code>speed()</code> gives back how fast your bot is going, from 0 (stopped) to 100 (fast). A crash stops your bot at once, so a sudden 0 can tell you that you bumped into something.</p>
       </div>
 
 
@@ -262,17 +239,14 @@ getY()</pre>
         </p>
         <pre class="js pondSpec spec">health()</pre>
 
-        <p>The <code>health()</code> function returns the duck's current health level.
-        Values are between 0 (sunk) and 100 (perfect).  Advanced players may wish to
-        store the health in a variable, then periodically check to see if the
-        health has decreased, thus indicating that the duck is under attack.</p>
+        <p><code>health()</code> gives back your bot's health, from 0 (knocked out) to 100 (perfect). Tip: save the health in a variable, then check it again later. If it went down, someone is hitting you!</p>
 
-        <p>There is no way to repair health.</p>
+        <p>Health cannot be repaired, so look after it.</p>
       </div>
 
 
       <div class="level11">
-        <h3>Debugging</h3>
+        <h3>Checking your code</h3>
 
         <p class="blocks">
           <svg height=41 width=250>
@@ -303,8 +277,7 @@ getY()</pre>
         </p>
         <pre class="js pondSpec spec">log()</pre>
 
-        <p>The <code>log()</code> function prints the specified number to your
-        browser's console.  This is terribly useful when debugging your code.</p>
+        <p><code>log()</code> writes a number in your browser's console, a hidden message box coders use to check what their code is doing. Ask your Teacher how to open it. It is very handy for finding bugs.</p>
       </div>
     </div>
 
@@ -350,11 +323,7 @@ if (<i>condition</i>) {
   <i>statements</i>
 }</pre>
 
-        <p>If the condition is true, then execute the contained statements.
-        The <code>if</code> may be followed by any number of
-        other <code>else if</code> conditions, and at the end by
-        an optional <code>else</code> condition that executes if none of the previous
-        conditions were true.</p>
+        <p>If the question (condition) is true, the code inside the curly brackets runs. After an <code>if</code> you can add as many <code>else if</code> questions as you like, and one <code>else</code> at the end. The <code>else</code> runs only when none of the questions above were true.</p>
       </div>
 
 
@@ -377,8 +346,7 @@ if (<i>condition</i>) {
         </p>
         <pre class="js logicSpec spec">==    !=    &lt;    &lt;=    &gt;    &gt;=</pre>
 
-        <p>These expressions compare two numbers and return <code>true</code> or
-        <code>false</code>.  The six available equality operators are:</p>
+        <p>These compare two numbers and give back <code>true</code> or <code>false</code>. Here are all six:</p>
 
         <table>
           <tr>
@@ -418,17 +386,14 @@ if (<i>condition</i>) {
           </tr>
         </table>
 
-        <p>Use of <code>!=</code> may be dangerous if the numbers being compared are
-        fractions.  Consider this code that is designed to swim to 50 then stop:</p>
+        <p>Be careful with <code>!=</code> when numbers can have decimals. This code tries to swim up to 50, then stop:</p>
 
         <pre>while (getY() <b>!=</b> 50) {
   swim(90<span class="js">, 50</span>);
 }
 stop();</pre>
 
-        <p>The above code will probably fail because <code>getY()</code> may be 49.4
-        on one execution, then 50.6 on the next execution.  Since the value was not
-        seen at exactly 50, the loop continues forever.  Below is better code:</p>
+        <p>It will probably never stop. <code>getY()</code> might be 49.4 one moment and 50.6 the next. It is never exactly 50, so the loop keeps going forever. This code works better:</p>
 
         <pre>while (getY() <b>&lt;</b> 50) {
   swim(90<span class="js">, 50</span>);
@@ -456,18 +421,13 @@ stop();</pre>
         </p>
         <pre class="js logicSpec spec">&&    ||</pre>
 
-        <p>'And' is represented by the <code>&&</code> operator.
-        It returns <code>true</code> only if both inputs are <code>true</code>.
-        For example this code will only fire the cannon if the range is both greater
-        than 5 and less than 70:</p>
+        <p>'And' is written <code>&&</code>. It is <code>true</code> only when both sides are <code>true</code>. This code only fires the cannon when the range is more than 5 and less than 70:</p>
 
         <pre>if (range &gt; 5 <b>&amp;&amp;</b> range &lt; 70) {
   cannon(angle, range);
 }</pre>
 
-        <p>'Or' is represented by the <code>||</code> operator.
-        It returns <code>true</code> if either input is <code>true</code>.
-        For example this code will stop if the duck is close to any wall:</p>
+        <p>'Or' is written <code>||</code>. It is <code>true</code> when either side is <code>true</code>. This code stops your bot when it gets close to any wall:</p>
 
         <pre>if (getX() &lt; 10 <b>||</b> getX() &gt; 90 <b>||</b>
     getY() &lt; 10 <b>||</b> getY() &gt; 90) {
@@ -494,8 +454,7 @@ stop();</pre>
       </p>
       <pre class="js logicSpec spec">true    false</pre>
 
-      <p>The value <code>true</code> is mainly used by the while loop to make a loop
-      that executes forever.  The value <code>false</code> is also available.</p>
+      <p><code>true</code> is mostly used with <code>while</code> to make a loop that runs forever. <code>false</code> is there too.</p>
     </div>
 
     <!-- ---------------------------------------------------------------------- -->
@@ -520,15 +479,13 @@ stop();</pre>
   <i>statements</i>
 }</pre>
 
-      <p>Loops will repeat executing the enclosed statements as long as the
-      condition is true.  Thus, the following will fire the cannon west forever:</p>
+      <p>A <code>while</code> loop keeps running the code inside it for as long as the question is true. This code fires the cannon left (west) forever:</p>
 
       <pre>while (true) {
   cannon(180, 50);
 }</pre>
 
-      <p>Whereas the following will fire the canon west as long as an opponent is in
-      range:</p>
+      <p>This code fires the cannon left (west) only while there is a bot in range:</p>
 
       <pre>while (scan(180<span class="js">, 5</span>) &lt;= 70) {
   cannon(180, scan(180<span class="js">, 5</span>));
@@ -556,12 +513,9 @@ stop();</pre>
       </p>
       <pre class="js mathSpec spec">123</pre>
 
-      <p>Numbers are used for many things, including ranges, angles, and counters.
-      Numbers may be negative (e.g. -360), or fractional (e.g. 3.14159),
-      or very large (e.g. 9007199254740992).
-      There is even a special number called <code>Infinity</code>.</p>
+      <p>Numbers are used for distances, angles and counting. They can be negative (like -360), have decimals (like 3.14159), or be very big (like 9007199254740992). There is even a special number called <code>Infinity</code>.</p>
 
-      <p>Do not use thousands separators (e.g. 9,000).</p>
+      <p>Do not put spaces or commas inside big numbers: write 9000, not 9,000.</p>
 
 
       <div class="level11">
@@ -601,8 +555,7 @@ stop();</pre>
         </p>
         <pre class="js mathSpec spec">+    -    *    /</pre>
 
-        <p>These operators take two numbers and return a single number.
-        The four available arithmetic operators are:</p>
+        <p>These take two numbers and give back one number. Here are all four:</p>
 
         <table>
           <tr>
@@ -664,8 +617,7 @@ stop();</pre>
         </p>
         <pre class="js mathSpec spec">Math.<i>operation</i>(<i>number</i>)</pre>
 
-        <p>These functions take a number and return a number.
-        The eight available functions are:</p>
+        <p>These take a number and give back a number. Here are all eight:</p>
 
         <table>
           <tr>
@@ -679,7 +631,7 @@ stop();</pre>
             <td><code>5</code></td>
           </tr>
           <tr>
-            <td>Absolute</td>
+            <td>Absolute (drops the minus sign)</td>
             <td><code>Math.abs(-25)</code></td>
             <td><code>25</code></td>
           </tr>
@@ -715,8 +667,7 @@ stop();</pre>
           </tr>
         </table>
 
-        <p>Note that these trigonmetric functions are custom to the Pond game and
-        all use degrees.  The standard JavaScript functions use radians.</p>
+        <p>Note: in Bot Arena these trigonometry (angle maths) functions use degrees, like the rest of the game. Normal JavaScript uses radians instead.</p>
       </div>
 
 
@@ -735,9 +686,7 @@ stop();</pre>
         </p>
         <pre class="js mathSpec spec">Math.random()</pre>
 
-        <p>This function returns a random fraction from 0.0 to 1.0.  To get a random
-        number in a larger range, just multiply it by the maximum value.
-        Here's an example of getting a random angle:</p>
+        <p>This gives back a random decimal number from 0.0 to 1.0. To get a bigger random number, multiply it. Here is how to get a random angle:</p>
 
         <pre>var angle = Math.random() * 360;</pre>
       </div>
@@ -777,17 +726,11 @@ stop();</pre>
       </p>
       <pre class="js variablesSpec spec">var <i>name</i> = <i>value</i>;</pre>
 
-      <p>Assigns a value (usually a number) to the named variable.
-      The name of the variable should be something that makes sense,
-      such as <code>range</code> or <code>angle</code>.</p>
+      <p>Saves a value (usually a number) in a variable, a named box for remembering things. Pick a name that makes sense, like <code>range</code> or <code>angle</code>.</p>
 
-      <p class="js">Note that variable names are case-sensitive,
-      thus <code>angle</code> and <code>Angle</code> are two completely different
-      variables.  Variable names must only use the English letters a-z, and numbers.
-      Variable names may not start with a number.</p>
+      <p class="js">Capital letters matter: <code>angle</code> and <code>Angle</code> are two different variables. Use only the letters a–z and numbers in a name, and do not start a name with a number.</p>
 
-      <p class="js">The <code>var</code> keyword may be omitted on all but the
-      first assignment, but there is no harm in using it.</p>
+      <p class="js">You only need <code>var</code> the first time you save a variable, but using it again does no harm.</p>
 
 
       <h3>Incrementing</h3>
@@ -819,14 +762,12 @@ stop();</pre>
       </p>
       <pre class="js variablesSpec spec"><i>name</i> += <i>number</i>;</pre>
 
-      <p>This is a shortcut for adding a number to an existing variable.
-      There is no difference between the following two lines:</p>
+      <p>A shortcut for adding a number to a variable you already have. These two lines do the same thing:</p>
 
       <pre>angle += 10;
 var angle = angle + 10;</pre>
 
-      <p>Do not use <code>+=</code> on a variable that has not already been defined.
-      If in doubt, assign the variable to 0 at the beginning of the program.</p>
+      <p>Only use <code>+=</code> on a variable that already exists. If you are not sure, set it to 0 at the start of your code.</p>
 
 
       <h3>Retrieving</h3>
@@ -847,15 +788,14 @@ var angle = angle + 10;</pre>
       </p>
       <pre class="js variablesSpec spec"><i>name</i></pre>
 
-      <p>Retrieves the value (usually a number) that had previously been assigned
-      to the named variable.</p>
+      <p>Gives back the value (usually a number) you saved in that variable earlier.</p>
     </div>
 
     <!-- ---------------------------------------------------------------------- -->
     <h2 class="level11" id="functions">Functions</h2>
 
     <div class="level11" id="functions-content">
-      <p>TODO</p>
+      <p>A function is a named recipe: a group of code you can run again by using its name. Make one with the function blocks, then use its name wherever you need those steps.</p>
     </div>
 
   </body>

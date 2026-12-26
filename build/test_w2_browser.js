@@ -312,7 +312,7 @@ async function playGrade5(cdp, base, dataDir) {
   await chrome.click(cdp, '#prCheck');
   await chrome.waitFor(cdp, "document.querySelector('.pr-acc.is-miss')");
   const miss = await chrome.evaluate(cdp, "({text: document.getElementById('prAcc').textContent, colour: getComputedStyle(document.getElementById('prAcc')).color, diff: document.querySelectorAll('.pe-c.is-diff').length})");
-  assert.match(miss.text, /pixels? differ/);
+  assert.match(miss.text, /\d+ squares? (is|are) different/);
   assert.ok(miss.diff > 0);
   assert.notStrictEqual(miss.colour, 'rgb(217, 63, 76)', 'mistakes are never brick red');
   ok('Check below 100% marks the differing pixels in purple');

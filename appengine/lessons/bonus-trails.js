@@ -10,7 +10,7 @@
         prompt: (ctx.round > 3 ? 'Harder: ' : '') + prompt,
         answer: answer,
         choices: ctx.shuffle(choices.slice()),
-        hint: 'Think about the week’s idea.'
+        hint: 'Think about what you learnt this week.'
       };
     };
   }
@@ -65,7 +65,7 @@
 
   ThinkaBonus.register('t1w7', {
     concept: 'Loops',
-    generate: pack('A loop says a plan in', 'Fewer blocks', ['Fewer blocks', 'More screens', 'Louder sounds']),
+    generate: pack('A loop does the same steps with', 'Fewer blocks', ['Fewer blocks', 'More screens', 'Louder sounds']),
     start: startTides,
     makeFields: [{id: 'prompt', label: 'Ask about a loop'}, {id: 'answer', label: 'The answer'}]
   });

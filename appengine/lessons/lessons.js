@@ -10,6 +10,13 @@
     return document.getElementById(id);
   }
 
+  // Children know their grade, not the phase name: show "Grades 1–3" first.
+  var GRADE_LABELS = {foundation: 'Grades 1–3', intermediate: 'Grades 4–6', senior: 'Grades 7–9'};
+
+  function gradeLabel(id, info) {
+    return GRADE_LABELS[id] || (info && info.label) || id;
+  }
+
   function resolvedBand() {
     if (window.ThinkaLessons) {
       return ThinkaLessons.resolveBand();
@@ -68,7 +75,7 @@
     var html = '<ul class="lesson-parts">';
     var i;
     for (i = 0; i < parts.length; i++) {
-      html += '<li>' + parts[i].label + ' ' + parts[i].minutes + '</li>';
+      html += '<li>' + parts[i].label + ' ' + parts[i].minutes + ' min</li>';
     }
     html += '</ul>';
     return html;
@@ -84,7 +91,7 @@
         html += '<article class="lesson-card is-soon">' +
             '<div class="lesson-week"><h2>Week ' + lesson.week + '</h2>' +
             '<span class="lesson-badge">Coming soon</span></div>' +
-            '<p>' + lesson.concept + '</p>' +
+            '<p>' + esc(lesson.title || lesson.concept) + '</p>' +
             partChips(lesson.parts) +
             '</article>';
         continue;
@@ -94,15 +101,15 @@
       html += '<article class="lesson-card is-ready is-week" data-week="' + lesson.week + '">' +
           '<div class="lesson-week"><h2>Week ' + lesson.week + '</h2>' +
           '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
-          '<p>' + esc(lesson.concept) + '</p>' +
+          '<p>' + esc(lesson.title || lesson.concept) + '</p>' +
           '<div class="lesson-status">' +
-            '<span' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Explainer</span>' +
-            '<span' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Exercise</span>' +
+            '<span' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Learn</span>' +
+            '<span' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Practise</span>' +
           '</div>' +
           partChips(lesson.parts) +
           '<div class="lesson-actions">' +
             '<a class="lesson-go" href="lesson-play.html?week=' + lesson.week + '&amp;band=' + band + '">Start</a>' +
-            '<a class="lesson-soft" href="' + esc(exerciseHref) + '">Exercise</a>' +
+            '<a class="lesson-soft" href="' + esc(exerciseHref) + '">Practise</a>' +
           '</div>' +
         '</article>';
     }
@@ -123,7 +130,7 @@
     var exerciseHref = exerciseLink(info.exerciseHref, lesson, band, info.levels);
     var earlyHref = exerciseLink(info.earlyHref, lesson, band, info.levels);
     if (compact) {
-      bandControl = '<label class="lesson-band-chip">Band <select id="bandSelect" aria-label="Age band">';
+      bandControl = '<label class="lesson-band-chip">My grade <select id="bandSelect" aria-label="My grade">';
       for (name = 0; name < BANDS.length; name++) {
         var id = BANDS[name];
         var item = lesson.bands[id];
@@ -131,7 +138,7 @@
           continue;
         }
         bandControl += '<option value="' + id + '"' + (id === band ? ' selected' : '') + '>' +
-            item.label + '</option>';
+            gradeLabel(id, item) + '</option>';
       }
       bandControl += '</select></label>';
     } else {
@@ -143,25 +150,25 @@
           continue;
         }
         bandControl += '<button type="button" class="band-pick' + (pick === band ? ' is-on' : '') +
-            '" data-band="' + pick + '">' + choice.label + '<small>' + choice.grades + '</small></button>';
+            '" data-band="' + pick + '">' + gradeLabel(pick, choice) + '<small>' + choice.label + '</small></button>';
       }
       bandControl += '</div>';
     }
     var note = info.exerciseNote ? '<p class="lesson-note" id="exerciseNote">' + info.exerciseNote + '</p>' : '<p class="lesson-note" id="exerciseNote"></p>';
     $('lessonReady').innerHTML =
         '<article class="lesson-card is-ready" id="week1">' +
-          '<div class="lesson-week"><h2>Week ' + lesson.week + ' · ' + lesson.concept + '</h2>' +
+          '<div class="lesson-week"><h2>Week ' + lesson.week + ' · ' + esc(lesson.title || lesson.concept) + '</h2>' +
           '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
           '<div class="lesson-status">' +
-            '<span id="statusExplainer"' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Explainer</span>' +
-            '<span id="statusExercise"' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Exercise</span>' +
+            '<span id="statusExplainer"' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Learn</span>' +
+            '<span id="statusExercise"' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Practise</span>' +
           '</div>' +
           partChips(lesson.parts) +
           bandControl +
           '<div class="lesson-actions">' +
             '<a class="lesson-go" id="startExplainer" href="lesson-play.html?week=' + lesson.week + '&amp;band=' + band + '">Start</a>' +
-            '<a class="lesson-go" id="startExercise" href="' + esc(exerciseHref) + '">Start exercise</a>' +
-            '<a class="lesson-soft" id="startEarly" href="' + esc(earlyHref) + '">Early finishers</a>' +
+            '<a class="lesson-go" id="startExercise" href="' + esc(exerciseHref) + '">Start practice</a>' +
+            '<a class="lesson-soft" id="startEarly" href="' + esc(earlyHref) + '">Finished early?</a>' +
             '<button type="button" class="lesson-soft" id="teacherNotes">Teacher notes</button>' +
           '</div>' +
           '<p class="lesson-note" id="exerciseLabel">' + info.exerciseLabel + '</p>' +

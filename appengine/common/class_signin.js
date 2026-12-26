@@ -133,7 +133,7 @@
         return;
       }
       root.innerHTML = '<div class="who-top"><a class="who-logo" href="index.html">thinka<i>.</i></a></div>' +
-          '<div class="who-empty"><strong>Ask your teacher</strong>Your class is not on this laptop yet.</div>';
+          '<div class="who-empty"><strong>Ask your Teacher</strong>Your class is not on this laptop yet.</div>';
       return;
     }
     html = '<div class="who-top"><a class="who-logo" href="index.html">thinka<i>.</i></a>';

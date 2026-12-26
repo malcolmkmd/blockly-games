@@ -135,7 +135,7 @@
     }).join('');
     return '<header class="pr-hud">' +
       '<a class="pr-back" href="index.html">Lessons</a>' +
-      '<span class="pr-title">W2 · ' + esc(opts.title) + '</span>' +
+      '<span class="pr-title">Week 2 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">CAT Desk · Files</span>' : '') +
       (run.overtime ? '<span class="pr-chip pr-chip--rush">Keep going</span>' : '') +
@@ -831,7 +831,7 @@
     {id: 'drag', label: 'Drag-paint', verb: 'Hold and drag across the dotted cells.'},
     {id: 'line', label: 'Shift-click line', verb: 'Click one dot. Hold Shift, click the other.'},
     {id: 'erase', label: 'Right-click erase', verb: 'Right-click the purple smudges away.'},
-    {id: 'zoom', label: 'Scroll zoom', verb: 'Scroll up on the sprite to zoom to 400%.'},
+    {id: 'zoom', label: 'Scroll zoom', verb: 'Scroll up on the picture to zoom in close.'},
     {id: 'undo', label: 'Ctrl+Z undo', verb: 'Thinka Bot spilled paint. Press Ctrl+Z.'}
   ];
 
@@ -1015,7 +1015,7 @@
     var done = false;
     var ed = gymCanvas(ctx, 4, {
       w: 16, h: 16, grid: base.grid, zoom: true, maxCell: 6,
-      status: 'Scroll up on the sprite (two fingers on a trackpad) to zoom in',
+      status: 'Scroll up on the picture (two fingers on a trackpad) to zoom in',
       right: '<div class="pr-meter"><b id="prZoom">100%</b><div class="pr-bar"><i id="prZoomBar" style="width:25%"></i></div>' +
         '<small>Goal 400%</small></div>',
       onZoom: function(z) {
@@ -1114,7 +1114,7 @@
         '<p class="pr-kicker">Blueprint ' + (f.index + 1) + ' of 3 · adds ' + esc(bp.introduces) + '</p>' +
         '<h2 class="pr-h">' + esc(bp.name) + '</h2>' +
         '<div class="pr-bp-paper" data-critical>' + ART().sprite(bp.grid, bp.w, bp.h, bp.palette, 'pr-bp-art') + '</div>' +
-        '<div class="pr-par"><span>Click par</span><b id="prPar">' + bp.par + '</b>' +
+        '<div class="pr-par"><span>Target clicks</span><b id="prPar">' + bp.par + '</b>' +
           '<div class="pr-bar"><i id="prClickBar" style="width:0"></i></div><small id="prClickNote">0 clicks</small></div>' +
         '<button type="button" class="pr-hintbtn" id="prGhost" data-critical>' + ART().tool('ghost') + 'Ghost overlay · hint</button>' +
         botBlock(f.index === 0 ? 'Copy it. Fewer clicks, more score.' :
@@ -1158,7 +1158,7 @@
             bar.parentNode.classList.toggle('is-over', n > bp.par);
           }
           if (note) {
-            note.textContent = n + (n === 1 ? ' click' : ' clicks') + (n > bp.par ? ' · over par' : '');
+            note.textContent = n + (n === 1 ? ' click' : ' clicks') + (n > bp.par ? ' · over the target' : '');
           }
         }
       });
@@ -1206,9 +1206,9 @@
           ctx.recordAttempt(true, {});
           paintScore(ctx);
           accEl.className = 'pr-acc is-ok';
-          accEl.textContent = '100% match · ' + clicks + ' clicks' + (clicks <= bp.par ? ' · under par' : '') + ' · +' + pts;
+          accEl.textContent = '100% match · ' + clicks + ' clicks' + (clicks <= bp.par ? ' · beat the target' : '') + ' · +' + pts;
           pose(clicks <= bp.par ? 'proud' : 'cheer');
-          stamp(ctx.root.querySelector('.pr-board'), clicks <= bp.par ? 'Match · under par' : 'Match');
+          stamp(ctx.root.querySelector('.pr-board'), clicks <= bp.par ? 'Match · beat the target' : 'Match');
           f.index++;
           root.setTimeout(show, wait(ctx, 600));
           return;
@@ -1217,7 +1217,7 @@
         f.misses++;
         ed.mark(diff);
         accEl.className = 'pr-acc is-miss';
-        accEl.textContent = acc + '% · ' + diff.length + (diff.length === 1 ? ' pixel differs' : ' pixels differ');
+        accEl.textContent = acc + '% · ' + diff.length + (diff.length === 1 ? ' square is different' : ' squares are different');
         oops(ctx, 'Close. The purple squares differ.');
         root.setTimeout(function() {
           ed.mark([]);
@@ -1268,14 +1268,14 @@
           ThinkaCart.SWATCHES.map(function(hex) {
             return '<button type="button" class="pr-swatch pr-swatch--sm" data-hex="' + hex + '" style="--sw:' + hex +
               '" aria-label="' + hex + '"></button>';
-          }).join('') + '</div>' : botBlock(studio ? 'The console uses only these four.' : 'Your hero gets drawn in these four.')) +
+          }).join('') + '</div>' : botBlock(studio ? 'Your game screen uses only these four colours.' : 'Your hero gets drawn in these four.')) +
         '<button type="button" class="pr-go" id="prUseWorld" data-critical' + (close.length ? ' disabled' : '') + '>Use ' + esc(label) + '</button>' +
         '</div>';
       var centre = '<div class="pr-card pr-preview" data-critical>' +
         '<div class="pr-screen">' + ART().themeScene(mode === 'custom' ? 'custom' : pickId, cols, 'pr-theme-big') +
           '<div class="pr-screen-hero">' + ART().sprite(heroGrid, 16, 16, cols, 'pr-hero-art') + '</div>' +
           '<span class="pr-screen-title" style="color:' + cols[1] + '">' + esc(label) + '</span></div>' +
-        '<p class="pr-small pr-screen-cap">240 × 136 console screen · your hero drawn in your palette</p></div>';
+        '<p class="pr-small pr-screen-cap">240 × 136 pixel game screen · your hero in your colours</p></div>';
       var right = '<div class="pr-card pr-themes"><p class="pr-kicker">Worlds</p>' +
         ids.map(function(id) {
           return '<button type="button" class="pr-themecard' + (mode === 'preset' && id === pickId ? ' is-on' : '') + '" data-theme="' + id +
@@ -1622,7 +1622,7 @@
         return '<li class="pr-move' + (i < active ? ' is-done' : (i === active ? ' is-now' : '')) + '">' +
           '<span class="pr-num">' + (i + 1) + '</span><span>' + esc(d.label) + '</span>' +
           (i < active ? '<em aria-label="done">✓</em>' : '') + '</li>';
-      }).join('') + '</ol>' + botBlock(active === 0 ? 'The hook was right: shortcuts win.' : 'Clean. Next one.') + '</div>';
+      }).join('') + '</ol>' + botBlock(active === 0 ? 'Shortcuts really are faster.' : 'Clean. Next one.') + '</div>';
   }
 
   function osShell(ctx, index, task, extraRight) {
@@ -1639,7 +1639,7 @@
     }), pipNames: DRILLS.map(function(m) { return m.label; }),
       stats: [{label: 'Score', id: 'prScore', value: run.score}]},
     drillRail(index), '<div class="pr-desk" id="prDesk" data-critical></div>', right,
-    'Signal OS · only shortcuts your browser lets a page use');
+    'Signal OS is a practice desktop · a few shortcuts only work in real apps');
     mountBot(index === 0 ? 'wave' : 'point');
     var desk = ThinkaOS.desktop(document.getElementById('prDesk'), {wallpaper: ART().osWallpaper()});
     var unroute = ThinkaOS.routeKeys(desk);
@@ -1812,7 +1812,7 @@
     }).join('');
     return '<div class="pr-card pr-splits">' +
       '<div class="pr-clock"><small>Run</small><b id="prClock">00:00.0</b>' +
-        '<span>Par ' + fmtTime(s.parSec).slice(0, 5) + (s.best && s.best.bestSec ? ' · PB ' + fmtTime(s.best.bestSec).slice(0, 5) : '') + '</span></div>' +
+        '<span>Target ' + fmtTime(s.parSec).slice(0, 5) + (s.best && s.best.bestSec ? ' · Best ' + fmtTime(s.best.bestSec).slice(0, 5) : '') + '</span></div>' +
       '<div class="pr-ghostbar" title="Personal best ghost"><i id="prGhostPace"></i><b id="prMePace"></b></div>' +
       '<ol class="pr-splitlist">' + rows + '</ol></div>';
   }
@@ -1830,7 +1830,7 @@
       '<p class="pr-oops" id="prOops" role="status"></p>' +
       (s.tasks[s.index + 1] ? '<p class="pr-upnext"><small>Up next</small>' + esc(s.tasks[s.index + 1].title) +
         (s.tasks[s.index + 1].kb ? ' · keyboard only' : '') + '</p>' : '<p class="pr-upnext"><small>Up next</small>Your project</p>') +
-      botBlock(t.kb ? 'Mouse parked. Hands on keys.' : (t.cat ? 'This one is on the CAT syllabus.' : 'Go go go.')) + '</div>';
+      botBlock(t.kb ? 'Mouse parked. Hands on keys.' : (t.cat ? 'You will use this in CAT (Computer Applications Technology).' : 'Go go go.')) + '</div>';
   }
 
   var HERO_VIEW = null;
@@ -2286,7 +2286,7 @@
     shell(ctx, {title: 'Your Project', pips: exercisePips(3, 4), pipNames: ['Speedrun', 'Project', 'World', 'Hero'],
       stats: [{label: 'Score', id: 'prScore', value: run.score}]},
     left, '<div class="pr-desk" id="prDesk" data-critical></div>', right,
-    'Sprite Editor · draw, mirror, select-move · Ctrl+S saves to your project');
+    'Sprite Editor: draw your game picture · mirror · select and move · Ctrl+S saves');
     mountBot('wave');
     var desk = ThinkaOS.desktop(document.getElementById('prDesk'), {wallpaper: ART().osWallpaper()});
     var areaW = desk.area.clientWidth || 760;

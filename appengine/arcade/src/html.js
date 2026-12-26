@@ -97,7 +97,7 @@ ${header}
       How to play
     </button>
     <button type="button" class="arcade-how arcade-music" id="arcadeMusic" hidden>♪ Music on</button>
-    <button type="button" class="arcade-how arcade-relax" id="arcadeRelax" hidden>Relax: off</button>
+    <button type="button" class="arcade-how arcade-relax" id="arcadeRelax" hidden title="Easy timing gives you more time to click each firefly.">Easy timing: off</button>
   </div>
   <div class="arcade-hud" id="arcadeHud">
     <div class="arcade-stat">

@@ -59,12 +59,12 @@ Index.html.start = function(ij) {
     ${Index.html.appLink_(ij, 'keys', 'Games.keys', 'Type to learn. Race. Then code words.')}
     ${Index.html.appLink_(ij, 'puzzle', 'Games.puzzle', 'Snap the pieces. That is coding!')}
     ${Index.html.appLink_(ij, 'maze', 'Games.maze', 'Find the path. Loops are magic.')}
-    ${Index.html.appLink_(ij, 'bird', 'Games.bird', 'Fly home with if and else.')}
+    ${Index.html.appLink_(ij, 'bird', 'Games.bird', 'Fly home: if this, then do that.')}
     ${Index.html.appLink_(ij, 'turtle', 'Games.turtle', 'Draw wild pictures with loops.')}
     ${Index.html.appLink_(ij, 'movie', 'Games.movie', 'Make a film with maths.')}
-    ${Index.html.appLink_(ij, 'music', 'Games.music', 'Compose a tune with functions.')}
-    ${Index.html.appLink_(ij, 'pond-tutor', 'Games.pondTutor', 'Blocks today, JavaScript tomorrow.')}
-    ${Index.html.appLink_(ij, 'pond-duck', 'Games.pond', 'Program the smartest duck.')}
+    ${Index.html.appLink_(ij, 'music', 'Games.music', 'Make a tune from your own music blocks.')}
+    ${Index.html.appLink_(ij, 'pond-tutor', 'Games.pondTutor', 'Start with blocks, then type real code.')}
+    ${Index.html.appLink_(ij, 'pond-duck', 'Games.pond', 'Code the smartest duck.')}
   </main>
 
   <footer class="thinka-foot">

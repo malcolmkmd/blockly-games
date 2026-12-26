@@ -545,7 +545,7 @@ Arcade.Levels.ZONES = {
     kicker: 'Both',
     input: 'both',
     blurb: 'Click when the ring closes, then press the letter.',
-    help: 'Wait for the approach ring, click the firefly, then press the ' +
+    help: 'Wait for the shrinking ring, click the firefly, then press the ' +
         'letter on it. Mouse first, then the key.',
     explainer: {
       goal: 'Click the firefly, then press the letter on it.',

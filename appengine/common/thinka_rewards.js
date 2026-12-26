@@ -149,12 +149,217 @@
     return ids;
   }
 
+  // -------------------------------------------------------------------
+  // Extra games outside the weekly lesson. Same ids, tracks, tiers and
+  // points as EXTRA_GAMES in build/class_store.py (tracks mirror
+  // common/progress_catalog.json). Stars: first level, half, all levels.
+  // Three stars is a trophy.
+  var MAZE_TRACKS = [['maze_g1_sequence', 10], ['maze_g1_turns', 10], ['maze_g1_debug', 9],
+    ['maze_g2_sequence-long', 10], ['maze_g2_repeat', 10], ['maze_g2_debug-loops', 4],
+    ['maze_g3_repeat-collect', 5], ['maze_g3_nested-loops', 4], ['maze_g3_optimise', 4],
+    ['maze_g4_until', 3], ['maze_g4_if-path', 3], ['maze_g5_if-else', 1], ['maze_g8_wall-follow', 1]];
+  var EXTRA_GAMES = [
+    {id: 'maze', name: 'Maze', colour: 'var(--ochre)', tracks: MAZE_TRACKS},
+    {id: 'bird', name: 'Bird', colour: 'var(--sky)', tracks: [['bird', 10]]},
+    {id: 'turtle', name: 'Turtle', colour: 'var(--fyn)', tracks: [['turtle', 10]]},
+    {id: 'movie', name: 'Movie', colour: 'var(--pro)', tracks: [['movie', 10]]},
+    {id: 'music', name: 'Music', colour: 'var(--jac)', tracks: [['music', 10]]},
+    {id: 'pond', name: 'Pond', colour: 'var(--tide)', tracks: [['pond-tutor', 10], ['pond-duck', 10]]},
+    {id: 'keys', name: 'Keys', colour: 'var(--tide)', tracks: [['keys_lessons', 8], ['keys_race', 5], ['keys_code', 6]]},
+    {id: 'arcade', name: 'Arcade', colour: 'var(--ember)', tracks: [['arcade_pop', 6], ['arcade_drag', 6],
+      ['arcade_catch', 6], ['arcade_zap', 6], ['arcade_combo', 6]]},
+    {id: 'race', name: 'Race', colour: 'var(--sun)', race: true},
+    {id: 'reboot', name: 'Reboot', colour: 'var(--ochre)', tracks: [['reboot', 10]]},
+    {id: 'puzzle', name: 'Puzzle', colour: 'var(--sky)', tracks: [['puzzle', 1]]},
+    {id: 'bonus', name: 'Bonus challenges', colour: 'var(--sun)', bonus: true}
+  ];
+  var RACE_GOAL = 5;
+  var BONUS_GOAL = 10;
+
+  function gameTier(done, total) {
+    if (done <= 0 || total <= 0) return 0;
+    if (done >= total) return 3;
+    if (done * 2 >= total) return 2;
+    return 1;
+  }
+
+  /**
+   * Pure: stars, trophy and points per extra game. raw(key) returns the
+   * stored string or null (localStorage.getItem, or a synced progress map).
+   */
+  function extraGames(raw) {
+    var get = raw || function(key) {
+      var local = store();
+      return local ? local.getItem(key) : null;
+    };
+    return EXTRA_GAMES.map(function(game) {
+      var done = 0;
+      var total = 0;
+      if (game.race) {
+        var race = parse(get('thinkaGame_race')) || {};
+        done = Math.min(RACE_GOAL, Number(race.races) || 0);
+        total = RACE_GOAL;
+      } else if (game.bonus) {
+        var rounds = 0;
+        var week;
+        for (week = 1; week <= 8; week++) {
+          rounds += Number((parse(get('thinkaBonus_t1w' + week)) || {}).rounds) || 0;
+        }
+        done = Math.min(BONUS_GOAL, rounds);
+        total = BONUS_GOAL;
+      } else {
+        game.tracks.forEach(function(track) {
+          var level;
+          total += track[1];
+          for (level = 1; level <= track[1]; level++) {
+            if (get(track[0] + level)) done++;
+          }
+        });
+      }
+      var stars = gameTier(done, total);
+      return {
+        id: game.id,
+        name: game.name,
+        done: done,
+        total: total,
+        stars: stars,
+        trophy: stars === 3,
+        // Bonus challenges already score through bonus points.
+        points: game.bonus ? 0 : done * 2 + stars * 5 + (stars === 3 ? 10 : 0)
+      };
+    });
+  }
+
+  function gameById(id) {
+    var i;
+    for (i = 0; i < EXTRA_GAMES.length; i++) {
+      if (EXTRA_GAMES[i].id === id) return EXTRA_GAMES[i];
+    }
+    return null;
+  }
+
+  /** Names only in Teams + names mode, Grades 7–9, opted in, not hidden. */
+  function boardNameOk(mode, grade, showName, hidden) {
+    return mode === 'names' && Number(grade) >= 7 && !!showName && !hidden;
+  }
+
+  /** Pure: per-grade boards, Grade 1 … Grade 9. A row never leaves its grade. */
+  function buildBoards(rows) {
+    var boards = {};
+    var grade;
+    for (grade = 1; grade <= 9; grade++) boards[String(grade)] = [];
+    (rows || []).forEach(function(row) {
+      var g = Number(row && row.grade);
+      if (!(g >= 1 && g <= 9) || Math.floor(g) !== g || !(Number(row.points) > 0)) return;
+      var copy = {};
+      Object.keys(row).forEach(function(key) { copy[key] = row[key]; });
+      boards[String(g)].push(copy);
+    });
+    Object.keys(boards).forEach(function(key) {
+      boards[key].sort(function(a, b) {
+        return (Number(b.points) - Number(a.points)) || (Number(b.stars || 0) - Number(a.stars || 0)) ||
+            String(a.id || '').localeCompare(String(b.id || ''));
+      });
+      boards[key].forEach(function(row, i) { row.rank = i + 1; });
+    });
+    return boards;
+  }
+
+  /** This child's score for the boards: lesson and bonus points plus extra games. */
+  function boardScore(raw) {
+    var snap = snapshot();
+    var games = extraGames(raw);
+    return {
+      points: snap.points + games.reduce(function(sum, g) { return sum + g.points; }, 0),
+      stars: games.reduce(function(sum, g) { return sum + g.stars; }, 0),
+      trophies: games.filter(function(g) { return g.trophy; }).length,
+      badges: snap.badges.length,
+      games: games
+    };
+  }
+
+  function localGrade() {
+    var session = root.ThinkaClass && root.ThinkaClass.session;
+    var g = Number(session && session.grade);
+    if (!(g >= 1 && g <= 9)) {
+      var local = store();
+      g = Number(local && (local.getItem('thinkaPref_grade') || local.getItem('thinkaLessonGrade')));
+    }
+    return g >= 1 && g <= 9 ? g : 0;
+  }
+
+  /**
+   * Offline board (no class hub): this laptop keeps its own rows, one per
+   * child who used it, filed under their grade.
+   */
+  function updateLocalBoard() {
+    var local = store();
+    var grade = localGrade();
+    // With the class hub the server keeps the boards; this is only offline.
+    if (!local || !grade || (root.ThinkaClass && root.ThinkaClass.server)) return null;
+    var session = root.ThinkaClass && root.ThinkaClass.session;
+    var board = parse(local.getItem('thinkaBoard_local')) || {};
+    var rows = board.rows && typeof board.rows === 'object' ? board.rows : {};
+    var id = session && session.studentId ? 'student:' + session.studentId : 'laptop';
+    var score = boardScore();
+    rows[id] = {id: id, grade: grade, points: score.points, stars: score.stars, trophies: score.trophies,
+      badges: score.badges, name: '', updatedAt: Math.floor(Date.now() / 1000)};
+    var next = JSON.stringify({rows: rows});
+    if (local.getItem('thinkaBoard_local') !== next) {
+      local.setItem('thinkaBoard_local', next);
+    }
+    return rows[id];
+  }
+
+  function localRows() {
+    var local = store();
+    var board = parse(local && local.getItem('thinkaBoard_local')) || {};
+    var rows = board.rows && typeof board.rows === 'object' ? board.rows : {};
+    return Object.keys(rows).map(function(key) { return rows[key]; });
+  }
+
+  function gameRewardIds(games) {
+    var ids = [];
+    (games || extraGames()).forEach(function(game) {
+      var tier;
+      for (tier = 1; tier <= game.stars; tier++) ids.push('game-' + game.id + '-' + tier);
+    });
+    return ids;
+  }
+
   function badgeById(id) {
     var i;
     for (i = 0; i < BADGES.length; i++) {
       if (BADGES[i].id === id) return BADGES[i];
     }
+    var m = /^game-([a-z-]+)-([123])$/.exec(String(id || ''));
+    var game = m && gameById(m[1]);
+    if (game) {
+      var tier = Number(m[2]);
+      return {id: id, game: game.id, tier: tier, colour: game.colour,
+        name: tier === 3 ? game.name + ' trophy' : game.name + ' star ' + tier,
+        how: tier === 3 ? 'Finish every ' + game.name + ' level.' : 'Keep playing ' + game.name + '.'};
+    }
     return null;
+  }
+
+  /** A cut-paper game patch: hexagon, world colour, stitch rings for stars. */
+  function gamePatch(game, small) {
+    var rings = '';
+    var i;
+    for (i = 0; i < 3; i++) {
+      rings += '<polygon class="gp-ring' + (i < game.stars ? ' is-on' : '') + '" points="' +
+          [[24, 7 + i * 3], [39 - i * 2.6, 15.5 + i * 1.5], [39 - i * 2.6, 32.5 - i * 1.5], [24, 41 - i * 3],
+            [9 + i * 2.6, 32.5 - i * 1.5], [9 + i * 2.6, 15.5 + i * 1.5]].map(function(p) {
+            return p[0].toFixed(1) + ',' + p[1].toFixed(1);
+          }).join(' ') + '"/>';
+    }
+    var spec = gameById(game.id) || {colour: 'var(--sun)'};
+    return '<span class="game-patch' + (game.stars ? ' is-earned' : ' is-locked') + (game.trophy ? ' is-trophy' : '') +
+        (small ? ' is-small' : '') + '" style="--gp:' + spec.colour + '">' +
+        '<svg viewBox="0 0 48 48" aria-hidden="true"><polygon class="gp-base" points="24,3 43,13.5 43,34.5 24,45 5,34.5 5,13.5"/>' +
+        rings + (game.trophy ? '<path class="gp-cup" d="M18 17h12v5a6 6 0 0 1-12 0zM22 28h4v4h3v3H19v-3h3z"/>' : '') +
+        '</svg></span>';
   }
 
   function icon(id, earned) {
@@ -166,7 +371,9 @@
 
   function snapshot() {
     var saved = readKey('thinkaRewards') || {};
-    var kept = Array.isArray(saved.badges) ? saved.badges.slice() : [];
+    var kept = (Array.isArray(saved.badges) ? saved.badges.slice() : []).filter(function(id) {
+      return String(id).indexOf('game-') !== 0;
+    });
     earnedIds().forEach(function(id) {
       if (kept.indexOf(id) === -1) kept.push(id);
     });
@@ -180,10 +387,14 @@
     var local = store();
     var snap = snapshot();
     var fresh = [];
+    var games = extraGames();
+    var gameIds = gameRewardIds(games);
+    snap.games = games;
+    snap.gamePoints = games.reduce(function(sum, g) { return sum + g.points; }, 0);
     if (snap.seen == null) {
-      snap.seen = snap.badges.slice();
+      snap.seen = snap.badges.concat(gameIds);
     } else {
-      snap.badges.forEach(function(id) {
+      snap.badges.concat(gameIds).forEach(function(id) {
         if (snap.seen.indexOf(id) === -1) {
           fresh.push(id);
           snap.seen.push(id);
@@ -202,6 +413,7 @@
     if (fresh.length) {
       showToast(fresh[0]);
     }
+    updateLocalBoard();
     return snap;
   }
 
@@ -330,9 +542,11 @@
       host.setAttribute('aria-live', 'polite');
       document.body.appendChild(host);
     }
-    host.innerHTML = '<div class="badge-toast-card">' + icon(id, true) +
-        '<div class="badge-toast-text"><strong>New badge</strong><span>' + badge.name + '</span></div></div>';
-    host.setAttribute('aria-label', 'New badge: ' + badge.name);
+    var kind = badge.game ? (badge.tier === 3 ? 'New trophy' : 'New star') : 'New badge';
+    var art = badge.game ? gamePatch({id: badge.game, stars: badge.tier, trophy: badge.tier === 3}, true) : icon(id, true);
+    host.innerHTML = '<div class="badge-toast-card">' + art +
+        '<div class="badge-toast-text"><strong>' + kind + '</strong><span>' + badge.name + '</span></div></div>';
+    host.setAttribute('aria-label', kind + ': ' + badge.name);
     host.removeAttribute('data-slot');
     clearTimeout(showToast.timer);
     clearInterval(showToast.watch);
@@ -402,6 +616,15 @@
           '<span>' + (on ? 'Earned' : badge.how) + '</span></article>';
     });
     html += '</div>';
+    var played = (snap.games || []).filter(function(g) { return g.stars > 0; });
+    if (played.length) {
+      html += '<div class="shelf-games" aria-label="Extra game stars">';
+      played.forEach(function(game) {
+        html += '<span class="shelf-game" title="' + game.name + ': ' + game.stars + ' of 3 stars' +
+            (game.trophy ? ', trophy' : '') + '">' + gamePatch(game, true) + '<span>' + game.name + '</span></span>';
+      });
+      html += '</div>';
+    }
     host.innerHTML = html;
     var find = document.getElementById('shelfFind');
     if (find) {
@@ -419,6 +642,16 @@
 
   root.ThinkaRewards = {
     BADGES: BADGES,
+    EXTRA_GAMES: EXTRA_GAMES,
+    extraGames: extraGames,
+    gameTier: gameTier,
+    gamePatch: gamePatch,
+    gameRewardIds: gameRewardIds,
+    boardScore: boardScore,
+    boardNameOk: boardNameOk,
+    buildBoards: buildBoards,
+    updateLocalBoard: updateLocalBoard,
+    localRows: localRows,
     snapshot: snapshot,
     persist: persist,
     paintShelf: paintShelf,

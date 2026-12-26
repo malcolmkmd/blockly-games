@@ -17,8 +17,20 @@
   <script src="common/class_wizard.js?v=thinka-class"></script>
   <script src="common/term-calendar.js?v=thinka-lessons"></script>
   <script src="lessons/outline.js?v=thinka-lessons"></script>
+  <script>
+    // src/thinka.config.js is a Closure file; the hub loads it uncompiled.
+    var goog = window.goog || {};
+    goog.provide = goog.provide || function(name) {
+      var obj = window;
+      name.split('.').forEach(function(part) {
+        obj[part] = obj[part] || {};
+        obj = obj[part];
+      });
+    };
+    goog.require = goog.require || function() {};
+  </script>
   <script src="src/thinka.config.js?v=signal-paper"></script>
-  <script src="index/hub.js?v=signal-paper"></script>
+  <script src="index/hub.js?v=signal-paper-lock"></script>
 </head>
 <body class="thinka-hub" data-band="foundation" data-world="workshop">
 <div class="thinka-page">
@@ -30,7 +42,6 @@
         <a class="tk-btn tk-btn--ghost" href="live.html">Live board</a>
         <button type="button" class="tk-btn tk-btn--ghost" id="editClass" hidden>Edit class</button>
         <a class="tk-btn tk-btn--ghost" href="report.html">Parent reports</a>
-        <a class="tk-btn tk-btn--ghost" href="facilitator.html">Cue cards</a>
         <a class="tk-btn tk-btn--ghost" href="about.html">Educators</a>
       </div>
       <button type="button" class="tk-btn tk-btn--ghost" id="teacherGate">Teacher</button>
@@ -59,6 +70,48 @@
 
   <section class="badge-shelf tk-card" id="badgeShelf" hidden></section>
 
+  <section class="hub-more" id="hubMore" aria-labelledby="hubMoreTitle">
+  <div class="hub-more-head">
+    <h2 class="shelf-title" id="hubMoreTitle">More games</h2>
+    <span class="hub-open-chip" id="hubOpenChip" hidden></span>
+    <a class="tk-btn tk-btn--ghost hub-board-link" id="hubBoardLink" href="leaderboard.html">Leaderboard</a>
+  </div>
+  <div class="hub-lock tk-card" id="hubLock" hidden>
+    <svg class="hub-lock-icon" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="9" y="21" width="30" height="22" rx="5" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="24" cy="31" r="3.5" fill="var(--ember)" stroke="var(--ink)" stroke-width="2"/>
+      <path d="M24 34.5v4" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <div class="hub-lock-copy">
+      <strong id="hubLockTitle">Lesson first</strong>
+      <span id="hubLockSub">Then the games open.</span>
+      <p class="hub-pass-msg" id="hubPassMsg" role="status"></p>
+    </div>
+    <div class="hub-lock-strip" aria-hidden="true">
+      <img src="index/art/arcade.svg" width="40" height="40" alt="">
+      <img src="index/art/keys.svg" width="40" height="40" alt="">
+      <img src="index/art/maze.svg" width="40" height="40" alt="">
+      <img src="index/art/reboot.svg" width="40" height="40" alt="">
+      <img src="index/art/race.svg" width="40" height="40" alt="">
+      <img src="index/art/puzzle.svg" width="40" height="40" alt="">
+      <img src="index/art/bird.svg" width="40" height="40" alt="">
+      <img src="index/art/turtle.svg" width="40" height="40" alt="">
+      <img src="index/art/movie.svg" width="40" height="40" alt="">
+      <img src="index/art/music.svg" width="40" height="40" alt="">
+      <img src="index/art/pond-duck.svg" width="40" height="40" alt="">
+    </div>
+    <div class="hub-pass">
+      <button type="button" class="tk-btn" id="hubPassOpen">Teacher pass</button>
+      <form class="hub-pass-form" id="hubPassForm" autocomplete="off" hidden>
+        <label for="hubPassCode">Teacher code</label>
+        <input type="password" id="hubPassCode" autocomplete="off" spellcheck="false">
+        <button type="submit" class="tk-btn tk-btn--go" id="hubPassGo">Unlock</button>
+        <button type="button" class="tk-btn tk-btn--ghost" id="hubPassCancel">Cancel</button>
+      </form>
+    </div>
+  </div>
+  <div class="hub-games" id="hubGames">
   <h2 class="shelf-title">Practice games</h2>
   <main class="thinka-grid" id="thinkaPractice">
     <a class="thinka-card thinka-card--arcade" id="card-arcade" href="arcade.html" data-app="arcade" data-blurb="Aim, drag and type.">
@@ -153,6 +206,8 @@
       <span id="progress-label-pond-duck" hidden></span>
     </article>
   </main>
+  </div>
+  </section>
 
   <footer class="thinka-foot">
     <p id="clearDataPara" class="thinka-reset" style="visibility: hidden">

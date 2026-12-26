@@ -103,6 +103,7 @@ test: test-levels
 	node build/test_bonus.js
 	node build/test_report_copy.js
 	node build/test_rewards.js
+	node build/test_ux_flow.js
 
 deps:
 	$(foreach bin,$(REQUIRED_BINS),\

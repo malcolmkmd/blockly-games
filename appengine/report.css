@@ -186,3 +186,35 @@ body.thinka-report {
   .report-page { break-after: page; }
   .report-page:last-child { break-after: auto; }
 }
+
+/* Extra-curricular games: one short line per game the child played. */
+.report-extra p {
+  margin: 0 0 4px;
+}
+
+.report-games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.report-games[hidden] {
+  display: none;
+}
+
+.report-game {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.report-game-stars {
+  flex: none;
+  color: var(--ochre);
+  letter-spacing: 1px;
+}

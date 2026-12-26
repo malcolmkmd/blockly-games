@@ -577,6 +577,129 @@ def reward_summary(progress):
   return {'points': points, 'badges': badges, 'bonusRounds': rounds}
 
 
+# Extra games outside the weekly lesson. Same ids, names, tracks, tiers and
+# points as EXTRA_GAMES in appengine/common/thinka_rewards.js (the browser
+# keeps offline boards with the same maths). Tracks for the Blockly games
+# come from progress_catalog.json; Race and Bonus count their own records.
+EXTRA_GAMES = (
+    ('maze', 'Maze', ('maze',)),
+    ('bird', 'Bird', ('bird',)),
+    ('turtle', 'Turtle', ('turtle',)),
+    ('movie', 'Movie', ('movie',)),
+    ('music', 'Music', ('music',)),
+    ('pond', 'Pond', ('pond-tutor', 'pond-duck')),
+    ('keys', 'Keys', ('keys',)),
+    ('arcade', 'Arcade', ('arcade',)),
+    ('race', 'Race', ()),
+    ('reboot', 'Reboot', ('reboot',)),
+    ('puzzle', 'Puzzle', ('puzzle',)),
+    ('bonus', 'Bonus challenges', ()),
+)
+RACE_GOAL = 5
+BONUS_GOAL = 10
+
+
+def game_tier(done, total):
+  """0–3 stars for one extra game: first level, half of the levels, all."""
+  if done <= 0 or total <= 0:
+    return 0
+  if done >= total:
+    return 3
+  if done * 2 >= total:
+    return 2
+  return 1
+
+
+def extra_games(progress, catalog):
+  """Stars, trophies and points for each extra game. Never changes stars."""
+  progress = progress or {}
+  tracks = {}
+  for game in (catalog or {}).get('games') or []:
+    tracks[game.get('id')] = game
+  out = []
+  for game_id, name, sources in EXTRA_GAMES:
+    done = 0
+    total = 0
+    if game_id == 'race':
+      race = parse_metric(progress.get('thinkaGame_race')) or {}
+      try:
+        done = min(RACE_GOAL, int(race.get('races') or 0))
+      except (TypeError, ValueError):
+        done = 0
+      total = RACE_GOAL
+    elif game_id == 'bonus':
+      done = min(BONUS_GOAL, bonus_rounds(progress))
+      total = BONUS_GOAL
+    else:
+      for source in sources:
+        got, size = game_done(progress, tracks.get(source) or {})
+        done += got
+        total += size
+    stars = game_tier(done, total)
+    # Bonus challenges already score through bonus points (reward_summary).
+    points = 0 if game_id == 'bonus' else done * 2 + stars * 5 + (10 if stars == 3 else 0)
+    out.append({
+        'id': game_id,
+        'name': name,
+        'done': done,
+        'total': total,
+        'stars': stars,
+        'trophy': stars == 3,
+        'points': points,
+    })
+  return out
+
+
+def hub_pass_on(record, student, week):
+  """True when the facilitator gave this child (or everyone) a games pass this week."""
+  passes = (record or {}).get('passes') or {}
+  if int(passes.get('week') or 0) != int(week or 1):
+    return False
+  if passes.get('all'):
+    return True
+  return (student or {}).get('id') in (passes.get('students') or [])
+
+
+def hub_open_reason(progress, record, student, week):
+  """Why the hub's other games are open: lesson, pass, code, or '' (locked)."""
+  progress = progress or {}
+  week = int(week or 1)
+  if (progress.get('thinkaLesson_t1w%d_exercise' % week) == '1' or
+      progress.get('thinkaLesson_w%d_exercise' % week) == '1'):
+    return 'lesson'
+  if hub_pass_on(record, student, week):
+    return 'pass'
+  if progress.get('thinkaHubPass_t1w%d' % week) == '1':
+    return 'code'
+  return ''
+
+
+def board_name_ok(boards_mode, grade, show_name, hidden):
+  """Names only in Teams + names mode, Grades 7–9, opted in, not hidden."""
+  return boards_mode == 'names' and int(grade or 0) >= 7 and bool(show_name) and not hidden
+
+
+def build_boards(rows):
+  """Per-grade boards (Grade 1 … Grade 9). A row never leaves its grade."""
+  boards = {}
+  for grade in range(1, 10):
+    boards[str(grade)] = []
+  for row in rows or []:
+    try:
+      grade = int(row.get('grade') or 0)
+    except (TypeError, ValueError):
+      continue
+    if grade < 1 or grade > 9 or int(row.get('points') or 0) <= 0:
+      continue
+    boards[str(grade)].append(dict(row))
+  for grade in boards:
+    lane = boards[grade]
+    lane.sort(key=lambda r: (-int(r.get('points') or 0), -int(r.get('stars') or 0), str(r.get('id') or '')))
+    for index, row in enumerate(lane):
+      row['rank'] = index + 1
+  return boards
+
+
 def live_status(progress, now=None):
   """Facilitator colour: needs_help, working, bonus, done, away."""
   now = int(now if now is not None else time.time())
@@ -902,6 +1025,7 @@ class ClassStore(object):
         'signIn': record.get('signIn') or 'tap',
         'secretKind': required_kind(record),
         'today': record.get('today'),
+        'taught': record.get('taught') or {'t1': []},
         'studentCount': count,
     }
 
@@ -1305,10 +1429,12 @@ class ClassStore(object):
             'parts': [part['id'] for part in lesson.get('parts') or []],
         })
       students = []
+      week_now = int((record.get('today') or {}).get('week') or 1)
       for student in data['students'].values():
         if student.get('classId') != class_id:
           continue
         progress = student.get('progress') or {}
+        extras = extra_games(progress, catalog)
         game_cells = {}
         for game in catalog.get('games') or []:
           done, _total = game_done(progress, game)
@@ -1360,6 +1486,10 @@ class ClassStore(object):
             'boardsHidden': bool(student.get('boardsHidden')),
             'showcase': piece if isinstance(piece, dict) else None,
             'towerLamps': sum(1 for lamp in (tower.get('lamps') or []) if lamp),
+            'extraGames': extras,
+            'gamePoints': sum(row['points'] for row in extras),
+            'hubOpen': hub_open_reason(progress, record, student, week_now),
+            'hubPass': hub_pass_on(record, student, week_now),
             'arcade': {
                 'plays': int((arcade.get('plays') or {}).get(sid) or 0),
                 'minis': int((arcade.get('minis') or {}).get(sid) or 0),
@@ -1381,8 +1511,10 @@ class ClassStore(object):
           summary[status] += 1
         else:
           summary['away'] += 1
+      passes = record.get('passes') or {}
       return {
           'class': self._public_class(record, len(students)),
+          'passAll': bool(passes.get('all')) and int(passes.get('week') or 0) == week_now,
           'games': games,
           'lessons': lessons,
           'students': students,
@@ -1406,10 +1538,12 @@ class ClassStore(object):
       self._touch(data, token)
       record = data['classes'].get(student.get('classId')) or {}
       swap = record.get('playswap') or {}
+      week_now = int((record.get('today') or {}).get('week') or 1)
       return {
           'classId': record.get('id'),
           'grade': int(student.get('grade') or record.get('grade') or 1),
           'today': record.get('today'),
+          'hubPass': hub_pass_on(record, student, week_now),
           'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0)},
       }
     return self._mutate(read)
@@ -1584,6 +1718,69 @@ class ClassStore(object):
       return '\ufeff' + '\n'.join(lines) + '\n'
     return self._view(read)
 
+
+  def set_pass(self, class_id, fields):
+    """Games pass from the live board: one child, or everyone, for this week."""
+    fields = fields or {}
+
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      week = int((record.get('today') or {}).get('week') or 1)
+      passes = record.get('passes') or {}
+      if int(passes.get('week') or 0) != week:
+        passes = {'week': week, 'all': False, 'students': []}
+      passes = {'week': week, 'all': bool(passes.get('all')),
+                'students': list(passes.get('students') or [])}
+      on = fields.get('on') is not False
+      sid = fields.get('studentId') or ''
+      if sid:
+        student = data['students'].get(sid)
+        if not student or student.get('classId') != class_id:
+          return None, 'That child is not in this class.'
+        if on and sid not in passes['students']:
+          passes['students'].append(sid)
+        if not on:
+          passes['students'] = [x for x in passes['students'] if x != sid]
+      elif 'all' in fields:
+        passes['all'] = bool(fields.get('all'))
+        if not passes['all']:
+          passes['students'] = []
+      else:
+        return None, 'Pick a child, or everyone.'
+      record['passes'] = passes
+      return passes, None
+    return self._mutate(change)
+
+  def leaderboard(self, catalog, class_id=None):
+    """Per-grade boards from lesson points, bonus points and extra games."""
+    def read(data):
+      if class_id and class_id not in data['classes']:
+        return None
+      rows = []
+      for student in data['students'].values():
+        record = data['classes'].get(student.get('classId'))
+        if not record or (class_id and record.get('id') != class_id):
+          continue
+        progress = student.get('progress') or {}
+        rewards = reward_summary(progress)
+        extras = extra_games(progress, catalog)
+        grade = int(student.get('grade') or record.get('grade') or 1)
+        named = board_name_ok((record.get('boards') or {}).get('mode') or 'teams', grade,
+                              str(progress.get('thinkaPref_showName') or '') == '1',
+                              bool(student.get('boardsHidden')))
+        rows.append({
+            'id': student['id'],
+            'grade': grade,
+            'points': int(rewards['points']) + sum(row['points'] for row in extras),
+            'stars': sum(row['stars'] for row in extras),
+            'trophies': sum(1 for row in extras if row['trophy']),
+            'badges': len(rewards['badges']),
+            'name': display_name(student) if named else '',
+        })
+      return {'grades': build_boards(rows)}
+    return self._view(read)
 
   def get_teams(self, class_id):
     def read(data):

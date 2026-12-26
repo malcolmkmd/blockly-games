@@ -1,0 +1,1011 @@
+#!/usr/bin/env node
+/**
+ * Facilitator steps, the locked student hub, extra-game rewards, per-grade
+ * leaderboards, the parent report and the Grade 1 Week 1 "Build it" scene,
+ * end to end in headless Chromium at 1366×768 against a real class hub.
+ *
+ *   - Live board: Step 1 → 2 → 3. With no class (or none picked), Start
+ *     Today's Lesson guides to Step 1 with a visible note and never posts.
+ *     The first class is made from the UI (no terminal).
+ *   - Student hub: only this week's lesson is open. Other games unlock when
+ *     the lesson is finished, with the teacher code on the child's screen,
+ *     or with a games pass from the live board (one child or everyone).
+ *   - Extra games award stars and trophies; the parent report shows them in
+ *     plain English (no acronyms, "extra-curricular").
+ *   - Leaderboards are one per grade (Grade 1 … Grade 9). A child never
+ *     shows on another grade's board; names only for opted-in Grades 7–9
+ *     when the facilitator turns names on. Works offline too.
+ *   - Grade 1 "Build it": dashed slots, illustrated tiles and a hand guide
+ *     before the first move; tap-then-tap and drag-and-drop both snap parts
+ *     into place.
+ *
+ * Run: CHROME=… THINKA_SHOTS=… node build/test_ux_flow.js
+ */
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const vm = require('vm');
+const {spawn, spawnSync} = require('child_process');
+const chrome = require('./chrome_cdp');
+
+const ROOT = path.join(__dirname, '..');
+const SHOTS = process.env.THINKA_SHOTS || '/opt/cursor/artifacts/screenshots';
+const W = 1366;
+const H = 768;
+const CLASS = 'Tuesday Workshop';
+
+let passed = 0;
+function ok(name) {
+  passed++;
+  console.log('ok  ' + name);
+}
+
+function read(rel) {
+  return fs.readFileSync(path.join(ROOT, rel), 'utf8');
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close(() => resolve(port));
+    });
+    server.on('error', reject);
+  });
+}
+
+function waitForLog(proc, marker, label) {
+  return new Promise((resolve, reject) => {
+    let log = '';
+    const timer = setTimeout(() => {
+      proc.kill('SIGKILL');
+      reject(new Error(label + ' did not start\n' + log));
+    }, 10000);
+    function take(chunk) {
+      log += chunk.toString();
+      if (log.indexOf(marker) !== -1) {
+        clearTimeout(timer);
+        resolve(proc);
+      }
+    }
+    proc.stdout.on('data', take);
+    proc.stderr.on('data', take);
+    proc.on('exit', (code) => {
+      if (code) {
+        clearTimeout(timer);
+        reject(new Error(label + ' exited ' + code + '\n' + log));
+      }
+    });
+  });
+}
+
+function startHub(port, dataDir) {
+  const proc = spawn('python3', [
+    path.join(ROOT, 'build', 'serve.py'),
+    '--bind', '127.0.0.1', '--port', String(port), '--root', path.join(ROOT, 'appengine'),
+  ], {
+    cwd: ROOT,
+    env: Object.assign({}, process.env, {PYTHONUNBUFFERED: '1', THINKA_DATA_DIR: dataDir}),
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  return waitForLog(proc, 'Thinka hub:', 'hub');
+}
+
+async function startStatic(port) {
+  const proc = spawn('python3', ['-u', '-m', 'http.server', String(port), '--bind', '127.0.0.1'], {
+    cwd: path.join(ROOT, 'appengine'),
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const start = Date.now();
+  while (Date.now() - start < 8000) {
+    try {
+      await new Promise((resolve, reject) => {
+        http.get('http://127.0.0.1:' + port + '/leaderboard.html', (res) => {
+          res.resume();
+          res.statusCode === 200 ? resolve() : reject(new Error(String(res.statusCode)));
+        }).on('error', reject);
+      });
+      return proc;
+    } catch (err) {
+      await chrome.sleep(50);
+    }
+  }
+  proc.kill('SIGKILL');
+  throw new Error('static server did not start');
+}
+
+function api(port, method, urlPath, body) {
+  return new Promise((resolve, reject) => {
+    const data = body ? JSON.stringify(body) : null;
+    const req = http.request({
+      host: '127.0.0.1', port: port, path: urlPath, method: method,
+      headers: data ? {'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data)} : {},
+    }, (res) => {
+      let raw = '';
+      res.on('data', (chunk) => { raw += chunk; });
+      res.on('end', () => {
+        try {
+          resolve(JSON.parse(raw));
+        } catch (err) {
+          resolve(raw);
+        }
+      });
+    });
+    req.on('error', reject);
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
+function storeData(dataDir) {
+  return JSON.parse(fs.readFileSync(path.join(dataDir, 'thinka-class.json'), 'utf8'));
+}
+
+function studentOf(dataDir, firstName) {
+  return Object.values(storeData(dataDir).students).find((s) => s.firstName === firstName);
+}
+
+// ---------------------------------------------------------------------------
+// Browser helpers.
+
+async function shot(cdp, name) {
+  // Badge toasts come and go; keep them out of the review shots.
+  await chrome.evaluate(cdp, "(function(){var b=document.getElementById('thinkaBadgeToast');if(b)b.hidden=true;return 1;})()");
+  await chrome.screenshot(cdp, path.join(SHOTS, name));
+}
+
+async function center(cdp, selector) {
+  const c = await chrome.evaluate(cdp, `(function(){
+    var el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return null;
+    if (el.scrollIntoView) el.scrollIntoView({block: 'nearest'});
+    var shape = el.querySelector && el.querySelector('.ws-slot-shape');
+    var r = (shape || el).getBoundingClientRect();
+    return {x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), left: r.left, right: r.right, top: r.top, bottom: r.bottom};
+  })()`);
+  if (!c) throw new Error('missing ' + selector);
+  return c;
+}
+
+async function mouse(cdp, type, x, y, buttons) {
+  await cdp.send('Input.dispatchMouseEvent', {type: type, x: x, y: y, button: 'left', buttons: buttons, clickCount: 1});
+}
+
+/** A real click at the element's centre (pointer events, then click). */
+async function realClick(cdp, selector) {
+  const c = await center(cdp, selector);
+  await mouse(cdp, 'mouseMoved', c.x, c.y, 0);
+  await mouse(cdp, 'mousePressed', c.x, c.y, 1);
+  await mouse(cdp, 'mouseReleased', c.x, c.y, 0);
+  await chrome.sleep(60);
+}
+
+/** A real drag: press, move in small steps (buttons held), release. */
+async function realDrag(cdp, from, to, onMid) {
+  await mouse(cdp, 'mouseMoved', from.x, from.y, 0);
+  await mouse(cdp, 'mousePressed', from.x, from.y, 1);
+  const steps = 14;
+  for (let i = 1; i <= steps; i++) {
+    const x = Math.round(from.x + (to.x - from.x) * i / steps);
+    const y = Math.round(from.y + (to.y - from.y) * i / steps);
+    await mouse(cdp, 'mouseMoved', x, y, 1);
+    await chrome.sleep(16);
+    if (i === steps && onMid) await onMid();
+  }
+  await mouse(cdp, 'mouseReleased', to.x, to.y, 0);
+  await chrome.sleep(80);
+}
+
+async function typeInto(cdp, selector, text) {
+  await chrome.evaluate(cdp, `(function(){var c=document.querySelector(${JSON.stringify(selector)});c.focus();c.value='';return 1;})()`);
+  await cdp.send('Input.insertText', {text: text});
+  await chrome.sleep(40);
+}
+
+/**
+ * Zero clipping and zero overlap at 1366×768:
+ *   within: elements that must be fully inside the viewport;
+ *   apart: pairs (selector lists) whose visible boxes must not overlap;
+ *   text: elements whose text must not be cut (scrollWidth/Height);
+ *   noScrollX: the page never scrolls sideways.
+ */
+async function layoutCheck(cdp, name, opts) {
+  const bad = await chrome.evaluate(cdp, `(function(o){
+    var bad = [];
+    var vw = innerWidth, vh = innerHeight;
+    function boxes(sel) {
+      return Array.prototype.filter.call(document.querySelectorAll(sel), function(el) {
+        var cs = getComputedStyle(el);
+        var r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+      }).map(function(el) { return {el: el, r: el.getBoundingClientRect()}; });
+    }
+    function label(el) { return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && el.className.baseVal == null ? '.' + String(el.className).split(' ').join('.') : ''); }
+    if (document.documentElement.scrollWidth > vw + 1) bad.push('page scrolls sideways: ' + document.documentElement.scrollWidth);
+    (o.within || []).forEach(function(sel) {
+      var list = boxes(sel);
+      if (!list.length) bad.push('nothing visible for ' + sel);
+      list.forEach(function(b) {
+        var r = b.r;
+        if (r.left < -1 || r.top < -1 || r.right > vw + 1 || r.bottom > vh + 1) {
+          bad.push('outside 1366x768: ' + label(b.el) + ' ' + [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)].join(','));
+        }
+      });
+    });
+    (o.apart || []).forEach(function(pair) {
+      var a = boxes(pair[0]);
+      var b = boxes(pair[1]);
+      a.forEach(function(x) {
+        b.forEach(function(y) {
+          if (x.el === y.el || x.el.contains(y.el) || y.el.contains(x.el)) return;
+          var r = x.r, s = y.r;
+          var w = Math.min(r.right, s.right) - Math.max(r.left, s.left);
+          var h = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top);
+          if (w > 1 && h > 1) bad.push('overlap: ' + label(x.el) + ' / ' + label(y.el) + ' ' + Math.round(w) + 'x' + Math.round(h));
+        });
+      });
+    });
+    (o.text || []).forEach(function(sel) {
+      boxes(sel).forEach(function(b) {
+        var el = b.el;
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) {
+          bad.push('text cut: ' + label(el) + ' ' + JSON.stringify(el.textContent.trim().slice(0, 40)) + ' ' + el.scrollWidth + '>' + el.clientWidth);
+        }
+      });
+    });
+    return bad;
+  })(${JSON.stringify(opts)})`);
+  if (bad.length) {
+    await chrome.screenshot(cdp, path.join(SHOTS, 'debug-' + name.replace(/[^a-z0-9]+/gi, '-') + '.png'));
+  }
+  assert.deepStrictEqual(bad, [], name + ': ' + bad.join(' | '));
+}
+
+async function noErrors(cdp, where) {
+  const errs = await chrome.evaluate(cdp, 'window.__errs || []');
+  assert.deepStrictEqual(errs, [], where + ' page errors: ' + errs.join(' | '));
+}
+
+async function go(cdp, url) {
+  await chrome.go(cdp, url);
+}
+
+async function signIn(cdp, base, className, name) {
+  await go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.body && (document.body.innerText.indexOf('Your class') !== -1 || document.body.innerText.indexOf('Tap your name') !== -1)");
+  if (await chrome.evaluate(cdp, "document.body.innerText.indexOf('Your class') !== -1")) {
+    await chrome.clickText(cdp, '[data-class]', className);
+  }
+  await chrome.waitFor(cdp, 'document.body.innerText.indexOf(' + JSON.stringify(name) + ') !== -1');
+  await chrome.clickText(cdp, '[data-student]', name);
+  await chrome.waitFor(cdp, "document.getElementById('whoYes')");
+  await chrome.click(cdp, '#whoYes');
+  await chrome.waitFor(cdp, "window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.token && document.body.getAttribute('data-hub')");
+}
+
+async function signOut(cdp) {
+  await chrome.evaluate(cdp, 'window.ThinkaClass && ThinkaClass.signOut && ThinkaClass.signOut()');
+  await chrome.sleep(300);
+}
+
+async function flush(cdp) {
+  return chrome.evaluate(cdp, 'new Promise(function(r){ThinkaClass.flushNow(function(ok){r(!!ok);});})');
+}
+
+async function hubState(cdp) {
+  return chrome.evaluate(cdp, `(function(){
+    function shown(id) { var el = document.getElementById(id); return !!el && !el.hidden && el.getBoundingClientRect().height > 0; }
+    return {
+      hub: document.body.getAttribute('data-hub'),
+      open: document.body.getAttribute('data-hub-open'),
+      lock: shown('hubLock'),
+      games: shown('hubGames'),
+      maze: !!document.getElementById('card-maze') && document.getElementById('card-maze').getBoundingClientRect().height > 0,
+      chip: (document.getElementById('hubOpenChip') || {}).textContent || '',
+      start: document.getElementById('thinkaPlayNow').getAttribute('href') || '',
+      startVisible: shown('thinkaPlayNow')
+    };
+  })()`);
+}
+
+const HUB_LAYOUT = {
+  within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '#hubLock', '#hubPassOpen, #hubPassForm', '.hub-lock-strip'],
+  apart: [['.hub-top', '#thinkaToday'], ['#thinkaToday', '#hubLock'], ['#thinkaToday', '.hub-more-head'], ['.hub-more-head', '#hubLock'],
+    ['.hub-lock-copy', '.hub-pass'], ['.hub-lock-strip', '.hub-pass'], ['.hub-lock-icon', '.hub-lock-copy'], ['#badgeShelf', '.hub-more-head']],
+  text: ['#thinkaPlayNow', '#hubPassOpen', '#hubPassGo', '.hub-lock-copy strong', '.hub-board-link', '#featuredName'],
+};
+
+// ---------------------------------------------------------------------------
+// 0. Pure checks: same maths in the browser and on the class hub.
+
+function loadRewards(seed) {
+  const data = Object.assign({}, seed);
+  const localStorage = {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null; },
+    setItem(key, value) { data[key] = String(value); },
+  };
+  const context = {window: {localStorage: localStorage}, localStorage: localStorage,
+    document: {readyState: 'complete', getElementById() { return null; }, addEventListener() {}}, Date: Date};
+  vm.runInNewContext(read('appengine/common/thinka_rewards.js'), context);
+  return {rewards: context.window.ThinkaRewards, data: data};
+}
+
+function pureChecks() {
+  const progress = {
+    bird1: 'a', bird2: 'a', bird3: 'a', bird4: 'a', bird5: 'a', bird6: 'a', bird7: 'a', bird8: 'a', bird9: 'a', bird10: 'a',
+    maze_g1_sequence1: 'x', maze_g1_sequence2: 'x', 'pond-duck3': 'x', keys_code2: 'x', puzzle1: 'x',
+    thinkaGame_race: JSON.stringify({races: 3, best: 1}),
+    thinkaBonus_t1w1: JSON.stringify({rounds: 4, xp: 12}), thinkaBonus_t1w2: JSON.stringify({rounds: 7, xp: 20}),
+  };
+  const {rewards} = loadRewards(progress);
+  const js = JSON.parse(JSON.stringify(rewards.extraGames()));
+  const py = spawnSync('python3', ['-c', [
+    'import json, sys',
+    'sys.path.insert(0, ' + JSON.stringify(path.join(ROOT, 'build')) + ')',
+    'import class_store as cs, class_api',
+    'print(json.dumps(cs.extra_games(json.loads(sys.argv[1]), class_api.load_catalog())))',
+  ].join('\n'), JSON.stringify(progress)], {encoding: 'utf8'});
+  assert.strictEqual(py.status, 0, py.stderr);
+  const server = JSON.parse(py.stdout.trim());
+  assert.deepStrictEqual(js, server, 'the browser and the class hub agree on extra-game stars, trophies and points');
+  const byId = {};
+  js.forEach((g) => { byId[g.id] = g; });
+  assert.deepStrictEqual(['maze', 'bird', 'turtle', 'movie', 'music', 'pond', 'keys', 'arcade', 'race', 'reboot', 'puzzle', 'bonus']
+      .every((id) => byId[id]), true, 'every extra game has a reward track');
+  assert.strictEqual(byId.bird.stars, 3);
+  assert.strictEqual(byId.bird.trophy, true, 'all Bird levels is a trophy');
+  assert.strictEqual(byId.maze.stars, 1, 'one Maze level is the first star');
+  assert.strictEqual(byId.race.stars, 2, 'three races of five is past half');
+  assert.strictEqual(byId.bonus.done, 10, 'bonus challenges cap at ten');
+  assert.strictEqual(byId.bonus.points, 0, 'bonus already scores through bonus points');
+  assert.strictEqual(byId.turtle.stars, 0);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(rewards.gameRewardIds(js).filter((id) => /bird/.test(id)))),
+      ['game-bird-1', 'game-bird-2', 'game-bird-3']);
+  assert.strictEqual(rewards.badgeById('game-bird-3').name, 'Bird trophy');
+  ok('extra games award stars (first level, half, all) and trophies, the same in the browser and on the class hub');
+
+  const rows = [
+    {id: 'a2', grade: 2, points: 40}, {id: 'b2', grade: 2, points: 90}, {id: 'c8', grade: 8, points: 300, name: 'Lerato M'},
+    {id: 'd8', grade: 8, points: 50}, {id: 'e1', grade: 1, points: 0}, {id: 'f9', grade: 9, points: 5}, {id: 'g0', grade: 0, points: 99},
+    {id: 'h10', grade: 10, points: 99}, {id: 'i5', grade: '5', points: 12},
+  ];
+  const boards = JSON.parse(JSON.stringify(rewards.buildBoards(rows)));
+  assert.deepStrictEqual(Object.keys(boards), ['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  Object.keys(boards).forEach((g) => {
+    boards[g].forEach((row) => assert.strictEqual(Number(row.grade), Number(g), row.id + ' sits on the Grade ' + g + ' board'));
+  });
+  assert.deepStrictEqual(boards['2'].map((r) => [r.id, r.rank]), [['b2', 1], ['a2', 2]], 'Grade 2 board ranks only Grade 2');
+  assert.deepStrictEqual(boards['8'].map((r) => r.id), ['c8', 'd8'], 'Grade 8 never mixes with Grade 2');
+  assert.strictEqual(boards['1'].length, 0, 'no points, no row');
+  assert.strictEqual(boards['5'].length, 1);
+  const py2 = spawnSync('python3', ['-c', [
+    'import json, sys',
+    'sys.path.insert(0, ' + JSON.stringify(path.join(ROOT, 'build')) + ')',
+    'import class_store as cs',
+    'print(json.dumps(cs.build_boards(json.loads(sys.argv[1]))))',
+  ].join('\n'), JSON.stringify(rows)], {encoding: 'utf8'});
+  assert.strictEqual(py2.status, 0, py2.stderr);
+  const pyBoards = JSON.parse(py2.stdout.trim());
+  Object.keys(boards).forEach((g) => {
+    assert.deepStrictEqual(pyBoards[g].map((r) => [r.id, r.rank]), boards[g].map((r) => [r.id, r.rank]), 'Grade ' + g);
+  });
+  assert.strictEqual(rewards.boardNameOk('names', 8, true, false), true);
+  assert.strictEqual(rewards.boardNameOk('names', 6, true, false), false, 'Grades 4–6 never show names');
+  assert.strictEqual(rewards.boardNameOk('names', 2, true, false), false, 'Grades 1–3 never show names');
+  assert.strictEqual(rewards.boardNameOk('teams', 8, true, false), false, 'names stay off until the facilitator turns them on');
+  assert.strictEqual(rewards.boardNameOk('names', 8, false, false), false, 'only children who opt in');
+  assert.strictEqual(rewards.boardNameOk('names', 9, true, true), false, 'a hidden child stays hidden');
+  ok('leaderboards are strictly per grade (Grade 1 … Grade 9) in the browser and on the class hub; names only for opted-in Grades 7–9');
+
+  const copyCtx = {window: {}};
+  vm.runInNewContext(read('appengine/common/report-copy.js'), copyCtx);
+  const copy = copyCtx.window.ThinkaReportCopy;
+  const lines = [copy.extraGamesSentence('Amahle', js), copy.extraGamesSentence('Amahle', [])].concat(js.map(copy.gameLine));
+  lines.forEach((line) => {
+    assert.doesNotMatch(line, /\b[A-Z]{2,}\b/, 'no acronyms: ' + line);
+    assert.doesNotMatch(line, /\b(e\.g\.|etc\.|i\.e\.|Gr |no\.)/, 'no abbreviations: ' + line);
+    assert.doesNotMatch(line, /after-school/i);
+    assert.ok(line.split(/\s+/).length <= 30, 'short: ' + line);
+  });
+  assert.strictEqual(copy.gameLine(byId.bird), 'Bird: all 3 stars and a trophy, every level finished.');
+  assert.strictEqual(copy.gameLine(byId.maze), 'Maze: 1 of 3 stars, 2 of 74 levels finished.');
+  assert.match(copy.extraGamesSentence('Amahle', js), /^Amahle earned \d+ stars and \d+ trophies? in \d+ extra games/);
+  ok('parent copy for extra games is plain, warm and short, with no acronyms or abbreviations');
+}
+
+// ---------------------------------------------------------------------------
+// 1. Facilitator: the three steps, from an empty laptop.
+
+async function facilitator(cdp, base, port, dataDir) {
+  await go(cdp, base + '/live.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online'");
+  const empty = await chrome.evaluate(cdp, `(function(){
+    return {
+      newClass: !document.getElementById('liveNewClass').hidden,
+      wizard: !!document.getElementById('thinkaWizard') && !document.getElementById('thinkaWizard').hidden,
+      s1: document.getElementById('liveStep1').className, s2: document.getElementById('liveStep2').className,
+      s3: document.getElementById('liveStep3').className,
+      startDisabled: document.getElementById('liveStart').getAttribute('aria-disabled'),
+      note: document.getElementById('liveStep2Note').textContent,
+      monitor: document.getElementById('liveMonitor').hidden
+    };
+  })()`);
+  assert.strictEqual(empty.newClass, true, 'Step 1 offers Create your first class');
+  assert.strictEqual(empty.wizard, false, 'the board shows its steps, not a wizard on top');
+  assert.match(empty.s1, /is-now/);
+  assert.match(empty.s2, /is-waiting/);
+  assert.match(empty.s3, /is-waiting/);
+  assert.strictEqual(empty.startDisabled, 'true');
+  assert.match(empty.note, /Do step 1 first/);
+  assert.strictEqual(empty.monitor, true, 'no empty lanes before there is a class');
+  // Start with no class: guided to Step 1, never a silent failure.
+  await realClick(cdp, '#liveStart');
+  const guided = await chrome.evaluate(cdp, `({
+    alert: document.getElementById('liveStepAlert').textContent,
+    attention: document.getElementById('liveStep1').classList.contains('is-attention'),
+    focus: document.activeElement && document.activeElement.id
+  })`);
+  assert.match(guided.alert, /Create a class first/);
+  assert.strictEqual(guided.attention, true, 'Step 1 lights up');
+  assert.strictEqual(guided.focus, 'liveNewClass', 'focus goes to Create your first class');
+  assert.deepStrictEqual((await api(port, 'GET', '/class/api/classes')).classes, [], 'nothing was posted');
+  await layoutCheck(cdp, 'live board, no class', {
+    within: ['.live-bar', '#liveStep1', '#liveStep2', '#liveStep3', '#liveNewClass', '#liveStart'],
+    apart: [['#liveStep1', '#liveStep2'], ['#liveStep2', '#liveStep3'], ['.live-bar', '#liveSteps']],
+    text: ['.live-step .tk-btn', '.live-step h2', '.live-links .tk-btn'],
+  });
+  await shot(cdp, 'ux-facilitator-noclass.png');
+  ok('live board with no class: Steps 2 and 3 wait, and Start Today\'s Lesson guides to Step 1 (outline, note, focus) instead of failing quietly');
+
+  // Step 1 from the UI: the class wizard, no terminal.
+  await realClick(cdp, '#liveNewClass');
+  await chrome.waitFor(cdp, "document.getElementById('thinkaWizard') && !document.getElementById('thinkaWizard').hidden && document.getElementById('wizName')");
+  assert.strictEqual(await chrome.evaluate(cdp, "!!document.getElementById('wizClose')"), true, 'the wizard can be closed');
+  await typeInto(cdp, '#wizName', CLASS);
+  await chrome.click(cdp, '#wizNext');
+  await chrome.waitFor(cdp, "document.getElementById('wizFirst')");
+  await typeInto(cdp, '#wizFirst', 'Amahle');
+  await typeInto(cdp, '#wizInitial', 'K');
+  await chrome.evaluate(cdp, "(function(){var s=document.getElementById('wizGrade');s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}));return 1;})()");
+  await chrome.click(cdp, '#wizAdd');
+  await chrome.waitFor(cdp, "document.body.innerText.indexOf('Grade 2') !== -1 && document.querySelector('.wizard-kids')");
+  await chrome.click(cdp, '#wizNext');
+  await chrome.waitFor(cdp, "document.getElementById('wizStart')");
+  await chrome.click(cdp, '#wizStart');
+  await chrome.sleep(400);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveStep1').classList.contains('is-done')", 8000);
+  const classId = (await api(port, 'GET', '/class/api/classes')).classes[0].id;
+  ok('Step 1 from the UI: Create your first class opens the wizard, the class and a Grade 2 child are saved, and the board comes back on that class');
+
+  for (const [first, initial, grade] of [['Thabo', '', 2], ['Lerato', 'M', 8], ['Pieter', '', 8], ['Sipho', 'N', 5]]) {
+    await api(port, 'POST', '/class/api/classes/' + classId + '/students', {firstName: first, surnameInitial: initial, grade: grade});
+  }
+  const friday = (await api(port, 'POST', '/class/api/classes', {name: 'Friday Juniors', grade: 2, day: 'Friday'}))['class'];
+  await api(port, 'POST', '/class/api/classes/' + friday.id + '/students', {firstName: 'Naledi', surnameInitial: '', grade: 2});
+
+  // Two classes and none picked: Start guides to the class picker.
+  await chrome.evaluate(cdp, "sessionStorage.removeItem('thinkaLiveClass');location.reload();1");
+  await chrome.sleep(300);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveClassPick').options.length === 3");
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveClassPick').value"), '', 'no class is picked for the facilitator');
+  await realClick(cdp, '#liveStart');
+  const pickFirst = await chrome.evaluate(cdp, `({alert: document.getElementById('liveStepAlert').textContent, focus: document.activeElement && document.activeElement.id})`);
+  assert.match(pickFirst.alert, /Pick a class first/);
+  assert.strictEqual(pickFirst.focus, 'liveClassPick');
+  assert.strictEqual(((await api(port, 'GET', '/class/api/classes')).classes.find((c) => c.id === classId) || {}).today, null);
+  ok('two classes and none picked: Start Today\'s Lesson guides to the Step 1 picker, nothing starts');
+
+  // Step 1 → 2 → 3.
+  await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
+  await chrome.waitFor(cdp, "document.getElementById('liveStep2').classList.contains('is-now') && document.querySelectorAll('.live-kid').length === 5");
+  await chrome.evaluate(cdp, "(function(){var p=document.getElementById('liveWeekPick');p.value='1';p.dispatchEvent(new Event('change'));return 1;})()");
+  await realClick(cdp, '#liveStart');
+  await chrome.waitFor(cdp, "!document.getElementById('liveRunning').hidden && document.getElementById('liveStep2').classList.contains('is-done') && document.getElementById('liveStep3').classList.contains('is-now')");
+  const today = (await api(port, 'GET', '/class/api/classes/' + classId + '/today')).today;
+  assert.strictEqual(today.week, 1);
+  assert.strictEqual(today.part, 'hook');
+  const steps = await chrome.evaluate(cdp, `({
+    title: document.getElementById('liveToday').textContent,
+    start: document.getElementById('liveStart').hidden,
+    reports: document.getElementById('liveReports').getAttribute('href'),
+    boards: document.getElementById('liveBoardLink').getAttribute('href'),
+    unlockNext: !!document.getElementById('liveUnlock'),
+    buttons: document.querySelectorAll('.live-bar .tk-btn, .live-steps .tk-btn').length
+  })`);
+  assert.match(steps.title, /Today: Week 1 · Knowing Your Computer/);
+  assert.strictEqual(steps.start, true, 'once started, Step 2 shows the running controls');
+  assert.strictEqual(steps.reports, 'report.html?class=' + classId);
+  assert.match(steps.boards, /^leaderboard\.html\?from=live&class=/);
+  assert.strictEqual(steps.unlockNext, false, 'the dead Unlock next button is gone');
+  await realClick(cdp, '#liveArcade');
+  assert.strictEqual(await chrome.evaluate(cdp, "!document.getElementById('liveArcadePanel').hidden && document.getElementById('liveArcade').getAttribute('aria-expanded')"), 'true');
+  await realClick(cdp, '#liveArcade');
+  await chrome.evaluate(cdp, 'scrollTo(0,0);1');
+  await layoutCheck(cdp, 'live board steps', {
+    within: ['.live-bar', '#liveStep1', '#liveStep2', '#liveStep3', '#liveStart, #liveRunning', '#livePassAll', '#liveArcade', '#liveBoardLink', '#liveReports', '#livePills'],
+    apart: [['#liveStep1', '#liveStep2'], ['#liveStep2', '#liveStep3'], ['.live-bar', '#liveSteps'], ['#liveSteps', '#liveMonitor'],
+      ['.live-step-row > *', '.live-step-row > *'], ['.live-main', '#cuePanel']],
+    text: ['.live-step .tk-btn', '.live-step h2', '.live-links .tk-btn', '.live-kid strong', '.live-pill', '#liveToday'],
+  });
+  await shot(cdp, 'ux-facilitator-steps.png');
+  ok('Step 2 starts Week 1 for the class; Step 3 holds the class tools (games pass, Play-Swap, leaderboards, parent reports) with no clipping or overlap at 1366×768');
+  return {classId: classId, fridayId: friday.id};
+}
+
+// ---------------------------------------------------------------------------
+// 2–4. The student hub lock.
+
+async function playWeek1Exercise(cdp, base) {
+  await go(cdp, base + '/lesson-play.html?week=1&fast=1&part=exercise');
+  await chrome.waitFor(cdp, "document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene') === 'hunt1'", 8000);
+  for (let round = 1; round <= 10; round++) {
+    await chrome.waitFor(cdp, `document.getElementById('xpRoot').getAttribute('data-scene') === 'hunt${round}' && document.querySelector('.ws-laptop')`);
+    const info = await chrome.evaluate(cdp, "({type: document.getElementById('xpRoot').getAttribute('data-round-type'), answer: document.getElementById('xpRoot').getAttribute('data-answer')})");
+    if (info.type === 'label' || info.type === 'match') {
+      if (round === 2) {
+        // Drag the label tile onto the part (the hunt uses the same drag as Build it).
+        const from = await center(cdp, '.ws-chip[data-part="' + info.answer + '"]');
+        const to = await center(cdp, '.ws-laptop .ws-hot[data-part="' + info.answer + '"]');
+        await realDrag(cdp, from, to);
+      } else {
+        await realClick(cdp, '.ws-chip[data-part="' + info.answer + '"]');
+        await realClick(cdp, '.ws-laptop .ws-hot[data-part="' + info.answer + '"]');
+      }
+    } else if (info.type === 'signal') {
+      await chrome.evaluate(cdp, "document.querySelector('.ws-hot[data-part=\"keyboard\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));1");
+      await chrome.evaluate(cdp, `document.querySelector('.ws-hot[data-part="${info.answer}"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));1`);
+    } else {
+      await chrome.evaluate(cdp, `document.querySelector('.ws-laptop .ws-hot[data-part="${info.answer}"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));1`);
+    }
+    if (round < 10) {
+      await chrome.waitFor(cdp, "!document.getElementById('xpNext').hidden", 6000);
+      await chrome.click(cdp, '#xpNext');
+    }
+  }
+  await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w1_exercise') === '1'", 10000);
+}
+
+async function studentHub(cdp, base, port, dataDir, ids) {
+  // Locked by default: only this week's lesson.
+  await signIn(cdp, base, CLASS, 'Amahle');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked'");
+  let s = await hubState(cdp);
+  assert.strictEqual(s.lock, true, 'the lock card shows');
+  assert.strictEqual(s.games, false, 'the other games are hidden');
+  assert.strictEqual(s.maze, false, 'Maze cannot be opened from the hub');
+  assert.strictEqual(s.startVisible, true);
+  assert.match(s.start, /^lesson-play\.html\?week=1&band=foundation&grade=2/, 'this week\'s lesson is the open path');
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('hubLockTitle').textContent"), /Lesson first/);
+  // Extra-game progress for the boards and the report (as if played on another day).
+  await chrome.evaluate(cdp, "(function(){for(var i=1;i<=10;i++)localStorage.setItem('bird'+i,'<xml/>');" +
+    "['maze_g1_sequence1','maze_g1_sequence2','maze_g1_sequence3'].forEach(function(k){localStorage.setItem(k,'<xml/>');});" +
+    "localStorage.setItem('thinkaGame_race',JSON.stringify({races:2,best:2}));return 1;})()");
+  assert.strictEqual(await flush(cdp), true);
+  await chrome.evaluate(cdp, 'scrollTo(0,0);1');
+  await layoutCheck(cdp, 'student hub locked', HUB_LAYOUT);
+  await shot(cdp, 'ux-student-locked.png');
+  ok('student hub (Grade 2): this week\'s lesson is the one open path; every other game waits behind one calm lock card with a Teacher pass button');
+
+  // (c) The teacher code on the child's screen.
+  await realClick(cdp, '#hubPassOpen');
+  assert.strictEqual(await chrome.evaluate(cdp, "document.activeElement && document.activeElement.id"), 'hubPassCode', 'the code box is ready to type');
+  await typeInto(cdp, '#hubPassCode', 'nope');
+  await realClick(cdp, '#hubPassGo');
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('hubPassMsg').textContent"), /Try again/);
+  assert.strictEqual((await hubState(cdp)).hub, 'locked', 'a wrong code keeps the games locked');
+  await layoutCheck(cdp, 'student hub code box', HUB_LAYOUT);
+  await typeInto(cdp, '#hubPassCode', 'thinka');
+  if (process.env.UX_DEBUG) {
+    console.log(await chrome.evaluate(cdp, "JSON.stringify({v: document.getElementById('hubPassCode').value, pw: localStorage.getItem('thinkaTeacherPassword'), ok: ThinkaConfig.checkTeacherPassword(document.getElementById('hubPassCode').value), form: document.getElementById('hubPassForm').hidden, go: document.getElementById('hubPassGo').getBoundingClientRect().toJSON()})"));
+  }
+  await realClick(cdp, '#hubPassGo');
+  if (process.env.UX_DEBUG) {
+    console.log(await chrome.evaluate(cdp, "JSON.stringify({msg: document.getElementById('hubPassMsg').textContent, key: localStorage.getItem('thinkaHubPass_t1w1'), hub: document.body.getAttribute('data-hub'), errs: window.__errs})"));
+  }
+  s = await hubState(cdp);
+  assert.strictEqual(s.hub, 'open');
+  assert.strictEqual(s.open, 'code');
+  assert.strictEqual(s.lock, false);
+  assert.strictEqual(s.games, true);
+  assert.strictEqual(s.maze, true, 'Maze is open now');
+  assert.match(s.chip, /Teacher pass · games open/);
+  assert.strictEqual(await flush(cdp), true);
+  assert.strictEqual(studentOf(dataDir, 'Amahle').progress.thinkaHubPass_t1w1, '1', 'the pass follows the child to the class hub');
+  await chrome.evaluate(cdp, 'scrollTo(0,0);1');
+  await layoutCheck(cdp, 'student hub unlocked', {
+    within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '.hub-more-head'],
+    apart: [['.hub-top', '#thinkaToday'], ['#thinkaToday', '.hub-more-head'], ['.thinka-card', '.thinka-card'], ['.hub-open-chip', '.hub-board-link']],
+    text: ['#thinkaPlayNow', '.hub-open-chip', '.thinka-card-name', '.hub-board-link'],
+  });
+  await shot(cdp, 'ux-student-unlocked.png');
+  // Reloading keeps it open for the week.
+  await go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'");
+  assert.strictEqual((await hubState(cdp)).open, 'code');
+  ok('teacher code "thinka" typed on the child\'s screen opens the games (a wrong code does not), and it stays open for the week');
+  await signOut(cdp);
+
+  // (a) Finishing this week's lesson.
+  await signIn(cdp, base, CLASS, 'Thabo');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked'");
+  await chrome.evaluate(cdp, "localStorage.setItem('puzzle1','<xml/>');1");
+  await playWeek1Exercise(cdp, base);
+  assert.strictEqual(await flush(cdp), true);
+  await go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'");
+  s = await hubState(cdp);
+  assert.strictEqual(s.open, 'lesson');
+  assert.match(s.chip, /Lesson done · games open/);
+  assert.strictEqual(s.games, true);
+  ok('Thabo plays the Week 1 Workshop Hunt to the end (drag and tap rounds) and the hub opens every game: Lesson done');
+  await signOut(cdp);
+
+  // (b) A games pass from the live board.
+  await signIn(cdp, base, CLASS, 'Lerato');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked'");
+  await chrome.evaluate(cdp, "(function(){localStorage.setItem('thinkaPref_showName','1');" +
+    "[['keys_lessons',8],['keys_race',5],['keys_code',6],['reboot',10]].forEach(function(t){for(var i=1;i<=t[1];i++)localStorage.setItem(t[0]+i,'1');});" +
+    "for(var j=1;j<=6;j++)localStorage.setItem('arcade_pop'+j,'1');return 1;})()");
+  assert.strictEqual(await flush(cdp), true);
+  const lerato = studentOf(dataDir, 'Lerato').id;
+  await go(cdp, base + '/live.html');
+  await chrome.waitFor(cdp, `document.querySelector('.live-kid[data-student="${lerato}"]')`, 8000);
+  assert.strictEqual(await chrome.evaluate(cdp, `document.querySelector('.live-kid[data-student="${studentOf(dataDir, 'Amahle').id}"] .live-open').textContent`),
+      'Games open · Teacher code', 'the board shows who is open and why');
+  await realClick(cdp, `.live-kid[data-student="${lerato}"]`);
+  await chrome.waitFor(cdp, "!document.getElementById('liveDrawer').hidden");
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('liveDrawerOpen').textContent"), /locked/);
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveDrawerPass').textContent"), 'Give a games pass');
+  await realClick(cdp, '#liveDrawerPass');
+  await chrome.waitFor(cdp, `/Games pass/.test((document.querySelector('.live-kid[data-student="${lerato}"] .live-open')||{}).textContent||'')`, 8000);
+  assert.deepStrictEqual(storeData(dataDir).classes[ids.classId].passes.students, [lerato]);
+  await realClick(cdp, '#liveDrawerClose');
+  await go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'", 8000);
+  assert.strictEqual((await hubState(cdp)).open, 'pass');
+  ok('the facilitator taps Lerato on the live board, gives a games pass, and her hub opens: Teacher pass');
+  await signOut(cdp);
+
+  // Everyone at once, and back.
+  await signIn(cdp, base, CLASS, 'Pieter');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked'");
+  await chrome.evaluate(cdp, "(function(){for(var i=1;i<=4;i++)localStorage.setItem('bird'+i,'1');return 1;})()");
+  assert.strictEqual(await flush(cdp), true);
+  assert.strictEqual((await api(port, 'POST', '/class/api/classes/' + ids.classId + '/pass', {all: true})).ok, true);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'", 9000);
+  assert.strictEqual((await hubState(cdp)).open, 'pass', 'the class-wide pass reaches an open hub within one poll');
+  await api(port, 'POST', '/class/api/classes/' + ids.classId + '/pass', {all: false});
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked'", 9000);
+  ok('Games pass for everyone opens every hub in the class within a poll, and taking it back locks them again');
+  await signOut(cdp);
+
+  // Sipho (Grade 5) opts in to names but is below Grade 7.
+  await signIn(cdp, base, CLASS, 'Sipho');
+  await chrome.evaluate(cdp, "(function(){localStorage.setItem('thinkaPref_showName','1');for(var i=1;i<=3;i++)localStorage.setItem('turtle'+i,'1');return 1;})()");
+  assert.strictEqual(await flush(cdp), true);
+  await signOut(cdp);
+}
+
+// ---------------------------------------------------------------------------
+// 5. Leaderboards.
+
+async function leaderboards(cdp, base, port, dataDir, ids) {
+  await api(port, 'POST', '/class/api/classes/' + ids.classId + '/boards', {mode: 'names'});
+  const board = await api(port, 'GET', '/class/api/leaderboard');
+  const students = storeData(dataDir).students;
+  const seen = {};
+  Object.keys(board.grades).forEach((g) => {
+    board.grades[g].forEach((row) => {
+      assert.strictEqual(students[row.id].grade, Number(g), students[row.id].firstName + ' only on the Grade ' + students[row.id].grade + ' board');
+      assert.strictEqual(seen[row.id], undefined, 'nobody is on two boards');
+      seen[row.id] = g;
+    });
+  });
+  const name = (id) => students[id].firstName;
+  assert.deepStrictEqual(board.grades['2'].map((r) => name(r.id)).sort(), ['Amahle', 'Thabo']);
+  assert.deepStrictEqual(board.grades['8'].map((r) => name(r.id)), ['Lerato', 'Pieter']);
+  assert.deepStrictEqual(board.grades['5'].map((r) => name(r.id)), ['Sipho']);
+  const lerato = board.grades['8'][0];
+  assert.strictEqual(lerato.name, 'Lerato M', 'Grade 8 who opted in shows a name');
+  assert.strictEqual(board.grades['8'][1].name, '', 'Grade 8 who did not opt in stays a classmate');
+  assert.strictEqual(board.grades['5'][0].name, '', 'Grade 5 never shows a name, even opted in');
+  board.grades['2'].forEach((r) => assert.strictEqual(r.name, '', 'Grade 2 never shows a name'));
+  assert.ok(lerato.trophies === 2 && lerato.stars === 7, 'Keys and Reboot trophies and an Arcade star count: ' + JSON.stringify(lerato));
+  const one = await api(port, 'GET', '/class/api/leaderboard?classId=' + ids.fridayId);
+  assert.deepStrictEqual(Object.values(one.grades).reduce((n, rows) => n + rows.length, 0), 0, 'a class filter keeps other classes off');
+  ok('class hub leaderboard: one board per grade from lesson, bonus and extra-game points; Grade 2 and Grade 8 never mix; names only for opted-in Grades 7–9');
+
+  // The page, as the facilitator opens it from Step 3.
+  await go(cdp, base + '/leaderboard.html?from=live&grade=8');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-board-source') === 'class' && document.querySelectorAll('.board-row').length === 2");
+  const g8 = await chrome.evaluate(cdp, `({
+    tabs: document.querySelectorAll('.board-tab').length,
+    on: document.querySelector('.board-tab.is-on').getAttribute('data-grade'),
+    grades: Array.prototype.map.call(document.querySelectorAll('.board-row'), function(r){ return r.getAttribute('data-grade'); }),
+    names: Array.prototype.map.call(document.querySelectorAll('.board-row .board-name'), function(r){ return r.textContent; }),
+    back: document.getElementById('boardBack').getAttribute('href')
+  })`);
+  assert.strictEqual(g8.tabs, 9, 'Grade 1 to Grade 9 tabs');
+  assert.strictEqual(g8.on, '8');
+  assert.deepStrictEqual(g8.grades, ['8', '8']);
+  assert.deepStrictEqual(g8.names, ['Lerato M', 'Classmate']);
+  assert.strictEqual(g8.back, 'live.html');
+  await layoutCheck(cdp, 'leaderboard', {
+    within: ['.board-bar', '.board-tabs', '.board-tab', '#boardPanel .board-row'],
+    apart: [['.board-tab', '.board-tab'], ['.board-tabs', '#boardPanel'], ['.board-row', '.board-row'], ['.board-row > span', '.board-row > span']],
+    text: ['.board-tab span', '.board-name', '.board-points', '.board-stat', '#boardBack'],
+  });
+  await shot(cdp, 'ux-leaderboard-grades.png');
+  await realClick(cdp, '.board-tab[data-grade="2"]');
+  const g2 = await chrome.evaluate(cdp, `({
+    grades: Array.prototype.map.call(document.querySelectorAll('.board-row'), function(r){ return r.getAttribute('data-grade'); }),
+    ids: Array.prototype.map.call(document.querySelectorAll('.board-row'), function(r){ return r.getAttribute('data-id'); }),
+    text: document.getElementById('boardList').innerText
+  })`);
+  assert.deepStrictEqual(g2.grades, ['2', '2']);
+  assert.strictEqual(g2.ids.indexOf(lerato.id), -1, 'the Grade 8 leader is not on the Grade 2 board');
+  assert.doesNotMatch(g2.text, /Lerato|Pieter|Sipho/);
+  ok('leaderboard page: nine grade tabs, the Grade 8 board shows only Grade 8 (opted-in name, others "Classmate"), the Grade 2 board only Grade 2');
+
+  // A child sees their own row as "You".
+  await signIn(cdp, base, CLASS, 'Amahle');
+  await go(cdp, base + '/leaderboard.html');
+  await chrome.waitFor(cdp, "document.querySelector('.board-tab.is-on') && document.querySelector('.board-row.is-you')");
+  assert.strictEqual(await chrome.evaluate(cdp, "document.querySelector('.board-tab.is-on').getAttribute('data-grade')"), '2', 'opens on the child\'s own grade');
+  assert.strictEqual(await chrome.evaluate(cdp, "document.querySelector('.board-row.is-you .board-name').textContent"), 'You');
+  await go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.getElementById('hubBoardLink') && document.getElementById('hubBoardLink').getBoundingClientRect().height > 0");
+  ok('signed in, the leaderboard opens on the child\'s grade and marks their row "You"; the hub links to it from More games');
+  await signOut(cdp);
+}
+
+async function offlineBoard(cdp, staticBase) {
+  await go(cdp, staticBase + '/leaderboard.html');
+  await chrome.evaluate(cdp, "localStorage.clear();for(var i=1;i<=6;i++)localStorage.setItem('music'+i,'1');localStorage.setItem('turtle1','1');1");
+  await go(cdp, staticBase + '/leaderboard.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-board-source') === 'local'");
+  assert.strictEqual(await chrome.evaluate(cdp, "!document.getElementById('boardPick').hidden"), true, 'offline with no grade, it asks which grade');
+  await chrome.clickText(cdp, '#boardPickRow .tk-btn', 'Grade 3');
+  await chrome.waitFor(cdp, "document.querySelector('.board-tab.is-on').getAttribute('data-grade') === '3' && document.querySelector('.board-row.is-you')");
+  const off = await chrome.evaluate(cdp, `({
+    rows: document.querySelectorAll('.board-row').length,
+    grade: document.querySelector('.board-row').getAttribute('data-grade'),
+    source: document.getElementById('boardSource').textContent,
+    stored: JSON.parse(localStorage.getItem('thinkaBoard_local')).rows.laptop.grade
+  })`);
+  assert.strictEqual(off.rows, 1);
+  assert.strictEqual(off.grade, '3');
+  assert.strictEqual(off.stored, 3);
+  assert.match(off.source, /This laptop only/);
+  await realClick(cdp, '.board-tab[data-grade="8"]');
+  assert.strictEqual(await chrome.evaluate(cdp, "document.querySelectorAll('.board-row').length"), 0, 'the Grade 3 laptop is not on the Grade 8 board');
+  ok('offline (no Start Class): the leaderboard works from this laptop\'s own data, filed under the chosen grade only');
+}
+
+// ---------------------------------------------------------------------------
+// 6. The parent report.
+
+async function report(cdp, base, dataDir, ids) {
+  const amahle = studentOf(dataDir, 'Amahle').id;
+  await go(cdp, base + '/report.html?class=' + ids.classId);
+  await chrome.waitFor(cdp, `document.querySelector('#report-${amahle} .report-game')`, 8000);
+  const info = await chrome.evaluate(cdp, `(function(){
+    var page = document.getElementById('report-${amahle}');
+    var box = page.querySelector('.report-extra');
+    return {
+      head: box.querySelector('strong').textContent,
+      text: box.innerText,
+      games: Array.prototype.map.call(box.querySelectorAll('.report-game'), function(li){ return li.getAttribute('data-game'); }),
+      page: page.innerText
+    };
+  })()`);
+  assert.strictEqual(info.head, 'Extra-curricular games and challenges');
+  assert.match(info.text, /Amahle earned 5 stars and 1 trophy in 3 extra games after finishing the weekly lessons\./);
+  assert.match(info.text, /Bird: all 3 stars and a trophy, every level finished\./);
+  assert.match(info.text, /Maze: 1 of 3 stars, 3 of 74 levels finished\./);
+  assert.match(info.text, /Race: 1 of 3 stars, 2 of 5 races finished\./);
+  assert.deepStrictEqual(info.games, ['maze', 'bird', 'race']);
+  assert.doesNotMatch(info.text, /\b[A-Z]{2,}\b/, 'no acronyms in the extra games box');
+  const plain = info.page.replace(/^thinka\./, '').replace(/Print this child \(2 pages\)/, '');
+  assert.doesNotMatch(plain, /\b(Gr|e\.g\.|etc\.|WPM|CAT)\b/, 'no abbreviations on the page');
+  assert.doesNotMatch(plain, /after-school/i);
+  assert.match(plain, /Extra-curricular/);
+  const thabo = studentOf(dataDir, 'Thabo').id;
+  assert.match(await chrome.evaluate(cdp, `document.querySelector('#report-${thabo} .report-extra').innerText`), /Puzzle: all 3 stars and a trophy/);
+  const sipho = studentOf(dataDir, 'Naledi');
+  assert.ok(sipho, 'Friday child exists');
+  await chrome.evaluate(cdp, 'scrollTo(0,0);1');
+  await layoutCheck(cdp, 'report bar', {within: ['.report-bar', '.report-bar .tk-btn'], text: ['.report-bar .tk-btn', '.report-game-line'],
+    apart: [['.report-bar > *', '.report-bar > *'], ['.report-game', '.report-game']]});
+  await chrome.evaluate(cdp, `document.getElementById('report-${amahle}').scrollIntoView();scrollBy(0, 300);1`);
+  await chrome.sleep(150);
+  await layoutCheck(cdp, 'report extra games box', {within: ['#report-' + amahle + ' .report-extra'], apart: [['.report-game', '.report-game']]});
+  await shot(cdp, 'ux-report-rewards.png');
+  // Printed, page 1 still fits one A4 page with the new box.
+  await cdp.send('Emulation.setEmulatedMedia', {media: 'print'});
+  await chrome.sleep(150);
+  const print = await chrome.evaluate(cdp, `(function(){
+    var mm = 96 / 25.4;
+    return Array.prototype.map.call(document.querySelectorAll('.report-page:not(.report-showcase)'), function(p){
+      return {h: Math.round(p.getBoundingClientRect().height), limit: Math.round((297 - 28) * mm)};
+    });
+  })()`);
+  await cdp.send('Emulation.setEmulatedMedia', {media: ''});
+  print.forEach((p) => assert.ok(p.h <= p.limit, 'page 1 fits one A4 page in print: ' + p.h + ' > ' + p.limit));
+  ok('parent report: extra-game stars and trophies in plain English under Extra-curricular games and challenges; page 1 still fits A4');
+}
+
+// ---------------------------------------------------------------------------
+// 7. Grade 1 Week 1 "Build it" (straight from a lesson URL, nobody signed in).
+
+async function buildIt(cdp, base) {
+  await go(cdp, base + '/lesson-play.html?week=1&grade=1&fast=1&stay=1');
+  await chrome.evaluate(cdp, "localStorage.removeItem('thinkaLesson_t1w1_explainer');localStorage.removeItem('thinkaLesson_t1w1_exercise');1");
+  await go(cdp, base + '/lesson-play.html?week=1&grade=1&fast=1&stay=1');
+  await chrome.waitFor(cdp, "document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene') === 'wake'", 8000);
+  const gate = await chrome.evaluate(cdp, `({
+    maybe: document.documentElement.classList.contains('thinka-maybe-gate'),
+    who: !!document.getElementById('thinkaWho') && !document.getElementById('thinkaWho').hidden,
+    band: document.body.getAttribute('data-band')
+  })`);
+  assert.deepStrictEqual(gate, {maybe: false, who: false, band: 'foundation'}, 'a direct lesson URL with a grade opens with no sign-in');
+  await chrome.click(cdp, '#xpWake');
+  await chrome.waitFor(cdp, "!document.getElementById('xpNext').hidden");
+  await chrome.click(cdp, '#xpNext');
+  await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-scene') === 'build' && document.querySelector('.ws-guide-hand')", 6000);
+  await chrome.sleep(900);
+  const before = await chrome.evaluate(cdp, `(function(){
+    function vis(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }
+    var slots = Array.prototype.map.call(document.querySelectorAll('.ws-slot'), function(s){
+      var shape = s.querySelector('.ws-slot-shape');
+      return {id: s.getAttribute('data-slot'), dash: getComputedStyle(shape).strokeDasharray, glow: getComputedStyle(s.querySelector('.ws-slot-glow')).animationName,
+        ghost: !!s.querySelector('.ws-slot-ghost'), visible: vis(shape)};
+    });
+    var chips = Array.prototype.map.call(document.querySelectorAll('.ws-chip'), function(c){
+      var r = c.getBoundingClientRect();
+      return {id: c.getAttribute('data-part'), art: !!c.querySelector('svg.ws-chip-art'), label: c.querySelector('.ws-chip-label').textContent,
+        h: Math.round(r.height), w: Math.round(r.width), visible: vis(c)};
+    });
+    var hand = document.querySelector('.ws-guide-hand');
+    var guide = document.querySelector('.ws-guide');
+    return {
+      slots: slots, chips: chips,
+      realScreen: !!document.querySelector('.ws-part[data-part-art="screen"]'),
+      realKeys: !!document.querySelector('.ws-part[data-part-art="keyboard"]'),
+      guide: {from: guide.getAttribute('data-from'), to: guide.getAttribute('data-to'), anim: getComputedStyle(hand).animationName,
+        path: !!guide.querySelector('.ws-guide-path path'), ring: !!guide.querySelector('.ws-guide-ring'), events: getComputedStyle(guide).pointerEvents},
+      caption: document.getElementById('xpCaption').textContent
+    };
+  })()`);
+  assert.deepStrictEqual(before.slots.map((s) => s.id), ['screen', 'keyboard'], 'two empty cut-outs: screen and keys');
+  before.slots.forEach((s) => {
+    assert.notStrictEqual(s.dash, 'none', s.id + ' slot is dashed');
+    assert.strictEqual(s.glow, 'ws-slot-glow', s.id + ' slot glows');
+    assert.strictEqual(s.ghost, true, s.id + ' slot shows a faint picture of the part');
+    assert.strictEqual(s.visible, true, s.id + ' slot is on screen');
+  });
+  assert.strictEqual(before.realScreen, false, 'the laptop is not already complete');
+  assert.strictEqual(before.realKeys, false);
+  assert.deepStrictEqual(before.chips.map((c) => [c.id, c.art, c.label]), [['screen', true, 'Screen'], ['keyboard', true, 'Keys']],
+      'each tile has a picture and a big label');
+  before.chips.forEach((c) => {
+    assert.ok(c.h >= 64 && c.w >= 140, c.id + ' tile is big: ' + c.w + 'x' + c.h);
+    assert.strictEqual(c.visible, true);
+  });
+  assert.deepStrictEqual(before.guide, {from: 'screen', to: 'screen', anim: 'ws-guide-move', path: true, ring: true, events: 'none'},
+      'a moving hand shows the first tile going to its slot');
+  assert.strictEqual(before.caption, 'Build it');
+  await layoutCheck(cdp, 'Grade 1 build scene', {
+    within: ['.xp-bar', '.ws-stage', '.ws-side--bot', '.ws-bench', '.ws-side--tools', '.ws-chip', '.ws-laptop'],
+    apart: [['.ws-side--bot', '.ws-bench'], ['.ws-bench', '.ws-side--tools'], ['.ws-chip', '.ws-chip'], ['.xp-bar', '.ws-stage'], ['#xpCaption', '.ws-stage']],
+    text: ['.ws-chip-label', '.ws-prompt', '#xpCaption'],
+  });
+  await shot(cdp, 'ux-gr1-drag-part.png');
+  ok('Grade 1 Build it before the first move: dashed glowing slots for Screen and Keys, picture tiles with big labels, and a moving hand from the Screen tile to its slot');
+
+  // Tap the tile, then tap the laptop.
+  await realClick(cdp, '.ws-chip[data-part="screen"]');
+  const picked = await chrome.evaluate(cdp, `({
+    guide: !!document.querySelector('.ws-guide'),
+    pick: document.querySelector('.ws-chip[data-part="screen"]').classList.contains('is-pick'),
+    ready: document.querySelector('.ws-slot[data-slot="screen"]').classList.contains('is-ready')
+  })`);
+  assert.deepStrictEqual(picked, {guide: false, pick: true, ready: true}, 'the first tap hides the guide, picks the tile and lights its slot');
+  await realClick(cdp, '.ws-slot[data-slot="screen"]');
+  await chrome.waitFor(cdp, "document.querySelector('.ws-placed[data-part-art=\"screen\"]')");
+  const tapped = await chrome.evaluate(cdp, `({
+    slot: !!document.querySelector('.ws-slot[data-slot="screen"]'),
+    snap: getComputedStyle(document.querySelector('.ws-placed[data-part-art="screen"]')).animationName,
+    chip: document.querySelector('.ws-chip[data-part="screen"]').disabled,
+    placed: document.getElementById('xpRoot').getAttribute('data-placed')
+  })`);
+  assert.deepStrictEqual(tapped, {slot: false, snap: 'ws-snap', chip: true, placed: 'screen'}, 'tap-then-tap snaps the real screen into the laptop');
+  ok('tap the Screen tile, then tap its slot: the illustrated screen snaps into the laptop');
+
+  // Drag the Keys tile, dropping a little outside the slot (forgiving).
+  const from = await center(cdp, '.ws-chip[data-part="keyboard"]');
+  const slot = await center(cdp, '.ws-slot[data-slot="keyboard"]');
+  const to = {x: Math.round(slot.left - 14), y: slot.y};
+  await realDrag(cdp, from, to, async () => {
+    const mid = await chrome.evaluate(cdp, `({
+      ghost: !!document.querySelector('.ws-chip-ghost'),
+      over: document.querySelector('.ws-slot[data-slot="keyboard"]').classList.contains('is-over'),
+      match: document.querySelector('.ws-slot[data-slot="keyboard"]').classList.contains('is-match'),
+      lifted: document.querySelector('.ws-chip[data-part="keyboard"]').classList.contains('is-lifted')
+    })`);
+    assert.deepStrictEqual(mid, {ghost: true, over: true, match: true, lifted: true}, 'while dragging, the target slot lights up');
+  });
+  await chrome.waitFor(cdp, "document.querySelector('.ws-placed[data-part-art=\"keyboard\"]') && !document.getElementById('xpNext').hidden");
+  const dragged = await chrome.evaluate(cdp, `({
+    slots: document.querySelectorAll('.ws-slot').length,
+    ghost: !!document.querySelector('.ws-chip-ghost'),
+    placed: document.getElementById('xpRoot').getAttribute('data-placed'),
+    build: document.getElementById('xpRoot').getAttribute('data-build')
+  })`);
+  assert.deepStrictEqual(dragged, {slots: 0, ghost: false, placed: 'screen,keyboard', build: 'done'});
+  ok('drag the Keys tile onto the laptop (even a near miss): the keys snap in and the scene is done');
+  await noErrors(cdp, 'build it');
+
+  // Wrong slot: a gentle try-again, nothing placed.
+  await go(cdp, base + '/lesson-play.html?week=1&grade=1&fast=1&stay=1');
+  await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-scene') === 'wake'", 8000);
+  await chrome.click(cdp, '#xpWake');
+  await chrome.waitFor(cdp, "!document.getElementById('xpNext').hidden");
+  await chrome.click(cdp, '#xpNext');
+  await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-scene') === 'build' && document.querySelector('.ws-guide')");
+  await realClick(cdp, '.ws-chip[data-part="keyboard"]');
+  await realClick(cdp, '.ws-slot[data-slot="screen"]');
+  const wrong = await chrome.evaluate(cdp, `({
+    placed: document.getElementById('xpRoot').getAttribute('data-placed'),
+    slots: document.querySelectorAll('.ws-slot').length,
+    hint: document.getElementById('xpHint').textContent
+  })`);
+  assert.deepStrictEqual(wrong, {placed: null, slots: 2, hint: 'Try again'}, 'a wrong slot is a soft try again');
+  ok('a tile on the wrong slot is a soft "Try again" and nothing snaps in');
+}
+
+// ---------------------------------------------------------------------------
+
+async function main() {
+  pureChecks();
+  fs.mkdirSync(SHOTS, {recursive: true});
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'thinka-ux-'));
+  const port = await freePort();
+  const staticPort = await freePort();
+  let hub = null;
+  let stat = null;
+  let browser = null;
+  try {
+    hub = await startHub(port, dataDir);
+    stat = await startStatic(staticPort);
+    const base = 'http://127.0.0.1:' + port;
+    browser = await chrome.launchChrome(W, H);
+    const cdp = browser.cdp;
+    await chrome.setViewport(cdp, W, H);
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {source:
+      'window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message||e)+" @ "+(e.filename||"")+":"+(e.lineno||""));});'});
+    await cdp.send('Emulation.setEmulatedMedia', {media: '', features: [{name: 'prefers-reduced-motion', value: 'no-preference'}]});
+    const ids = await facilitator(cdp, base, port, dataDir);
+    await studentHub(cdp, base, port, dataDir, ids);
+    await leaderboards(cdp, base, port, dataDir, ids);
+    await report(cdp, base, dataDir, ids);
+    await buildIt(cdp, base);
+    await offlineBoard(cdp, 'http://127.0.0.1:' + staticPort);
+  } finally {
+    if (browser) await browser.close();
+    if (hub) hub.kill('SIGKILL');
+    if (stat) stat.kill('SIGKILL');
+    fs.rmSync(dataDir, {recursive: true, force: true});
+  }
+  console.log('\n' + passed + ' tests passed');
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

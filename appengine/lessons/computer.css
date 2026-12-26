@@ -161,23 +161,260 @@
 .ws-chips {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
+/* Part tiles: a picture of the part and a big label. Press and drag, or
+   tap then tap the laptop. Big and forgiving (§12.4). */
 .ws-chip {
-  min-height: 56px;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 88px;
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  border-radius: var(--r-card);
   cursor: grab;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.ws-chip.is-on,
+.ws-chip-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 68px;
+  height: 58px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-chip);
+  background: var(--paper-0);
+  pointer-events: none;
+}
+
+.ws-chip-art {
+  width: 58px;
+  height: 48px;
+}
+
+.ws-chip-label {
+  min-width: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: var(--t-h2);
+  line-height: 1.1;
+  pointer-events: none;
+}
+
 .ws-chip.is-pick {
   background: var(--ember-tint);
+  box-shadow: 0 0 0 4px var(--ember), 0 var(--lift) 0 var(--ink);
 }
 
-.ws-chip.is-drag {
-  opacity: 0.85;
-  z-index: 4;
+.ws-chip.is-on {
+  background: var(--fyn-tint);
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+  opacity: 1;
+}
+
+.ws-chip.is-on .ws-chip-icon {
+  opacity: 0.5;
+}
+
+.ws-chip.is-on::after {
+  content: '';
+  width: 18px;
+  height: 10px;
+  margin-left: auto;
+  border-left: 4px solid var(--fyn);
+  border-bottom: 4px solid var(--fyn);
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.ws-chip.is-lifted {
+  opacity: 0.4;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.ws-chip.is-nudge {
+  animation: ws-nudge 0.5s var(--ease-out) 2;
+}
+
+/* The copy under the pointer while dragging. Never a drop target. */
+.ws-chip-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 300;
+  pointer-events: none;
+  background: var(--ember-tint);
+  box-shadow: 0 10px 0 var(--ink);
+  will-change: transform;
+}
+
+@keyframes ws-nudge {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-6px); }
+  70% { transform: translateX(6px); }
+}
+
+/* Empty cut-outs on the laptop: dashed, glowing, with a faint picture of
+   the part that goes there. */
+.ws-slot {
+  cursor: pointer;
+  outline: none;
+}
+
+.ws-slot-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.ws-slot-shape {
+  fill: var(--paper-2);
+  stroke: var(--ember);
+  stroke-width: 5;
+  stroke-dasharray: 16 10;
+}
+
+.ws-slot-glow {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 10;
+  opacity: 0.22;
+  animation: ws-slot-glow 1.4s var(--ease-out) infinite;
+}
+
+.ws-slot-ghost {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.ws-slot.is-ready .ws-slot-shape,
+.ws-slot.is-over .ws-slot-shape,
+.ws-slot:focus-visible .ws-slot-shape {
+  fill: var(--ember-tint);
+  stroke-width: 7;
+}
+
+.ws-slot.is-over .ws-slot-glow,
+.ws-slot.is-ready .ws-slot-glow {
+  opacity: 0.6;
+  animation: none;
+}
+
+.ws-slot.is-match .ws-slot-shape {
+  fill: var(--fyn-tint);
+  stroke: var(--fyn);
+}
+
+.ws-slot.is-nudge .ws-slot-glow {
+  animation: ws-slot-glow 0.35s var(--ease-out) 4;
+}
+
+@keyframes ws-slot-glow {
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.5; }
+}
+
+/* A part clicking into place: a small overshoot, then settle (§9.3 stamp). */
+.ws-placed.is-snap {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-snap 0.28s var(--ease-snap);
+}
+
+@keyframes ws-snap {
+  0% { transform: scale(1.2); opacity: 0.3; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.ws-hot.is-over {
+  stroke: var(--ember);
+  stroke-width: 7;
+}
+
+/* The hand guide: tile → slot, until the first move. */
+.ws-stage {
+  position: relative;
+}
+
+.ws-guide {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.ws-guide-path {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+
+.ws-guide-path path {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 2 14;
+  animation: ws-guide-flow 0.9s linear infinite;
+}
+
+.ws-guide-ring {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-guide-ring 1.8s var(--ease-out) infinite;
+}
+
+.ws-guide-hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  transform: translate(var(--x0), var(--y0));
+  animation: ws-guide-move 2.2s var(--ease-out) infinite;
+}
+
+.ws-guide-hand svg {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+@keyframes ws-guide-move {
+  0% { transform: translate(var(--x0), var(--y0)) scale(1); opacity: 0; }
+  12% { transform: translate(var(--x0), var(--y0)) scale(0.88); opacity: 1; }
+  70% { transform: translate(var(--x1), var(--y1)) scale(0.88); opacity: 1; }
+  82% { transform: translate(var(--x1), var(--y1)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--x1), var(--y1)) scale(1); opacity: 0; }
+}
+
+@keyframes ws-guide-flow {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ws-guide-ring {
+  0%, 100% { transform: scale(0.8); opacity: 0.9; }
+  50% { transform: scale(1.15); opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-guide-hand { animation: none; transform: translate(var(--x1), var(--y1)); }
+  .ws-guide-path path,
+  .ws-guide-ring,
+  .ws-slot-glow,
+  .ws-placed.is-snap,
+  .ws-chip.is-nudge { animation: none; }
 }
 
 .ws-care-row {
@@ -248,7 +485,7 @@
 }
 
 @media (max-height: 800px) {
-  .ws-stage { min-height: calc(100vh - 108px); gap: 8px; }
+  .ws-stage { min-height: calc(100vh - 116px); gap: 8px; }
   .ws-laptop { max-height: calc(100vh - 128px); }
   .xp-caption { margin-top: 2px; font-size: 1.15rem; }
   .ws-side { padding: 8px; }

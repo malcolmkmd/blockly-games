@@ -67,9 +67,77 @@
     return band === 'foundation' ? part.young : part.mid;
   }
 
+  // Mini illustrations for the part tiles (48×40 box, cut-paper style:
+  // ink outline, one landscape fill). Grade 1 children match the picture,
+  // not the word.
+  var PART_ART = {
+    screen: '<rect x="5" y="4" width="38" height="26" rx="4" fill="var(--sky-tint)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<rect x="10" y="9" width="14" height="4" rx="2" fill="var(--ember)"/><circle cx="34" cy="20" r="4.5" fill="var(--sun)"/>' +
+      '<path d="M18 36h12" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>',
+    keyboard: '<rect x="3" y="9" width="42" height="24" rx="4" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<path d="M9 16h4M16 16h4M23 16h4M30 16h4M37 16h2M9 22h4M16 22h4M23 22h4M30 22h4M37 22h2M14 28h20" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>',
+    trackpad: '<rect x="7" y="5" width="34" height="30" rx="5" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<path d="M7 26h34M24 26v9" stroke="var(--ink)" stroke-width="2.5"/><circle cx="21" cy="14" r="2.5" fill="var(--ember)"/>',
+    webcam: '<circle cx="24" cy="20" r="13" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<circle cx="24" cy="20" r="6.5" fill="var(--ink)" stroke="var(--ember)" stroke-width="2.5"/><circle cx="26.5" cy="17.5" r="2" fill="var(--paper-1)"/>',
+    speaker: '<path d="M8 15h7l9-7v24l-9-7H8z" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M30 14c3 3 3 9 0 12M35 10c6 6 6 14 0 20" fill="none" stroke="var(--ember)" stroke-width="3" stroke-linecap="round"/>',
+    power: '<circle cx="24" cy="20" r="15" fill="var(--ember)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<path d="M18.5 14.5a8 8 0 1 0 11 0M24 10v9" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>',
+    charger: '<rect x="6" y="13" width="18" height="16" rx="4" fill="var(--ember-tint)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<path d="M24 21h10" stroke="var(--ink)" stroke-width="4"/><rect x="34" y="15" width="9" height="12" rx="2" fill="var(--sun)" stroke="var(--ink)" stroke-width="2.5"/>',
+    usb: '<rect x="8" y="12" width="32" height="16" rx="3" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<rect x="14" y="17" width="5" height="5" fill="var(--ink)"/><rect x="29" y="17" width="5" height="5" fill="var(--ink)"/>',
+    jack: '<path d="M10 26v-4a14 14 0 0 1 28 0v4" fill="none" stroke="var(--ink)" stroke-width="3.5"/>' +
+      '<rect x="6" y="24" width="8" height="11" rx="3" fill="var(--jac)" stroke="var(--ink)" stroke-width="2.5"/>' +
+      '<rect x="34" y="24" width="8" height="11" rx="3" fill="var(--jac)" stroke="var(--ink)" stroke-width="2.5"/>',
+    vents: '<rect x="6" y="9" width="36" height="22" rx="4" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/>' +
+      '<path d="M13 15v10M20 15v10M27 15v10M34 15v10" stroke="var(--ink-2)" stroke-width="3" stroke-linecap="round"/>',
+    lid: '<path d="M10 30L16 6h24l-6 24z" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M4 33h40" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>'
+  };
+
+  function partArt(id, cls) {
+    return '<svg class="' + (cls || 'ws-chip-art') + '" viewBox="0 0 48 40" aria-hidden="true">' +
+        (PART_ART[id] || PART_ART.screen) + '</svg>';
+  }
+
+  // Where each buildable part sits on the open laptop (viewBox units).
+  var SLOT_BOX = {
+    screen: {x: 196, y: 60, w: 588, h: 234},
+    keyboard: {x: 180, y: 330, w: 606, h: 112},
+    trackpad: {x: 392, y: 446, w: 196, h: 68}
+  };
+
+  /**
+   * An empty cut-out where a part goes: a dashed Ember outline with a faint
+   * picture of the part, a soft glow, and a bigger invisible hit area so a
+   * small hand can miss by a bit (§12.4).
+   */
+  function slotSvg(id, label) {
+    var b = SLOT_BOX[id];
+    var pad = id === 'trackpad' ? 34 : 22;
+    var gw = Math.min(b.w * 0.5, 220);
+    var gh = gw * 40 / 48;
+    if (gh > b.h - 12) {
+      gh = b.h - 12;
+      gw = gh * 48 / 40;
+    }
+    return '<g class="ws-slot ws-hot" data-part="' + id + '" data-slot="' + id + '" tabindex="0" role="button" aria-label="' + label + ' goes here">' +
+      '<rect class="ws-slot-hit" x="' + (b.x - pad) + '" y="' + (b.y - pad / 2) + '" width="' + (b.w + pad * 2) + '" height="' + (b.h + pad) + '" rx="22"/>' +
+      '<rect class="ws-slot-glow" x="' + (b.x - 6) + '" y="' + (b.y - 6) + '" width="' + (b.w + 12) + '" height="' + (b.h + 12) + '" rx="16"/>' +
+      '<rect class="ws-slot-shape" x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="12"/>' +
+      '<svg class="ws-slot-ghost" x="' + (b.x + (b.w - gw) / 2) + '" y="' + (b.y + (b.h - gh) / 2) + '" width="' + gw + '" height="' + gh + '" viewBox="0 0 48 40">' +
+        (PART_ART[id] || '') + '</svg>' +
+    '</g>';
+  }
+
   function laptopSvg(opts) {
     opts = opts || {};
     var lid = opts.lid == null ? 1 : opts.lid;
+    var missing = opts.missing || [];
+    var snap = opts.snap || '';
+    var labels = opts.labels || {};
     var open = Math.max(0.12, Math.min(1, lid));
     var hinge = 318;
     var lidH = 56 + open * 230;
@@ -77,6 +145,21 @@
     var screenY = lidTop + 28;
     var screenH = Math.max(28, lidH - 52);
     var portsOpen = open >= 0.92;
+    function has(id) {
+      return missing.indexOf(id) === -1;
+    }
+    function snapCls(id) {
+      return id === snap ? ' ws-placed is-snap' : '';
+    }
+    var screen = has('screen') ?
+        '<g class="ws-part' + snapCls('screen') + '" data-part-art="screen">' +
+          '<rect class="ws-hot" data-part="screen" x="196" y="' + screenY + '" width="588" height="' + screenH + '" rx="8" fill="var(--sky-tint)" stroke="var(--ink)" stroke-width="4"/>' +
+          '<g class="ws-screen-art" pointer-events="none">' +
+            '<rect x="230" y="' + (screenY + 18) + '" width="160" height="18" rx="6" fill="var(--ember)" opacity="' + (0.25 + open * 0.75) + '"/>' +
+            '<rect x="230" y="' + (screenY + 46) + '" width="240" height="12" rx="4" fill="var(--ink-3)" opacity="' + open + '"/>' +
+            '<circle cx="690" cy="' + (screenY + Math.min(90, screenH - 24)) + '" r="22" fill="var(--sun)" opacity="' + open + '"/>' +
+          '</g>' +
+        '</g>' : slotSvg('screen', labels.screen || 'Screen');
     return '<svg class="ws-laptop" viewBox="0 0 1040 620" role="img" aria-label="Laptop">' +
       '<rect x="40" y="548" width="900" height="48" rx="10" fill="var(--paper-3)" stroke="var(--ink)" stroke-width="4"/>' +
       '<g class="ws-lid-group">' +
@@ -86,18 +169,16 @@
           '<circle cx="490" cy="' + (lidTop + 18) + '" r="10" fill="var(--ink)" stroke="var(--ember)" stroke-width="3"/>' +
           '<circle cx="494" cy="' + (lidTop + 15) + '" r="3" fill="var(--paper-1)"/>' +
         '</g>' +
-        '<rect class="ws-hot" data-part="screen" x="196" y="' + screenY + '" width="588" height="' + screenH + '" rx="8" fill="var(--sky-tint)" stroke="var(--ink)" stroke-width="4"/>' +
-        '<g class="ws-screen-art" pointer-events="none">' +
-          '<rect x="230" y="' + (screenY + 18) + '" width="160" height="18" rx="6" fill="var(--ember)" opacity="' + (0.25 + open * 0.75) + '"/>' +
-          '<rect x="230" y="' + (screenY + 46) + '" width="240" height="12" rx="4" fill="var(--ink-3)" opacity="' + open + '"/>' +
-          '<circle cx="690" cy="' + (screenY + Math.min(90, screenH - 24)) + '" r="22" fill="var(--sun)" opacity="' + open + '"/>' +
-        '</g>' +
-        '<rect class="ws-hot" data-part="speaker" x="214" y="' + (hinge - 28) + '" width="70" height="10" rx="4" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="2"/>' +
-        '<rect class="ws-hot" data-part="speaker" x="696" y="' + (hinge - 28) + '" width="70" height="10" rx="4" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="2"/>' +
+        screen +
+        '<rect class="ws-hot" data-part="speaker" x="214" y="' + (hinge - 22) + '" width="70" height="10" rx="4" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="2"/>' +
+        '<rect class="ws-hot" data-part="speaker" x="696" y="' + (hinge - 22) + '" width="70" height="10" rx="4" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="2"/>' +
       '</g>' +
       '<rect x="120" y="318" width="740" height="214" rx="20" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="5"/>' +
-      keysHtml() +
-      '<rect class="ws-hot" data-part="trackpad" x="392" y="430" width="196" height="78" rx="12" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="4"/>' +
+      (has('keyboard') ? '<g class="ws-part' + snapCls('keyboard') + '" data-part-art="keyboard">' + keysHtml() + '</g>' :
+        slotSvg('keyboard', labels.keyboard || 'Keys')) +
+      (has('trackpad') ? '<g class="ws-part' + snapCls('trackpad') + '" data-part-art="trackpad">' +
+        '<rect class="ws-hot" data-part="trackpad" x="392" y="446" width="196" height="68" rx="12" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="4"/></g>' :
+        slotSvg('trackpad', labels.trackpad || 'Trackpad')) +
       '<circle class="ws-hot" data-part="power" cx="812" cy="348" r="20" fill="var(--ember)" stroke="var(--ink)" stroke-width="4"/>' +
       '<rect class="ws-hot" data-part="usb" x="118" y="384" width="42" height="20" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
       '<rect class="ws-hot" data-part="usb" x="118" y="412" width="42" height="20" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3"/>' +
@@ -110,12 +191,12 @@
         '<text x="868" y="458" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">Charger</text>' +
       '</g>' : '') +
       '<g class="ws-hot" data-part="vents">' +
-        '<rect x="300" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
-        '<rect x="326" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
-        '<rect x="352" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
-        '<rect x="610" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
-        '<rect x="636" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
-        '<rect x="662" y="512" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
+        '<rect x="300" y="518" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
+        '<rect x="326" y="518" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
+        '<rect x="352" y="518" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
+        '<rect x="610" y="518" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
+        '<rect x="636" y="518" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
+        '<rect x="662" y="518" width="18" height="8" rx="2" fill="var(--ink-3)"/>' +
       '</g>' +
       '<path class="ws-hot ws-lid-edge" data-part="lid" d="M168 318 H812" stroke="var(--ink)" stroke-width="10" fill="none"/>' +
       '<path class="ws-signal" d="M300 400 C 360 360, 420 250, 490 180" fill="none" stroke="var(--ember)" stroke-width="5" stroke-linecap="round" opacity="0"/>' +
@@ -131,11 +212,11 @@
     for (row = 0; row < 3; row++) {
       for (col = 0; col < 12; col++) {
         x = 188 + col * 50;
-        y = 338 + row * 28;
-        html += '<rect x="' + x + '" y="' + y + '" width="42" height="22" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="2"/>';
+        y = 338 + row * 27;
+        html += '<rect x="' + x + '" y="' + y + '" width="42" height="21" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="2"/>';
       }
     }
-    html += '<rect x="338" y="422" width="304" height="18" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="2"/>';
+    html += '<rect x="338" y="420" width="304" height="16" rx="4" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="2"/>';
     html += '</g>';
     return html;
   }
@@ -172,41 +253,206 @@
     });
   }
 
-  function enableDrag(scope, onDrop) {
+  /**
+   * Forgiving drop target: the candidate whose box (grown by a margin, so
+   * a near miss still counts) contains the point, nearest first, smaller
+   * targets winning a tie. Returns the element or null.
+   */
+  function targetAt(list, x, y) {
+    var best = null;
+    var bestDist = Infinity;
+    var bestArea = Infinity;
+    Array.prototype.forEach.call(list || [], function(el) {
+      var box = el.querySelector && el.querySelector('.ws-slot-shape');
+      var r = (box || el).getBoundingClientRect();
+      if (!r.width || !r.height) {
+        return;
+      }
+      var pad = Math.max(28, Math.min(r.width, r.height) * 0.35);
+      if (x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) {
+        return;
+      }
+      var dx = Math.max(r.left - x, 0, x - r.right);
+      var dy = Math.max(r.top - y, 0, y - r.bottom);
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var area = r.width * r.height;
+      if (dist < bestDist - 0.5 || (Math.abs(dist - bestDist) <= 0.5 && area < bestArea)) {
+        best = el;
+        bestDist = dist;
+        bestArea = area;
+      }
+    });
+    return best;
+  }
+
+  /**
+   * Drag a part tile, or tap it. A press only becomes a drag after the
+   * pointer moves 8px, so a tap stays a normal click (no preventDefault on
+   * pointerdown). While dragging, a ghost copy follows the pointer with
+   * pointer-events off, so the drop point is measured on the laptop, not
+   * on the tile. opts: targets() → candidates, onStart(id), onOver(el),
+   * onDrop(id, el, chip).
+   */
+  function enableDrag(scope, opts) {
     var drag = null;
+    var THRESHOLD = 8;
+    function clear() {
+      if (drag && drag.ghost && drag.ghost.parentNode) {
+        drag.ghost.parentNode.removeChild(drag.ghost);
+      }
+      if (drag && drag.chip) {
+        drag.chip.classList.remove('is-lifted');
+      }
+    }
     function down(ev) {
       var chip = ev.target.closest && ev.target.closest('.ws-chip');
-      if (!chip) {
+      if (!chip || chip.disabled || (ev.button != null && ev.button > 0)) {
         return;
       }
-      drag = {id: chip.getAttribute('data-part'), chip: chip, x: ev.clientX, y: ev.clientY};
-      chip.classList.add('is-drag');
-      chip.setPointerCapture && chip.setPointerCapture(ev.pointerId);
-      ev.preventDefault();
+      drag = {id: chip.getAttribute('data-part'), chip: chip, pid: ev.pointerId,
+        x0: ev.clientX, y0: ev.clientY, moving: false, ghost: null, over: null};
+      if (opts.onStart) {
+        opts.onStart(drag.id, chip);
+      }
     }
     function move(ev) {
-      if (!drag) {
+      if (!drag || ev.pointerId !== drag.pid) {
         return;
       }
-      drag.chip.style.transform = 'translate(' + (ev.clientX - drag.x) + 'px,' + (ev.clientY - drag.y) + 'px)';
+      var dx = ev.clientX - drag.x0;
+      var dy = ev.clientY - drag.y0;
+      if (!drag.moving) {
+        if (Math.sqrt(dx * dx + dy * dy) < THRESHOLD) {
+          return;
+        }
+        var r = drag.chip.getBoundingClientRect();
+        drag.moving = true;
+        drag.ox = drag.x0 - r.left;
+        drag.oy = drag.y0 - r.top;
+        drag.ghost = drag.chip.cloneNode(true);
+        drag.ghost.removeAttribute('id');
+        drag.ghost.className += ' ws-chip-ghost';
+        drag.ghost.setAttribute('aria-hidden', 'true');
+        drag.ghost.style.width = r.width + 'px';
+        drag.ghost.style.height = r.height + 'px';
+        document.body.appendChild(drag.ghost);
+        drag.chip.classList.add('is-lifted');
+        try {
+          drag.chip.setPointerCapture(ev.pointerId);
+        } catch (e) {
+          // Synthetic pointers: scope listeners still see the moves.
+        }
+      }
+      ev.preventDefault();
+      drag.ghost.style.transform = 'translate(' + (ev.clientX - drag.ox) + 'px,' + (ev.clientY - drag.oy) + 'px) rotate(-3deg)';
+      var over = targetAt(opts.targets(), ev.clientX, ev.clientY);
+      if (over !== drag.over) {
+        drag.over = over;
+        if (opts.onOver) {
+          opts.onOver(over, drag.id);
+        }
+      }
     }
     function up(ev) {
-      var under;
-      var hot;
-      if (!drag) {
+      if (!drag || ev.pointerId !== drag.pid) {
         return;
       }
-      drag.chip.classList.remove('is-drag');
-      drag.chip.style.transform = '';
-      under = document.elementFromPoint(ev.clientX, ev.clientY);
-      hot = under && under.closest && under.closest('.ws-hot, .ws-slot');
-      onDrop(drag.id, hot, drag.chip);
+      var d = drag;
+      if (!d.moving) {
+        drag = null;
+        return;
+      }
+      clear();
       drag = null;
+      d.chip.setAttribute('data-dragged', String(Date.now()));
+      if (opts.onOver) {
+        opts.onOver(null, d.id);
+      }
+      if (ev.type === 'pointercancel') {
+        return;
+      }
+      opts.onDrop(d.id, targetAt(opts.targets(), ev.clientX, ev.clientY), d.chip);
+    }
+    // A finished drag must not also count as a tap on the tile.
+    function swallow(ev) {
+      var chip = ev.target.closest && ev.target.closest('.ws-chip');
+      var at = chip && Number(chip.getAttribute('data-dragged'));
+      if (at && Date.now() - at < 500) {
+        chip.removeAttribute('data-dragged');
+        ev.stopPropagation();
+        ev.preventDefault();
+      }
     }
     scope.addEventListener('pointerdown', down);
     scope.addEventListener('pointermove', move);
     scope.addEventListener('pointerup', up);
     scope.addEventListener('pointercancel', up);
+    scope.addEventListener('click', swallow, true);
+    function remove() {
+      clear();
+      drag = null;
+      scope.removeEventListener('pointerdown', down);
+      scope.removeEventListener('pointermove', move);
+      scope.removeEventListener('pointerup', up);
+      scope.removeEventListener('pointercancel', up);
+      scope.removeEventListener('click', swallow, true);
+    }
+    // The lesson root lives across scenes: drop these listeners with the scene.
+    if (opts.ctx && opts.ctx.onCleanup) {
+      opts.ctx.onCleanup(remove);
+    }
+    return {remove: remove};
+  }
+
+  /**
+   * The "do this" hint for Grade 1: a dashed Ember path from the tile to its
+   * slot, a ring on the slot, and a paper hand that slides along it.
+   * Shown until the child's first move. Transform and opacity only.
+   */
+  var HAND_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+      '<path d="M27 9a5 5 0 0 1 10 0v19l4-1a5 5 0 0 1 6 4l3-.5a5 5 0 0 1 6 5V45c0 9-6 15-15 15H36c-6 0-10-3-13-8L13 38a5 5 0 0 1 8-6l6 6z" ' +
+        'fill="var(--paper-1)" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M37 28v8M47 31v6M56 35v4" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<rect x="27" y="56" width="26" height="6" rx="3" fill="var(--sun)" stroke="var(--ink)" stroke-width="2.5"/></svg>';
+
+  function showGuide(stage, fromEl, toEl) {
+    var old = stage.querySelector('.ws-guide');
+    if (old) {
+      old.parentNode.removeChild(old);
+    }
+    if (!fromEl || !toEl) {
+      return null;
+    }
+    var host = stage.getBoundingClientRect();
+    var a = fromEl.getBoundingClientRect();
+    var shape = toEl.querySelector('.ws-slot-shape') || toEl;
+    var b = shape.getBoundingClientRect();
+    // The hand starts on the tile's picture; the path leaves the tile's
+    // edge and curves down into the middle of the slot.
+    var hx = Math.round(a.left + Math.min(48, a.width / 2) - host.left);
+    var x0 = Math.round(a.left - 8 - host.left);
+    var y0 = Math.round(a.top + a.height / 2 - host.top);
+    var x1 = Math.round(b.left + b.width / 2 - host.left);
+    var y1 = Math.round(b.top + b.height / 2 - host.top);
+    var cx = Math.round(x1 + (x0 - x1) * 0.2);
+    var cy = y0;
+    var guide = document.createElement('div');
+    guide.className = 'ws-guide';
+    guide.setAttribute('aria-hidden', 'true');
+    guide.setAttribute('data-from', fromEl.getAttribute('data-part') || '');
+    guide.setAttribute('data-to', toEl.getAttribute('data-slot') || '');
+    guide.innerHTML = '<svg class="ws-guide-path" width="' + Math.round(host.width) + '" height="' + Math.round(host.height) + '">' +
+        '<path d="M' + x0 + ' ' + y0 + ' Q ' + cx + ' ' + cy + ' ' + x1 + ' ' + y1 + '"/>' +
+        '<circle class="ws-guide-ring" cx="' + x1 + '" cy="' + y1 + '" r="30"/></svg>' +
+        '<div class="ws-guide-hand">' + HAND_SVG + '</div>';
+    var hand = guide.querySelector('.ws-guide-hand');
+    // The fingertip is at (30, 4) in the 64px hand.
+    hand.style.setProperty('--x0', (hx - 30) + 'px');
+    hand.style.setProperty('--y0', (y0 - 4) + 'px');
+    hand.style.setProperty('--x1', (x1 - 30) + 'px');
+    hand.style.setProperty('--y1', (y1 - 4) + 'px');
+    stage.appendChild(guide);
+    return guide;
   }
 
   function huntTray(item, band, index, total) {
@@ -233,8 +479,9 @@
     var html = '<div class="ws-chips">';
     ids.forEach(function(id) {
       var part = partById(id);
-      html += '<button type="button" class="ws-chip tk-btn" data-part="' + id + '">' +
-          labelOf(part, band) + '</button>';
+      html += '<button type="button" class="ws-chip tk-btn" data-part="' + id + '" aria-label="' + labelOf(part, band) + '">' +
+          '<span class="ws-chip-icon">' + partArt(id) + '</span>' +
+          '<span class="ws-chip-label">' + labelOf(part, band) + '</span></button>';
     });
     return html + '</div>';
   }
@@ -265,53 +512,182 @@
         caption: cap(band, 'Build it', 'Drag the parts onto the laptop', 'Drop each cut-out on the matching place.'),
         setup: function(ctx) {
           var need = band === 'foundation' ? ['screen', 'keyboard'] : ['screen', 'keyboard', 'trackpad'];
+          var labels = {};
           var placed = {};
           var selected = '';
+          var moved = false;
+          need.forEach(function(id) {
+            labels[id] = labelOf(partById(id), band);
+          });
+          function missing() {
+            return need.filter(function(id) { return !placed[id]; });
+          }
           ctx.root.innerHTML = stageHtml(
-              laptopSvg({lid: 1}),
+              laptopSvg({lid: 1, missing: need, labels: labels}),
               {
                 bot: ctx.robot(),
                 prompt: cap(band, 'Drag a part', 'Drag each piece onto the laptop.', 'Match screen, keys and trackpad.'),
-                tools: chipsHtml(need.concat(band === 'foundation' ? [] : []), band)
+                tools: chipsHtml(need, band)
               });
+          ctx.root.setAttribute('data-build', 'start');
           ctx.setFace('point');
-          function place(id, hot) {
-            var slot = hot && (hot.getAttribute('data-part') === id);
-            if (need.indexOf(id) === -1) {
-              bump(ctx, cap(band, 'Not yet', 'That part comes later.', 'Leave that part for now.'));
+          var stage = ctx.root.querySelector('.ws-stage');
+          var bench = ctx.root.querySelector('.ws-bench');
+
+          function slots() {
+            return ctx.root.querySelectorAll('.ws-slot');
+          }
+
+          function slotFor(id) {
+            return ctx.root.querySelector('.ws-slot[data-slot="' + id + '"]');
+          }
+
+          function chipFor(id) {
+            return ctx.root.querySelector('.ws-chip[data-part="' + id + '"]');
+          }
+
+          function paintGuide() {
+            if (moved) {
               return;
             }
+            var next = missing()[0];
+            showGuide(stage, chipFor(next), slotFor(next));
+          }
+
+          function firstMove() {
+            if (moved) {
+              return;
+            }
+            moved = true;
+            ctx.root.setAttribute('data-build', 'moved');
+            var guide = stage.querySelector('.ws-guide');
+            if (guide) {
+              guide.parentNode.removeChild(guide);
+            }
+          }
+
+          function markReady() {
+            Array.prototype.forEach.call(slots(), function(slot) {
+              slot.classList.toggle('is-ready', !!selected && slot.getAttribute('data-slot') === selected);
+            });
+            ctx.root.querySelectorAll('.ws-chip').forEach(function(chip) {
+              chip.classList.toggle('is-pick', chip.getAttribute('data-part') === selected);
+              chip.setAttribute('aria-pressed', chip.getAttribute('data-part') === selected ? 'true' : 'false');
+            });
+          }
+
+          function nudge(id) {
+            var slot = slotFor(id);
             if (!slot) {
-              bump(ctx, cap(band, 'On the laptop', 'Drop it on the matching place.', 'The cut-out belongs on its outline.'));
+              return;
+            }
+            slot.classList.remove('is-nudge');
+            void slot.getBoundingClientRect();
+            slot.classList.add('is-nudge');
+          }
+
+          function place(id, slot) {
+            var target = slot && slot.getAttribute('data-slot');
+            if (!id || placed[id]) {
+              return;
+            }
+            if (!target) {
+              // Dropped on the bench, not near a spot: show where, no penalty.
+              ctx.hint(cap(band, 'Here!', 'Drop it on the glowing spot.', 'Drop it on its dashed outline.'));
+              nudge(id);
+              return;
+            }
+            if (target !== id) {
+              bump(ctx, cap(band, 'Try again', 'That spot is for another part.', 'The cut-out belongs on its own outline.'));
+              nudge(id);
               return;
             }
             placed[id] = true;
-            markHot(ctx.root, id, 'is-hit');
-            var chip = ctx.root.querySelector('.ws-chip[data-part="' + id + '"]');
+            selected = '';
+            bench.innerHTML = laptopSvg({lid: 1, missing: missing(), labels: labels, snap: id});
+            var chip = chipFor(id);
             if (chip) {
               chip.classList.add('is-on');
+              chip.classList.remove('is-pick');
               chip.disabled = true;
             }
+            markReady();
+            ctx.root.setAttribute('data-placed', need.filter(function(p) { return placed[p]; }).join(','));
             ctx.recordAttempt(true);
             okFace(ctx, 'point');
-            if (need.every(function(part) { return placed[part]; })) {
+            if (!missing().length) {
+              ctx.root.setAttribute('data-build', 'done');
               ctx.done();
             }
           }
-          enableDrag(ctx.root, place);
+
+          enableDrag(ctx.root, {
+            ctx: ctx,
+            targets: slots,
+            onStart: function() {
+              firstMove();
+            },
+            onOver: function(over, id) {
+              Array.prototype.forEach.call(slots(), function(slot) {
+                slot.classList.toggle('is-over', slot === over);
+                slot.classList.toggle('is-match', slot === over && slot.getAttribute('data-slot') === id);
+              });
+            },
+            onDrop: function(id, slot) {
+              place(id, slot);
+            }
+          });
+
           ctx.root.querySelectorAll('.ws-chip').forEach(function(chip) {
             chip.onclick = function() {
-              selected = chip.getAttribute('data-part');
-              ctx.root.querySelectorAll('.ws-chip').forEach(function(other) {
-                other.classList.toggle('is-pick', other === chip);
-              });
+              firstMove();
+              var id = chip.getAttribute('data-part');
+              selected = selected === id ? '' : id;
+              markReady();
               sfx('tap');
             };
           });
-          bindHot(ctx.root, function(part) {
-            if (selected) {
-              place(selected, ctx.root.querySelector('.ws-hot[data-part="' + part + '"]'));
+
+          // Tap a tile, then tap the laptop. The spot itself, or near it.
+          function tapBench(ev) {
+            var slot = ev.target.closest && ev.target.closest('.ws-slot');
+            if (!slot && ev.clientX) {
+              slot = targetAt(slots(), ev.clientX, ev.clientY);
             }
+            firstMove();
+            if (!selected) {
+              if (slot) {
+                // Which tile? Pulse the one that fits this spot.
+                var chip = chipFor(slot.getAttribute('data-slot'));
+                if (chip) {
+                  chip.classList.remove('is-nudge');
+                  void chip.offsetWidth;
+                  chip.classList.add('is-nudge');
+                }
+              }
+              return;
+            }
+            place(selected, slot);
+          }
+          bench.addEventListener('click', tapBench);
+          bench.addEventListener('keydown', function(ev) {
+            if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest && ev.target.closest('.ws-slot')) {
+              ev.preventDefault();
+              tapBench(ev);
+            }
+          });
+
+          root.requestAnimationFrame(function() {
+            root.requestAnimationFrame(paintGuide);
+          });
+          function onResize() {
+            if (!moved) {
+              paintGuide();
+            }
+          }
+          root.addEventListener('resize', onResize);
+          ctx.onCleanup(function() {
+            root.removeEventListener('resize', onResize);
           });
         }
       },
@@ -542,16 +918,36 @@
 
     if (item.type === 'label' || item.type === 'match') {
       var selected = '';
-      enableDrag(ctx.root, function(id, hot) {
-        if (id === item.part && hot && hot.getAttribute('data-part') === item.part) {
-          succeed();
-          return;
+      var hots = function() {
+        return ctx.root.querySelectorAll('.ws-laptop .ws-hot');
+      };
+      enableDrag(ctx.root, {
+        ctx: ctx,
+        targets: hots,
+        onOver: function(over) {
+          Array.prototype.forEach.call(hots(), function(node) {
+            node.classList.toggle('is-over', !!over && node.getAttribute('data-part') === over.getAttribute('data-part'));
+          });
+        },
+        onDrop: function(id, hot) {
+          if (!hot) {
+            ctx.hint(cap(band, 'On the laptop', 'Drop it on the laptop.', 'Drop the label on the part.'));
+            return;
+          }
+          if (id === item.part && hot.getAttribute('data-part') === item.part) {
+            succeed();
+            return;
+          }
+          fail(hot.getAttribute('data-part'));
         }
-        fail(id);
       });
       ctx.root.querySelectorAll('.ws-chip').forEach(function(chip) {
         chip.onclick = function() {
           selected = chip.getAttribute('data-part');
+          ctx.root.querySelectorAll('.ws-chip').forEach(function(other) {
+            other.classList.toggle('is-pick', other === chip);
+            other.setAttribute('aria-pressed', other === chip ? 'true' : 'false');
+          });
           sfx('tap');
         };
       });

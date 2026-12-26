@@ -123,3 +123,18 @@
   color: var(--jac-deep, #5B3FD6);
   font-weight: 700;
 }
+
+.wizard-card {
+  position: relative;
+}
+
+.wizard-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 40px;
+}
+
+.wizard-close + .wizard-steps {
+  margin-top: 40px;
+}

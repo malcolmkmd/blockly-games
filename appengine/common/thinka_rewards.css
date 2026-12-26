@@ -153,3 +153,69 @@
 .live-badge .badge-lock {
   display: none;
 }
+
+/* Extra-game patches: cut-paper hexagon in the game's colour. Stars are
+   stitch rings (one to three), never metal colours. Three is a trophy. */
+.game-patch {
+  display: inline-block;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.game-patch.is-small {
+  width: 30px;
+  height: 30px;
+}
+
+.game-patch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.game-patch .gp-base {
+  fill: var(--paper-2);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-dasharray: 4 3;
+}
+
+.game-patch.is-earned .gp-base {
+  fill: var(--gp, var(--sun));
+  stroke-dasharray: none;
+}
+
+.game-patch .gp-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 1.6;
+  stroke-dasharray: 2.2 2.2;
+}
+
+.game-patch .gp-ring.is-on {
+  stroke: var(--paper-1);
+}
+
+.game-patch .gp-cup {
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.shelf-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+}
+
+.shelf-game {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 14px;
+}

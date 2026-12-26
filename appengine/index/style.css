@@ -283,7 +283,7 @@ body.is-student .thinka-foot a[href="class.html"] {
 
 .thinka-card {
   display: grid;
-  grid-template-rows: 44px 22px 1fr auto;
+  grid-template-rows: 44px 26px 1fr auto;
   align-items: start;
   justify-items: start;
   gap: 4px;
@@ -319,9 +319,9 @@ body.is-student .thinka-foot a[href="class.html"] {
 
 .thinka-card-name {
   margin: 0;
-  min-height: 22px;
+  min-height: 26px;
   font-size: 18px;
-  line-height: 22px;
+  line-height: 26px;
 }
 
 .pond-modes {
@@ -430,7 +430,7 @@ body.is-student .thinka-foot a[href="class.html"] {
     min-height: 128px;
   }
   .thinka-card {
-    grid-template-rows: 36px 22px 1fr auto;
+    grid-template-rows: 36px 26px 1fr auto;
   }
   .thinka-card-icon {
     width: 36px;
@@ -455,4 +455,252 @@ body.is-student .thinka-foot a[href="class.html"] {
     border-bottom: var(--stroke, 2.5px) solid var(--ink);
     min-height: 160px;
   }
+}
+
+/* -------------------------------------------------------------------
+   This week's lesson first. The other games wait behind one calm card
+   (dashed paper, a lock, the game icons, never greyed out) until the
+   lesson is done or a teacher gives a pass. */
+.hub-more-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 28px;
+}
+
+.hub-more-head .shelf-title {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.hub-board-link {
+  margin-left: auto;
+  min-height: 40px;
+}
+
+.hub-open-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--fyn-tint);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.hub-open-chip::before {
+  content: '';
+  width: 12px;
+  height: 7px;
+  border-left: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+.hub-open-chip[hidden],
+.hub-lock[hidden],
+.hub-games[hidden],
+.hub-pass-form[hidden],
+#hubPassOpen[hidden] {
+  display: none !important;
+}
+
+.hub-lock {
+  display: grid;
+  grid-template-columns: 56px auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon copy strip pass";
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0 28px 16px;
+  padding: 12px 18px;
+  background: var(--paper-2);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.hub-lock-icon {
+  grid-area: icon;
+  width: 56px;
+  height: 56px;
+}
+
+.hub-lock-copy {
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hub-lock-copy strong {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: var(--t-h2);
+  line-height: 1.15;
+}
+
+.hub-lock-copy span {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.hub-lock-strip {
+  grid-area: strip;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hub-lock-strip img {
+  width: 40px;
+  height: 40px;
+  padding: 3px;
+  border: 2px dashed var(--ink-2);
+  border-radius: 10px;
+  background: var(--paper-1);
+}
+
+.hub-pass {
+  grid-area: pass;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hub-pass .tk-btn {
+  min-height: 52px;
+}
+
+.hub-pass-form {
+  display: grid;
+  grid-template-columns: 220px auto auto;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.hub-pass-form label {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.hub-pass-form input {
+  min-height: 52px;
+  width: 220px;
+  padding: 0 14px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-chip);
+  background: var(--paper-1);
+  font: inherit;
+  font-size: 20px;
+}
+
+.hub-pass-msg {
+  margin: 0;
+  font-weight: 700;
+}
+
+.hub-pass-msg:empty {
+  display: none;
+}
+
+/* The badge shelf stays one calm row under the lesson. */
+.badge-shelf .shelf-head h2 {
+  font-size: 18px;
+}
+
+.badge-shelf .shelf-find {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.badge-shelf .shelf-row {
+  min-height: 0;
+}
+
+.hub-pass-msg.is-retry {
+  color: var(--jac-deep);
+  font-size: 17px;
+}
+
+.hub-pass-msg.is-ok {
+  color: var(--ink);
+}
+
+/* The spotlight: this week's lesson is the one open door. */
+.hub-locked .today-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 4px var(--ember);
+  pointer-events: none;
+  animation: hub-spot 2.4s var(--ease-out) infinite;
+}
+
+@keyframes hub-spot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-locked .today-card::after { animation: none; }
+}
+
+@media (max-height: 800px) {
+  .hub-lock {
+    padding: 10px 16px;
+    margin-bottom: 10px;
+  }
+  .hub-lock-strip img {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .hub-lock {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon copy pass"
+      "icon strip pass";
+  }
+}
+
+@media (max-width: 900px) {
+  .hub-lock {
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-areas:
+      "icon copy"
+      "strip strip"
+      "pass pass";
+  }
+  .hub-pass {
+    align-items: flex-start;
+  }
+}
+
+.badge-shelf:not(.is-open):not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+
+.badge-shelf:not(.is-open) .shelf-head {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.badge-shelf:not(.is-open) .shelf-row {
+  flex: 1 1 auto;
+}
+
+.badge-shelf .shelf-games {
+  flex-basis: 100%;
 }

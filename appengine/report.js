@@ -63,11 +63,13 @@
           starText(stars) + '</div><p>' + copy.sentence(area.id, stars, name) + '</p></section>';
     }).join('');
     var bonus = Number(student.bonusRounds) || 0;
+    var games = (student.extraGames || []).filter(function(g) { return Number(g.stars) > 0; });
     article.innerHTML =
         '<div class="report-brand"><strong>thinka.</strong><span></span></div>' +
         '<div class="report-who"><h2></h2><p></p></div>' +
         areas +
-        '<div class="report-bonus"><strong>Extra challenges done</strong><p></p></div>' +
+        '<div class="report-bonus report-extra"><strong>Extra-curricular games and challenges</strong>' +
+          '<p class="report-extra-lead"></p><p class="report-extra-bonus"></p><ul class="report-games"></ul></div>' +
         (grade >= 4 ? '<div class="report-bonus report-project"><strong>Term project</strong><p></p></div>' : '') +
         (grade >= 8 ? '<div class="report-bonus report-cat"><strong>Computer applications foundations</strong><p></p></div>' : '') +
         '<p class="report-foot">Thinka extra-curricular coding club</p>' +
@@ -77,7 +79,21 @@
     article.querySelector('.report-who p').textContent =
         (grade ? 'Grade ' + grade : 'Grade not set') +
         (klass && klass.name ? ' · ' + klass.name : '');
-    article.querySelector('.report-bonus p').textContent = copy.bonusSentence(name, bonus);
+    article.querySelector('.report-extra-lead').textContent = copy.extraGamesSentence(name, student.extraGames || []);
+    article.querySelector('.report-extra-bonus').textContent = copy.bonusSentence(name, bonus);
+    var list = article.querySelector('.report-games');
+    games.forEach(function(game) {
+      var li = document.createElement('li');
+      li.className = 'report-game' + (game.trophy ? ' is-trophy' : '');
+      li.setAttribute('data-game', game.id);
+      li.innerHTML = '<span class="report-game-stars" aria-hidden="true"></span><span class="report-game-line"></span>';
+      li.children[0].textContent = starText(Number(game.stars) || 0);
+      li.children[1].textContent = copy.gameLine(game);
+      list.appendChild(li);
+    });
+    if (!games.length) {
+      list.hidden = true;
+    }
     if (grade >= 4 && article.querySelector('.report-project p')) {
       article.querySelector('.report-project p').textContent = copy.projectSentence(name, student.cart);
     }
@@ -275,7 +291,8 @@
         $('reportOffline').textContent = 'Add a class on the live board first.';
         return;
       }
-      classId = classes[0].id;
+      var wanted = (location.search.match(/[?&]class=([A-Za-z0-9_]+)/) || [])[1];
+      classId = wanted && classes.some(function(row) { return row.id === wanted; }) ? wanted : classes[0].id;
       pick.value = classId;
       loadReport();
     });

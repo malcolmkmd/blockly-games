@@ -304,6 +304,9 @@
           esc(state.countdown) + '</div>' + lineBanner() + lanes(state.players) + '</div>';
       return;
     }
+    if (state.phase !== 'podium') {
+      countedRace = false;
+    }
     if (state.phase === 'race') {
       renderRace();
       return;
@@ -408,8 +411,32 @@
         lineBanner() + lanes(state.players) + typing + '</div>';
   }
 
+  // One finished race counts once toward the Race stars on the hub
+  // (thinkaGame_race, read by common/thinka_rewards.js and the class hub).
+  var countedRace = false;
+
+  function countRace() {
+    var player = me();
+    if (countedRace || state.you !== 'player' || !player) {
+      return;
+    }
+    countedRace = true;
+    try {
+      var saved = JSON.parse(localStorage.getItem('thinkaGame_race') || '{}') || {};
+      var place = Number(player.place) || 0;
+      saved.races = (Number(saved.races) || 0) + 1;
+      if (place && (!saved.best || place < saved.best)) {
+        saved.best = place;
+      }
+      localStorage.setItem('thinkaGame_race', JSON.stringify(saved));
+    } catch (e) {
+      // Storage off: the race still works.
+    }
+  }
+
   function renderPodium() {
     var teacher = state.you === 'teacher';
+    countRace();
     var winner = (state.players || [])[0];
     app.innerHTML = '<div class="race-board"><h1>' +
         (winner ? esc(winner.name) + ' wins' : 'Race over') + '</h1>' +

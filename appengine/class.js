@@ -90,7 +90,7 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'class-pick' + (selected && selected.id === record.id ? ' is-on' : '');
-      button.textContent = record.name + ' · Gr ' + record.grade;
+      button.textContent = record.name + ' · Grade ' + record.grade;
       button.addEventListener('click', function() {
         selected = record;
         paintClasses();
@@ -322,7 +322,8 @@
     request('POST', '/class/api/classes', {
       name: document.getElementById('className').value,
       grade: document.getElementById('classGrade').value,
-      pinRequired: document.getElementById('classPin').checked
+      // Children tap their name; there is no PIN box on this page.
+      pinRequired: false
     }, function(status, data) {
       if (!data || !data.ok) {
         error.textContent = data && data.error ? data.error : 'Could not save the class.';

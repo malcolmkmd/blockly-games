@@ -260,7 +260,47 @@
     return fill('{name} has done ' + n + ' extra challenges.', name);
   }
 
+  // -------------------------------------------------------------------
+  // Extra-curricular games outside the weekly lesson (Maze, Bird, Keys …).
+  // games: [{id, name, done, total, stars, trophy}] from the class hub.
+
+  var GAME_UNITS = {race: ['race', 'races'], bonus: ['challenge', 'challenges']};
+
+  function countWords(n, unit) {
+    var pair = unit || ['level', 'levels'];
+    return n + ' ' + (n === 1 ? pair[0] : pair[1]);
+  }
+
+  /** One short line per game, e.g. "Bird: 2 of 3 stars, 6 of 10 levels finished." */
+  function gameLine(game) {
+    var g = game || {};
+    var unit = GAME_UNITS[g.id];
+    var done = Number(g.done) || 0;
+    var total = Number(g.total) || 0;
+    var stars = Number(g.stars) || 0;
+    var head = (g.name || 'Game') + ': ' + (g.trophy ? 'all 3 stars and a trophy' :
+        stars + ' of 3 stars');
+    var pair = unit || ['level', 'levels'];
+    return head + ', ' + (total && done >= total ? 'every ' + pair[0] + ' finished' :
+        done + ' of ' + total + ' ' + (total === 1 ? pair[0] : pair[1]) + ' finished') + '.';
+  }
+
+  function extraGamesSentence(name, games) {
+    var played = (games || []).filter(function(g) { return Number(g && g.stars) > 0; });
+    if (!played.length) {
+      return fill('{name} has not played the extra games yet. They open once the weekly lesson is done.', name);
+    }
+    var stars = played.reduce(function(sum, g) { return sum + (Number(g.stars) || 0); }, 0);
+    var trophies = played.filter(function(g) { return g.trophy; }).length;
+    return fill('{name} earned ' + countWords(stars, ['star', 'stars']) +
+        (trophies ? ' and ' + countWords(trophies, ['trophy', 'trophies']) : '') +
+        ' in ' + (played.length === 1 ? 'one extra game' : played.length + ' extra games') +
+        ' after finishing the weekly lessons.', name);
+  }
+
   root.ThinkaReportCopy = {
+    gameLine: gameLine,
+    extraGamesSentence: extraGamesSentence,
     AREAS: AREAS,
     SENTENCES: SENTENCES,
     NOT_YET: NOT_YET,

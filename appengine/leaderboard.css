@@ -1,0 +1,231 @@
+body.thinka-board {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.board-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 24px;
+  background: var(--paper-1);
+  border-bottom: var(--stroke) solid var(--ink);
+}
+
+.board-title {
+  min-width: 0;
+}
+
+.board-h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: var(--t-h2);
+  line-height: 1.15;
+}
+
+.board-sub {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+
+.board-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.board-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 16px 24px 32px;
+}
+
+/* Nine grade tabs, one row at 1366 wide. Each grade is its own board. */
+.board-tabs {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.board-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 4px 6px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-chip);
+  background: var(--paper-1);
+  box-shadow: 0 var(--lift) 0 var(--ink);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform var(--t-tap) var(--ease-out);
+}
+
+.board-tab span {
+  white-space: nowrap;
+}
+
+.board-tab small {
+  min-width: 26px;
+  padding: 0 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--paper-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+.board-tab.is-on {
+  background: var(--ember);
+  transform: translateY(var(--lift));
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.board-tab.is-on small {
+  background: var(--paper-1);
+}
+
+.board-card {
+  padding: 18px 20px;
+}
+
+.board-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.board-head h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: var(--t-h1);
+}
+
+.board-source {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+
+.board-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 110px 120px 120px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-chip);
+  background: var(--paper-1);
+}
+
+.board-row.is-top {
+  background: var(--sun-tint);
+}
+
+.board-row.is-you {
+  box-shadow: 0 0 0 3px var(--ember);
+}
+
+.board-rank {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-2);
+  font-family: var(--f-display);
+  font-weight: 800;
+}
+
+.board-row.is-top .board-rank {
+  background: var(--sun);
+}
+
+.board-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-stat {
+  color: var(--ink-2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.board-points {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.board-empty {
+  padding: 18px;
+  border: 2px dashed var(--ink-2);
+  border-radius: var(--r-chip);
+  background: var(--paper-2);
+  font-weight: 700;
+}
+
+.board-pick[hidden] {
+  display: none;
+}
+
+.board-pick {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--r-chip);
+  background: var(--sun-tint);
+}
+
+.board-pick p {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+.board-pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.board-note {
+  margin: 14px 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+
+@media (max-width: 900px) {
+  .board-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .board-row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .board-stat { display: none; }
+}

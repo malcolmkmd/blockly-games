@@ -747,11 +747,183 @@
       sessionStorage.setItem('thinkaTeacherHub', '1');
     } catch (e) {}
     paintTeacherChrome();
+    paintLock(true);
     var who = document.getElementById('thinkaWho');
     if (who) {
       who.hidden = true;
     }
     document.documentElement.classList.remove('thinka-maybe-gate');
+  }
+
+  // -------------------------------------------------------------------
+  // This week's lesson comes first. The other games stay locked until the
+  // child finishes it, the facilitator gives a games pass on the live
+  // board, or a facilitator types the teacher code on this screen.
+
+  var lastLock = null;
+
+  function hubPassKey(week) {
+    return 'thinkaHubPass_t1w' + week;
+  }
+
+  function lockReason() {
+    var child = window.ThinkaClass && ThinkaClass.session;
+    var week = currentWeek();
+    if (!child && teacherUnlocked()) {
+      return 'teacher';
+    }
+    if (lessonPartDone(week, 'exercise')) {
+      return 'lesson';
+    }
+    if (window.ThinkaClass && ThinkaClass.hubPass) {
+      return 'pass';
+    }
+    try {
+      if (window.localStorage.getItem(hubPassKey(week)) === '1') {
+        return 'code';
+      }
+    } catch (e) {
+      // No storage: the teacher code still opens this page until reload.
+    }
+    if (paintLock.opened === week) {
+      return 'code';
+    }
+    return '';
+  }
+
+  var OPEN_CHIPS = {
+    lesson: 'Lesson done · games open',
+    pass: 'Teacher pass · games open',
+    code: 'Teacher pass · games open',
+    teacher: 'Teacher view · all games open'
+  };
+
+  function paintLock(force) {
+    var reason = lockReason();
+    var band = lessonBand();
+    var key = reason + '|' + band;
+    if (key === lastLock && !force) {
+      return reason;
+    }
+    lastLock = key;
+    var locked = !reason;
+    var lock = $('hubLock');
+    var games = $('hubGames');
+    var chip = $('hubOpenChip');
+    document.body.classList.toggle('hub-locked', locked);
+    document.body.setAttribute('data-hub', locked ? 'locked' : 'open');
+    document.body.setAttribute('data-hub-open', reason || '');
+    if (lock) {
+      lock.hidden = !locked;
+    }
+    if (games) {
+      games.hidden = locked;
+    }
+    if (chip) {
+      chip.hidden = locked;
+      chip.textContent = OPEN_CHIPS[reason] || '';
+    }
+    var title = $('hubLockTitle');
+    var sub = $('hubLockSub');
+    if (title) {
+      title.textContent = band === 'foundation' ? 'Lesson first' :
+          (band === 'intermediate' ? 'Finish this week\'s lesson' : 'Finish this week\'s lesson first');
+    }
+    if (sub) {
+      sub.textContent = band === 'foundation' ? 'Then the games open.' :
+          (band === 'intermediate' ? 'Then all the games open.' :
+            'Then the practice games and free play open.');
+    }
+    if (!locked) {
+      closePassForm();
+    }
+    return reason;
+  }
+
+  function openPassForm() {
+    var form = $('hubPassForm');
+    var open = $('hubPassOpen');
+    var code = $('hubPassCode');
+    if (!form) {
+      return;
+    }
+    form.hidden = false;
+    if (open) {
+      open.hidden = true;
+    }
+    setPassMsg('', '');
+    if (code) {
+      code.value = '';
+      code.focus();
+    }
+  }
+
+  function closePassForm() {
+    var form = $('hubPassForm');
+    var open = $('hubPassOpen');
+    if (form) {
+      form.hidden = true;
+    }
+    if (open) {
+      open.hidden = false;
+    }
+  }
+
+  function setPassMsg(text, kind) {
+    var msg = $('hubPassMsg');
+    if (!msg) {
+      return;
+    }
+    msg.textContent = text;
+    msg.className = 'hub-pass-msg' + (kind ? ' is-' + kind : '');
+  }
+
+  function submitPass(event) {
+    var code = $('hubPassCode');
+    var week = currentWeek();
+    if (event) {
+      event.preventDefault();
+    }
+    var entered = code ? code.value : '';
+    if (!window.ThinkaConfig || !ThinkaConfig.checkTeacherPassword(entered)) {
+      setPassMsg('Not that code. Try again.', 'retry');
+      if (code) {
+        code.value = '';
+        code.focus();
+      }
+      return;
+    }
+    paintLock.opened = week;
+    try {
+      // A progress key, so the pass follows the child to the class hub.
+      window.localStorage.setItem(hubPassKey(week), '1');
+    } catch (e) {
+      // Open for this page only.
+    }
+    closePassForm();
+    paintLock(true);
+    setPassMsg('Games open for this week.', 'ok');
+  }
+
+  function bindPass() {
+    var open = $('hubPassOpen');
+    var form = $('hubPassForm');
+    var cancel = $('hubPassCancel');
+    if (open) {
+      open.addEventListener('click', openPassForm);
+    }
+    if (form) {
+      form.addEventListener('submit', submitPass);
+    }
+    if (cancel) {
+      cancel.addEventListener('click', function() {
+        closePassForm();
+        setPassMsg('', '');
+      });
+    }
+    window.addEventListener('thinka:today', function() {
+      paintLock();
+    });
   }
 
   function init() {
@@ -766,6 +938,8 @@
     if (gate) {
       gate.addEventListener('click', unlockTeacher);
     }
+    bindPass();
+    paintLock(true);
     watchToday();
   }
 
@@ -777,6 +951,7 @@
         last = week;
         paintToday();
       }
+      paintLock();
     }, 800);
   }
 

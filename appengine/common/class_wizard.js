@@ -108,7 +108,10 @@
 
   function paint() {
     ensureRoot();
-    var html = '<div class="wizard-card">';
+    var html = '<div class="wizard-card" role="dialog" aria-modal="true" aria-label="Set up the class">';
+    if (document.body.classList.contains('thinka-live')) {
+      html += '<button type="button" class="tk-btn tk-btn--ghost wizard-close" id="wizClose">Close</button>';
+    }
     html += '<ol class="wizard-steps">' +
         '<li class="' + (step === 1 ? 'is-on' : '') + '">1. Class and day</li>' +
         '<li class="' + (step === 2 ? 'is-on' : '') + '">2. Children</li>' +
@@ -210,6 +213,15 @@
     var add = document.getElementById('wizAdd');
     var imp = document.getElementById('wizImport');
     var start = document.getElementById('wizStart');
+    var close = document.getElementById('wizClose');
+    if (close) {
+      close.onclick = function() {
+        root.hidden = true;
+        if (classId) {
+          location.reload();
+        }
+      };
+    }
     if (next) {
       next.onclick = function() {
         if (step === 1) {
@@ -245,6 +257,10 @@
     if (start) {
       start.onclick = function() {
         root.hidden = true;
+        try {
+          // The live board opens on the class that was just set up.
+          sessionStorage.setItem('thinkaLiveClass', classId);
+        } catch (e) {}
         if (location.pathname.indexOf('live.html') === -1) {
           location.href = 'live.html';
         } else {
@@ -361,16 +377,8 @@
           open(rows[0] && rows[0].id);
         };
       }
-      var liveEdit = document.getElementById('liveEditClass');
-      if (liveEdit) {
-        liveEdit.hidden = !rows.length;
-        liveEdit.onclick = function() {
-          var pick = document.getElementById('liveClassPick');
-          open((pick && pick.value) || (rows[0] && rows[0].id));
-        };
-      }
-      if (!rows.length && (document.body.classList.contains('thinka-live') ||
-          document.body.classList.contains('thinka-hub'))) {
+      // The live board guides to its own Step 1 instead of opening on top.
+      if (!rows.length && document.body.classList.contains('thinka-hub')) {
         open('');
       }
     });

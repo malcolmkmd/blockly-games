@@ -411,6 +411,12 @@
         return;
       }
       applyToday(data && data.today);
+      window.ThinkaClass.hubPass = !!(data && data.hubPass);
+      try {
+        window.dispatchEvent(new CustomEvent('thinka:today', {detail: data}));
+      } catch (e) {
+        // Old browsers: the hub also repaints on its own timer.
+      }
       if (openPlaySwap(data && data.playswap)) {
         return;
       }
@@ -469,7 +475,11 @@
     });
   }
 
-  var gateOff = document.documentElement.getAttribute('data-thinka-gate') === 'off';
+  // A direct lesson link with a grade (lesson-play.html?week=N&grade=G) opens
+  // the lesson for that grade with nobody signed in, for facilitators testing.
+  var directLesson = /lesson-play\.html$/.test(location.pathname || '') &&
+      /[?&]grade=[1-9](&|$)/.test(location.search || '');
+  var gateOff = document.documentElement.getAttribute('data-thinka-gate') === 'off' || directLesson;
   if (!session && !gateOff) {
     var style = document.createElement('style');
     style.textContent = 'html.thinka-maybe-gate body > *:not(#thinkaWho):not(#thinkaWizard){visibility:hidden !important}' +
@@ -516,7 +526,7 @@
   }
 
   function bootUi() {
-    var off = document.documentElement.getAttribute('data-thinka-gate') === 'off' ||
+    var off = gateOff ||
         (document.body && document.body.getAttribute('data-thinka-gate') === 'off');
     if (off && !session) {
       document.documentElement.classList.remove('thinka-maybe-gate');

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-thinka-gate="off">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderboards — Thinka</title>
+  <link rel="stylesheet" href="common/common.css">
+  <link rel="stylesheet" href="common/thinka_rewards.css">
+  <link rel="stylesheet" href="leaderboard.css">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka_rewards.js?v=thinka-rewards" id="thinkaRewardsScript"></script>
+</head>
+<body class="thinka-board tk-paper" data-thinka-gate="off">
+  <header class="board-bar">
+    <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
+    <div class="board-title">
+      <h1 class="board-h1">Leaderboards</h1>
+      <p class="board-sub" id="boardSub">One board for each grade.</p>
+    </div>
+    <span class="thinka-bar-tools board-tools">
+      <a class="tk-btn tk-btn--ghost" id="boardBack" href="index.html">Back to games</a>
+    </span>
+  </header>
+  <main class="board-wrap">
+    <div class="board-tabs" role="tablist" aria-label="Grade" id="boardTabs"></div>
+    <section class="board-card tk-card" id="boardPanel" role="tabpanel" aria-labelledby="boardTab1">
+      <div class="board-head">
+        <h2 id="boardGrade">Grade 1</h2>
+        <p class="board-source" id="boardSource"></p>
+      </div>
+      <ol class="board-list" id="boardList"></ol>
+      <div class="board-pick" id="boardPick" hidden>
+        <p>Which grade are you in?</p>
+        <div class="board-pick-row" id="boardPickRow"></div>
+      </div>
+      <p class="board-note">Points come from lessons, bonus challenges and the extra games. Names show only for Grades 7 to 9 who chose to show them, when the facilitator turns names on.</p>
+    </section>
+  </main>
+  <script src="leaderboard.js"></script>
+</body>
+</html>

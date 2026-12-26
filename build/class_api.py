@@ -22,6 +22,7 @@ _BOARDS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/boards$')
 _PROJECTOR = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/projector$')
 _PLAYSWAP = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/playswap$')
 _ARCADE = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/arcade$')
+_PASS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/pass$')
 _TERM_REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/term-report$')
 _CART_ACTION = re.compile(r'^/class/api/carts/([A-Za-z0-9_]+)/(play|report)$')
 _ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret|end-session)$')
@@ -243,6 +244,19 @@ def handle(method, path, query, raw, store=None):
         status = 404 if 'not on this laptop' in err else 400
         return _error(status, err)
       return _json(200, {'ok': True, 'playswap': result})
+    matched = _PASS.match(path or '')
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      passes, err = store.set_pass(matched.group(1), body)
+      if err:
+        status = 404 if 'not on this laptop' in err else 400
+        return _error(status, err)
+      return _json(200, {'ok': True, 'passes': passes})
+    if path == '/class/api/leaderboard' and method == 'GET':
+      board = store.leaderboard(load_catalog(), _first(query, 'classId') or None)
+      if board is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, dict({'ok': True}, **board))
     matched = _ARCADE.match(path or '')
     if matched and method == 'GET':
       view = store.arcade(matched.group(1))
@@ -289,7 +303,7 @@ def handle(method, path, query, raw, store=None):
       if info is None:
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade'),
-                         'playswap': info.get('playswap')})
+                         'playswap': info.get('playswap'), 'hubPass': bool(info.get('hubPass'))})
     if path == '/class/api/puzzles' and method == 'GET':
       token = ''
       lesson = 't1w1'

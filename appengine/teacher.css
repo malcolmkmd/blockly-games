@@ -201,3 +201,16 @@ body.thinka-teacher {
   color: var(--thinka-muted);
   font-size: 0.95rem;
 }
+
+.teacher-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--ember-tint);
+  font-weight: 700;
+}

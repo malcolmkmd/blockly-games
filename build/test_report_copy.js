@@ -63,10 +63,11 @@ test('every sentence is short, warm, and plain', () => {
 
 test('report page and hub button exist', () => {
   const page = fs.readFileSync(path.join(ROOT, 'appengine/report.html'), 'utf8');
-  const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
+  const live = fs.readFileSync(path.join(ROOT, 'appengine/live.html'), 'utf8');
   assert.match(page, /Print all/);
   assert.match(page, /report-copy\.js/);
-  assert.match(hub, /Parent reports/);
+  // Parent reports open from Step 3 of the Teacher Dashboard.
+  assert.match(live, /id="liveReports" href="report\.html"[^>]*>Parent reports</);
   assert.doesNotMatch(page, /after-school/i);
 });
 

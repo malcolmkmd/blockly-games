@@ -553,6 +553,23 @@ cart = lambda title, code: json.dumps({'v': 2, 'title': title, 'launchedAt': 177
   'snapshot': {'img': 'data:image/png;base64,AAAA', 'w': 240, 'h': 136}, 'code': {'kind': 'js', 'src': code} if code else None})
 for name in ('Thabo', 'Naledi', 'Zanele', 'Sipho'):
   store.put_progress(tokens[name], {'thinkaCart_t1': cart(name + ' Run', 'function TIC(){}' if name == 'Sipho' else '')})
+# Play-Swap only exists once 2 or more children launched a game.
+solo, _ = store.create_class('Solo', 5)
+one, _ = store.add_student(solo['id'], 'Ayo', 'T', 5)
+two, _ = store.add_student(solo['id'], 'Bea', 'T', 5)
+tok1 = store.sign_in(solo['id'], one['id'])['token']
+tok2 = store.sign_in(solo['id'], two['id'])['token']
+state, err = store.playswap(solo['id'], 'start')
+assert err and not state, 'no launched games: Play-Swap refuses to start'
+assert store.today_for_token(tok2)['playswap']['ready'] is False
+store.put_progress(tok1, {'thinkaCart_t1': cart('Ayo Run', '')})
+state, err = store.playswap(solo['id'], 'start')
+assert err and '2 children' in err, 'one launched game: still no Play-Swap'
+assert store.list_classes()[[c['id'] for c in store.list_classes()].index(solo['id'])]['launchedGames'] == 1
+store.put_progress(tok2, {'thinkaCart_t1': cart('Bea Run', '')})
+assert store.today_for_token(tok2)['playswap']['ready'] is True
+state, err = store.playswap(solo['id'], 'start')
+assert not err and state['on'], 'two launched games: Play-Swap starts'
 state, err = store.playswap(klass['id'], 'start')
 assert not err and state['on'] and state['carts'] == 4
 for name in kids:

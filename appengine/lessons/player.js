@@ -12,7 +12,7 @@
  * lessonLevels to ThinkaPlayer.start and inherit the same path.
  *
  * Telemetry lands in thinkaMetric_wN_explainer and thinkaLive so the
- * facilitator Live Class view can see who is stuck.
+ * Teacher Dashboard can see who is stuck.
  */
 (function(root) {
   var DIRS = {
@@ -950,7 +950,9 @@
           week: state.week,
           lessonId: state.lessonId,
           band: state.band,
-          grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || state.grade || 1
+          grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || state.grade || 1,
+          next: catchUpNext(),
+          fast: state.fast
         });
       }
       return;
@@ -997,6 +999,27 @@
     runScene();
   }
 
+  /**
+   * Catch-up hand-off. The hub opens last week's unfinished lesson with
+   * &then=<this week>. Once it is finished the child goes straight on to
+   * this week's lesson instead of the Keep going card.
+   */
+  function catchUpNext() {
+    var match = /[?&]then=([1-8])(?:&|$)/.exec(String((root.location && root.location.search) || ''));
+    var then = match ? Number(match[1]) : 0;
+    var grade = (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || state.grade || '';
+    if (!state || !(then > state.week)) {
+      return null;
+    }
+    var lesson = root.ThinkaLessons && ThinkaLessons.lessonByWeek(then);
+    return {
+      week: then,
+      title: 'Week ' + then + (lesson && lesson.concept ? ' · ' + lesson.concept : ''),
+      href: 'lesson-play.html?week=' + then + '&band=' + encodeURIComponent(state.band) +
+          (grade ? '&grade=' + encodeURIComponent(grade) : '')
+    };
+  }
+
   function finishExercise(result) {
     var payload = result || {};
     try {
@@ -1034,6 +1057,8 @@
         lessonId: state.lessonId,
         band: state.band,
         grade: (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || state.grade || 1,
+        next: catchUpNext(),
+        fast: state.fast,
         onDone: function() {
           if (root.ThinkaClass && ThinkaClass.finishAndSignOut && ThinkaClass.session) {
             ThinkaClass.finishAndSignOut();
@@ -1047,6 +1072,7 @@
     start: start,
     startExercise: startExercise,
     finishExercise: finishExercise,
+    catchUpNext: catchUpNext,
     SYMBOL: SYMBOL,
     stepMs: stepMs,
     explainerStars: function(wrongAttempts, hintsUsed) {

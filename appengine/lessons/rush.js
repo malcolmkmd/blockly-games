@@ -323,7 +323,7 @@
 
   // ---------------------------------------------------------------------
   // Market Dash: the team race on the class hub (race.html). The
-  // facilitator opens it from the live board; nobody needs a terminal.
+  // teacher opens it from the Teacher Dashboard; nobody needs a terminal.
 
   function dashUrl() {
     var name = firstName();
@@ -384,16 +384,16 @@
       hub.querySelector('span').textContent = text;
     }
     if (!root.fetch || (root.location && root.location.protocol === 'file:')) {
-      say(false, 'Needs Start Class on the facilitator laptop.');
+      say(false, 'Needs Start Class on the teacher laptop.');
       return;
     }
     root.fetch('/race/info').then(function(res) {
       if (!res.ok) {
         throw new Error('no race');
       }
-      say(true, 'Class hub is on. Join when your facilitator opens the race.');
+      say(true, 'Class hub is on. Join when your teacher opens the race.');
     }).catch(function() {
-      say(false, 'Ask your facilitator to start Market Dash.');
+      say(false, 'Ask your teacher to start Market Dash.');
     });
   }
 
@@ -1788,7 +1788,7 @@
       '<p class="pr-kicker">Your cart\'s sounds</p>' +
       '<ul class="rs-soundlist" id="rsSoundList"></ul>' +
       '<p class="rs-mute" id="rsMute"></p>' +
-      '<p class="pr-small">Your facilitator\'s Mute class silences every cart. The waves still show.</p>' +
+      '<p class="pr-small">Your teacher\'s Mute class silences every cart. The waves still show.</p>' +
       '<button type="button" class="pr-go" id="rsSaveSound" data-critical>Save sound palette</button></div>';
     shell(ctx, {title: 'Sound Palette', pips: pipsAt(at, flow.length), pipNames: flow, stats: stats()},
     left, centre, right, 'Press a sound to hear it · tap a pack to choose it · nothing here is marked');
@@ -2579,7 +2579,7 @@
     setupOvertime: setupOvertime,
     strokeOf: strokeOf,
     audio: Audio2,
-    /** Test and facilitator replay hook: the run in progress. */
+    /** Test and teacher replay hook: the run in progress. */
     peek: function() {
       return run;
     }

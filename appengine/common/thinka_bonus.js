@@ -462,11 +462,42 @@
     session = null;
   }
 
+  /**
+   * Catch-up: last week's lesson is done, so go straight on to this week's.
+   * One clear button, and it moves on by itself after a short cheer.
+   */
+  function paintNext(opts) {
+    var el = host();
+    var next = opts.next;
+    if (!el) {
+      return;
+    }
+    el.hidden = false;
+    el.innerHTML =
+        '<div class="bonus-card tk-card bonus-card--next" data-next-week="' + Number(next.week) + '">' +
+          '<div class="bonus-bot">' + botHtml('cheer') + '</div>' +
+          '<h2 class="tk-h1">Week ' + Number(opts.week) + ' done!</h2>' +
+          '<p>Now on to this week\'s lesson.</p>' +
+          '<a class="tk-btn tk-btn--go" id="bonusNext" href="' + escapeHtml(next.href) + '">Start ' +
+            escapeHtml(next.title) + '</a>' +
+        '</div>';
+    clearTimeout(paintNext.timer);
+    paintNext.timer = setTimeout(function() {
+      if (!el.hidden && root.document.getElementById('bonusNext')) {
+        root.location.href = next.href;
+      }
+    }, opts.fast ? 1500 : 3500);
+  }
+
   function paintOffer(opts) {
     var el = host();
     var extra = extrasFor(opts)[0];
     var cards;
     if (!el) {
+      return;
+    }
+    if (opts.next && opts.next.href) {
+      paintNext(opts);
       return;
     }
     el.hidden = false;

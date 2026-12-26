@@ -741,28 +741,27 @@ function keysTeacherUnlock(level, _origin, callback) {
   const overlay = BlocklyGames.getElementById('keysOverlay');
   const panel = BlocklyGames.getElementById('keysOverlayPanel');
   const formBox = BlocklyGames.getElementById('dialogTeacherUnlock');
-  const form = BlocklyGames.getElementById('teacherUnlockForm');
   const input = BlocklyGames.getElementById('teacherUnlockPassword');
   const error = BlocklyGames.getElementById('teacherUnlockError');
   const cancel = BlocklyGames.getElementById('teacherUnlockCancel');
+  const okButton = BlocklyGames.getElementById('teacherUnlockOk');
   const title = BlocklyGames.getElementById('keysOverlayTitle');
   const copy = BlocklyGames.getElementById('keysOverlayCopy');
   const stars = BlocklyGames.getElementById('keysOverlayStars');
   const actions = panel && panel.querySelector('.keys-overlay-actions');
-  if (!overlay || !panel || !formBox || !form || !input || !error || !cancel) {
-    const entered = window.prompt(
-        'This level is locked. Enter the teacher password to play it.');
-    if (entered === null) {
-      callback(false);
-      return;
-    }
-    if (ThinkaConfig.checkTeacherPassword(entered)) {
-      BlocklyGames.saveTeacherUnlock(BlocklyGames.storageName, level);
-      callback(true);
-    } else {
-      window.alert('That password is not correct. Try again.');
-      keysTeacherUnlock(level, _origin, callback);
-    }
+  if (!overlay || !panel || !formBox || !okButton || !input || !error || !cancel) {
+    // Never window.prompt: a div dialog with a masked text box.
+    BlocklyGames.teacherCodeBox_(
+        'This level is locked',
+        'Ask your teacher to type the teacher code.',
+        function(entered) {
+          if (ThinkaConfig.checkTeacherPassword(entered)) {
+            BlocklyGames.saveTeacherUnlock(BlocklyGames.storageName, level);
+            return true;
+          }
+          return false;
+        },
+        callback);
     return;
   }
 
@@ -810,16 +809,25 @@ function keysTeacherUnlock(level, _origin, callback) {
   }
   input.value = '';
   error.textContent = '';
-  form.onsubmit = function(e) {
-    e.preventDefault();
+  const submit = function(e) {
+    if (e) {
+      e.preventDefault();
+    }
     if (ThinkaConfig.checkTeacherPassword(input.value)) {
       BlocklyGames.saveTeacherUnlock(BlocklyGames.storageName, level);
+      input.value = '';
       finish(true);
       return;
     }
-    error.textContent = 'That password is not correct. Try again.';
+    error.textContent = 'Not that code. Try again.';
     input.value = '';
     input.focus();
+  };
+  okButton.onclick = submit;
+  input.onkeydown = function(e) {
+    if (e.key === 'Enter') {
+      submit(e);
+    }
   };
   cancel.onclick = function(e) {
     e.preventDefault();

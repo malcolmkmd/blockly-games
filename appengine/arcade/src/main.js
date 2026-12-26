@@ -303,16 +303,47 @@ function wireHelp(zone) {
 }
 
 /**
- * Show who is playing, and let a tap change it.
+ * The signed-in child's name (class hub sign-in), or ''.
+ * A signed-in child is never asked "Who is playing?".
+ * @return {string}
+ */
+function signedInName_() {
+  const cls = window['ThinkaClass'];
+  const session = cls && cls['session'];
+  if (!session) {
+    return '';
+  }
+  return String(session['firstName'] || session['displayName'] || '').trim()
+      .slice(0, 24);
+}
+
+/**
+ * Who is playing: the signed-in child first, else the name typed here.
+ * @return {string}
+ */
+function playerName_() {
+  return signedInName_() || Arcade.Board.getPlayer(storage());
+}
+
+/**
+ * Show who is playing, and let a tap change it (only when nobody is
+ * signed in).
  */
 function paintPlayerChip() {
   const button = BlocklyGames.getElementById('arcadePlayerName');
   if (!button) {
     return;
   }
-  const name = Arcade.Board.getPlayer(storage());
+  const signed = signedInName_();
+  const name = playerName_();
   button.textContent = name || 'Tap to add your name';
   button.classList.toggle('is-empty', !name);
+  button.classList.toggle('is-signed-in', !!signed);
+  if (signed) {
+    button.disabled = true;
+    button.setAttribute('aria-label', 'Playing as ' + signed);
+    return;
+  }
   BlocklyGames.bindClick(button, function() {
     askName(name, function(saved) {
       paintPlayerChip();
@@ -818,7 +849,7 @@ function endRound() {
   paintHud();
   saveProgress(stats);
 
-  const player = Arcade.Board.getPlayer(storage());
+  const player = playerName_();
   if (stats.score > 0 && !player) {
     askName('', function(saved) {
       if (saved) {
@@ -2588,6 +2619,35 @@ function dragController() {
     dragging.fx = at.x - grabDx;
     dragging.fy = at.y - grabDy;
     placeAt(dragging.el, dragging.fx, dragging.fy);
+    // The matching jar glows as the firefly comes close: "drop it here".
+    const rect = stage().getBoundingClientRect();
+    const slot = slots[dragging.index];
+    const ddx = (dragging.fx - slot.fx) * rect.width;
+    const ddy = (dragging.fy - slot.fy) * rect.height;
+    slot.el.classList.toggle('is-near',
+        Math.sqrt(ddx * ddx + ddy * ddy) <= level.slack * 1.6);
+  }
+
+  /**
+   * Fill a jar: the firefly pours in as a stream of light, the jar fills
+   * from the bottom with bubbles and sparkles, then bounces and glows.
+   * @param {!Object} slot Jar record.
+   * @param {!Object} shape Firefly record.
+   */
+  function fillJar(slot, shape) {
+    slot.el.classList.remove('is-near');
+    slot.el.classList.add('is-filling');
+    shape.el.classList.add('is-poured');
+    if (window['ThinkaSfx']) {
+      window['ThinkaSfx']['play']('whoosh');
+    }
+    setTimeout(function() {
+      slot.el.classList.remove('is-filling');
+      slot.el.classList.add('is-full');
+      if (window['ThinkaSfx']) {
+        window['ThinkaSfx']['play']('star');
+      }
+    }, 1100);
   }
 
   function onUp(e) {
@@ -2610,9 +2670,11 @@ function dragController() {
       placeAt(shape.el, shape.fx, shape.fy);
       shape.el.classList.add('is-placed');
       slot.el.classList.add('is-filled');
+      fillJar(slot, shape);
       const points = engine.hit(now);
       floatLabel(slot.fx, slot.fy, '+' + points, true);
     } else {
+      slot.el.classList.remove('is-near');
       engine.penalty(now);
       flashMiss();
       shape.fx = shape.homeX;
@@ -2643,7 +2705,15 @@ function dragController() {
         el.style.width = level.size + 'px';
         el.style.height = Math.round(level.size * 1.15) + 'px';
         el.setAttribute('aria-label', 'Jar for the ' + tone + ' firefly');
-        el.innerHTML = '<span class="arcade-jar-lid"></span>';
+        // Glass jar: the lid shows the colour; the light fills from below.
+        el.innerHTML = '<span class="arcade-jar-lid"></span>' +
+            '<span class="arcade-jar-glass">' +
+              '<span class="arcade-jar-fill"></span>' +
+              '<span class="arcade-jar-bubbles"><i></i><i></i><i></i><i></i></span>' +
+              '<span class="arcade-jar-bug"></span>' +
+            '</span>' +
+            '<span class="arcade-jar-pour"></span>' +
+            '<span class="arcade-jar-sparks"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
         const spot = rowSpot(i, count, 0.24);
         placeAt(el, spot.fx, spot.fy);
         slots[picks.indexOf(slotOrder[i])] = {el: el, fx: spot.fx, fy: spot.fy};

@@ -151,7 +151,7 @@
     state.on = !!data.on;
     if (!data.on) {
       state.round = -1;
-      wait('Play-Swap is not on', 'Your facilitator starts it from the live board. Well played!');
+      wait('Play-Swap is not on', 'Your teacher starts it. Well played!');
       return;
     }
     if (!data.cart) {

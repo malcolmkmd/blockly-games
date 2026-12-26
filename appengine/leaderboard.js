@@ -190,7 +190,7 @@
     var from = param('from');
     if (from === 'live') {
       $('boardBack').href = 'live.html';
-      $('boardBack').textContent = 'Back to the live board';
+      $('boardBack').textContent = 'Back to the Teacher Dashboard';
     }
     paintPick();
     if (window.ThinkaClass && ThinkaClass.server) {

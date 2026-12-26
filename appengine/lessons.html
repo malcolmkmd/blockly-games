@@ -19,12 +19,12 @@
     <div id="lessonSoon" class="lesson-soon-grid"></div>
     <section id="teacherNotesPanel" class="lesson-card lesson-notes" hidden>
       <h2>Teacher notes</h2>
-      <form id="notesGate" autocomplete="off">
-        <p>Teacher password</p>
-        <input id="notesPassword" type="password" autocomplete="current-password">
+      <div id="notesGate" role="group" aria-label="Teacher code">
+        <label for="notesPassword">Teacher code</label>
+        <input id="notesPassword" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
         <p id="notesError" class="lesson-error" role="alert"></p>
-        <button type="submit" class="lesson-go">Open</button>
-      </form>
+        <button type="button" class="lesson-go" id="notesOpen">Open</button>
+      </div>
       <ol id="notesList" hidden></ol>
     </section>
   </main>
@@ -42,6 +42,7 @@
     goog.require = goog.require || function() {};
   </script>
   <script src="src/thinka.config.js"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
   <script src="common/class_sync_core.js?v=thinka-class"></script>
   <script src="common/class_sync.js?v=thinka-class"></script>
   <script src="lessons/outline.js?v=thinka-lessons"></script>

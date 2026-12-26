@@ -25,7 +25,7 @@ _ARCADE = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/arcade$')
 _PASS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/pass$')
 _TERM_REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/term-report$')
 _CART_ACTION = re.compile(r'^/class/api/carts/([A-Za-z0-9_]+)/(play|report)$')
-_ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret|end-session)$')
+_ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret|end-session|edit)$')
 
 
 def get_store():
@@ -155,10 +155,12 @@ def handle(method, path, query, raw, store=None):
         student, err = store.remove_student(student_id)
       elif action == 'end-session':
         student, err = store.end_session(student_id, body.get('sessionId') or '')
+      elif action == 'edit':
+        student, err = store.edit_student(student_id, body)
       else:
         student, err = store.reset_secret(student_id)
       if err:
-        return _error(404, err)
+        return _error(404 if 'not on this laptop' in err else 400, err)
       return _json(200, {'ok': True, 'student': student})
     if path == '/class/api/signin' and method == 'POST':
       body = _read_json(raw)

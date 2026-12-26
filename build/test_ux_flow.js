@@ -1,8 +1,25 @@
 #!/usr/bin/env node
 /**
- * Facilitator steps, the locked student hub, extra-game rewards, per-grade
- * leaderboards, the parent report and the Grade 1 Week 1 "Build it" scene,
- * end to end in headless Chromium at 1366×768 against a real class hub.
+ * The one Teacher Dashboard, the locked student hub, extra-game rewards,
+ * per-grade leaderboards, the parent report and the Grade 1 Week 1 "Build
+ * it" scene, end to end in headless Chromium at 1366×768 against a real
+ * class hub.
+ *
+ *   - Teacher Dashboard (live.html) opens behind the teacher code in a
+ *     masked text box (no form, no type=password: no "Save password").
+ *     Step 1 manages the class and children inline (add, rename, grade,
+ *     remove, class code), Step 2 starts the lesson and runs Market Dash
+ *     inline, Step 3 has passes, inline per-grade leaderboards, parent
+ *     reports, and Play-Swap only once two or more children launched a
+ *     game. Clear data is only here, behind the teacher code.
+ *     teacher.html, class.html and facilitator.html redirect into it.
+ *   - Student hub: no W1–W8 strip, no Clear data, a My Progress panel that
+ *     never rebuilds unless its data changes, and "Finish Week N first"
+ *     catch-up that goes straight on to this week's lesson.
+ *   - Every teacher code box in the codebase is a masked text input outside
+ *     any form; nothing uses window.prompt.
+ *   - Arcade: a signed-in child is never asked "Who is playing?"; Fill Jars
+ *     shows the jar filling (pour, rising light, bubbles, bounce).
  *
  *   - Live board: Step 1 → 2 → 3. With no class (or none picked), Start
  *     Today's Lesson guides to Step 1 with a visible note and never posts.
@@ -314,11 +331,54 @@ async function hubState(cdp) {
 }
 
 const HUB_LAYOUT = {
-  within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '#hubLock', '#hubPassOpen, #hubPassForm', '.hub-lock-strip'],
+  within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '#myProgress', '#hubLock', '#hubPassOpen, #hubPassForm', '.hub-lock-strip'],
   apart: [['.hub-top', '#thinkaToday'], ['#thinkaToday', '#hubLock'], ['#thinkaToday', '.hub-more-head'], ['.hub-more-head', '#hubLock'],
-    ['.hub-lock-copy', '.hub-pass'], ['.hub-lock-strip', '.hub-pass'], ['.hub-lock-icon', '.hub-lock-copy'], ['#badgeShelf', '.hub-more-head']],
-  text: ['#thinkaPlayNow', '#hubPassOpen', '#hubPassGo', '.hub-lock-copy strong', '.hub-board-link', '#featuredName'],
+    ['.hub-lock-copy', '.hub-pass'], ['.hub-lock-strip', '.hub-pass'], ['.hub-lock-icon', '.hub-lock-copy'], ['#myProgress', '.hub-more-head'],
+    ['#thinkaToday', '#myProgress'], ['.mp-stat', '.mp-stat'], ['.mp-badge', '.mp-badge']],
+  text: ['#thinkaPlayNow', '#hubPassOpen', '#hubPassGo', '.hub-lock-copy strong', '.hub-board-link', '#featuredName', '.mp-stat b', '.mp-board'],
 };
+
+/** The page never scrolls at 1366×768. */
+async function noScroll(cdp, where) {
+  const h = await chrome.evaluate(cdp, 'document.documentElement.scrollHeight');
+  assert.ok(h <= H + 1, where + ' scrolls: ' + h + 'px tall');
+}
+
+/** A teacher code box: masked text input, no form, no autofill. */
+async function codeBoxOk(cdp, selector, where) {
+  const box = await chrome.evaluate(cdp, `(function(){
+    var el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return null;
+    return {type: el.type, tag: el.tagName, auto: el.getAttribute('autocomplete'), corr: el.getAttribute('autocorrect'),
+      cap: el.getAttribute('autocapitalize'), spell: el.getAttribute('spellcheck'), op: el.hasAttribute('data-1p-ignore'),
+      lp: el.getAttribute('data-lpignore'), form: !!el.closest('form'), mask: getComputedStyle(el).webkitTextSecurity};
+  })()`);
+  assert.deepStrictEqual(box, {type: 'text', tag: 'INPUT', auto: 'off', corr: 'off', cap: 'off', spell: 'false', op: true,
+    lp: 'true', form: false, mask: 'disc'}, where + ': the teacher code box never offers to save a password');
+}
+
+/** The Teacher Dashboard gate: wrong code stays shut, the right one opens. */
+async function teacherLogin(cdp, check) {
+  await chrome.waitFor(cdp, "document.getElementById('liveGate')", 8000);
+  if (!(await chrome.evaluate(cdp, "!document.getElementById('liveGate').hidden"))) {
+    return false;
+  }
+  if (check) {
+    await codeBoxOk(cdp, '#liveGateCode', 'dashboard gate');
+    assert.strictEqual(await chrome.evaluate(cdp, "document.body.classList.contains('is-gated') && getComputedStyle(document.getElementById('livePage')).visibility"),
+        'hidden', 'nothing on the dashboard shows before the code');
+    await typeInto(cdp, '#liveGateCode', 'nope');
+    await realClick(cdp, '#liveGateGo');
+    assert.match(await chrome.evaluate(cdp, "document.getElementById('liveGateMsg').textContent"), /Try again/);
+    assert.strictEqual(await chrome.evaluate(cdp, "getComputedStyle(document.getElementById('liveGateMsg')).color"), 'rgb(110, 79, 224)',
+        'a wrong code is purple (Jacaranda), never red');
+    assert.strictEqual(await chrome.evaluate(cdp, "!document.getElementById('liveGate').hidden"), true);
+  }
+  await typeInto(cdp, '#liveGateCode', 'thinka');
+  await realClick(cdp, '#liveGateGo');
+  await chrome.waitFor(cdp, "document.getElementById('liveGate').hidden && !document.body.classList.contains('is-gated')", 4000);
+  return true;
+}
 
 // ---------------------------------------------------------------------------
 // 0. Pure checks: same maths in the browser and on the class hub.
@@ -423,6 +483,13 @@ function pureChecks() {
 
 async function facilitator(cdp, base, port, dataDir) {
   await go(cdp, base + '/live.html');
+  await chrome.evaluate(cdp, "sessionStorage.removeItem('thinkaTeacherDash');1");
+  await go(cdp, base + '/live.html');
+  await chrome.waitFor(cdp, "document.getElementById('liveGate') && !document.getElementById('liveGate').hidden", 6000);
+  await layoutCheck(cdp, 'dashboard gate', {within: ['.live-gate-card', '#liveGateCode', '#liveGateGo'], text: ['#liveGateGo']});
+  await shot(cdp, 'ux-teacher-gate.png');
+  assert.strictEqual(await teacherLogin(cdp, true), true);
+  ok('the Teacher Dashboard opens behind the teacher code: a masked text box (no form, no password field), a wrong code is a purple try again');
   await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online'");
   const empty = await chrome.evaluate(cdp, `(function(){
     return {
@@ -443,6 +510,7 @@ async function facilitator(cdp, base, port, dataDir) {
   assert.strictEqual(empty.startDisabled, 'true');
   assert.match(empty.note, /Do step 1 first/);
   assert.strictEqual(empty.monitor, true, 'no empty lanes before there is a class');
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveArcade').hidden"), true, 'no Play-Swap without launched games');
   // Start with no class: guided to Step 1, never a silent failure.
   await realClick(cdp, '#liveStart');
   const guided = await chrome.evaluate(cdp, `({
@@ -513,27 +581,122 @@ async function facilitator(cdp, base, port, dataDir) {
     title: document.getElementById('liveToday').textContent,
     start: document.getElementById('liveStart').hidden,
     reports: document.getElementById('liveReports').getAttribute('href'),
-    boards: document.getElementById('liveBoardLink').getAttribute('href'),
+    boards: document.getElementById('liveBoardLink').tagName,
     unlockNext: !!document.getElementById('liveUnlock'),
+    swap: document.getElementById('liveArcade').hidden,
     buttons: document.querySelectorAll('.live-bar .tk-btn, .live-steps .tk-btn').length
   })`);
   assert.match(steps.title, /Today: Week 1 · Knowing Your Computer/);
   assert.strictEqual(steps.start, true, 'once started, Step 2 shows the running controls');
   assert.strictEqual(steps.reports, 'report.html?class=' + classId);
-  assert.match(steps.boards, /^leaderboard\.html\?from=live&class=/);
+  assert.strictEqual(steps.boards, 'BUTTON', 'leaderboards open inline, not on another page');
   assert.strictEqual(steps.unlockNext, false, 'the dead Unlock next button is gone');
-  await realClick(cdp, '#liveArcade');
-  assert.strictEqual(await chrome.evaluate(cdp, "!document.getElementById('liveArcadePanel').hidden && document.getElementById('liveArcade').getAttribute('aria-expanded')"), 'true');
-  await realClick(cdp, '#liveArcade');
+  assert.strictEqual(steps.swap, true, 'Play-Swap stays hidden: nobody has launched a game (Weeks 1–7)');
+  const refused = await api(port, 'POST', '/class/api/classes/' + classId + '/playswap', {action: 'start'});
+  assert.strictEqual(refused.ok, false);
+  assert.match(refused.error, /2 children have launched/);
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
   await layoutCheck(cdp, 'live board steps', {
-    within: ['.live-bar', '#liveStep1', '#liveStep2', '#liveStep3', '#liveStart, #liveRunning', '#livePassAll', '#liveArcade', '#liveBoardLink', '#liveReports', '#livePills'],
+    within: ['.live-bar', '#liveStep1', '#liveStep2', '#liveStep3', '#liveStart, #liveRunning', '#livePassAll', '#liveDash', '#liveBoardLink', '#liveReports', '#livePills'],
     apart: [['#liveStep1', '#liveStep2'], ['#liveStep2', '#liveStep3'], ['.live-bar', '#liveSteps'], ['#liveSteps', '#liveMonitor'],
       ['.live-step-row > *', '.live-step-row > *'], ['.live-main', '#cuePanel']],
     text: ['.live-step .tk-btn', '.live-step h2', '.live-links .tk-btn', '.live-kid strong', '.live-pill', '#liveToday'],
   });
+  await noScroll(cdp, 'Teacher Dashboard');
   await shot(cdp, 'ux-facilitator-steps.png');
-  ok('Step 2 starts Week 1 for the class; Step 3 holds the class tools (games pass, Play-Swap, leaderboards, parent reports) with no clipping or overlap at 1366×768');
+  ok('Step 2 starts Week 1 for the class; Step 3 holds the class tools (games pass, leaderboards, parent reports; no Play-Swap yet) with no clipping, overlap or scrolling at 1366×768');
+
+  // Step 1 inline: Class & children (was class.html).
+  await realClick(cdp, '#liveEditClass');
+  await chrome.waitFor(cdp, "!document.getElementById('liveRosterPanel').hidden && document.querySelectorAll('#liveKidTable tr[data-kid]').length === 5 && /http/.test(document.getElementById('liveJoin').textContent)", 6000);
+  const head = await chrome.evaluate(cdp, `({code: document.getElementById('liveCode').textContent, name: document.getElementById('liveClassName').value,
+    monitor: document.getElementById('liveMonitor').hidden, expanded: document.getElementById('liveEditClass').getAttribute('aria-expanded')})`);
+  assert.strictEqual(head.code, classId.replace(/^c_/, '').slice(0, 4).toUpperCase(), 'the class code shows');
+  assert.strictEqual(head.name, CLASS);
+  assert.strictEqual(head.monitor, true, 'the roster opens in place of the class view (one panel at a time)');
+  assert.strictEqual(head.expanded, 'true');
+  await typeInto(cdp, '#liveKidFirst', 'Zola');
+  await chrome.evaluate(cdp, "(function(){var s=document.getElementById('liveKidGrade');s.value='6';s.dispatchEvent(new Event('change'));return 1;})()");
+  await realClick(cdp, '#liveKidAdd');
+  await chrome.waitFor(cdp, "document.querySelectorAll('#liveKidTable tr[data-kid]').length === 6");
+  const zola = studentOf(dataDir, 'Zola');
+  assert.strictEqual(zola.grade, 6, 'added inline with a grade');
+  const row = '#liveKidTable tr[data-kid="' + zola.id + '"]';
+  await typeInto(cdp, row + ' .live-kid-first', 'Zolani');
+  await chrome.evaluate(cdp, `(function(){var s=document.querySelector(${JSON.stringify(row + ' .live-kid-grade')});s.value='7';return 1;})()`);
+  await realClick(cdp, row + ' .live-kid-save');
+  await chrome.waitFor(cdp, "/Saved Zolani/.test(document.getElementById('liveKidNote').textContent)");
+  assert.deepStrictEqual([storeData(dataDir).students[zola.id].firstName, storeData(dataDir).students[zola.id].grade], ['Zolani', 7],
+      'renamed and moved to Grade 7 inline');
+  await layoutCheck(cdp, 'dashboard roster', {within: ['#liveRosterPanel', '#liveKidAdd'], apart: [['#liveSteps', '#liveRosterPanel']],
+    text: ['#liveKidAdd', '.live-kid-save', '#liveRosterTitle']});
+  await noScroll(cdp, 'dashboard roster');
+  await shot(cdp, 'ux-teacher-roster.png');
+  await realClick(cdp, row + ' .live-kid-remove');
+  assert.match(await chrome.evaluate(cdp, `document.querySelector(${JSON.stringify(row + ' .live-kid-remove')}).textContent`), /Tap again/,
+      'remove asks once, with no browser pop-up');
+  await realClick(cdp, row + ' .live-kid-remove');
+  await chrome.waitFor(cdp, "document.querySelectorAll('#liveKidTable tr[data-kid]').length === 5");
+  assert.strictEqual(storeData(dataDir).students[zola.id], undefined);
+  await realClick(cdp, '#liveRosterPanel .live-close');
+  await chrome.waitFor(cdp, "document.getElementById('liveRosterPanel').hidden && !document.getElementById('liveMonitor').hidden");
+  ok('Step 1 inline: Class & children shows the class code and address, adds a child with a grade, renames and re-grades them, and removes them (two taps), all on the dashboard');
+
+  // Step 2 inline: Market Dash runs in the dashboard, never "go elsewhere".
+  await realClick(cdp, '#liveDash');
+  await chrome.waitFor(cdp, "!document.getElementById('liveDashPanel').hidden && /race\\.html\\?host=1&embed=1/.test(document.getElementById('liveDashFrame').getAttribute('src') || '')");
+  await chrome.waitFor(cdp, "(function(){try{var d=document.getElementById('liveDashFrame').contentDocument;return d && /Host the class|Opening the class/.test(d.body.innerText);}catch(e){return false;}})()", 8000);
+  await layoutCheck(cdp, 'dashboard Market Dash', {within: ['#liveDashPanel', '#liveDashFrame'], apart: [['#liveSteps', '#liveDashPanel']]});
+  await noScroll(cdp, 'dashboard Market Dash');
+  await realClick(cdp, '#liveDashPanel .live-close');
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveDashFrame').hasAttribute('src')"), false, 'closing stops the race page');
+  ok('Step 2 inline: Market Dash opens its host controls inside the dashboard (class address, racers, Start), and closes cleanly');
+
+  // Clear data: only here, behind the teacher code, in a dialog (never window.prompt).
+  await chrome.evaluate(cdp, "localStorage.setItem('puzzle1','<xml/>');localStorage.setItem('arcade_player','Kid');1");
+  await realClick(cdp, '#liveSettings');
+  await chrome.waitFor(cdp, "!document.getElementById('liveSettingsPanel').hidden");
+  await codeBoxOk(cdp, '#liveNewCode', 'new teacher code');
+  await codeBoxOk(cdp, '#liveNewCode2', 'new teacher code again');
+  await typeInto(cdp, '#liveNewCode', 'abc1');
+  await typeInto(cdp, '#liveNewCode2', 'abc2');
+  await realClick(cdp, '#liveSaveCode');
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('liveCodeNote').textContent"), /not the same/);
+  await realClick(cdp, '#liveClearData');
+  await chrome.waitFor(cdp, "document.getElementById('thinkaCodeDialog') && !document.getElementById('thinkaCodeDialog').hidden && document.getElementById('thinkaCodeInput')");
+  await codeBoxOk(cdp, '#thinkaCodeInput', 'Clear data confirmation');
+  assert.strictEqual(await chrome.evaluate(cdp, "document.querySelector('#thinkaCodeDialog [role=dialog]') !== null"), true);
+  await typeInto(cdp, '#thinkaCodeInput', 'nope');
+  await realClick(cdp, '#thinkaCodeOk');
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('thinkaCodeMsg').textContent"), /Try again/);
+  assert.strictEqual(await chrome.evaluate(cdp, "localStorage.getItem('puzzle1')"), '<xml/>', 'a wrong code clears nothing');
+  await shot(cdp, 'ux-teacher-cleardata.png');
+  await typeInto(cdp, '#thinkaCodeInput', 'thinka');
+  await realClick(cdp, '#thinkaCodeOk');
+  await chrome.waitFor(cdp, "/cleared/.test(document.getElementById('liveClearNote').textContent)");
+  assert.deepStrictEqual(await chrome.evaluate(cdp, "[localStorage.getItem('puzzle1'), localStorage.getItem('arcade_player'), document.getElementById('liveGate').hidden]"),
+      [null, null, true], 'the right code clears this laptop and the dashboard stays open');
+  await layoutCheck(cdp, 'dashboard settings', {within: ['#liveSettingsPanel', '#liveClearData', '#liveSaveCode'], apart: [['.live-settings-card', '.live-settings-card']]});
+  await realClick(cdp, '#liveSettingsPanel .live-close');
+  ok('Clear data is only on the Teacher Dashboard, behind the teacher code in a masked dialog: a wrong code clears nothing, the right one clears this laptop');
+
+  // Old teacher pages land on the dashboard (meta refresh + JS + fallback link).
+  for (const [page, hash, panel] of [['teacher.html', '#settings', 'liveSettingsPanel'], ['class.html', '#roster', 'liveRosterPanel'],
+    ['facilitator.html', '#cue', '']]) {
+    const html = read('appengine/' + page);
+    assert.match(html, new RegExp('http-equiv="refresh" content="0; url=live\\.html' + hash + '"'), page + ' meta refresh');
+    assert.match(html, new RegExp('href="live\\.html' + hash + '"'), page + ' fallback link');
+    await go(cdp, base + '/' + page);
+    await chrome.waitFor(cdp, `location.pathname === '/live.html' && location.hash === ${JSON.stringify(hash)}`, 6000);
+    if (panel) {
+      await chrome.waitFor(cdp, `!document.getElementById(${JSON.stringify(panel)}).hidden`, 6000);
+    } else {
+      await chrome.waitFor(cdp, "document.getElementById('cuePanel').classList.contains('is-attention')", 6000);
+    }
+  }
+  await go(cdp, base + '/live.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveStep1').classList.contains('is-done')", 8000);
+  ok('teacher.html, class.html and facilitator.html redirect into the Teacher Dashboard (settings, roster, cue card)');
   return {classId: classId, fridayId: friday.id};
 }
 
@@ -588,11 +751,48 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   assert.strictEqual(await flush(cdp), true);
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
   await layoutCheck(cdp, 'student hub locked', HUB_LAYOUT);
+  await noScroll(cdp, 'student hub');
+  const hubBits = await chrome.evaluate(cdp, `({
+    strip: !!document.getElementById('termMap'),
+    clear: /Clear data|Want to start over/.test(document.body.innerText) || !!document.getElementById('clearData'),
+    facilitator: /facilitator/i.test(document.body.innerText),
+    lessons: document.querySelector('.mp-stat[data-stat="lessons"] b').textContent,
+    badges: document.querySelectorAll('.mp-badge').length,
+    locked: document.querySelectorAll('.mp-badge.is-locked').length,
+    board: document.getElementById('myProgressBoard').textContent,
+    swap: /Play-Swap/.test(document.body.innerText)
+  })`);
+  assert.strictEqual(hubBits.strip, false, 'no W1–W8 strip on the student hub');
+  assert.strictEqual(hubBits.clear, false, 'no Clear data on any student screen');
+  assert.strictEqual(hubBits.facilitator, false, 'students only ever see "Teacher"');
+  assert.strictEqual(hubBits.swap, false, 'no Play-Swap for students before two games are launched');
+  assert.strictEqual(hubBits.lessons, '0 of 8', 'My Progress shows before the first badge');
+  assert.strictEqual(hubBits.badges, 14, 'every badge has a card');
+  assert.ok(hubBits.locked >= 12, 'badges still to find are calm silhouettes');
+  assert.match(hubBits.board, /Grade 2 board/);
+  // Zero flicker: polls (5 s), the lock check (0.8 s) and hover never rebuild My Progress.
+  // Fresh load, let the first paint and the board lookup settle, then watch.
+  await go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked' && document.querySelector('.mp-stat')", 8000);
+  await chrome.sleep(3000);
+  await chrome.evaluate(cdp, `(function(){
+    var body = document.getElementById('myProgressBody');
+    body.__keep = true;
+    window.__mpMutations = 0;
+    new MutationObserver(function(list){ window.__mpMutations += list.length; }).observe(body, {childList: true, subtree: true, attributes: true, characterData: true});
+    return 1;
+  })()`);
+  const badge = await center(cdp, '.mp-badge.is-locked');
+  await mouse(cdp, 'mouseMoved', badge.x, badge.y, 0);
+  await chrome.sleep(6200);
+  assert.deepStrictEqual(await chrome.evaluate(cdp, "[window.__mpMutations, document.getElementById('myProgressBody').__keep === true]"), [0, true],
+      'My Progress was not rebuilt across a today poll, lock checks and a hover');
   await shot(cdp, 'ux-student-locked.png');
   ok('student hub (Grade 2): this week\'s lesson is the one open path; every other game waits behind one calm lock card with a Teacher pass button');
 
   // (c) The teacher code on the child's screen.
   await realClick(cdp, '#hubPassOpen');
+  await codeBoxOk(cdp, '#hubPassCode', 'hub Teacher pass');
   assert.strictEqual(await chrome.evaluate(cdp, "document.activeElement && document.activeElement.id"), 'hubPassCode', 'the code box is ready to type');
   await typeInto(cdp, '#hubPassCode', 'nope');
   await realClick(cdp, '#hubPassGo');
@@ -689,6 +889,240 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   await chrome.evaluate(cdp, "(function(){localStorage.setItem('thinkaPref_showName','1');for(var i=1;i<=3;i++)localStorage.setItem('turtle'+i,'1');return 1;})()");
   assert.strictEqual(await flush(cdp), true);
   await signOut(cdp);
+
+  // Catch-up: the class moves to Week 2; Amahle has not finished Week 1.
+  await api(port, 'POST', '/class/api/classes/' + ids.classId + '/today', {term: 1, week: 2, part: 'hook', paused: false});
+  await signIn(cdp, base, CLASS, 'Amahle');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-catchup') === '1'", 8000);
+  const behind = await chrome.evaluate(cdp, `({
+    kicker: document.getElementById('featuredKicker').textContent,
+    name: document.getElementById('featuredName').textContent,
+    then: document.getElementById('todayThen').textContent,
+    start: document.getElementById('thinkaPlayNow').getAttribute('href'),
+    label: document.getElementById('thinkaPlayNow').textContent,
+    strip: !!document.getElementById('termMap'),
+    lessons: document.querySelector('.mp-stat[data-stat="lessons"] b').textContent,
+    hub: document.body.getAttribute('data-hub')
+  })`);
+  assert.strictEqual(behind.kicker, 'Finish Week 1 first');
+  assert.match(behind.name, /^Week 1 · /);
+  assert.match(behind.then, /^Then straight on to Week 2 · /);
+  assert.match(behind.start, /^lesson-play\.html\?week=1&band=foundation&grade=2&then=2/);
+  assert.match(behind.label, /Week 1/);
+  assert.strictEqual(behind.strip, false);
+  assert.strictEqual(behind.hub, 'locked', 'her Week 1 teacher pass does not open Week 2: last week\'s lesson comes first');
+  await chrome.evaluate(cdp, 'scrollTo(0,0);1');
+  await layoutCheck(cdp, 'student hub catch-up', {
+    within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '#todayThen', '#myProgress'],
+    apart: [['#thinkaToday', '#myProgress'], ['#featuredKicker', '#featuredName'], ['#thinkaPlayNow', '#todayThen']],
+    text: ['#thinkaPlayNow', '#featuredKicker', '#todayThen', '.mp-stat b'],
+  });
+  await shot(cdp, 'ux-student-catchup.png');
+  ok('catch-up: the class is on Week 2, so Amahle\'s hub says "Finish Week 1 first", opens Week 1 with &then=2, and shows Week 2 is next');
+
+  // Finishing Week 1 goes straight on to Week 2 (no Keep going card).
+  await chrome.evaluate(cdp, "localStorage.setItem('thinkaLesson_t1w1_explainer','1');localStorage.setItem('thinkaLesson_t1w1_exercise','1');1");
+  assert.strictEqual(await flush(cdp), true);
+  await go(cdp, base + '/' + behind.start.replace(/&lang=[^&]*/, '') + '&fast=1');
+  await chrome.waitFor(cdp, "document.getElementById('bonusNext') && /Week 2/.test(document.getElementById('bonusNext').textContent)", 8000);
+  assert.strictEqual(await chrome.evaluate(cdp, "!!document.getElementById('bonusKeep')"), false, 'no Keep going detour while catching up');
+  await chrome.waitFor(cdp, "/[?&]week=2(&|$)/.test(location.search) && location.pathname.indexOf('lesson-play.html') !== -1", 8000);
+  await go(cdp, base + '/index.html');
+  // The class week arrives with the first today poll.
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-catchup') === '' && /^Week 2 /.test(document.getElementById('featuredName').textContent)", 8000);
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('featuredKicker').textContent"), 'This week\'s lesson');
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('featuredName').textContent"), /^Week 2 · /);
+  assert.strictEqual(await chrome.evaluate(cdp, "document.querySelector('.mp-stat[data-stat=\"lessons\"] b').textContent"), '1 of 8');
+  ok('once Week 1 is finished the lesson goes straight on to Week 2, and the hub shows Week 2 with My Progress at 1 of 8');
+  await signOut(cdp);
+  await api(port, 'POST', '/class/api/classes/' + ids.classId + '/today', {term: 1, week: 1, part: 'hook', paused: false});
+}
+
+// ---------------------------------------------------------------------------
+// Student hub screenshot for review: catch-up + lock + My Progress.
+
+async function hubShot(cdp, base, port, ids) {
+  await api(port, 'POST', '/class/api/classes/' + ids.classId + '/today', {term: 1, week: 2, part: 'hook', paused: false});
+  // Pieter (Grade 8) never finished Week 1, so his hub shows the catch-up.
+  await signIn(cdp, base, CLASS, 'Pieter');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-catchup') === '1' && document.body.getAttribute('data-hub') === 'locked'", 8000);
+  await chrome.evaluate(cdp, 'scrollTo(0,0);1');
+  await layoutCheck(cdp, 'v2 student hub', HUB_LAYOUT);
+  await noScroll(cdp, 'v2 student hub');
+  await chrome.sleep(400);
+  await shot(cdp, 'v2-student-hub.png');
+  ok('v2-student-hub.png: no W1–W8 strip, My Progress, "Finish Week 1 first" and the calm lock card, all on one 1366×768 screen');
+  await signOut(cdp);
+  await api(port, 'POST', '/class/api/classes/' + ids.classId + '/today', {term: 1, week: 1, part: 'hook', paused: false});
+}
+
+// ---------------------------------------------------------------------------
+// Play-Swap appears only once two or more children launched a game.
+
+async function playSwapGate(cdp, base, port) {
+  const lab = (await api(port, 'POST', '/class/api/classes', {name: 'Launch Lab', grade: 5, day: 'Monday'}))['class'];
+  const kids = [];
+  for (const name of ['Ayanda', 'Bongi', 'Chris']) {
+    kids.push((await api(port, 'POST', '/class/api/classes/' + lab.id + '/students', {firstName: name, surnameInitial: '', grade: 5})).student);
+  }
+  const tokens = [];
+  for (const kid of kids) {
+    tokens.push((await api(port, 'POST', '/class/api/signin', {classId: lab.id, studentId: kid.id})).token);
+  }
+  const cart = (title) => JSON.stringify({v: 2, title: title, launchedAt: 1772450000, theme: 'karoo-dusk', snapshot: {img: '', w: 240, h: 136}});
+  const ready = async () => (await api(port, 'GET', '/class/api/today?token=' + encodeURIComponent(tokens[2]))).playswap.ready;
+  await go(cdp, base + '/live.html');
+  await teacherLogin(cdp, false);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online'");
+  await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(lab.id)};p.dispatchEvent(new Event('change'));return 1;})()`);
+  await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length === 3", 8000);
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveArcade').hidden"), true, 'no launched games: no Play-Swap');
+  assert.strictEqual(await ready(), false);
+  await api(port, 'PUT', '/class/api/progress', {token: tokens[0], changes: {thinkaCart_t1: cart('Dust Devil')}});
+  await chrome.sleep(5600);
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveArcade').hidden"), true, 'one launched game: still no Play-Swap');
+  assert.strictEqual(await ready(), false, 'laptops are not sent to Play-Swap with one game');
+  assert.strictEqual((await api(port, 'POST', '/class/api/classes/' + lab.id + '/playswap', {action: 'start'})).ok, false);
+  await api(port, 'PUT', '/class/api/progress', {token: tokens[1], changes: {thinkaCart_t1: cart('Bee Line')}});
+  await chrome.waitFor(cdp, "!document.getElementById('liveArcade').hidden", 8000);
+  assert.strictEqual(await ready(), true);
+  await realClick(cdp, '#liveArcade');
+  await chrome.waitFor(cdp, "document.querySelectorAll('.live-cart').length === 2");
+  await realClick(cdp, '#liveSwapStart');
+  await chrome.waitFor(cdp, "/on · round 1/.test(document.getElementById('liveSwapState').textContent)", 6000);
+  await layoutCheck(cdp, 'dashboard Play-Swap', {within: ['#liveArcadePanel', '#liveSwapStart'], apart: [['#liveSteps', '#liveArcadePanel']]});
+  await realClick(cdp, '#liveSwapStop');
+  ok('Play-Swap stays hidden on the dashboard and for laptops with 0 or 1 launched games, and appears (and starts) once 2 children launched');
+}
+
+// ---------------------------------------------------------------------------
+// Arcade: no "Who is playing?" for a signed-in child; Fill Jars fills.
+
+async function arcadeFlow(cdp, base) {
+  await signIn(cdp, base, CLASS, 'Sipho');
+  await go(cdp, base + '/arcade.html');
+  await chrome.waitFor(cdp, "document.getElementById('arcadePlayerName') && document.getElementById('arcadePlayerName').textContent", 8000);
+  const chip = await chrome.evaluate(cdp, `({text: document.getElementById('arcadePlayerName').textContent,
+    disabled: document.getElementById('arcadePlayerName').disabled, ask: /Who is playing/.test(document.body.innerText)})`);
+  assert.deepStrictEqual(chip, {text: 'Sipho', disabled: true, ask: false}, 'Arcade knows who is playing');
+  await go(cdp, base + '/arcade.html?zone=drag&level=1');
+  await chrome.waitFor(cdp, "document.getElementById('arcadeStartButton')", 8000);
+  await chrome.sleep(400);
+  const unlockShown = "!!document.getElementById('teacherUnlockPassword') && document.getElementById('teacherUnlockPassword').offsetParent !== null && getComputedStyle(document.getElementById('teacherUnlockPassword')).visibility === 'visible'";
+  if (await chrome.evaluate(cdp, unlockShown)) {
+    // The shared "This level is locked" dialog: a masked text box, no form.
+    await codeBoxOk(cdp, '#teacherUnlockPassword', 'locked level dialog');
+    await typeInto(cdp, '#teacherUnlockPassword', 'nope');
+    await realClick(cdp, '#teacherUnlockOk');
+    assert.match(await chrome.evaluate(cdp, "document.getElementById('teacherUnlockError').textContent"), /Try again/);
+    await typeInto(cdp, '#teacherUnlockPassword', 'thinka');
+    await realClick(cdp, '#teacherUnlockOk');
+    await chrome.waitFor(cdp, '!(' + unlockShown + ')', 4000);
+  }
+  assert.match(await chrome.evaluate(cdp, "document.body.innerText"), /Fill Jars/i);
+  await chrome.sleep(300);
+  // First visit: the how-to card ("Fill every jar with its firefly").
+  if (await chrome.evaluate(cdp, "!!document.getElementById('arcadeExplainGo') && document.getElementById('arcadeExplainGo').offsetParent !== null")) {
+    assert.match(await chrome.evaluate(cdp, "document.body.innerText"), /same colour lid/);
+    await realClick(cdp, '#arcadeExplainGo');
+    await chrome.sleep(300);
+  }
+  if (!(await chrome.evaluate(cdp, "document.querySelectorAll('.arcade-firefly').length"))) {
+    await chrome.waitFor(cdp, "document.getElementById('arcadeStartButton').offsetParent !== null", 4000);
+    await realClick(cdp, '#arcadeStartButton');
+  }
+  await chrome.waitFor(cdp, "document.querySelectorAll('.arcade-firefly').length === 4", 6000);
+  await chrome.sleep(200);
+  async function dropOne(index, midCheck) {
+    const spot = await chrome.evaluate(cdp, `(function(){
+      var f = document.querySelectorAll('.arcade-firefly:not(.is-placed)')[0];
+      var tone = f.className.match(/arcade-shape--(\\w+)/)[1];
+      var j = document.querySelector('.arcade-jar.arcade-slot--' + tone);
+      var a = f.getBoundingClientRect(), b = j.getBoundingClientRect();
+      return {tone: tone, from: {x: Math.round(a.left + a.width / 2), y: Math.round(a.top + a.height / 2)},
+        to: {x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2)}};
+    })()`);
+    await realDrag(cdp, spot.from, spot.to, midCheck ? async () => {
+      assert.strictEqual(await chrome.evaluate(cdp, `document.querySelector('.arcade-jar.arcade-slot--${spot.tone}').classList.contains('is-near')`), true,
+          'the matching jar glows as the firefly comes close');
+    } : null);
+    return spot;
+  }
+  const first = await dropOne(0, true);
+  await chrome.sleep(380);
+  const mid = await chrome.evaluate(cdp, `(function(){
+    var j = document.querySelector('.arcade-jar.arcade-slot--${first.tone}');
+    var fill = j.querySelector('.arcade-jar-fill'), glass = j.querySelector('.arcade-jar-glass');
+    return {filling: j.classList.contains('is-filling'), pct: Math.round(fill.getBoundingClientRect().height / glass.getBoundingClientRect().height * 100),
+      pour: Number(getComputedStyle(j.querySelector('.arcade-jar-pour')).opacity), bubbles: getComputedStyle(j.querySelector('.arcade-jar-bubbles i')).animationName,
+      poured: document.querySelector('.arcade-firefly.is-poured') !== null};
+  })()`);
+  assert.strictEqual(mid.filling, true);
+  assert.ok(mid.pct > 3 && mid.pct < 78, 'the light is part way up the jar: ' + mid.pct + '%');
+  assert.ok(mid.pour > 0, 'a stream of light pours in');
+  assert.strictEqual(mid.bubbles, 'jar-bubble', 'bubbles rise');
+  assert.strictEqual(mid.poured, true, 'the firefly shrinks into the stream');
+  await shot(cdp, 'v2-fill-jars.png');
+  await chrome.waitFor(cdp, `document.querySelector('.arcade-jar.arcade-slot--${first.tone}').classList.contains('is-full')`, 3000);
+  assert.strictEqual(await chrome.evaluate(cdp, `getComputedStyle(document.querySelector('.arcade-jar.arcade-slot--${first.tone}')).animationName`), 'jar-bounce');
+  for (let i = 1; i < 4; i++) {
+    await dropOne(i, false);
+    await chrome.sleep(120);
+  }
+  await chrome.waitFor(cdp, "document.querySelectorAll('.arcade-jar.is-filled').length === 4", 4000);
+  await chrome.sleep(1200);
+  const end = await chrome.evaluate(cdp, "({text: document.body.innerText, scores: localStorage.getItem('arcade_scores') || ''})");
+  assert.doesNotMatch(end.text, /Who is playing/, 'no name prompt at the end of the round');
+  assert.match(end.scores, /Sipho/, 'the score is filed under the signed-in name');
+  await noErrors(cdp, 'arcade');
+  ok('Arcade: signed-in Sipho is never asked "Who is playing?"; Fill Jars glows the matching jar, pours light in, fills it with bubbles, bounces when full, and files the score as Sipho');
+  await signOut(cdp);
+}
+
+// ---------------------------------------------------------------------------
+// Every teacher code box in the codebase (static audit).
+
+function autofillAudit() {
+  const files = [];
+  (function walk(dir) {
+    fs.readdirSync(dir, {withFileTypes: true}).forEach((d) => {
+      const full = path.join(dir, d.name);
+      if (d.isDirectory()) {
+        if (!/^(third-party|generated|msg)$/.test(d.name)) walk(full);
+      } else if (/\.(html|js)$/.test(d.name)) {
+        files.push(full);
+      }
+    });
+  })(path.join(ROOT, 'appengine'));
+  const offenders = [];
+  files.forEach((file) => {
+    // Code only: comments that say "never type=password" are fine.
+    const text = fs.readFileSync(file, 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
+    const rel = path.relative(ROOT, file);
+    if (/type\s*=\s*["']password["']/.test(text)) offenders.push(rel + ': type=password');
+    if (/window\.prompt\s*\(|[^.\w]prompt\s*\(\s*['"]/.test(text)) offenders.push(rel + ': prompt()');
+  });
+  assert.deepStrictEqual(offenders, [], 'no password fields and no prompt() anywhere: ' + offenders.join(' | '));
+  const boxes = [
+    ['appengine/index.html', 'hubPassCode'], ['appengine/live.html', 'liveGateCode'], ['appengine/live.html', 'liveNewCode'],
+    ['appengine/live.html', 'liveNewCode2'], ['appengine/lessons.html', 'notesPassword'], ['appengine/src/html.js', 'teacherUnlockPassword'],
+  ];
+  boxes.forEach(([rel, id]) => {
+    const text = read(rel);
+    const tag = (text.match(new RegExp('<input[^>]*id="' + id + '"[^>]*>')) || [''])[0];
+    ['type="text"', 'autocomplete="off"', 'autocorrect="off"', 'autocapitalize="off"', 'spellcheck="false"', 'data-1p-ignore', 'data-lpignore="true"']
+        .forEach((attr) => assert.ok(tag.indexOf(attr) !== -1, rel + ' #' + id + ' needs ' + attr));
+    // Not inside a form: no <form> opens before it without closing.
+    const before = text.slice(0, text.indexOf(tag));
+    assert.ok(before.lastIndexOf('<form') <= before.lastIndexOf('</form>'), rel + ' #' + id + ' sits outside any form');
+  });
+  assert.match(read('appengine/common/teacher_code.js'), /-webkit-text-security:disc/);
+  assert.match(read('appengine/src/lib-games.js'), /teacherCodeBox_/);
+  assert.doesNotMatch(read('appengine/src/lib-dialogs.js'), /onsubmit/);
+  ok('every teacher code box (hub pass, dashboard gate, new code, notes, locked-level dialog) is a masked text input outside any form; no password fields or prompt() anywhere');
 }
 
 // ---------------------------------------------------------------------------
@@ -720,7 +1154,28 @@ async function leaderboards(cdp, base, port, dataDir, ids) {
   assert.deepStrictEqual(Object.values(one.grades).reduce((n, rows) => n + rows.length, 0), 0, 'a class filter keeps other classes off');
   ok('class hub leaderboard: one board per grade from lesson, bonus and extra-game points; Grade 2 and Grade 8 never mix; names only for opted-in Grades 7–9');
 
-  // The page, as the facilitator opens it from Step 3.
+  // Inline on the Teacher Dashboard (Step 3): one board per grade.
+  await go(cdp, base + '/live.html');
+  await teacherLogin(cdp, false);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveStep1').classList.contains('is-done')", 8000);
+  await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(ids.classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
+  await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length >= 5", 8000);
+  await realClick(cdp, '#liveBoardLink');
+  await chrome.waitFor(cdp, "!document.getElementById('liveLeaderPanel').hidden && document.querySelectorAll('.live-lb-row').length > 0", 6000);
+  await realClick(cdp, '.live-lb-tab[data-grade="8"]');
+  const inline = await chrome.evaluate(cdp, `({tabs: document.querySelectorAll('.live-lb-tab').length,
+    grades: Array.prototype.map.call(document.querySelectorAll('.live-lb-row'), function(r){ return r.getAttribute('data-grade'); }),
+    names: Array.prototype.map.call(document.querySelectorAll('.live-lb-row strong'), function(r){ return r.textContent; })})`);
+  assert.strictEqual(inline.tabs, 9);
+  assert.deepStrictEqual(inline.grades, ['8', '8'], 'the Grade 8 board shows only Grade 8');
+  assert.deepStrictEqual(inline.names, ['Lerato M', 'Pieter'], 'the teacher sees every name');
+  await layoutCheck(cdp, 'dashboard leaderboards', {within: ['#liveLeaderPanel', '.live-lb-tab'], apart: [['.live-lb-tab', '.live-lb-tab'], ['.live-lb-row', '.live-lb-row']],
+    text: ['.live-lb-tab', '.live-lb-row strong']});
+  await noScroll(cdp, 'dashboard leaderboards');
+  await shot(cdp, 'ux-teacher-leaderboards.png');
+  ok('Step 3 inline: per-grade leaderboards open on the dashboard (nine grade tabs; Grade 8 shows only Grade 8)');
+
+  // The full page still works for the projector or a child.
   await go(cdp, base + '/leaderboard.html?from=live&grade=8');
   await chrome.waitFor(cdp, "document.body.getAttribute('data-board-source') === 'class' && document.querySelectorAll('.board-row').length === 2");
   const g8 = await chrome.evaluate(cdp, `({
@@ -971,8 +1426,29 @@ async function buildIt(cdp, base) {
 
 // ---------------------------------------------------------------------------
 
+function copyAudit() {
+  const studentFiles = ['appengine/leaderboard.html', 'appengine/index.html', 'appengine/index/hub.js', 'appengine/playswap.html',
+    'appengine/playswap.js', 'appengine/bonus.html', 'appengine/arcade/src/levels.js', 'appengine/arcade/src/main.js', 'appengine/race/client.js',
+    'appengine/reboot/main.js', 'appengine/common/class_sync.js', 'appengine/common/class_signin.js', 'appengine/lessons/launch-bank.js',
+    'appengine/lessons/rush.js', 'appengine/lessons/bench.js'];
+  const hits = [];
+  studentFiles.forEach((rel) => {
+    read(rel).split('\n').forEach((line, i) => {
+      // Strings only: identifiers like unlockedBy === 'facilitator' and page regexps are not copy.
+      const strings = line.match(/'[^']*'|"[^"]*"|`[^`]*`|>[^<]+</g) || [];
+      strings.forEach((str) => {
+        if (/facilitator/i.test(str) && !/\.html|unlockedBy/.test(str)) hits.push(rel + ':' + (i + 1) + ' ' + str.slice(0, 60));
+      });
+    });
+  });
+  assert.deepStrictEqual(hits, [], 'students only ever see "Teacher": ' + hits.join(' | '));
+  ok('no "facilitator" on any student-facing screen (hub, leaderboard, Play-Swap, Arcade, Race, Reboot, lessons)');
+}
+
 async function main() {
   pureChecks();
+  autofillAudit();
+  copyAudit();
   fs.mkdirSync(SHOTS, {recursive: true});
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'thinka-ux-'));
   const port = await freePort();
@@ -994,6 +1470,9 @@ async function main() {
     await studentHub(cdp, base, port, dataDir, ids);
     await leaderboards(cdp, base, port, dataDir, ids);
     await report(cdp, base, dataDir, ids);
+    await hubShot(cdp, base, port, ids);
+    await arcadeFlow(cdp, base);
+    await playSwapGate(cdp, base, port);
     await buildIt(cdp, base);
     await offlineBoard(cdp, 'http://127.0.0.1:' + staticPort);
   } finally {

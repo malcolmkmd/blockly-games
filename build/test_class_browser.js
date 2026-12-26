@@ -241,22 +241,31 @@ async function main() {
     assert.ok(!queueLeft || queueLeft === '{}' || queueLeft.indexOf('maze_g1_sequence2') === -1);
     test('reconnect sends the queued progress');
 
-    await chrome.evaluate(cdp, "localStorage.removeItem('thinkaTeacherPassword')");
+    // class.html is a redirect now: the roster lives on the Teacher Dashboard.
+    await chrome.evaluate(cdp, "localStorage.removeItem('thinkaTeacherPassword');sessionStorage.removeItem('thinkaTeacherDash')");
     await chrome.go(cdp, base + '/class.html');
-    await chrome.waitFor(cdp, "document.getElementById('currentPassword')");
-    await chrome.evaluate(cdp, "document.getElementById('currentPassword').value = 'thinka'");
-    await chrome.click(cdp, '#gateForm button');
-    await chrome.waitFor(cdp, "document.getElementById('classApp') && !document.getElementById('classApp').hidden");
-    await chrome.waitFor(cdp, "document.body.innerText.indexOf('Tuesday') !== -1");
-    await chrome.clickText(cdp, '.class-pick', 'Tuesday');
-    await chrome.waitFor(cdp, "document.getElementById('progressTable') && document.getElementById('progressTable').innerText.indexOf('Amahle') !== -1");
-    await chrome.evaluate(cdp, "window.scrollTo(0, 0)");
+    await chrome.waitFor(cdp, "location.pathname.indexOf('live.html') !== -1 && location.hash === '#roster' && document.getElementById('liveGateCode')", 8000);
+    const gate = await chrome.evaluate(cdp, `(function(){
+      var box = document.getElementById('liveGateCode');
+      return {shown: !document.getElementById('liveGate').hidden, type: box.type, auto: box.getAttribute('autocomplete'),
+        form: !!box.closest('form'), mask: getComputedStyle(box).webkitTextSecurity};
+    })()`);
+    assert.deepStrictEqual(gate, {shown: true, type: 'text', auto: 'off', form: false, mask: 'disc'},
+        'the dashboard asks for the teacher code in a masked text box, never a password form');
+    await chrome.evaluate(cdp, "document.getElementById('liveGateCode').focus()");
+    await cdp.send('Input.insertText', {text: 'thinka'});
+    await chrome.click(cdp, '#liveGateGo');
+    await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveClassPick').options.length >= 2", 8000);
+    await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
+    await chrome.waitFor(cdp, "Array.prototype.some.call(document.querySelectorAll('.live-kid strong'), function(s){return /Amahle/.test(s.textContent);})", 8000);
+    await chrome.click(cdp, '#liveEditClass');
+    await chrome.waitFor(cdp, "!document.getElementById('liveRosterPanel').hidden && document.querySelectorAll('#liveKidTable tr[data-kid]').length >= 2");
     await chrome.sleep(100);
-    await chrome.screenshot(cdp, path.join(SHOTS, 'teacher-dashboard.png'), true);
-    const table = await chrome.evaluate(cdp, "document.getElementById('progressTable').innerText");
-    assert.ok(table.indexOf('Amahle') !== -1);
-    assert.ok(table.indexOf('Yes') !== -1);
-    test('teacher dashboard shows Amahle after the password');
+    await chrome.screenshot(cdp, path.join(SHOTS, 'teacher-dashboard.png'));
+    const rosterNames = await chrome.evaluate(cdp, "Array.prototype.map.call(document.querySelectorAll('#liveKidTable .live-kid-first'), function(i){return i.value;})");
+    assert.ok(rosterNames.indexOf('Amahle') !== -1, 'Amahle is on the roster: ' + rosterNames.join(','));
+    await chrome.click(cdp, '#liveRosterPanel .live-close');
+    test('class.html redirects to the Teacher Dashboard roster, which shows Amahle after the teacher code');
 
     const now = Math.floor(Date.now() / 1000);
     const roster = readRoster(dataDir);
@@ -298,27 +307,30 @@ async function main() {
       }
     });
     fs.writeFileSync(path.join(dataDir, 'thinka-class.json'), JSON.stringify(seeded, null, 1));
-    await chrome.clickText(cdp, '.class-pick', 'Friday');
-    await chrome.clickText(cdp, '.class-pick', 'Tuesday');
-    await chrome.waitFor(cdp, "document.getElementById('liveGrid') && document.getElementById('liveGrid').children.length >= 4");
+    const pick = (id) => chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(id)};p.dispatchEvent(new Event('change'));return 1;})()`);
+    const fridayRow = (await request(port, 'GET', '/class/api/classes')).body.classes.find((c) => /Friday/.test(c.name));
+    if (fridayRow) {
+      await pick(fridayRow.id);
+      await chrome.sleep(200);
+    }
+    await pick(classId);
+    await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length >= 4", 8000);
     const live = await chrome.evaluate(cdp, `(function(){
-      var cards = Array.prototype.map.call(document.querySelectorAll('.live-card'), function(card){
-        return {name: card.querySelector('strong').textContent, status: card.getAttribute('data-live-status'), text: card.innerText};
+      var lanes = Array.prototype.map.call(document.querySelectorAll('.live-lane'), function(lane){
+        return {title: lane.querySelector('h2').textContent, kids: Array.prototype.map.call(lane.querySelectorAll('.live-kid'), function(k){
+          return {name: k.querySelector('strong').textContent, cls: k.className};
+        })};
       });
-      return {
-        summary: document.getElementById('liveSummary').innerText,
-        first: cards[0],
-        cards: cards,
-        pause: document.getElementById('livePause').textContent
-      };
+      return {summary: document.getElementById('livePills').innerText, lanes: lanes};
     })()`);
     assert.match(live.summary, /Needs help/);
-    assert.strictEqual(live.first.status, 'needs_help');
-    assert.match(live.first.name, /Lerato/);
-    assert.ok(live.cards.some((card) => card.status === 'done' && /Amahle/.test(card.name) && /★/.test(card.text)));
-    assert.ok(live.cards.some((card) => card.status === 'working' && /Thabo/.test(card.name)));
-    assert.ok(live.cards.some((card) => card.status === 'away' && /Pieter/.test(card.name)));
-    await chrome.screenshot(cdp, path.join(SHOTS, 'live-class-dashboard.png'), true);
+    assert.strictEqual(live.lanes[0].title, 'Needs help');
+    assert.match(live.lanes[0].kids[0].name, /Lerato/);
+    const all = [].concat.apply([], live.lanes.map((l) => l.kids));
+    assert.ok(all.some((k) => /is-done/.test(k.cls) && /Amahle/.test(k.name)));
+    assert.ok(all.some((k) => /is-working/.test(k.cls) && /Thabo/.test(k.name)));
+    assert.ok(all.some((k) => /is-away/.test(k.cls) && /Pieter/.test(k.name)));
+    await chrome.screenshot(cdp, path.join(SHOTS, 'live-class-dashboard.png'));
     test('live class dashboard sorts Needs help first and colours each status');
   } finally {
     await browser.close();

@@ -2242,7 +2242,7 @@
     parseDoc: parseDoc,
     editorHtml: editorHtml,
     strokeOf: strokeOf,
-    /** Test and facilitator replay hook: the run in progress. */
+    /** Test and teacher replay hook: the run in progress. */
     peek: function() {
       return run;
     }

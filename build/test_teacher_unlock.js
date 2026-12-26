@@ -397,21 +397,29 @@ test('arcade zones and levels follow the shared password rules', () => {
       Levels.levelMayOpen(6, false, false, savedNone, savedNone), true);
 });
 
-test('the hub links to teacher settings, and the page is offline', () => {
+test('the hub links to the Teacher Dashboard, teacher.html redirects there, and it is offline', () => {
   const root = path.join(__dirname, '..');
   const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
   const index = read('appengine/index.html');
   assert.match(index, /class="thinka-teacher-link"/);
-  assert.match(index, /href="teacher\.html"/);
+  assert.match(index, /class="thinka-teacher-link" href="live\.html"/);
+  assert.doesNotMatch(index, /href="teacher\.html"|href="class\.html"/);
   assert.doesNotMatch(index, /thinka-card--teacher/);
-  const page = read('appengine/teacher.html');
-  assert.match(page, /id="teacherPasswordStatus"/);
-  assert.match(page, /Password is ON/);
-  assert.match(page, /id="removePassword"/);
-  assert.match(page, /id="resetProgress"/);
-  assert.match(page, /class="danger"/);
-  assert.match(page, /src\/thinka\.config\.js/);
-  assert.match(page, /this browser on this computer/);
+  // Old entry point: meta refresh + JS redirect + a fallback link.
+  const old = read('appengine/teacher.html');
+  assert.match(old, /http-equiv="refresh" content="0; url=live\.html#settings"/);
+  assert.match(old, /location\.replace\('live\.html'/);
+  assert.match(old, /href="live\.html#settings"/);
+  // The settings now live on the dashboard.
+  const page = read('appengine/live.html');
+  assert.match(page, /id="liveSettingsPanel"/);
+  assert.match(page, /id="liveSaveCode"/);
+  assert.match(page, /id="liveRemoveCode"/);
+  assert.match(page, /id="liveResetCode"/);
+  assert.match(page, /id="liveClearData"/);
+  assert.match(page, /src="src\/thinka\.config\.js"/);
+  assert.match(page, /goog\.provide = goog\.provide/, 'the config shim is on the page');
+  assert.match(page, /in this browser/);
   assert.doesNotMatch(page, /https?:\/\//);
   assert.match(read('build/pack_offline.sh'), /cp appengine\/src\/thinka\.config\.js "\$GAMES\/src\/thinka\.config\.js"/);
   const config = read('appengine/src/thinka.config.js');

@@ -2436,7 +2436,7 @@
     editor: editor,
     ensureRun: ensureRun,
     setupOvertime: setupOvertime,
-    /** Test and facilitator replay hook: the run in progress. */
+    /** Test and teacher replay hook: the run in progress. */
     peek: function() {
       return run;
     }

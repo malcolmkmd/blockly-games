@@ -356,14 +356,14 @@
       overlay = document.createElement('div');
       overlay.id = 'thinkaPause';
       overlay.className = 'tk-pause';
-      overlay.innerHTML = '<div class="tk-card"><h2 class="tk-h1">Eyes on your facilitator</h2><p>Wait for the next part.</p></div>';
+      overlay.innerHTML = '<div class="tk-card"><h2 class="tk-h1">Eyes on your teacher</h2><p>Wait for the next part.</p></div>';
       document.body.appendChild(overlay);
     }
     overlay.hidden = false;
   }
 
   /**
-   * Week 8 Play-Swap: when the facilitator starts it (or moves to the next
+   * Week 8 Play-Swap: when the teacher starts it (or moves to the next
    * round) on the live board, this laptop opens a classmate's game. Once
    * per round per tab, so a child who goes back to the hub is not pulled
    * in again until the next round.
@@ -371,7 +371,9 @@
   function openPlaySwap(swap) {
     var page = location.pathname || '';
     var seen = '';
-    if (!swap || !swap.on || /(playswap|live|class|report|projector|teacher|facilitator)\.html$/.test(page)) {
+    // Play-Swap only exists once two or more classmates launched a game.
+    if (!swap || !swap.on || swap.ready === false ||
+        /(playswap|live|class|report|projector|teacher|facilitator)\.html$/.test(page)) {
       return false;
     }
     // Per child, so a classmate taking over this laptop still gets the round.
@@ -438,6 +440,19 @@
         if (window.ThinkaLessons) {
           band = ThinkaLessons.resolveBand().band;
         }
+        // Last week's lesson not finished: that first, then straight on.
+        var prev = week - 1;
+        var prevDone = true;
+        try {
+          prevDone = prev < 1 || localStorage.getItem('thinkaLesson_t1w' + prev + '_exercise') === '1';
+        } catch (e3) {
+          prevDone = true;
+        }
+        var prevLesson = !prevDone && window.ThinkaLessons && ThinkaLessons.lessonByWeek(prev);
+        if (prevLesson && prevLesson.ready !== false) {
+          location.href = 'lesson-play.html?week=' + prev + (band ? '&band=' + band : '') + '&then=' + week;
+          return;
+        }
         location.href = 'lesson-play.html?week=' + week + (band ? '&band=' + band : '');
       }
     };
@@ -476,7 +491,7 @@
   }
 
   // A direct lesson link with a grade (lesson-play.html?week=N&grade=G) opens
-  // the lesson for that grade with nobody signed in, for facilitators testing.
+  // the lesson for that grade with nobody signed in, for teachers testing.
   var directLesson = /lesson-play\.html$/.test(location.pathname || '') &&
       /[?&]grade=[1-9](&|$)/.test(location.search || '');
   var gateOff = document.documentElement.getAttribute('data-thinka-gate') === 'off' || directLesson;

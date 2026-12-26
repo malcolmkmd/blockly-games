@@ -553,7 +553,7 @@ BlocklyGames.handleLockedLevelClick_ = function(e) {
 };
 
 /**
- * Show the teacher-password dialog (or window.prompt as a fallback).
+ * Show the teacher code dialog (a div dialog as the fallback, never window.prompt).
  * @param {number} level Target level.
  * @param {Element} origin Animation origin, or null.
  * @param {function(boolean)} callback Called with true if unlocked.
@@ -571,20 +571,89 @@ BlocklyGames.promptTeacherUnlock_ = function(level, origin, callback) {
     dialogs['teacherUnlock'](level, origin, callback);
     return;
   }
-  // Fallback when dialog helpers are not in this page's build.
-  const entered = window.prompt(
-      'This level is locked. Enter the teacher password to play it.');
-  if (entered === null) {
-    callback(false);
-    return;
-  }
-  if (ThinkaConfig.checkTeacherPassword(entered)) {
-    BlocklyGames.saveTeacherUnlock(BlocklyGames.storageName, level);
-    callback(true);
-  } else {
-    alert('That password is not correct. Try again.');
-    BlocklyGames.promptTeacherUnlock_(level, origin, callback);
-  }
+  // Fallback when dialog helpers are not in this page's build: a small
+  // div dialog with a masked text box. Never window.prompt (browsers can
+  // offer to remember what is typed there).
+  BlocklyGames.teacherCodeBox_(
+      'This level is locked',
+      'Ask your teacher to type the teacher code.',
+      function(entered) {
+        if (ThinkaConfig.checkTeacherPassword(entered)) {
+          BlocklyGames.saveTeacherUnlock(BlocklyGames.storageName, level);
+          return true;
+        }
+        return false;
+      },
+      callback);
+};
+
+/**
+ * Minimal teacher code dialog (div, role="dialog", masked text input).
+ * @param {string} title Heading.
+ * @param {string} copy One line under the heading.
+ * @param {function(string): boolean} check Returns true when the code is right.
+ * @param {function(boolean)} callback Called once with the result.
+ */
+BlocklyGames.teacherCodeBox_ = function(title, copy, check, callback) {
+  const host = document.createElement('div');
+  host.className = 'thinka-code-box';
+  host.setAttribute('role', 'dialog');
+  host.setAttribute('aria-modal', 'true');
+  host.style.cssText = 'position:fixed;inset:0;z-index:500;display:grid;place-items:center;' +
+      'background:rgba(36,28,53,.4);font-family:var(--f-text,system-ui)';
+  host.innerHTML =
+      '<div style="width:min(400px,92vw);padding:20px 22px;background:#fff;color:#241C35;' +
+      'border:2.5px solid #241C35;border-radius:16px;box-shadow:0 4px 0 #241C35">' +
+      '<h2 style="margin:0 0 6px;font:800 22px/1.2 var(--f-display,system-ui)"></h2>' +
+      '<p style="margin:0 0 10px"></p>' +
+      '<input type="text" inputmode="text" autocomplete="off" autocorrect="off" ' +
+      'autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" ' +
+      'data-form-type="other" aria-label="Teacher code" style="-webkit-text-security:disc;' +
+      'letter-spacing:.12em;width:100%;box-sizing:border-box;min-height:46px;padding:0 12px;' +
+      'font:700 20px/1.2 inherit;border:2.5px solid #241C35;border-radius:10px;background:#F2EADB">' +
+      '<p class="thinka-code-msg" style="min-height:1.3em;margin:8px 0;font-weight:700;color:#6E4FE0"></p>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end">' +
+      '<button type="button" class="thinka-code-cancel">Cancel</button>' +
+      '<button type="button" class="primary thinka-code-ok">OK</button></div></div>';
+  host.querySelector('h2').textContent = title;
+  host.querySelector('p').textContent = copy;
+  document.body.appendChild(host);
+  const input = host.querySelector('input');
+  const msg = host.querySelector('.thinka-code-msg');
+  let done = false;
+  const finish = function(ok) {
+    if (done) {
+      return;
+    }
+    done = true;
+    host.remove();
+    callback(ok);
+  };
+  const tryCode = function() {
+    if (check(input.value)) {
+      finish(true);
+      return;
+    }
+    msg.textContent = 'Not that code. Try again.';
+    input.value = '';
+    input.focus();
+  };
+  host.querySelector('.thinka-code-ok').addEventListener('click', tryCode);
+  host.querySelector('.thinka-code-cancel').addEventListener('click', function() {
+    finish(false);
+  });
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      tryCode();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      finish(false);
+    }
+  });
+  setTimeout(function() {
+    input.focus();
+  }, 50);
 };
 
 /**

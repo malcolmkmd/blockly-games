@@ -1,6 +1,7 @@
 body.thinka-live {
   margin: 0;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: var(--paper-0) var(--dots);
   color: var(--ink);
   font-family: var(--f-text);
@@ -299,7 +300,16 @@ body.thinka-live {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 16px;
-  padding: 12px 24px 32px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 0 12px;
+  box-sizing: border-box;
+}
+
+.live-main,
+.cue-panel {
+  min-height: 0;
+  overflow: auto;
 }
 
 .live-layout[hidden] {
@@ -438,7 +448,12 @@ body.thinka-live {
 }
 
 .cue-panel {
-  align-self: start;
+  align-self: stretch;
+  padding: 12px 16px;
+}
+
+.cue-panel.is-attention {
+  box-shadow: 0 0 0 4px var(--ember), 0 var(--lift) 0 var(--ink);
 }
 
 .cue-panel .tk-h1 {
@@ -472,8 +487,11 @@ body.thinka-live {
 }
 
 .live-panel {
-  margin: 12px 24px;
-  padding: 16px 18px;
+  box-sizing: border-box;
+  height: 100%;
+  margin: 8px 0 12px;
+  padding: 14px 18px;
+  overflow: auto;
 }
 
 .live-panel[hidden] {
@@ -549,3 +567,447 @@ body.thinka-live {
 .live-cart-reports li.is-helpful::after { content: ' · helpful'; color: var(--fyn); font-weight: 800; }
 .live-helpful { margin-left: 6px; padding: 2px 8px; font-size: 12px; }
 .live-pairs { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+
+/* ------------------------------------------------------------------
+   One screen at 1366x768: header, the three steps, then one work area
+   (the class view, or one open panel) that scrolls inside itself. */
+.live-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.live-page > .live-bar,
+.live-page > .live-offline,
+.live-page > .live-steps {
+  flex: none;
+}
+
+.live-work {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.live-work > .live-panel:not([hidden]),
+.live-work > .live-layout:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+}
+
+.live-steps {
+  padding: 12px 24px 4px;
+}
+
+.live-step {
+  padding: 12px 14px;
+}
+
+.live-step-body {
+  gap: 6px;
+}
+
+.live-step-row .tk-btn {
+  min-height: 40px;
+}
+
+.live-step select {
+  min-height: 40px;
+}
+
+.live-tools .tk-btn[hidden] {
+  display: none;
+}
+
+.live-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.live-panel-head .tk-h1 {
+  margin: 0;
+  font-size: var(--t-h2);
+}
+
+.live-panel-head .tk-small {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.live-panel-head .live-close {
+  margin-left: auto;
+}
+
+.live-note {
+  margin: 6px 0 0;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.live-note:empty {
+  display: none;
+}
+
+/* Teacher gate */
+body.is-gated .live-page,
+body.is-gated .live-drawer {
+  visibility: hidden;
+}
+
+.live-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--paper-0) var(--dots);
+}
+
+.live-gate[hidden] {
+  display: none;
+}
+
+.live-gate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, 92vw);
+  padding: 26px 28px;
+}
+
+.live-gate-card h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-h1);
+}
+
+.live-gate-card p {
+  margin: 0;
+}
+
+.live-gate-card label {
+  font-weight: 700;
+}
+
+.live-gate-msg {
+  min-height: 1.3em;
+  font-weight: 700;
+  color: var(--jac-deep);
+}
+
+.live-gate-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Masked teacher code boxes (text inputs, never type=password). */
+.tk-code-input {
+  -webkit-text-security: disc;
+  text-security: disc;
+  letter-spacing: .12em;
+  min-height: 48px;
+  padding: 0 14px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-chip);
+  background: var(--paper-2);
+  font: 700 20px/1.2 var(--f-text);
+  color: var(--ink);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Class & children */
+.live-roster {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 18px;
+  min-height: 0;
+}
+
+.live-roster-side,
+.live-roster-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.live-roster label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+  font-size: var(--t-small);
+}
+
+.live-roster input,
+.live-roster select,
+.live-roster textarea {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-chip);
+  background: var(--paper-1);
+  font: inherit;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.live-roster textarea {
+  width: 100%;
+  min-height: 70px;
+  padding: 8px 10px;
+}
+
+.live-code-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--sun-tint);
+}
+
+.live-code-card strong {
+  font-family: var(--f-display);
+  font-size: 34px;
+  letter-spacing: .14em;
+}
+
+.live-join {
+  font-family: var(--f-code, monospace);
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.live-roster-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.live-roster-files .tk-btn {
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: var(--t-small);
+}
+
+.live-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.live-add-row label:first-child {
+  flex: 1 1 180px;
+}
+
+.live-paste summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.live-kid-table-wrap {
+  min-height: 0;
+}
+
+.live-kid-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.live-kid-table th {
+  text-align: left;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  padding: 4px 6px;
+}
+
+.live-kid-table td {
+  padding: 4px 6px;
+  border-top: 1.5px dashed var(--paper-3);
+}
+
+.live-kid-table input {
+  width: 100%;
+}
+
+.live-kid-table .live-kid-initial {
+  width: 64px;
+}
+
+.live-kid-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.live-kid-actions .tk-btn {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+.live-kid-actions select[hidden] {
+  display: none;
+}
+
+.live-kid-remove.is-sure {
+  background: var(--jac-tint);
+  color: var(--ink);
+}
+
+/* Market Dash, inline */
+.live-dash {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.live-dash-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-0);
+}
+
+/* Leaderboards, inline */
+.live-lb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.live-lb-tab {
+  min-height: 38px;
+  padding: 0 12px;
+}
+
+.live-lb-tab.is-on {
+  background: var(--ember);
+}
+
+.live-lb-tab:disabled {
+  opacity: .5;
+  box-shadow: none;
+  border-style: dashed;
+}
+
+.live-lb-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-lb-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-1);
+}
+
+.live-lb-row b {
+  grid-row: span 2;
+  font-family: var(--f-display);
+  font-size: 22px;
+}
+
+.live-lb-row strong {
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-lb-row span {
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+
+/* Teacher code & data */
+.live-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.live-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper-0);
+}
+
+.live-settings-card h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 22px;
+}
+
+.live-settings-card p {
+  margin: 0;
+}
+
+.live-code-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  gap: 4px 12px;
+  font-weight: 700;
+}
+
+.live-code-state {
+  font-weight: 800;
+}
+
+.live-danger-card {
+  background: var(--jac-tint);
+}
+
+.live-danger {
+  align-self: flex-start;
+  background: var(--paper-1);
+}
+
+/* Print just the cue card. */
+@media print {
+  body.thinka-live { height: auto; overflow: visible; background: #fff; }
+  body.is-print-cue .live-bar,
+  body.is-print-cue .live-steps,
+  body.is-print-cue .live-main,
+  body.is-print-cue .live-panel,
+  body.is-print-cue .live-drawer,
+  body.is-print-cue .live-gate,
+  body.is-print-cue .live-offline { display: none !important; }
+  body.is-print-cue .live-page,
+  body.is-print-cue .live-work,
+  body.is-print-cue .live-layout { display: block; height: auto; }
+  body.is-print-cue .cue-panel { overflow: visible; box-shadow: none; }
+}
+
+/* Global Blockly Games button margins never leak into the dashboard. */
+.thinka-live .tk-btn { margin: 0; }
+.live-step-note { line-height: 1.25; }

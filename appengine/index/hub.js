@@ -11,13 +11,6 @@
   var START_ORDER = ['maze', 'arcade', 'keys', 'reboot', 'puzzle', 'bird',
                      'turtle', 'movie', 'music', 'pond-tutor', 'pond-duck'];
   var MAX_LEVEL = 10;
-  // Arcade keeps the class leaderboard and the current player outside the
-  // per-level keys, so "Clear data" has to remove them by name.
-  var ARCADE_EXTRA_KEYS = ['arcade_scores', 'arcade_player', 'arcade_curriculum'];
-  // Reboot does the same with the ending the student chose, the part they
-  // reached, and the music on/off choice (so the next student hears it).
-  var REBOOT_EXTRA_KEYS = ['reboot_ending', 'reboot_part', 'reboot_name', 'reboot_music',
-    'reboot_jobs', 'reboot_band', 'thinkaBonusMake_reboot'];
   var ARCADE_STORAGE = [
     {name: 'arcade_pop', levels: 6},
     {name: 'arcade_drag', levels: 6},
@@ -327,19 +320,10 @@
     }
     decorateFeatured(levelsDone);
     paintPond();
-    if (paintLessons()) {
-      any = true;
-    }
-    if (any) {
-      var para = $('clearDataPara');
-      if (para) {
-        para.style.visibility = 'visible';
-      }
-      var btn = $('clearData');
-      if (btn) {
-        btn.addEventListener('click', clearData);
-      }
-    }
+    paintLessons();
+    // "Clear data" is not on any student screen. It lives on the Teacher
+    // Dashboard (live.html), behind the teacher code.
+    return any;
   }
 
   function lessonBand() {
@@ -356,6 +340,28 @@
       return Number(today.week) || 1;
     }
     return 1;
+  }
+
+  /**
+   * The week a child should play now. If last week's lesson is not finished,
+   * that comes first ("Finish Week 2 first"), then this week's lesson.
+   */
+  function catchUpWeek() {
+    var week = currentWeek();
+    var prev = week - 1;
+    var lesson;
+    if (prev < 1 || !(window.ThinkaClass && ThinkaClass.session)) {
+      return 0;
+    }
+    lesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(prev);
+    if (!lesson || lesson.ready === false) {
+      return 0;
+    }
+    return lessonPartDone(prev, 'exercise') ? 0 : prev;
+  }
+
+  function playWeek() {
+    return catchUpWeek() || currentWeek();
   }
 
   function lessonPartDone(week, part) {
@@ -392,7 +398,7 @@
   }
 
   function paintLessons() {
-    var week = currentWeek();
+    var week = playWeek();
     var explainer = lessonPartDone(week, 'explainer');
     var exercise = lessonPartDone(week, 'exercise');
     var done = (explainer ? 1 : 0) + (exercise ? 1 : 0);
@@ -408,44 +414,13 @@
           '<span class="lesson-step' + (exercise ? ' is-on' : '') + '"><i></i>Do</span>';
     }
     var play = $('thinkaPlayNow');
+    var behind = catchUpWeek();
     if (play) {
-      play.textContent = done === 1 ? 'Keep going' : (done >= 2 ? 'Play again' : 'Start');
+      play.textContent = behind ? (explainer ? 'Finish Week ' + behind : 'Start Week ' + behind) :
+          (done === 1 ? 'Keep going' : (done >= 2 ? 'Play again' : 'Start'));
     }
     renderStars('stars-lessons', done, 2);
     return done > 0;
-  }
-
-  function clearData() {
-    if (!window.confirm('Delete all your solutions?')) {
-      return;
-    }
-    // Student solutions only. thinkaTeacherPassword (set on teacher.html)
-    // is a different key and must survive this button.
-    try {
-      for (var i = 0; i < APPS.length; i++) {
-        var names = storageNames(APPS[i]);
-        for (var n = 0; n < names.length; n++) {
-          for (var j = 1; j <= names[n].levels; j++) {
-            delete window.localStorage[names[n].name + j];
-            delete window.localStorage[
-                names[n].name + j + '_teacherUnlock'];
-            delete window.localStorage[names[n].name + j + '_stars'];
-          }
-          delete window.localStorage[names[n].name + '_explained'];
-        }
-      }
-      var extras = ARCADE_EXTRA_KEYS.concat(REBOOT_EXTRA_KEYS).concat([
-        'thinkaLesson_t1w1_explainer', 'thinkaLesson_t1w1_exercise',
-        'thinkaLesson_t1w5_explainer', 'thinkaLesson_t1w5_exercise',
-        'thinkaLesson_w1_explainer', 'thinkaLesson_w1_exercise'
-      ]);
-      for (var k = 0; k < extras.length; k++) {
-        delete window.localStorage[extras[k]];
-      }
-    } catch (e) {
-      // Ignore quota / SecurityError.
-    }
-    window.location.reload();
   }
 
   function worldArt(world) {
@@ -636,74 +611,254 @@
         (scenes[world] || scenes.workshop) + '</svg>';
   }
 
-  function paintToday() {
-    var week = currentWeek();
+  var WORLD_NAMES = {
+    workshop: 'The Workshop',
+    veld: 'Firefly Veld',
+    market: 'Market Lane',
+    karoo: 'Karoo Trails',
+    garden: 'Fynbos Garden',
+    coast: 'Tidepool Coast',
+    depot: 'Fix-it Depot'
+  };
+
+  function lessonHref(week, band, then) {
     var lesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(week);
+    var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || '';
+    if (!lesson || !lesson.ready) {
+      return withLang('lessons.html?week=' + week);
+    }
+    return withLang('lesson-play.html?week=' + week + '&band=' + band +
+        (grade ? '&grade=' + encodeURIComponent(grade) : '') +
+        (then ? '&then=' + then : ''));
+  }
+
+  var lastToday = '';
+
+  function paintToday() {
+    var now = currentWeek();
+    var behind = catchUpWeek();
+    var week = behind || now;
+    var lesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(week);
+    var nowLesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(now);
     var band = lessonBand();
     var world = (lesson && lesson.world) || 'workshop';
-    var worldName = {
-      workshop: 'The Workshop',
-      veld: 'Firefly Veld',
-      market: 'Market Lane',
-      karoo: 'Karoo Trails',
-      garden: 'Fynbos Garden',
-      coast: 'Tidepool Coast',
-      depot: 'Fix-it Depot'
-    };
+    var key = [now, behind, band, world].join('|');
     if (lesson && lesson.world) {
       document.body.setAttribute('data-world', lesson.world);
     }
     document.body.setAttribute('data-band', band);
+    document.body.setAttribute('data-catchup', behind ? String(behind) : '');
     var name = $('featuredName');
     var blurb = $('featuredBlurb');
+    var kicker = $('featuredKicker');
+    var then = $('todayThen');
     var play = $('thinkaPlayNow');
     var art = $('todayArt');
     var bot = $('todayBot');
+    if (kicker) {
+      kicker.textContent = behind ? 'Finish Week ' + behind + ' first' : 'This week\'s lesson';
+    }
     if (name && lesson) {
       name.textContent = 'Week ' + week + ' · ' + lesson.concept;
     }
     if (blurb && lesson) {
-      blurb.textContent = (worldName[world] || 'This week') + '.';
+      blurb.textContent = (WORLD_NAMES[world] || 'This week') + '.';
+    }
+    if (then) {
+      then.hidden = !behind;
+      then.textContent = behind && nowLesson ?
+          'Then straight on to Week ' + now + ' · ' + nowLesson.concept + '.' : '';
     }
     if (play) {
-      if (lesson && lesson.ready) {
-        var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) || '';
-        play.href = withLang('lesson-play.html?week=' + week + '&band=' + band +
-            (grade ? '&grade=' + encodeURIComponent(grade) : ''));
-      } else {
-        play.href = withLang('lessons.html?week=' + week);
-      }
+      play.href = lessonHref(week, band, behind ? now : 0);
     }
-    if (art) {
-      var botHost = $('todayBot');
-      art.innerHTML = worldArt(world);
-      if (botHost) {
-        art.appendChild(botHost);
-      } else {
-        botHost = document.createElement('div');
-        botHost.id = 'todayBot';
-        botHost.className = 'today-bot';
-        art.appendChild(botHost);
+    if (key !== lastToday) {
+      // Repaint the picture only when the week or world changes.
+      lastToday = key;
+      if (art) {
+        var botHost = $('todayBot');
+        art.innerHTML = worldArt(world);
+        if (botHost) {
+          art.appendChild(botHost);
+        } else {
+          botHost = document.createElement('div');
+          botHost.id = 'todayBot';
+          botHost.className = 'today-bot';
+          art.appendChild(botHost);
+        }
+        bot = botHost;
       }
-      bot = botHost;
-    }
-    if (bot && window.ThinkaBot) {
-      ThinkaBot.mount(bot, {id: 'hubBot', pose: 'point'});
+      if (bot && window.ThinkaBot) {
+        ThinkaBot.mount(bot, {id: 'hubBot', pose: 'point'});
+      }
     }
     paintTeacherChrome();
     paintLessons();
-    var map = $('termMap');
-    if (map && window.THINKA_LESSONS) {
-      map.innerHTML = '';
-      THINKA_LESSONS.forEach(function(item) {
-        var li = document.createElement('li');
-        li.textContent = 'W' + item.week;
-        if (item.week === week) {
-          li.className = 'is-now';
-        }
-        map.appendChild(li);
-      });
+  }
+
+  // -------------------------------------------------------------------
+  // My Progress. Always on screen for a signed-in child, even before the
+  // first badge. Built only when its data signature changes, so the
+  // 5-second today poll, the 800 ms lock check and hover styles never
+  // rebuild it (that rebuild was the old badge shelf flicker).
+
+  var progressSig = '';
+  var boardSpot = null;
+  var boardFetched = 0;
+
+  function lessonsDone() {
+    var n = 0;
+    var week;
+    for (week = 1; week <= 8; week++) {
+      if (lessonPartDone(week, 'exercise')) {
+        n++;
+      }
     }
+    return n;
+  }
+
+  function lessonStars() {
+    var total = 0;
+    var week;
+    for (week = 1; week <= 8; week++) {
+      var raw = null;
+      try {
+        raw = window.localStorage.getItem('thinkaMetric_t1w' + week + '_exercise') ||
+            window.localStorage.getItem('thinkaMetric_w' + week + '_exercise');
+      } catch (e) {
+        raw = null;
+      }
+      try {
+        total += Math.max(0, Number((JSON.parse(raw || '{}') || {}).stars) || 0);
+      } catch (e2) {
+        // Ignore a broken metric.
+      }
+    }
+    return total;
+  }
+
+  function childGrade() {
+    var session = window.ThinkaClass && ThinkaClass.session;
+    var g = Number(session && session.grade);
+    return g >= 1 && g <= 9 ? g : 0;
+  }
+
+  function localSpot() {
+    var grade = childGrade();
+    if (!grade || !window.ThinkaRewards || !ThinkaRewards.localRows) {
+      return null;
+    }
+    var rows = ThinkaRewards.localRows().filter(function(row) {
+      return Number(row.grade) === grade && Number(row.points) > 0;
+    }).sort(function(a, b) { return b.points - a.points; });
+    var session = window.ThinkaClass && ThinkaClass.session;
+    var id = session && session.studentId ? 'student:' + session.studentId : 'laptop';
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].id === id) {
+        return {rank: i + 1, of: rows.length, grade: grade};
+      }
+    }
+    return {rank: 0, of: rows.length, grade: grade};
+  }
+
+  function fetchSpot() {
+    var session = window.ThinkaClass && ThinkaClass.session;
+    if (!session || !(window.ThinkaClass && ThinkaClass.server) || Date.now() - boardFetched < 30000) {
+      return;
+    }
+    boardFetched = Date.now();
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/class/api/leaderboard?classId=' + encodeURIComponent(session.classId || ''), true);
+    xhr.onreadystatechange = function() {
+      var data;
+      if (xhr.readyState !== 4 || xhr.status !== 200) {
+        return;
+      }
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (e) {
+        return;
+      }
+      var grade = childGrade();
+      var rows = ((data && data.grades) || {})[grade] || [];
+      var spot = {rank: 0, of: rows.length, grade: grade};
+      rows.forEach(function(row) {
+        if (row.id === session.studentId) {
+          spot.rank = row.rank;
+        }
+      });
+      boardSpot = spot;
+      paintMyProgress();
+    };
+    xhr.send(null);
+  }
+
+  function progressData() {
+    var rewards = window.ThinkaRewards;
+    var snap = rewards && rewards.snapshot ? rewards.snapshot() : {points: 0, badges: []};
+    var games = rewards && rewards.extraGames ? rewards.extraGames() : [];
+    var gameStars = 0;
+    var trophies = 0;
+    var gamePoints = 0;
+    games.forEach(function(game) {
+      gameStars += Number(game.stars) || 0;
+      trophies += game.trophy ? 1 : 0;
+      gamePoints += Number(game.points) || 0;
+    });
+    var spot = (window.ThinkaClass && ThinkaClass.server) ? boardSpot : localSpot();
+    return {
+      lessons: lessonsDone(),
+      stars: lessonStars() + gameStars,
+      trophies: trophies,
+      points: (Number(snap.points) || 0) + gamePoints,
+      badges: (snap.badges || []).slice().sort(),
+      grade: childGrade(),
+      spot: spot ? [spot.rank, spot.of, spot.grade] : null
+    };
+  }
+
+  function paintMyProgress(force) {
+    var panel = $('myProgress');
+    var body = $('myProgressBody');
+    var session = window.ThinkaClass && ThinkaClass.session;
+    if (!panel || !body) {
+      return false;
+    }
+    fetchSpot();
+    var data = progressData();
+    var sig = JSON.stringify(data) + '|' + (session ? session.studentId : '');
+    if (sig === progressSig && !force) {
+      return false;
+    }
+    progressSig = sig;
+    var all = (window.ThinkaRewards && ThinkaRewards.BADGES) || [];
+    var earned = {};
+    data.badges.forEach(function(id) { earned[id] = true; });
+    var got = all.filter(function(b) { return earned[b.id]; }).length;
+    var spot = data.spot;
+    var spotText = !data.grade ? 'Sign in to join your grade board' :
+        (spot && spot[0] ? '#' + spot[0] + ' on the Grade ' + data.grade + ' board' :
+          'Earn points to join the Grade ' + data.grade + ' board');
+    var html = '<div class="mp-stats">' +
+        '<div class="mp-stat" data-stat="lessons"><b>' + data.lessons + ' of 8</b><span>lessons done</span></div>' +
+        '<div class="mp-stat" data-stat="stars"><b>' + data.stars + '</b><span>' + (data.stars === 1 ? 'star' : 'stars') +
+          (data.trophies ? ' · ' + data.trophies + (data.trophies === 1 ? ' trophy' : ' trophies') : '') + '</span></div>' +
+        '<div class="mp-stat" data-stat="points"><b>' + data.points + '</b><span>points</span></div>' +
+        '</div>' +
+        '<a class="mp-board" id="myProgressBoard" href="leaderboard.html">' + spotText + '</a>' +
+        '<p class="mp-badges-head">Badges <span>' + got + ' of ' + all.length + '</span></p>' +
+        '<div class="mp-badges">';
+    all.forEach(function(badge) {
+      var on = !!earned[badge.id];
+      html += '<span class="mp-badge' + (on ? ' is-earned' : ' is-locked') + '" title="' + badge.name +
+          (on ? '' : ': ' + badge.how) + '" data-badge="' + badge.id + '">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, on) : '') + '</span>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+    panel.setAttribute('data-sig-paints', String(Number(panel.getAttribute('data-sig-paints') || 0) + 1));
+    return true;
   }
 
   function teacherUnlocked() {
@@ -734,31 +889,10 @@
     }
   }
 
-  function unlockTeacher() {
-    var entered = '';
-    if (window.ThinkaConfig && ThinkaConfig.isTeacherPasswordOn()) {
-      entered = window.prompt('Teacher password') || '';
-      if (!ThinkaConfig.checkTeacherPassword(entered)) {
-        window.alert('That password is not correct.');
-        return;
-      }
-    }
-    try {
-      sessionStorage.setItem('thinkaTeacherHub', '1');
-    } catch (e) {}
-    paintTeacherChrome();
-    paintLock(true);
-    var who = document.getElementById('thinkaWho');
-    if (who) {
-      who.hidden = true;
-    }
-    document.documentElement.classList.remove('thinka-maybe-gate');
-  }
-
   // -------------------------------------------------------------------
   // This week's lesson comes first. The other games stay locked until the
-  // child finishes it, the facilitator gives a games pass on the live
-  // board, or a facilitator types the teacher code on this screen.
+  // child finishes it, the teacher gives a games pass on the Teacher
+  // Dashboard, or the teacher types the teacher code on this screen.
 
   var lastLock = null;
 
@@ -853,7 +987,12 @@
     }
     setPassMsg('', '');
     if (code) {
-      code.value = '';
+      if (window.ThinkaTeacherCode) {
+        ThinkaTeacherCode.mask(code);
+        ThinkaTeacherCode.clear(code);
+      } else {
+        code.value = '';
+      }
       code.focus();
     }
   }
@@ -884,14 +1023,21 @@
     if (event) {
       event.preventDefault();
     }
-    var entered = code ? code.value : '';
+    var entered = code ? (window.ThinkaTeacherCode ? ThinkaTeacherCode.value(code) : code.value) : '';
     if (!window.ThinkaConfig || !ThinkaConfig.checkTeacherPassword(entered)) {
       setPassMsg('Not that code. Try again.', 'retry');
       if (code) {
-        code.value = '';
+        if (window.ThinkaTeacherCode) {
+          ThinkaTeacherCode.clear(code);
+        } else {
+          code.value = '';
+        }
         code.focus();
       }
       return;
+    }
+    if (code && window.ThinkaTeacherCode) {
+      ThinkaTeacherCode.clear(code);
     }
     paintLock.opened = week;
     try {
@@ -907,13 +1053,24 @@
 
   function bindPass() {
     var open = $('hubPassOpen');
-    var form = $('hubPassForm');
+    var go = $('hubPassGo');
+    var code = $('hubPassCode');
     var cancel = $('hubPassCancel');
     if (open) {
       open.addEventListener('click', openPassForm);
     }
-    if (form) {
-      form.addEventListener('submit', submitPass);
+    if (go) {
+      go.addEventListener('click', submitPass);
+    }
+    if (code) {
+      code.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+          submitPass(event);
+        } else if (event.key === 'Escape') {
+          closePassForm();
+          setPassMsg('', '');
+        }
+      });
     }
     if (cancel) {
       cancel.addEventListener('click', function() {
@@ -923,6 +1080,7 @@
     }
     window.addEventListener('thinka:today', function() {
       paintLock();
+      paintMyProgress();
     });
   }
 
@@ -934,26 +1092,33 @@
     paintToday();
     paintLessons();
     paintTeacherChrome();
-    var gate = $('teacherGate');
-    if (gate) {
-      gate.addEventListener('click', unlockTeacher);
-    }
     bindPass();
     paintLock(true);
+    paintMyProgress(true);
     watchToday();
   }
 
   function watchToday() {
-    var last = currentWeek();
+    var last = currentWeek() + '|' + catchUpWeek();
     setInterval(function() {
-      var week = currentWeek();
-      if (week !== last) {
-        last = week;
+      var key = currentWeek() + '|' + catchUpWeek();
+      if (key !== last) {
+        last = key;
         paintToday();
       }
       paintLock();
     }, 800);
+    // My Progress repaints itself only when its signature changes.
+    setInterval(function() {
+      paintMyProgress();
+    }, 2500);
   }
+
+  window.ThinkaHub = {
+    catchUpWeek: catchUpWeek,
+    paintMyProgress: paintMyProgress,
+    progressData: progressData
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

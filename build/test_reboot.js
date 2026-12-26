@@ -74,9 +74,10 @@ test('progress keys match what the hub reads', () => {
   const hub = read('appengine/index/hub.js');
   assert.match(hub, /var APPS = \[[^\]]*'reboot'/);
   assert.match(hub, /if \(app === 'reboot'\)[\s\S]{0,120}levels: 10/);
-  assert.match(hub, /'reboot_ending'/);
-  assert.match(hub, /'reboot_jobs'/);
-  assert.match(hub, /REBOOT_EXTRA_KEYS/);
+  // Reboot's extra keys (ending, jobs, band) are cleared by the Teacher
+  // Dashboard's Clear data, which removes every key but the teacher code.
+  assert.doesNotMatch(hub, /function clearData/);
+  assert.match(read('appengine/live.js'), /clearStudentProgress\(\)/);
 });
 
 test('the hub links to the game and ships its art', () => {

@@ -73,7 +73,7 @@ Index.html.start = function(ij) {
       <button class="secondary" id="clearData">${BlocklyGames.getMsg('Index.clearData', true)}</button>
     </p>
     <p class="thinka-foot-meta">Thinka.org.za · Code. Build. Innovate.
-      <a class="thinka-teacher-link" href="teacher.html">⚙ Teacher</a>
+      <a class="thinka-teacher-link" href="live.html">⚙ Teacher</a>
     </p>
   </footer>
 </div>

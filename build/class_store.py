@@ -281,6 +281,19 @@ def playswap_pairs(owners, players, round_no):
   return out
 
 
+# Play-Swap only appears once at least this many children in the class have
+# launched a game (docs: hide Play-Swap for Weeks 1-7 and Grade 1-3-only classes).
+PLAYSWAP_MIN = 2
+
+
+def class_code(class_id):
+  """Short code a child can match on the sign-in screen (from the class id)."""
+  raw = str(class_id or '')
+  if raw.startswith('c_'):
+    raw = raw[2:]
+  return raw[:4].upper()
+
+
 def cart_launched(cart):
   try:
     return isinstance(cart, dict) and int(cart.get('launchedAt') or 0) > 0
@@ -920,6 +933,10 @@ class ClassStore(object):
             'secretKind': required_kind(record),
             'today': record.get('today'),
             'studentCount': len(members),
+            'code': class_code(record['id']),
+            'launchedGames': sum(
+                1 for student in members
+                if cart_launched(parse_metric((student.get('progress') or {}).get('thinkaCart_t1')))),
         })
       rows.sort(key=lambda row: (row['name'].lower(), row['id']))
       return rows
@@ -1027,6 +1044,7 @@ class ClassStore(object):
         'today': record.get('today'),
         'taught': record.get('taught') or {'t1': []},
         'studentCount': count,
+        'code': class_code(record['id']),
     }
 
   def _public_student(self, student, record):
@@ -1127,6 +1145,39 @@ class ClassStore(object):
         count += 1
       return {'added': added, 'errors': errors}, None
     return self._mutate(add)
+
+  def edit_student(self, student_id, fields):
+    """Fix a child's name, surname initial or grade from the Teacher Dashboard."""
+    fields = fields or {}
+    first = None
+    initial = None
+    grade = None
+    if 'firstName' in fields:
+      first = clean_name(fields.get('firstName'))
+      if not first:
+        return None, 'Type a first name.'
+    if 'surnameInitial' in fields:
+      initial = clean_initial(fields.get('surnameInitial'))
+      if initial is None:
+        return None, 'The surname initial is one letter.'
+    if 'grade' in fields:
+      grade = clean_grade(fields.get('grade'))
+      if grade is None:
+        return None, 'Grade must be from 1 to 9.'
+
+    def change(data):
+      student = data['students'].get(student_id)
+      if not student:
+        return None, 'That student is not on this laptop.'
+      if first is not None:
+        student['firstName'] = first
+      if initial is not None:
+        student['surnameInitial'] = initial
+      if grade is not None:
+        student['grade'] = int(grade)
+      record = data['classes'].get(student.get('classId')) or {}
+      return self._public_student(student, record), None
+    return self._mutate(change)
 
   def move_student(self, student_id, class_id):
     def move(data):
@@ -1512,8 +1563,12 @@ class ClassStore(object):
         else:
           summary['away'] += 1
       passes = record.get('passes') or {}
+      launched = self._launched_count(data, class_id)
+      swap = record.get('playswap') or {}
       return {
           'class': self._public_class(record, len(students)),
+          'launchedGames': launched,
+          'playswapReady': launched >= PLAYSWAP_MIN or bool(swap.get('on')),
           'passAll': bool(passes.get('all')) and int(passes.get('week') or 0) == week_now,
           'games': games,
           'lessons': lessons,
@@ -1544,7 +1599,8 @@ class ClassStore(object):
           'grade': int(student.get('grade') or record.get('grade') or 1),
           'today': record.get('today'),
           'hubPass': hub_pass_on(record, student, week_now),
-          'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0)},
+          'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0),
+                       'ready': self._launched_count(data, record.get('id')) >= PLAYSWAP_MIN},
       }
     return self._mutate(read)
 
@@ -1934,6 +1990,16 @@ class ClassStore(object):
       return display_name(student)
     return 'A Studio Crew dev' if grade >= 7 else 'An Arcade Crew dev'
 
+  def _launched_count(self, data, class_id):
+    """Children in the class who launched a game (hidden carts count too)."""
+    count = 0
+    for student in data['students'].values():
+      if student.get('classId') != class_id:
+        continue
+      if cart_launched(parse_metric((student.get('progress') or {}).get('thinkaCart_t1'))):
+        count += 1
+    return count
+
   def _pairs(self, data, class_id):
     record = data['classes'].get(class_id) or {}
     swap = record.get('playswap') or {}
@@ -1950,6 +2016,8 @@ class ClassStore(object):
         return None, 'That class is not on this laptop.'
       swap = dict(record.get('playswap') or {'on': False, 'round': 0, 'offsets': {}})
       if action == 'start':
+        if len(self._arcade_owners(data, class_id)) < PLAYSWAP_MIN:
+          return None, 'Play-Swap opens once %d children have launched a game.' % PLAYSWAP_MIN
         swap = {'on': True, 'round': 0, 'offsets': {}, 'startedAt': int(time.time())}
       elif action == 'next':
         if not swap.get('on'):
@@ -2009,7 +2077,10 @@ class ClassStore(object):
       waiting = [display_name(st) for st in students.values()
                  if not cart_launched(parse_metric((st.get('progress') or {}).get('thinkaCart_t1')))
                  and int(st.get('grade') or 1) >= 4]
-      return {'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0)},
+      launched = len(carts)
+      return {'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0),
+                           'ready': launched >= PLAYSWAP_MIN, 'min': PLAYSWAP_MIN},
+              'launchedGames': launched,
               'carts': carts, 'pairs': rows, 'notLaunched': sorted(waiting)}
     return self._view(read)
 

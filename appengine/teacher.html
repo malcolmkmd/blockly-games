@@ -3,94 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Set or remove the Thinka classroom password on this computer.">
-  <title>Teacher settings — Thinka Games</title>
+  <meta name="robots" content="noindex">
+  <!-- Old teacher page. Everything is on the Teacher Dashboard now. -->
+  <meta http-equiv="refresh" content="0; url=live.html#settings">
+  <title>Teacher Dashboard — Thinka</title>
   <link rel="stylesheet" href="common/common.css">
-  <link rel="stylesheet" href="teacher.css">
+  <script>location.replace('live.html' + (location.search || '') + '#settings');</script>
 </head>
-<body class="thinka-teacher">
-  <header class="teacher-bar">
-    <a class="teacher-logo" href="index.html">thinka<span class="teacher-logo-dot">.</span></a>
-    <a class="teacher-back" href="index.html">Back to games</a>
-  </header>
-
-  <main class="teacher-wrap">
-    <p class="teacher-run">Running a class today? <a class="primary" href="live.html">Open the live board</a> and follow steps 1, 2 and 3.</p>
-    <p class="teacher-kicker">For teachers</p>
-    <h1>Classroom password</h1>
-    <p class="teacher-lead">This password opens a locked level in any game. Students do not need an account.</p>
-    <p id="teacherPasswordStatus" class="teacher-status is-on" role="status">Password is ON</p>
-    <p id="teacherPasswordDetail" class="teacher-hint"></p>
-    <p class="teacher-note" id="teacherScopeNote">This setting applies to this browser on this computer. It is saved here only, not on a server. Progress and this password stay on this computer.</p>
-
-    <section class="teacher-card" id="teacherGate">
-      <h2>Enter the current password</h2>
-      <p>A password is on. Type it to change or remove it.</p>
-      <form id="gateForm" autocomplete="off">
-        <label for="currentPassword">Current password</label>
-        <input type="password" id="currentPassword" autocomplete="current-password" spellcheck="false">
-        <p id="gateError" class="teacher-error" role="alert"></p>
-        <div class="teacher-actions">
-          <button type="submit" class="primary" id="gateContinue">Continue</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="teacher-card" id="teacherSettings" hidden>
-      <h2 id="setHeading">Set a password</h2>
-      <p id="setCopy">Type the new password twice.</p>
-      <form id="setForm" autocomplete="off">
-        <label for="newPassword">New password</label>
-        <input type="password" id="newPassword" autocomplete="new-password" spellcheck="false">
-        <label for="confirmPassword">Type it again</label>
-        <input type="password" id="confirmPassword" autocomplete="new-password" spellcheck="false">
-        <p id="setError" class="teacher-error" role="alert"></p>
-        <div class="teacher-actions">
-          <button type="submit" class="primary" id="savePassword">Save password</button>
-        </div>
-      </form>
-      <p id="setNote" class="teacher-ok" role="status"></p>
-
-      <div class="teacher-actions">
-        <button type="button" class="secondary" id="resetDefault">Reset to default (thinka)</button>
-        <button type="button" class="secondary" id="removePassword">Remove password</button>
-      </div>
-      <p class="teacher-hint" id="resetHint">Reset puts the built-in password thinka back. Locked levels ask for it again.</p>
-      <p class="teacher-hint" id="removeHint">With no password, a locked level opens straight away. There is no password box.</p>
-
-      <div class="teacher-split">
-        <h2>Student progress</h2>
-        <p class="teacher-hint">Clears solutions, stars, scores, and level unlocks stored in this browser. The password setting stays.</p>
-        <div class="teacher-actions">
-          <button type="button" class="danger" id="resetProgress">Reset all student progress on this computer</button>
-        </div>
-        <p id="resetNote" class="teacher-ok" role="status"></p>
-      </div>
-
-      <div class="teacher-split">
-        <h2>Class roster</h2>
-        <p class="teacher-hint">Add classes and children, move a child to another class, and download progress. Open this while Start Class is running. The roster is saved in the data folder next to Start Class, on this laptop.</p>
-        <div class="teacher-actions">
-          <a class="primary" id="openClass" href="class.html">Open class roster</a>
-        </div>
-      </div>
-    </section>
+<body class="thinka-redirect adult" data-thinka-gate="off" style="margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper-0) var(--dots);color:var(--ink);font-family:var(--f-text)">
+  <main class="tk-card" style="padding:24px 28px;max-width:440px">
+    <h1 style="margin:0 0 8px;font-family:var(--f-display)">Teacher settings moved</h1>
+    <p>Teacher code and data now live on the Teacher Dashboard.</p>
+    <p><a class="tk-btn tk-btn--go" id="redirectLink" href="live.html#settings">Open the Teacher Dashboard</a></p>
   </main>
-
-  <script>
-    var goog = window.goog || {};
-    goog.provide = goog.provide || function(name) {
-      var obj = window;
-      var parts = name.split('.');
-      var i;
-      for (i = 0; i < parts.length; i++) {
-        obj[parts[i]] = obj[parts[i]] || {};
-        obj = obj[parts[i]];
-      }
-    };
-    goog.require = goog.require || function() {};
-  </script>
-  <script src="src/thinka.config.js"></script>
-  <script src="teacher.js"></script>
 </body>
 </html>

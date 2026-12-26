@@ -716,8 +716,10 @@ async function main() {
     await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-scene') !== 'meet' || document.getElementById('xpRoot').children.length > 0", 6000);
     assert.strictEqual(await chrome.evaluate(cdp, "!!document.querySelector('.rs-app')"), false, 'Gr 2 never sees Evening Rush');
     const live = fs.readFileSync(path.join(ROOT, 'appengine/live.html'), 'utf8');
-    assert.match(live, /id="liveDash" href="race\.html\?host=1"/, 'facilitators open Market Dash from the live board');
-    ok('t1w4 routes Grades 4–9 to rush and keeps the Grades 1–3 typing lesson; Market Dash is on the live board');
+    assert.match(live, /id="liveDash"[^>]*data-panel="liveDashPanel"/, 'teachers open Market Dash from Step 2 of the dashboard');
+    assert.match(live, /id="liveDashFrame"/, 'the race host runs inline on the dashboard');
+    assert.match(fs.readFileSync(path.join(ROOT, 'appengine/live.js'), 'utf8'), /race\.html\?host=1&embed=1/);
+    ok('t1w4 routes Grades 4–9 to rush and keeps the Grades 1–3 typing lesson; Market Dash runs inline on the Teacher Dashboard');
 
     // The sweep runs as its own child so Sipho and Lerato start clean.
     await signIn(cdp, base, 'Grade 5 Evening', 'Zola');

@@ -397,18 +397,18 @@ Arcade.Levels.ZONES = {
   'drag': {
     id: 'drag',
     storage: 'arcade_drag',
-    title: 'Firefly jars',
+    title: 'Fill Jars',
     kicker: 'Grab',
     input: 'mouse',
-    blurb: 'Hold and drag each firefly into its jar.',
-    help: 'Press and hold on a firefly, drag it onto the matching jar, then ' +
-        'let go. Later nights ask you to follow a glowing trail first.',
+    blurb: 'Drag each firefly into the jar with the same colour lid.',
+    help: 'Press on a firefly and hold. Drag it to the jar with the same ' +
+        'colour lid. The jar glows when you are close. Let go and watch it fill!',
     explainer: {
-      goal: 'Drag each firefly into its jar.',
+      goal: 'Fill every jar with its firefly.',
       steps: [
         {
           kind: 'pointer',
-          text: 'Press and hold with the mouse or your finger, then drop the firefly in its jar.',
+          text: 'Press and hold a firefly with the mouse or your finger. Drag it to the jar with the same colour lid, then let go.',
         },
       ],
     },
@@ -420,12 +420,12 @@ Arcade.Levels.ZONES = {
       'Seven jars',
       'Long haul',
     ], [
-      'Big fireflies and jars, a long clock. Press, hold, drag, drop.',
-      'Same four jars. The drop is still generous.',
-      'Five jars now. Match each firefly to its jar.',
-      'Six jars. Drop each firefly close to the middle.',
-      'Seven jars. The drop is a little tighter.',
-      'Same seven jars, and a long clock. No rush.',
+      'Four big jars and lots of time. Press, hold, drag, let go.',
+      'Same four jars. Match each firefly to the lid colour.',
+      'Five jars now. Match each firefly to its lid colour.',
+      'Six jars. Let go when the jar glows.',
+      'Seven jars. Get close to the middle of each jar.',
+      'Seven jars and lots of time. No rush.',
     ], {
       rounds: Arcade.Levels.DRAG_ROUNDS,
       size: Arcade.Levels.DRAG_SIZE,

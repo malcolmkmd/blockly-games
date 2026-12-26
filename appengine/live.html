@@ -3,22 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Live board — Thinka</title>
+  <title>Teacher Dashboard — Thinka</title>
   <link rel="stylesheet" href="common/common.css">
   <link rel="stylesheet" href="live.css">
   <link rel="stylesheet" href="common/thinka_rewards.css">
 </head>
-<body class="thinka-live adult" data-thinka-gate="off">
+<body class="thinka-live adult is-gated" data-thinka-gate="off">
+  <!-- Teacher sign-in. A div dialog, never a form: browsers must not offer to
+       save the teacher code on a shared laptop. -->
+  <div class="live-gate" id="liveGate" role="dialog" aria-modal="true" aria-labelledby="liveGateTitle" hidden>
+    <div class="live-gate-card tk-card">
+      <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
+      <h1 id="liveGateTitle">Teacher Dashboard</h1>
+      <p>Type the teacher code to open the dashboard.</p>
+      <label for="liveGateCode">Teacher code</label>
+      <input id="liveGateCode" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
+      <p class="live-gate-msg" id="liveGateMsg" role="status"></p>
+      <div class="live-gate-actions">
+        <a class="tk-btn" href="index.html">Back to games</a>
+        <button type="button" class="tk-btn tk-btn--go" id="liveGateGo">Open dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="live-page" id="livePage">
   <header class="live-bar">
     <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
     <div class="live-title">
-      <p class="tk-small" id="liveClass">Facilitator</p>
-      <h1 class="live-h1" id="liveToday">Live board</h1>
+      <p class="tk-small" id="liveClass">Teacher Dashboard</p>
+      <h1 class="live-h1" id="liveToday">Teacher Dashboard</h1>
     </div>
-    <nav class="live-links" aria-label="More tools">
+    <nav class="live-links" aria-label="Dashboard tools">
       <a class="tk-btn tk-btn--ghost" id="liveProjector" href="projector.html" target="_blank">Projector</a>
-      <a class="tk-btn tk-btn--ghost" id="liveDash" href="race.html?host=1" target="_blank" title="Team typing race on the class Wi-Fi">Market Dash</a>
-      <a class="tk-btn tk-btn--ghost" href="class.html">Class roster</a>
+      <button type="button" class="tk-btn tk-btn--ghost" id="liveSettings" aria-expanded="false" data-panel="liveSettingsPanel">Teacher code &amp; data</button>
+      <button type="button" class="tk-btn tk-btn--ghost" id="liveLock">Lock</button>
     </nav>
   </header>
 
@@ -33,7 +51,7 @@
         <div class="live-step-row">
           <select id="liveClassPick" aria-label="Class"></select>
           <button type="button" class="tk-btn tk-btn--go" id="liveNewClass" hidden>Create your first class</button>
-          <button type="button" class="tk-btn" id="liveEditClass" hidden>Edit class</button>
+          <button type="button" class="tk-btn" id="liveEditClass" hidden aria-expanded="false" data-panel="liveRosterPanel">Class &amp; children</button>
           <button type="button" class="tk-btn tk-btn--ghost" id="liveAddClass">New class</button>
         </div>
         <p class="live-step-alert" id="liveStepAlert" role="alert"></p>
@@ -52,6 +70,9 @@
           <button type="button" class="tk-btn" id="livePause">Pause everyone</button>
           <button type="button" class="tk-btn" id="liveNext">Next part</button>
         </div>
+        <div class="live-step-row">
+          <button type="button" class="tk-btn" id="liveDash" aria-expanded="false" data-panel="liveDashPanel" title="Team typing race on the class Wi-Fi">Market Dash race</button>
+        </div>
       </div>
     </li>
     <li class="live-step tk-card" id="liveStep3">
@@ -61,71 +82,196 @@
         <p class="live-step-note" id="liveStep3Note">Walk over to anyone marked Needs help.</p>
         <div class="live-step-row live-tools">
           <button type="button" class="tk-btn" id="livePassAll" aria-pressed="false">Games pass for all</button>
-          <button type="button" class="tk-btn" id="liveArcade" aria-expanded="false">Play-Swap <small class="live-tag">Week 8</small></button>
-          <a class="tk-btn" id="liveBoardLink" href="leaderboard.html?from=live">Leaderboards</a>
-          <a class="tk-btn" id="liveReports" href="report.html">Parent reports</a>
+          <button type="button" class="tk-btn" id="liveBoardLink" aria-expanded="false" data-panel="liveLeaderPanel">Leaderboards</button>
+          <a class="tk-btn" id="liveReports" href="report.html" target="_blank">Parent reports</a>
+          <button type="button" class="tk-btn" id="liveArcade" aria-expanded="false" data-panel="liveArcadePanel" hidden>Play-Swap</button>
         </div>
         <p class="live-more">
-          <button type="button" class="tk-btn tk-btn--ghost" id="liveTeams" aria-expanded="false">Teams</button>
-          <button type="button" class="tk-btn tk-btn--ghost" id="liveBoards" aria-expanded="false">Projector names</button>
-          <a class="tk-btn tk-btn--ghost" href="facilitator.html" id="liveCueLink">Cue cards</a>
+          <button type="button" class="tk-btn tk-btn--ghost" id="liveTeams" aria-expanded="false" data-panel="liveTeamsPanel">Teams</button>
+          <button type="button" class="tk-btn tk-btn--ghost" id="liveBoards" aria-expanded="false" data-panel="liveBoardsPanel">Projector names</button>
+          <button type="button" class="tk-btn tk-btn--ghost" id="liveCueLink">Print cue card</button>
         </p>
       </div>
     </li>
   </ol>
 
-  <section class="live-panel tk-card" id="liveTeamsPanel" hidden>
-    <h2 class="tk-h1">Teams</h2>
-    <p class="tk-small">Tables for the class board. Auto-balance mixes grades.</p>
-    <button type="button" class="tk-btn tk-btn--go" id="liveTeamsAuto">Auto-balance</button>
-    <div id="liveTeamsLanes" class="live-teams"></div>
-  </section>
-  <section class="live-panel tk-card" id="liveBoardsPanel" hidden>
-    <h2 class="tk-h1">Projector names</h2>
-    <p class="tk-small">Named top 5 stays off until you turn it on. Only Grades 7–9 who opt in show a name. Grades 1–6 never show names.</p>
-    <button type="button" class="tk-btn" data-board="off">Off</button>
-    <button type="button" class="tk-btn tk-btn--go" data-board="teams">Teams</button>
-    <button type="button" class="tk-btn" data-board="names">Teams + names</button>
-    <div id="liveBoardHide"></div>
-  </section>
-  <section class="live-panel tk-card live-arcade" id="liveArcadePanel" hidden>
-    <div class="live-arcade-head">
-      <div>
-        <h2 class="tk-h1">Arcade Launch · Play-Swap</h2>
-        <p class="tk-small">Every laptop opens a classmate's launched game, never their own. Grades 1–3 get a game marked easy. No terminal needed.</p>
+  <div class="live-work" id="liveWork">
+    <!-- Panels open here, one at a time, in place of the class view. -->
+    <section class="live-panel tk-card" id="liveRosterPanel" hidden aria-labelledby="liveRosterTitle">
+      <div class="live-panel-head">
+        <h2 class="tk-h1" id="liveRosterTitle">Class &amp; children</h2>
+        <button type="button" class="tk-btn live-close">Back to the class</button>
       </div>
-      <p class="live-swap-state" id="liveSwapState">Play-Swap is off</p>
-      <div class="live-swap-controls">
-        <button type="button" class="tk-btn tk-btn--go" id="liveSwapStart">Start Play-Swap</button>
-        <button type="button" class="tk-btn" id="liveSwapNext">Next round</button>
-        <button type="button" class="tk-btn" id="liveSwapStop">Stop</button>
+      <div class="live-roster">
+        <div class="live-roster-side">
+          <div class="live-code-card">
+            <span class="tk-small">Class code</span>
+            <strong id="liveCode">—</strong>
+            <span class="tk-small">Children tap this class, then their name, at</span>
+            <span class="live-join" id="liveJoin">…</span>
+          </div>
+          <label>Class name<input id="liveClassName" maxlength="40" autocomplete="off"></label>
+          <label>Day<select id="liveClassDay">
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option>
+            <option>Friday</option><option>Saturday</option><option>Sunday</option>
+          </select></label>
+          <button type="button" class="tk-btn" id="liveClassSave">Save class</button>
+          <p class="live-note" id="liveClassNote" role="status"></p>
+          <div class="live-roster-files">
+            <button type="button" class="tk-btn tk-btn--ghost" id="liveExportCsv">Download progress</button>
+            <button type="button" class="tk-btn tk-btn--ghost" id="liveBackup">Download backup</button>
+            <label class="tk-btn tk-btn--ghost">Restore backup<input type="file" id="liveRestore" accept="application/json,.json" hidden></label>
+          </div>
+        </div>
+        <div class="live-roster-main">
+          <div class="live-add-row">
+            <label>First name<input id="liveKidFirst" maxlength="24" autocomplete="off"></label>
+            <label>Surname letter<input id="liveKidInitial" maxlength="2" autocomplete="off"></label>
+            <label>Grade<select id="liveKidGrade">
+              <option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option>
+              <option>6</option><option>7</option><option>8</option><option>9</option>
+            </select></label>
+            <button type="button" class="tk-btn tk-btn--go" id="liveKidAdd">Add child</button>
+          </div>
+          <details class="live-paste">
+            <summary>Paste a list of children</summary>
+            <textarea id="liveKidPaste" placeholder="Amahle, 4&#10;Thabo K, 2"></textarea>
+            <button type="button" class="tk-btn" id="liveKidImport">Add the list</button>
+          </details>
+          <p class="live-note" id="liveKidNote" role="status"></p>
+          <div class="live-kid-table-wrap">
+            <table class="live-kid-table" id="liveKidTable">
+              <thead><tr><th>Name</th><th>Surname</th><th>Grade</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="live-arcade-body">
-      <div>
-        <h3>Launched games</h3>
-        <div class="live-carts" id="liveCarts"></div>
-        <p class="tk-small" id="liveNotLaunched"></p>
-      </div>
-      <div>
-        <h3>Who plays whose game</h3>
-        <ul class="live-pairs" id="livePairs"></ul>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <div class="live-layout" id="liveMonitor">
-    <main class="live-main">
-      <div class="live-pills" id="livePills"></div>
-      <div class="live-lanes" id="liveLanes"></div>
-    </main>
-    <aside class="cue-panel tk-card" id="cuePanel">
-      <h2 class="tk-h1">Cue card</h2>
-      <ol id="cueList"></ol>
-      <h2 class="tk-h1">Firefly patterns</h2>
-      <p class="tk-small">Classmates can play a pattern from this board.</p>
-      <div id="livePatterns" class="live-patterns"></div>
-    </aside>
+    <section class="live-panel tk-card live-dash" id="liveDashPanel" hidden aria-labelledby="liveDashTitle">
+      <div class="live-panel-head">
+        <div>
+          <h2 class="tk-h1" id="liveDashTitle">Market Dash race</h2>
+          <p class="tk-small">A team typing race on the class Wi-Fi. Children open Race on their laptops and join with their name.</p>
+        </div>
+        <button type="button" class="tk-btn live-close">Back to the class</button>
+      </div>
+      <iframe class="live-dash-frame" id="liveDashFrame" title="Market Dash race controls"></iframe>
+    </section>
+
+    <section class="live-panel tk-card" id="liveLeaderPanel" hidden aria-labelledby="liveLeaderTitle">
+      <div class="live-panel-head">
+        <h2 class="tk-h1" id="liveLeaderTitle">Leaderboards</h2>
+        <p class="tk-small">One board per grade. A child only ever sees their own grade.</p>
+        <button type="button" class="tk-btn live-close">Back to the class</button>
+      </div>
+      <div class="live-lb-tabs" id="liveLeaderTabs" role="tablist"></div>
+      <ol class="live-lb-list" id="liveLeaderList"></ol>
+    </section>
+
+    <section class="live-panel tk-card" id="liveTeamsPanel" hidden>
+      <div class="live-panel-head">
+        <div>
+          <h2 class="tk-h1">Teams</h2>
+          <p class="tk-small">Tables for the class board. Auto-balance mixes grades.</p>
+        </div>
+        <button type="button" class="tk-btn tk-btn--go" id="liveTeamsAuto">Auto-balance</button>
+        <button type="button" class="tk-btn live-close">Back to the class</button>
+      </div>
+      <div id="liveTeamsLanes" class="live-teams"></div>
+    </section>
+
+    <section class="live-panel tk-card" id="liveBoardsPanel" hidden>
+      <div class="live-panel-head">
+        <div>
+          <h2 class="tk-h1">Projector names</h2>
+          <p class="tk-small">Named top 5 stays off until you turn it on. Only Grades 7–9 who opt in show a name. Grades 1–6 never show names.</p>
+        </div>
+        <button type="button" class="tk-btn live-close">Back to the class</button>
+      </div>
+      <div class="live-step-row">
+        <button type="button" class="tk-btn" data-board="off">Off</button>
+        <button type="button" class="tk-btn tk-btn--go" data-board="teams">Teams</button>
+        <button type="button" class="tk-btn" data-board="names">Teams + names</button>
+      </div>
+      <div id="liveBoardHide" class="live-step-row"></div>
+    </section>
+
+    <section class="live-panel tk-card live-arcade" id="liveArcadePanel" hidden>
+      <div class="live-arcade-head">
+        <div>
+          <h2 class="tk-h1">Arcade Launch · Play-Swap</h2>
+          <p class="tk-small">Every laptop opens a classmate's launched game, never their own. Grades 1–3 get a game marked easy.</p>
+        </div>
+        <p class="live-swap-state" id="liveSwapState">Play-Swap is off</p>
+        <div class="live-swap-controls">
+          <button type="button" class="tk-btn tk-btn--go" id="liveSwapStart">Start Play-Swap</button>
+          <button type="button" class="tk-btn" id="liveSwapNext">Next round</button>
+          <button type="button" class="tk-btn" id="liveSwapStop">Stop</button>
+          <button type="button" class="tk-btn live-close">Back to the class</button>
+        </div>
+      </div>
+      <p class="live-note" id="liveSwapNote" role="status"></p>
+      <div class="live-arcade-body">
+        <div>
+          <h3>Launched games</h3>
+          <div class="live-carts" id="liveCarts"></div>
+          <p class="tk-small" id="liveNotLaunched"></p>
+        </div>
+        <div>
+          <h3>Who plays whose game</h3>
+          <ul class="live-pairs" id="livePairs"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="live-panel tk-card" id="liveSettingsPanel" hidden aria-labelledby="liveSettingsTitle">
+      <div class="live-panel-head">
+        <h2 class="tk-h1" id="liveSettingsTitle">Teacher code &amp; data</h2>
+        <button type="button" class="tk-btn live-close">Back to the class</button>
+      </div>
+      <div class="live-settings">
+        <div class="live-settings-card">
+          <h3>Teacher code</h3>
+          <p class="live-code-state" id="liveCodeState">The teacher code is on.</p>
+          <p class="tk-small">It opens locked levels, the Teacher pass on a child's screen and this dashboard. It is saved in this browser only.</p>
+          <div class="live-code-pair">
+            <label for="liveNewCode">New code</label>
+            <input id="liveNewCode" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
+            <label for="liveNewCode2">Type it again</label>
+            <input id="liveNewCode2" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
+          </div>
+          <div class="live-step-row">
+            <button type="button" class="tk-btn tk-btn--go" id="liveSaveCode">Save new code</button>
+            <button type="button" class="tk-btn" id="liveResetCode">Reset to thinka</button>
+            <button type="button" class="tk-btn tk-btn--ghost" id="liveRemoveCode">Turn the code off</button>
+          </div>
+          <p class="live-note" id="liveCodeNote" role="status"></p>
+        </div>
+        <div class="live-settings-card live-danger-card">
+          <h3>Clear data on this laptop</h3>
+          <p class="tk-small">Deletes saved games, stars, scores and level unlocks in this browser. Children signed in to the class keep their progress on the class laptop. The teacher code stays.</p>
+          <button type="button" class="tk-btn live-danger" id="liveClearData">Clear data…</button>
+          <p class="live-note" id="liveClearNote" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="live-layout" id="liveMonitor">
+      <main class="live-main">
+        <div class="live-pills" id="livePills"></div>
+        <div class="live-lanes" id="liveLanes"></div>
+      </main>
+      <aside class="cue-panel tk-card" id="cuePanel">
+        <h2 class="tk-h1">Cue card</h2>
+        <ol id="cueList"></ol>
+        <h2 class="tk-h1">Firefly patterns</h2>
+        <p class="tk-small">Classmates can play a pattern from this board.</p>
+        <div id="livePatterns" class="live-patterns"></div>
+      </aside>
+    </div>
+  </div>
   </div>
   <aside class="live-drawer tk-card" id="liveDrawer" hidden>
     <button type="button" class="tk-btn" id="liveDrawerClose">Close</button>
@@ -135,10 +281,23 @@
     <p id="liveDrawerNote"></p>
     <div id="liveDrawerSessions"></div>
   </aside>
+  <script>
+    // src/thinka.config.js is a Closure file; this page loads it uncompiled.
+    var goog = window.goog || {};
+    goog.provide = goog.provide || function(name) {
+      var obj = window;
+      name.split('.').forEach(function(part) {
+        obj[part] = obj[part] || {};
+        obj = obj[part];
+      });
+    };
+    goog.require = goog.require || function() {};
+  </script>
+  <script src="src/thinka.config.js"></script>
+  <script src="common/teacher_code.js"></script>
   <script src="common/thinka-bot.js"></script>
   <script src="common/thinka_rewards.js"></script>
   <script src="common/class_wizard.js"></script>
-  <script src="src/thinka.config.js"></script>
   <script src="lessons/outline.js"></script>
   <script src="common/term-calendar.js"></script>
   <script src="live.js"></script>

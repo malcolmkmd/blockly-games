@@ -67,7 +67,8 @@ test('saving rewards does not rewrite lesson stars', () => {
 
 test('hub has a badge shelf for signed-in children', () => {
   const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
-  assert.match(hub, /badgeShelf/);
+  assert.match(hub, /id="myProgress"/);
+  assert.doesNotMatch(hub, /badgeShelf/);
   assert.match(hub, /thinka_rewards\.js/);
 });
 
@@ -113,7 +114,8 @@ test('first-run wizard and duplicate drawer are on the teacher pages', () => {
   const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
   assert.match(live, /class_wizard\.js/);
   assert.match(hub, /class_wizard\.js/);
-  assert.match(hub, /editClass/);
+  // Class edits live on the Teacher Dashboard (Step 1, Class & children).
+  assert.match(live, /id="liveRosterPanel"/);
   assert.match(live, /liveDrawer/);
 });
 

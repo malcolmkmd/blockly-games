@@ -84,6 +84,18 @@
       }
       ghost.style.left = (event.clientX - 24) + 'px';
       ghost.style.top = (event.clientY - 18) + 'px';
+      if (opts.onOver) {
+        var over = null;
+        var list = zoneList();
+        var k;
+        for (k = 0; k < list.length; k++) {
+          if (hits(rectOf(list[k]), event.clientX, event.clientY)) {
+            over = list[k];
+            break;
+          }
+        }
+        opts.onOver(item, over);
+      }
     }
 
     function onUp(event) {
@@ -92,7 +104,12 @@
       item.removeEventListener('pointerup', onUp);
       item.removeEventListener('pointercancel', onUp);
       clearGhost();
+      if (opts.onOver) {
+        opts.onOver(item, null);
+      }
       if (moved) {
+        // The browser still fires a click after a drag; handlers can skip it.
+        item._kitDragEnd = Date.now();
         dropAt(event.clientX, event.clientY);
         armed = false;
         return;
@@ -209,6 +226,9 @@
 
   root.ThinkaKit = {
     enableDrag: enableDrag,
+    justDragged: function(item) {
+      return !!(item && item._kitDragEnd && Date.now() - item._kitDragEnd < 500);
+    },
     bindZones: bindZones,
     routeSignal: routeSignal,
     layoutGuard: layoutGuard,

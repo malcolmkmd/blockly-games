@@ -968,6 +968,17 @@ async function layoutSweep(cdp, base) {
 // ---------------------------------------------------------------------------
 // The in-class launch: Play-Swap from the live board.
 
+/** The Teacher Dashboard opens behind the teacher code (a masked text box). */
+async function teacherLogin(cdp) {
+  await chrome.waitFor(cdp, "document.getElementById('liveGate')", 8000);
+  if (await chrome.evaluate(cdp, "!document.getElementById('liveGate').hidden")) {
+    await chrome.evaluate(cdp, "document.getElementById('liveGateCode').focus()");
+    await cdp.send('Input.insertText', {text: 'thinka'});
+    await chrome.click(cdp, '#liveGateGo');
+    await chrome.waitFor(cdp, "document.getElementById('liveGate').hidden", 4000);
+  }
+}
+
 async function playSwap(cdp, base, port, dataDir, classId) {
   // Two more launched carts in the class (a Grade 5 and a Grade 6), seeded as those children.
   for (const [kid, theme, title] of [['Naledi', 'karoo-dusk', 'Dust Devil'], ['Zanele', 'fynbos-neon', 'Bee Line']]) {
@@ -980,10 +991,13 @@ async function playSwap(cdp, base, port, dataDir, classId) {
     await signOut(cdp);
   }
 
-  // The facilitator opens the live board and starts Play-Swap: no terminal.
+  // The teacher opens the Teacher Dashboard and starts Play-Swap: no terminal.
   await chrome.go(cdp, base + '/live.html');
+  await teacherLogin(cdp);
   await chrome.waitFor(cdp, "document.getElementById('liveClassPick') && document.getElementById('liveClassPick').options.length > 0", 8000);
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
+  // Play-Swap shows on the dashboard because 2 or more children launched a game.
+  await chrome.waitFor(cdp, "!document.getElementById('liveArcade').hidden", 8000);
   await tap(cdp, '#liveArcade');
   await chrome.waitFor(cdp, "document.querySelectorAll('.live-cart').length === 3", 8000);
   await tap(cdp, '#liveSwapStart');
@@ -1059,8 +1073,10 @@ async function playSwap(cdp, base, port, dataDir, classId) {
   await shot(cdp, 'w8-playswap-gr2.png');
   await signOut(cdp);
   await chrome.go(cdp, base + '/live.html');
+  await teacherLogin(cdp);
   await chrome.waitFor(cdp, "document.getElementById('liveClassPick') && document.getElementById('liveClassPick').options.length > 0", 8000);
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
+  await chrome.waitFor(cdp, "!document.getElementById('liveArcade').hidden", 8000);
   await tap(cdp, '#liveArcade');
   await chrome.waitFor(cdp, "!!document.querySelector('.live-helpful')", 8000);
   await tap(cdp, '.live-helpful');

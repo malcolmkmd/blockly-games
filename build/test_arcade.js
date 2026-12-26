@@ -661,25 +661,40 @@ test('the hub knows about Arcade and sizes it from the real curriculum', () => {
   assert.deepStrictEqual(plain(declared), plain(Levels.storageNames()),
       'index/hub.js has stale Arcade progress metadata');
   assert.match(hub, /'arcade'/);
-  assert.match(hub, /ARCADE_EXTRA_KEYS/);
 });
 
-test('hub Clear data removes the leaderboard and the player name', () => {
+test('Clear data lives on the Teacher Dashboard only and removes the leaderboard and the player name', () => {
   const hub = read('appengine/index/hub.js');
-  const keys = vm.runInNewContext(
-      '(' + hub.match(/var ARCADE_EXTRA_KEYS = (\[[^\]]*\]);/)[1] + ')');
-  assert.ok(keys.indexOf(Board.SCORES_KEY) !== -1,
-      'Clear data would leave ' + Board.SCORES_KEY + ' behind');
-  assert.ok(keys.indexOf(Board.PLAYER_KEY) !== -1,
-      'Clear data would leave ' + Board.PLAYER_KEY + ' behind');
-  assert.ok(keys.indexOf('arcade_curriculum') !== -1,
-      'Clear data would leave the curriculum stamp behind');
-  // The purge has to actually run inside clearData.
-  const clearData = hub.match(/function clearData\(\)[\s\S]*?\n  \}/)[0];
-  assert.match(clearData, /ARCADE_EXTRA_KEYS/);
-  // How-to cards are stored as arcade_pop_explained and the same suffix
-  // on the other zones, which this loop already removes.
-  assert.match(clearData, /_explained/);
+  const page = read('appengine/index.html');
+  // Kids can never wipe their progress or game cart from the hub.
+  assert.doesNotMatch(page, /clearData|Clear data/);
+  assert.doesNotMatch(hub, /function clearData|clearDataPara/);
+  // The dashboard clears this laptop behind the teacher code.
+  const live = read('appengine/live.js');
+  const clear = live.match(/\$\('liveClearData'\)\.onclick = function\(\) \{[\s\S]*?\n  \};/)[0];
+  assert.match(clear, /TC\.ask\(/);
+  assert.match(clear, /confirmOnly: true/);
+  assert.match(clear, /clearStudentProgress\(\)/);
+  // clearStudentProgress removes every key but the teacher code, so the
+  // Arcade board, player name, curriculum stamp and how-to cards all go.
+  const data = {thinkaTeacherPassword: 'x'};
+  data[Board.SCORES_KEY] = '{}';
+  data[Board.PLAYER_KEY] = 'Amahle';
+  data.arcade_curriculum = '6';
+  data.arcade_pop_explained = '1';
+  data.arcade_pop1 = '1';
+  const storage = {
+    get length() { return Object.keys(data).length; },
+    key(i) { return Object.keys(data)[i]; },
+    getItem(k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+    setItem(k, v) { data[k] = String(v); },
+    removeItem(k) { delete data[k]; },
+  };
+  const ctx = {window: {localStorage: storage}, goog: {provide() {}, require() {}}};
+  ctx.window.ThinkaConfig = {};
+  vm.runInNewContext('var ThinkaConfig = window.ThinkaConfig;' + read('appengine/src/thinka.config.js'), ctx);
+  assert.strictEqual(ctx.window.ThinkaConfig.clearStudentProgress(), true);
+  assert.deepStrictEqual(Object.keys(data), ['thinkaTeacherPassword']);
 });
 
 test('Arcade is a first-class game in the hub and the build', () => {

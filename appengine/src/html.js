@@ -123,16 +123,16 @@ BlocklyGames.html.teacherUnlockDialog_ = function() {
 <div id="dialogTeacherUnlock" class="dialogHiddenContent thinka-unlock">
   <div class="thinka-unlock-badge" aria-hidden="true"></div>
   <div id="teacherUnlockTitle" class="thinka-unlock-title">This level is locked</div>
-  <div class="thinka-unlock-copy">Ask a teacher to type the password to play it.</div>
-  <form id="teacherUnlockForm" style="margin: 1em;">
-    <label for="teacherUnlockPassword">Password:</label>
-    <input type="password" id="teacherUnlockPassword" autocomplete="off" spellcheck="false">
+  <div class="thinka-unlock-copy">Ask your teacher to type the teacher code.</div>
+  <div id="teacherUnlockForm" class="thinka-unlock-form" role="group" aria-label="Teacher code" style="margin: 1em;">
+    <label for="teacherUnlockPassword">Teacher code:</label>
+    <input id="teacherUnlockPassword" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" style="-webkit-text-security: disc; letter-spacing: .12em;">
     <div id="teacherUnlockError"></div>
     <div class="farSide" style="padding: 1ex 0 0">
       <button type="button" id="teacherUnlockCancel">${BlocklyGames.esc(Blockly.Msg['DIALOG_CANCEL'])}</button>
-      <button type="submit" class="primary" id="teacherUnlockOk">${BlocklyGames.esc(Blockly.Msg['DIALOG_OK'])}</button>
+      <button type="button" class="primary" id="teacherUnlockOk">${BlocklyGames.esc(Blockly.Msg['DIALOG_OK'])}</button>
     </div>
-  </form>
+  </div>
 </div>
 `;
 };

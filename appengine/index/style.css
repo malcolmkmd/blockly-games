@@ -56,16 +56,23 @@ body.thinka-hub {
   display: none;
 }
 
-body.is-student .thinka-teacher-link,
-body.is-student .thinka-foot a[href="class.html"] {
+body.is-student .thinka-teacher-link {
   display: none;
+}
+
+.hub-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 16px;
+  margin: 8px 28px 8px;
+  align-items: stretch;
 }
 
 .today-card {
   display: grid;
-  grid-template-columns: minmax(320px, 46%) 1fr;
+  grid-template-columns: minmax(300px, 46%) 1fr;
   gap: 0;
-  margin: 8px 28px 8px;
+  margin: 0;
   padding: 0;
   overflow: hidden;
   position: relative;
@@ -153,114 +160,6 @@ body.is-student .thinka-foot a[href="class.html"] {
 
 .lesson-step.is-on i {
   background: var(--ember);
-}
-
-.term-map {
-  display: flex;
-  gap: 6px;
-  list-style: none;
-  margin: 4px 28px 8px;
-  padding: 0;
-  overflow: auto;
-}
-
-.term-map li {
-  flex: 1;
-  min-width: 64px;
-  text-align: center;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--paper-1);
-  padding: 4px 6px;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.term-map li.is-now {
-  background: var(--ember-tint);
-  box-shadow: 0 0 0 3px var(--ember);
-}
-
-.badge-shelf {
-  margin: 8px 28px 0;
-  padding: 10px 14px;
-}
-
-.shelf-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.shelf-find {
-  margin-left: auto;
-}
-
-.badge-shelf.is-open .shelf-grid {
-  display: grid;
-}
-
-.badge-shelf:not(.is-open) .shelf-grid {
-  display: none;
-}
-
-.shelf-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.shelf-head h2 {
-  margin: 0;
-  font-family: var(--f-display);
-}
-
-.shelf-head p {
-  margin: 0;
-  font-weight: 800;
-}
-
-.shelf-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.shelf-badge {
-  border: 2px solid var(--ink);
-  border-radius: 14px;
-  padding: 10px;
-  background: var(--paper-2);
-  min-height: 108px;
-}
-
-.shelf-badge.is-earned {
-  background: var(--paper-1);
-  box-shadow: 0 3px 0 var(--ink);
-}
-
-.shelf-badge strong,
-.shelf-badge span {
-  display: block;
-}
-
-.shelf-badge span {
-  color: var(--ink-2);
-  font-size: 14px;
-  margin-top: 4px;
-}
-
-.shelf-patch {
-  display: block;
-  width: 28px;
-  height: 32px;
-  margin-bottom: 6px;
-  background: var(--badge, var(--sun));
-  border: 2px solid var(--ink);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 
 .shelf-title {
@@ -401,16 +300,6 @@ body.is-student .thinka-foot a[href="class.html"] {
   .today-copy {
     padding: 12px 18px 16px;
     gap: 6px;
-  }
-  .term-map {
-    display: none;
-  }
-  .badge-shelf {
-    margin-top: 6px;
-    padding: 6px 12px;
-  }
-  .shelf-head h2 {
-    font-size: 18px;
   }
   .today-copy .tk-hero {
     font-size: 26px;
@@ -597,6 +486,14 @@ body.is-student .thinka-foot a[href="class.html"] {
   background: var(--paper-1);
   font: inherit;
   font-size: 20px;
+  /* Masked text box (never type=password, never in a form). */
+  -webkit-text-security: disc;
+  text-security: disc;
+  letter-spacing: .12em;
+}
+
+.hub-pass-form[hidden] {
+  display: none;
 }
 
 .hub-pass-msg {
@@ -606,21 +503,6 @@ body.is-student .thinka-foot a[href="class.html"] {
 
 .hub-pass-msg:empty {
   display: none;
-}
-
-/* The badge shelf stays one calm row under the lesson. */
-.badge-shelf .shelf-head h2 {
-  font-size: 18px;
-}
-
-.badge-shelf .shelf-find {
-  min-height: 40px;
-  padding: 0 14px;
-  font-size: 16px;
-}
-
-.badge-shelf .shelf-row {
-  min-height: 0;
 }
 
 .hub-pass-msg.is-retry {
@@ -685,22 +567,162 @@ body.is-student .thinka-foot a[href="class.html"] {
   }
 }
 
-.badge-shelf:not(.is-open):not([hidden]) {
+
+/* -------------------------------------------------------------------
+   Catch-up: last week's lesson first, then this week's. */
+.today-then {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.today-then[hidden] {
+  display: none;
+}
+
+body[data-catchup]:not([data-catchup=""]) #featuredKicker {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--sun-tint);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* -------------------------------------------------------------------
+   My Progress: lessons, stars, points, leaderboard spot and badges.
+   Static styles only (no hover rebuilds, no layout-changing toggles). */
+.my-progress {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.my-progress-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.my-progress-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.mp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mp-stat {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px 18px;
+  padding: 6px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-0);
+  text-align: center;
 }
 
-.badge-shelf:not(.is-open) .shelf-head {
-  justify-content: flex-start;
-  align-items: center;
+.mp-stat b {
+  font-family: var(--f-display);
+  font-size: 22px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
-.badge-shelf:not(.is-open) .shelf-row {
-  flex: 1 1 auto;
+.mp-stat span {
+  font-size: 13px;
+  color: var(--ink-2);
+  font-weight: 700;
 }
 
-.badge-shelf .shelf-games {
-  flex-basis: 100%;
+.mp-stat[data-stat="lessons"] { background: var(--ember-tint); }
+.mp-stat[data-stat="stars"] { background: var(--sun-tint); }
+.mp-stat[data-stat="points"] { background: var(--sky-tint); }
+
+.mp-board {
+  display: block;
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--fyn-tint);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-badges-head {
+  margin: 0;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.mp-badges-head span {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.mp-badges {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mp-badge {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  background: var(--paper-1);
+}
+
+.mp-badge.is-locked {
+  border-style: dashed;
+  border-color: var(--ink-3);
+  background: var(--paper-2);
+}
+
+/* Calm silhouettes for badges still to find. */
+.mp-badge.is-locked .badge-icon svg {
+  opacity: .28;
+  filter: grayscale(1);
+}
+
+.mp-badge .badge-icon,
+.mp-badge .badge-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.mp-badge .badge-lock {
+  display: none;
+}
+
+@media (max-height: 800px) {
+  .hub-row {
+    margin-top: 6px;
+    margin-bottom: 6px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hub-row {
+    grid-template-columns: 1fr;
+  }
 }

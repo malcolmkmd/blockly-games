@@ -89,7 +89,8 @@ test('live bonus status is distinct from done', () => {
   const store = read('build/class_store.py');
   assert.match(store, /'status': 'bonus'/);
   assert.match(store, /'label': 'Bonus'/);
-  const board = read('appengine/class.js');
+  // The Teacher Dashboard (live.js) shows the Bonus lane and pill.
+  const board = read('appengine/live.js');
   assert.match(board, /is-bonus/);
   assert.match(board, /Bonus /);
 });

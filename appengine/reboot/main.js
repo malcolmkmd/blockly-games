@@ -88,6 +88,10 @@
     if (grade >= 3 || band === 'foundation') {
       return 'gentle';
     }
+    // Signed in (Grades 1-2): the track comes from the grade, no question.
+    if (grade >= 1) {
+      return 'gentle';
+    }
     return saved || '';
   }
 
@@ -414,10 +418,10 @@
   }
 
   function whoCard() {
-    shell('Who is playing?');
+    shell('Pick your track');
     $('depotMain').innerHTML =
-        '<div class="who-card tk-card"><h2>Who is playing?</h2>' +
-        '<p>Pick a track. You can change it later on the map.</p>' +
+        '<div class="who-card tk-card"><h2>Pick your track</h2>' +
+        '<p>Younger players pick Gentle. You can change it later on the map.</p>' +
         '<button type="button" class="tk-btn tk-btn--go" id="pickYoung">Younger · Gentle</button> ' +
         '<button type="button" class="tk-btn" id="pickOlder">Older · Standard</button></div>';
     $('pickYoung').onclick = function() {

@@ -4,9 +4,9 @@ Thinka’s classroom fork of [Google Blockly Games](https://github.com/google/bl
 
 This product is **offline-first**. After a build, the games run from a local folder or ZIP. There is no App Engine backend, no gallery, and no runtime network.
 
-The shared teacher password (built-in default `thinka`) unlocks sequential level locks. A teacher can change or remove it from the **Teacher** link on the hub (`appengine/teacher.html`). That choice is stored in this browser’s `localStorage` on this computer. With the password removed, locked levels open with no password prompt.
+The shared teacher code (built-in default `thinka`) unlocks sequential level locks. A teacher can change or remove it on the **Teacher Dashboard** (`appengine/live.html`, **Teacher code & data**), reached from the **Teacher** link on the hub. That choice is stored in this browser’s `localStorage` on this computer. With the code removed, locked levels open with no code prompt. Every teacher code box is a masked text input outside any form (never `type="password"`, never `window.prompt`), so shared laptops never offer to save it.
 
-**Start Class** also keeps a class roster on the teacher laptop. Students on the classroom Wi-Fi open the games address, tap their class, then tap their name and confirm "Yes, that's me". There is no PIN and no picture password. Progress for the signed-in student is stored in `data/thinka-class.json` next to the Start Class launcher and follows that child to another laptop. Solo play from **START HERE** does not ask for a name and keeps progress in that browser only. The class roster page is `appengine/class.html`, behind the teacher password. Start Class opens the live board at `appengine/live.html`.
+**Start Class** also keeps a class roster on the teacher laptop. Students on the classroom Wi-Fi open the games address, tap their class, then tap their name and confirm "Yes, that's me". There is no PIN and no picture password. Progress for the signed-in student is stored in `data/thinka-class.json` next to the Start Class launcher and follows that child to another laptop. Solo play from **START HERE** does not ask for a name and keeps progress in that browser only. Start Class opens the **Teacher Dashboard** at `appengine/live.html`, behind the teacher code. It is the one teacher page, in three steps: (1) pick or create the class and manage the children inline (add, rename, change grade, move, remove, class code, backup); (2) start this week's lesson and run the Market Dash race inline; (3) watch the class, give games passes, see per-grade leaderboards, open parent reports, and run Play-Swap (shown only once two or more children have launched a game). The old `teacher.html`, `class.html` and `facilitator.html` redirect to it.
 
 The hub **Start Today's Lesson** opens `appengine/lesson-play.html`. Term 1 has eight weeks. Week 1 is Knowing Your Computer in The Workshop, with a different track for Foundation, Intermediate and Senior. Week 5 keeps the Sequencing explainer and Maze. Lesson ids are `t1w1` … `t1w8`. Old `w1` keys migrate to `t1w5`. Fast finishers can tap **Keep going** for a bonus track that does not change mastery stars.
 
@@ -146,19 +146,18 @@ These needed a server or the internet at runtime and are gone:
 
 What stays: gameplay, sequential locks, teacher password, local progress, language packs, local assets after `make deps`.
 
-## Teacher password
+## Teacher code
 
-Open the games hub and use the small **Teacher** link in the footer (not a game tile). That page is `teacher.html`.
+Open the games hub and use the small **Teacher** link. It opens the Teacher Dashboard (`live.html`); **Teacher code & data** in its header holds these settings. (`teacher.html` redirects there.)
 
-- **Fresh browser:** the password is the built-in one, `thinka` (`ThinkaConfig.TEACHER_PASSWORD` in `appengine/src/thinka.config.js`). You do not need to edit that file or rebuild to change it for one computer.
-- **Change it:** enter the current password, then type the new one twice. It is saved as a salted SHA-256 hash in `localStorage` (`thinkaTeacherPassword`). The page uses `crypto.subtle` when the browser provides it, including under `file://` when that API is there, and a small JavaScript SHA-256 otherwise. The password text is not stored.
-- **Reset to default:** enter the current password, then **Reset to default (thinka)**. That clears the saved choice. The built-in password `thinka` works again, and locked levels ask for it.
-- **Remove it:** enter the current password, then **Remove password**. The page stores an explicit `off` flag. Locked levels, locked Maze topics, and locked Arcade levels and zones then open straight away — the password dialog does not appear. In Reboot, Part 2 is offered from the title screen as well. Race is a live class race and does not use this password.
-- **Turn it back on:** with the password off, the settings page opens directly. Set a new password there.
-- **This computer only:** the note on the page says the setting applies to this browser on this computer. The password stays on that computer, in that browser. Solo play progress stays there too. A class hosted with Start Class keeps each child's progress in `data/thinka-class.json` on the teacher laptop.
-- **Class roster:** the same page links to the roster. Create a class (name and grade), add students, import a CSV (`First name, surname initial`), move or remove a student, and reset a picture password or PIN. The progress table is per student, by game and lesson. Download a CSV or a backup of the whole data file, and restore that file from a USB stick.
-- **Reset progress:** the same page can clear student solutions, stars, scores, and unlocks on this computer. The password setting stays. The hub **Clear data** button also leaves the password alone.
-- Forgetting a custom password: use **Reset to default (thinka)** on that page, or clear this site’s data for Thinka Games in the browser. The built-in password `thinka` comes back. This is a classroom soft gate, not authentication.
+- **Fresh browser:** the code is the built-in one, `thinka` (`ThinkaConfig.TEACHER_PASSWORD` in `appengine/src/thinka.config.js`). You do not need to edit that file or rebuild to change it for one computer.
+- **Change it:** type the new code twice, then confirm with the current code. It is saved as a salted SHA-256 hash in `localStorage` (`thinkaTeacherPassword`). The page uses `crypto.subtle` when the browser provides it, and a small JavaScript SHA-256 otherwise. The code text is not stored.
+- **Reset to thinka:** confirm with the current code. That clears the saved choice and `thinka` works again.
+- **Turn the code off:** stores an explicit `off` flag. Locked levels, locked Maze topics, and locked Arcade levels and zones then open straight away. Race is a live class race and does not use this code.
+- **This computer only:** the setting applies to this browser on this computer. A class hosted with Start Class keeps each child's progress in `data/thinka-class.json` on the teacher laptop.
+- **Clear data:** only on the Teacher Dashboard, behind the teacher code. It clears saved games, stars, scores and unlocks in this browser; the teacher code stays. There is no Clear data button on any student screen.
+- **No autofill:** every teacher code box is a masked text input (`-webkit-text-security: disc`) in a plain `div` dialog, with autocomplete, autocorrect and password managers turned off.
+- Forgetting a custom code: clear this site’s data for Thinka Games in the browser. The built-in code `thinka` comes back. This is a classroom soft gate, not authentication.
 
 ## License
 

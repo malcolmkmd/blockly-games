@@ -1,13 +1,18 @@
 /**
- * Teacher live board. Start Class serves this page.
+ * Teacher Dashboard: the one teacher page. Start Class serves it.
  *
- * Three steps, top to bottom:
- *   1. Pick (or create) the class.
- *   2. Pick the week and Start Today's Lesson.
- *   3. Run the class: watch the lanes, give games passes, Play-Swap
- *      (Week 8), leaderboards and parent reports.
- * Nothing needs a class picked silently: a button that needs a class sends
- * the facilitator back to Step 1 with a visible note.
+ * Three steps, left to right, and one work area under them:
+ *   1. Pick (or create) the class. Class & children edits the roster inline
+ *      (add, rename, change grade, move, remove, class code, backup).
+ *   2. Pick the week and Start Today's Lesson. Market Dash runs inline.
+ *   3. Run the class: watch the lanes, give games passes, per-grade
+ *      leaderboards, parent reports, and Play-Swap once two or more
+ *      children have launched a game.
+ * Teacher code & data (header) changes the code and clears this laptop.
+ * Panels open in the work area one at a time, so the page never scrolls at
+ * 1366x768. A button that needs a class sends the teacher back to Step 1
+ * with a visible note. The page opens behind the teacher code (a div
+ * dialog with a masked text box, so browsers never offer to save it).
  */
 'use strict';
 
@@ -19,6 +24,9 @@
   var loaded = false;
   var lastReport = null;
   var weekTouched = false;
+  var openPanel = '';
+  var PANELS = ['liveRosterPanel', 'liveDashPanel', 'liveLeaderPanel', 'liveTeamsPanel',
+    'liveBoardsPanel', 'liveArcadePanel', 'liveSettingsPanel'];
 
   function $(id) {
     return document.getElementById(id);
@@ -71,7 +79,7 @@
   var alertTimer = null;
 
   /**
-   * Send the facilitator to Step 1: scroll there, focus the next control,
+   * Send the teacher to Step 1: scroll there, focus the next control,
    * outline the step and say what to do. Used by every button that needs a
    * class, so none of them fails quietly.
    */
@@ -156,13 +164,32 @@
     }
     $('liveStep3Note').textContent = !hasClass ? 'Do step 1 first.' :
         'Walk over to anyone marked Needs help. Tap a child for a pass.';
-    ['livePassAll', 'liveArcade', 'liveBoardLink', 'liveReports', 'liveTeams', 'liveBoards'].forEach(function(id) {
+    ['livePassAll', 'liveArcade', 'liveBoardLink', 'liveReports', 'liveTeams', 'liveBoards', 'liveDash'].forEach(function(id) {
       var el = $(id);
       if (el) {
         el.setAttribute('aria-disabled', hasClass ? 'false' : 'true');
       }
     });
-    $('liveMonitor').hidden = !hasClass;
+    paintSwapButton();
+    $('liveMonitor').hidden = !hasClass || !!openPanel;
+  }
+
+  /** Play-Swap shows only once two or more children in the class launched a game. */
+  function swapReady() {
+    var record = currentClass();
+    if (lastReport && lastReport['class'] && record && lastReport['class'].id === record.id) {
+      return !!lastReport.playswapReady;
+    }
+    return !!(record && Number(record.launchedGames || 0) >= 2);
+  }
+
+  function paintSwapButton() {
+    var btn = $('liveArcade');
+    var ready = online && !!currentClass() && swapReady();
+    btn.hidden = !ready;
+    if (!ready && openPanel === 'liveArcadePanel') {
+      showPanel('');
+    }
   }
 
   function partName(part) {
@@ -223,7 +250,6 @@
       li.children[1].textContent = item.text;
       list.appendChild(li);
     });
-    $('liveCueLink').href = 'facilitator.html?week=' + week;
   }
 
   var OPEN_WORDS = {lesson: 'Lesson done', pass: 'Games pass', code: 'Teacher code'};
@@ -236,8 +262,8 @@
     var lesson = lessonFor(week) || {concept: 'Knowing Your Computer', world: 'workshop'};
     var groups = {needs_help: [], working: [], bonus: [], done: [], away: []};
     var summary = (report && report.liveSummary) || {};
-    $('liveClass').textContent = (report['class'] && report['class'].name) || 'Facilitator';
-    $('liveToday').textContent = today.week ? 'Today: Week ' + week + ' · ' + (lesson.concept || '') : 'Live board';
+    $('liveClass').textContent = (report['class'] && report['class'].name) || 'Teacher Dashboard';
+    $('liveToday').textContent = today.week ? 'Today: Week ' + week + ' · ' + (lesson.concept || '') : 'Teacher Dashboard';
     paused = !!today.paused;
     $('livePause').textContent = paused ? 'Resume' : 'Pause everyone';
     var all = !!(report && report.passAll);
@@ -267,7 +293,7 @@
     var host = $('liveLanes');
     host.innerHTML = '';
     if (!students.length) {
-      host.innerHTML = '<p class="live-empty">No children in this class yet. Press Edit class in step 1 to add them.</p>';
+      host.innerHTML = '<p class="live-empty">No children in this class yet. Press Class &amp; children in step 1 to add them.</p>';
     }
     order.forEach(function(row) {
       if (!row[2].length) {
@@ -465,8 +491,8 @@
       fillWeeks(record);
       if (!record) {
         lastReport = null;
-        $('liveClass').textContent = 'Facilitator';
-        $('liveToday').textContent = 'Live board';
+        $('liveClass').textContent = 'Teacher Dashboard';
+        $('liveToday').textContent = 'Teacher Dashboard';
         paintSteps();
         return;
       }
@@ -485,7 +511,9 @@
         proj.href = 'projector.html?class=' + encodeURIComponent(classId);
       }
       $('liveReports').href = 'report.html?class=' + encodeURIComponent(classId);
-      $('liveBoardLink').href = 'leaderboard.html?from=live&class=' + encodeURIComponent(classId);
+      if (openPanel === 'liveRosterPanel') {
+        paintRosterHead();
+      }
     });
   }
 
@@ -525,9 +553,7 @@
     try {
       sessionStorage.setItem('thinkaLiveClass', classId);
     } catch (err) {}
-    ['liveTeamsPanel', 'liveBoardsPanel', 'liveArcadePanel'].forEach(function(id) {
-      $(id).hidden = true;
-    });
+    showPanel('');
     $('liveDrawer').hidden = true;
     load();
   };
@@ -550,7 +576,7 @@
   $('liveAddClass').onclick = function() { openWizard(''); };
   $('liveEditClass').onclick = function() {
     if (!needClass()) {
-      openWizard(classId);
+      togglePanel('liveRosterPanel', $('liveEditClass'));
     }
   };
 
@@ -568,7 +594,7 @@
   };
 
   // Links that need a class: guide instead of opening a page with nothing on it.
-  ['liveBoardLink', 'liveReports'].forEach(function(id) {
+  ['liveReports'].forEach(function(id) {
     $(id).addEventListener('click', function(event) {
       if (needClass()) {
         event.preventDefault();
@@ -576,22 +602,43 @@
     });
   });
 
-  function togglePanel(id, button) {
-    var panel = $(id);
-    var show = panel.hidden;
-    ['liveTeamsPanel', 'liveBoardsPanel', 'liveArcadePanel'].forEach(function(other) {
-      $(other).hidden = true;
+  /**
+   * Open one panel in the work area (or none: the class view). Every panel
+   * button carries data-panel, so aria-expanded always matches.
+   */
+  function showPanel(id) {
+    openPanel = id || '';
+    PANELS.forEach(function(other) {
+      var panel = $(other);
+      if (panel) {
+        panel.hidden = other !== openPanel;
+      }
     });
-    ['liveTeams', 'liveBoards', 'liveArcade'].forEach(function(other) {
-      $(other).setAttribute('aria-expanded', 'false');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-panel]'), function(btn) {
+      btn.setAttribute('aria-expanded', btn.getAttribute('data-panel') === openPanel ? 'true' : 'false');
     });
-    panel.hidden = !show;
-    button.setAttribute('aria-expanded', show ? 'true' : 'false');
-    if (show && panel.scrollIntoView) {
-      panel.scrollIntoView({block: 'nearest'});
+    $('liveMonitor').hidden = !!openPanel || !(online && currentClass());
+    if (openPanel !== 'liveDashPanel') {
+      // Leave the race page loaded only while its panel is open.
+      var frame = $('liveDashFrame');
+      if (frame && frame.getAttribute('src')) {
+        frame.removeAttribute('src');
+      }
     }
+    if (openPanel && $(openPanel).scrollIntoView) {
+      $(openPanel).scrollIntoView({block: 'nearest'});
+    }
+  }
+
+  function togglePanel(id, button) {
+    var show = openPanel !== id;
+    showPanel(show ? id : '');
     return show;
   }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.live-close'), function(btn) {
+    btn.addEventListener('click', function() { showPanel(''); });
+  });
 
   function paintTeams(students, teams) {
     var host = $('liveTeamsLanes');
@@ -718,6 +765,7 @@
     $('liveSwapState').className = 'live-swap-state' + (swap.on ? ' is-on' : '');
     $('liveSwapNext').disabled = !swap.on;
     $('liveSwapStop').disabled = !swap.on;
+    $('liveSwapStart').disabled = !swap.on && swap.ready === false;
     var host = $('liveCarts');
     host.innerHTML = '';
     if (!carts.length) {
@@ -795,7 +843,8 @@
     if (needClass()) {
       return;
     }
-    request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/playswap', {action: action}, function() {
+    request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/playswap', {action: action}, function(status, data) {
+      $('liveSwapNote').textContent = data && data.ok ? '' : ((data && data.error) || 'Could not change Play-Swap.');
       loadArcade();
     });
   }
@@ -823,14 +872,556 @@
   };
   $('liveNext').onclick = function() { control('next'); };
 
-  window.ThinkaLive = {
-    guideToStep1: guideToStep1,
-    state: function() {
-      return {classId: classId, online: online, loaded: loaded, classes: classes.length};
+  // -------------------------------------------------------------------
+  // Step 1: Class & children, inline (was class.html).
+
+  var kids = [];
+
+  function esc(text) {
+    return String(text == null ? '' : text).replace(/[&<>"]/g, function(ch) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch];
+    });
+  }
+
+  function note(id, text) {
+    var el = $(id);
+    if (el) {
+      el.textContent = text || '';
+    }
+  }
+
+  function paintRosterHead() {
+    var record = currentClass();
+    if (!record) {
+      return;
+    }
+    $('liveCode').textContent = record.code || String(record.id || '').replace(/^c_/, '').slice(0, 4).toUpperCase();
+    if (document.activeElement !== $('liveClassName')) {
+      $('liveClassName').value = record.name || '';
+    }
+    if (document.activeElement !== $('liveClassDay') && record.day) {
+      $('liveClassDay').value = record.day;
+    }
+  }
+
+  function gradeSelect(value) {
+    var html = '<select class="live-kid-grade" aria-label="Grade">';
+    var n;
+    for (n = 1; n <= 9; n++) {
+      html += '<option' + (n === Number(value) ? ' selected' : '') + '>' + n + '</option>';
+    }
+    return html + '</select>';
+  }
+
+  function paintKids() {
+    var body = $('liveKidTable').querySelector('tbody');
+    body.innerHTML = '';
+    if (!kids.length) {
+      body.innerHTML = '<tr><td colspan="4" class="live-empty">No children yet. Add a name and a grade above.</td></tr>';
+    }
+    kids.forEach(function(kid) {
+      var tr = document.createElement('tr');
+      tr.setAttribute('data-kid', kid.id);
+      tr.innerHTML = '<td><input class="live-kid-first" maxlength="24" autocomplete="off" aria-label="First name"></td>' +
+          '<td><input class="live-kid-initial" maxlength="2" autocomplete="off" aria-label="Surname letter"></td>' +
+          '<td>' + gradeSelect(kid.grade) + '</td>' +
+          '<td class="live-kid-actions"><button type="button" class="tk-btn live-kid-save">Save</button>' +
+          '<select class="live-kid-move" aria-label="Move to another class"><option value="">Move to…</option></select>' +
+          '<button type="button" class="tk-btn tk-btn--ghost live-kid-remove">Remove</button></td>';
+      tr.querySelector('.live-kid-first').value = kid.firstName || '';
+      tr.querySelector('.live-kid-initial').value = kid.surnameInitial || '';
+      var move = tr.querySelector('.live-kid-move');
+      classes.forEach(function(row) {
+        if (row.id === classId) return;
+        var opt = document.createElement('option');
+        opt.value = row.id;
+        opt.textContent = row.name;
+        move.appendChild(opt);
+      });
+      move.hidden = classes.length < 2;
+      tr.querySelector('.live-kid-save').onclick = function() {
+        request('POST', '/class/api/students/' + encodeURIComponent(kid.id) + '/edit', {
+          firstName: tr.querySelector('.live-kid-first').value,
+          surnameInitial: tr.querySelector('.live-kid-initial').value,
+          grade: tr.querySelector('.live-kid-grade').value
+        }, function(status, data) {
+          note('liveKidNote', data && data.ok ? 'Saved ' + data.student.displayName + '.' :
+              ((data && data.error) || 'Could not save that child.'));
+          loadKids();
+          load();
+        });
+      };
+      move.onchange = function() {
+        if (!move.value) return;
+        request('POST', '/class/api/students/' + encodeURIComponent(kid.id) + '/move', {classId: move.value}, function() {
+          note('liveKidNote', 'Moved ' + kid.displayName + '.');
+          loadKids();
+          load();
+        });
+      };
+      var remove = tr.querySelector('.live-kid-remove');
+      remove.onclick = function() {
+        if (remove.getAttribute('data-sure') !== '1') {
+          // Two taps, no browser pop-up: the first tap asks.
+          remove.setAttribute('data-sure', '1');
+          remove.textContent = 'Tap again to remove';
+          remove.classList.add('is-sure');
+          return;
+        }
+        request('POST', '/class/api/students/' + encodeURIComponent(kid.id) + '/remove', {}, function() {
+          note('liveKidNote', 'Removed ' + kid.displayName + '.');
+          loadKids();
+          load();
+        });
+      };
+      body.appendChild(tr);
+    });
+  }
+
+  function loadKids() {
+    if (!classId) {
+      kids = [];
+      paintKids();
+      return;
+    }
+    request('GET', classUrl('/students'), null, function(status, data) {
+      kids = (data && data.students) || [];
+      paintKids();
+    });
+  }
+
+  function openRoster() {
+    paintRosterHead();
+    loadKids();
+    request('GET', '/class/api/ping', null, function(status, data) {
+      $('liveJoin').textContent = (data && data.join) || (location.origin + '/');
+    });
+  }
+
+  $('liveClassSave').onclick = function() {
+    if (needClass()) return;
+    request('POST', '/class/api/classes/' + encodeURIComponent(classId), {
+      name: $('liveClassName').value,
+      day: $('liveClassDay').value
+    }, function(status, data) {
+      note('liveClassNote', data && data.ok ? 'Class saved.' : ((data && data.error) || 'Could not save the class.'));
+      load();
+    });
+  };
+
+  $('liveKidAdd').onclick = function() {
+    if (needClass()) return;
+    request('POST', classUrl('/students'), {
+      firstName: $('liveKidFirst').value,
+      surnameInitial: $('liveKidInitial').value,
+      grade: $('liveKidGrade').value
+    }, function(status, data) {
+      if (!data || !data.ok) {
+        note('liveKidNote', (data && data.error) || 'Could not add that child.');
+        return;
+      }
+      note('liveKidNote', 'Added ' + data.student.displayName + '.');
+      $('liveKidFirst').value = '';
+      $('liveKidInitial').value = '';
+      $('liveKidFirst').focus();
+      loadKids();
+      load();
+    });
+  };
+
+  $('liveKidImport').onclick = function() {
+    if (needClass()) return;
+    var rows = window.ThinkaWizard ? ThinkaWizard.parseList($('liveKidPaste').value) : [];
+    var i = 0;
+    if (!rows.length) {
+      note('liveKidNote', 'Paste one child on each line, with a grade.');
+      return;
+    }
+    function next() {
+      if (i >= rows.length) {
+        note('liveKidNote', 'Added ' + rows.length + (rows.length === 1 ? ' child.' : ' children.'));
+        $('liveKidPaste').value = '';
+        loadKids();
+        load();
+        return;
+      }
+      request('POST', classUrl('/students'), rows[i++], next);
+    }
+    next();
+  };
+
+  function saveBlob(filename, text, type) {
+    var blob = new Blob([text], {type: type});
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function getText(url, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        done(xhr.status, xhr.responseText);
+      }
+    };
+    xhr.send(null);
+  }
+
+  $('liveExportCsv').onclick = function() {
+    if (needClass()) return;
+    getText('/class/api/export.csv?classId=' + encodeURIComponent(classId), function(status, text) {
+      if (status === 200) saveBlob('thinka-progress.csv', text, 'text/csv');
+    });
+  };
+  $('liveBackup').onclick = function() {
+    getText('/class/api/backup', function(status, text) {
+      if (status !== 200) return;
+      saveBlob('thinka-class-backup.json', text, 'application/json');
+      note('liveClassNote', 'Backup downloaded. Copy it to a USB stick.');
+    });
+  };
+  $('liveRestore').onchange = function(event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function() {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', '/class/api/restore', true);
+      xhr.onreadystatechange = function() {
+        var data = null;
+        if (xhr.readyState !== 4) return;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+        note('liveClassNote', data && data.ok ? 'Restored ' + data.classes + ' classes and ' + data.students + ' children.' :
+            ((data && data.error) || 'Could not restore that file.'));
+        load();
+      };
+      xhr.send(String(reader.result || ''));
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+
+  // -------------------------------------------------------------------
+  // Step 2: Market Dash, inline. The race host runs in a frame here.
+
+  $('liveDash').onclick = function() {
+    if (needClass()) {
+      return;
+    }
+    if (togglePanel('liveDashPanel', $('liveDash'))) {
+      $('liveDashFrame').src = 'race.html?host=1&embed=1';
     }
   };
 
-  paintSteps();
-  load();
-  setInterval(load, 5000);
+  // -------------------------------------------------------------------
+  // Step 3: per-grade leaderboards, inline.
+
+  var leaderGrade = 0;
+
+  function paintLeaders(board) {
+    var grades = (board && board.grades) || {};
+    var tabs = $('liveLeaderTabs');
+    var list = $('liveLeaderList');
+    var present = Object.keys(grades).filter(function(g) { return (grades[g] || []).length; });
+    if (!leaderGrade || !grades[leaderGrade] || !grades[leaderGrade].length) {
+      leaderGrade = Number(present[0]) || 0;
+    }
+    tabs.innerHTML = '';
+    var g;
+    for (g = 1; g <= 9; g++) {
+      var tab = document.createElement('button');
+      var count = (grades[g] || []).length;
+      tab.type = 'button';
+      tab.className = 'tk-btn live-lb-tab' + (g === leaderGrade ? ' is-on' : '');
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', g === leaderGrade ? 'true' : 'false');
+      tab.setAttribute('data-grade', String(g));
+      tab.disabled = !count;
+      tab.textContent = 'Grade ' + g;
+      tab.onclick = (function(grade) {
+        return function() {
+          leaderGrade = grade;
+          paintLeaders(board);
+        };
+      })(g);
+      tabs.appendChild(tab);
+    }
+    list.innerHTML = '';
+    var rows = grades[leaderGrade] || [];
+    if (!rows.length) {
+      list.innerHTML = '<li class="live-empty">No points yet. Boards fill as children finish lessons and games.</li>';
+    }
+    var names = {};
+    ((lastReport && lastReport.students) || []).forEach(function(st) { names[st.id] = st.displayName; });
+    rows.forEach(function(row) {
+      var li = document.createElement('li');
+      li.className = 'live-lb-row';
+      li.setAttribute('data-grade', String(row.grade));
+      li.setAttribute('data-id', row.id);
+      li.innerHTML = '<b></b><strong></strong><span></span>';
+      li.children[0].textContent = '#' + row.rank;
+      // The teacher sees every name; the projector rules stay on the projector.
+      li.children[1].textContent = names[row.id] || row.name || 'Classmate';
+      li.children[2].textContent = row.points + ' points · ' + (row.stars || 0) + ' stars · ' + (row.trophies || 0) + ' trophies';
+      list.appendChild(li);
+    });
+  }
+
+  function loadLeaders() {
+    if (!classId) return;
+    request('GET', '/class/api/leaderboard?classId=' + encodeURIComponent(classId), null, function(status, board) {
+      paintLeaders(board || {});
+    });
+  }
+
+  $('liveBoardLink').onclick = function() {
+    if (needClass()) {
+      return;
+    }
+    if (togglePanel('liveLeaderPanel', $('liveBoardLink'))) {
+      loadLeaders();
+    }
+  };
+
+  // Cue card: print just the cue card for today's week.
+  $('liveCueLink').onclick = function() {
+    document.body.classList.add('is-print-cue');
+    window.print();
+    setTimeout(function() {
+      document.body.classList.remove('is-print-cue');
+    }, 500);
+  };
+
+  // -------------------------------------------------------------------
+  // Teacher code & data. Clear data lives here only, behind the code.
+
+  var TC = window.ThinkaTeacherCode;
+
+  function paintCodeState() {
+    var on = !!(window.ThinkaConfig && ThinkaConfig.isTeacherPasswordOn());
+    $('liveCodeState').textContent = on ? 'The teacher code is on.' : 'The teacher code is off. Locked levels open with no code.';
+    $('liveRemoveCode').hidden = !on;
+  }
+
+  $('liveSettings').onclick = function() {
+    if (togglePanel('liveSettingsPanel', $('liveSettings'))) {
+      paintCodeState();
+    }
+  };
+
+  $('liveSaveCode').onclick = function() {
+    var a = TC.value($('liveNewCode')).trim();
+    var b = TC.value($('liveNewCode2')).trim();
+    if (!a || !b) {
+      note('liveCodeNote', 'Type the new code in both boxes.');
+      return;
+    }
+    if (a !== b) {
+      note('liveCodeNote', 'Those two codes are not the same. Try again.');
+      TC.clear($('liveNewCode2'));
+      $('liveNewCode2').focus();
+      return;
+    }
+    TC.ask({
+      title: 'Change the teacher code',
+      copy: 'Type the current teacher code first.',
+      action: 'Change it',
+      onOk: function() {
+        ThinkaConfig.setTeacherPassword(a, function(ok) {
+          TC.clear($('liveNewCode'));
+          TC.clear($('liveNewCode2'));
+          note('liveCodeNote', ok ? 'Saved. Use the new code from now on.' : 'Could not save the code in this browser.');
+          paintCodeState();
+        });
+      }
+    });
+  };
+
+  $('liveResetCode').onclick = function() {
+    TC.ask({
+      title: 'Reset the teacher code',
+      copy: 'The code goes back to thinka. Type the current code first.',
+      action: 'Reset',
+      confirmOnly: true,
+      onOk: function() {
+        note('liveCodeNote', ThinkaConfig.resetTeacherPassword() ? 'Reset. The teacher code is thinka again.' :
+            'Could not reset the code in this browser.');
+        paintCodeState();
+      }
+    });
+  };
+
+  $('liveRemoveCode').onclick = function() {
+    TC.ask({
+      title: 'Turn the teacher code off',
+      copy: 'Locked levels and the dashboard will open with no code.',
+      action: 'Turn it off',
+      onOk: function() {
+        note('liveCodeNote', ThinkaConfig.removeTeacherPassword() ? 'The teacher code is off.' :
+            'Could not change the code in this browser.');
+        paintCodeState();
+      }
+    });
+  };
+
+  $('liveClearData').onclick = function() {
+    TC.ask({
+      title: 'Clear data on this laptop?',
+      copy: 'Saved games, stars, scores and unlocks in this browser will be deleted. Type the teacher code to clear.',
+      action: 'Clear data',
+      confirmOnly: true,
+      onOk: function() {
+        var ok = window.ThinkaConfig && ThinkaConfig.clearStudentProgress();
+        try {
+          // The dashboard stays open in this tab.
+          sessionStorage.setItem('thinkaTeacherDash', '1');
+        } catch (e) {}
+        note('liveClearNote', ok ? 'Done. Data on this laptop is cleared. The teacher code is unchanged.' :
+            'Could not clear data in this browser.');
+      }
+    });
+  };
+
+  // -------------------------------------------------------------------
+  // The teacher code gate.
+
+  function unlocked() {
+    try {
+      return sessionStorage.getItem('thinkaTeacherDash') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function needsGate() {
+    return !!(window.ThinkaConfig && ThinkaConfig.isTeacherPasswordOn()) && !unlocked();
+  }
+
+  var started = false;
+
+  function openDashboard() {
+    $('liveGate').hidden = true;
+    document.body.classList.remove('is-gated');
+    if (started) {
+      return;
+    }
+    started = true;
+    paintSteps();
+    load();
+    setInterval(load, 5000);
+    route();
+  }
+
+  function showGate() {
+    var box = $('liveGateCode');
+    document.body.classList.add('is-gated');
+    $('liveGate').hidden = false;
+    TC.mask(box);
+    TC.clear(box);
+    box.focus();
+  }
+
+  function tryGate() {
+    var box = $('liveGateCode');
+    if (!TC.check(TC.value(box))) {
+      $('liveGateMsg').textContent = 'Not that code. Try again.';
+      TC.clear(box);
+      box.focus();
+      return;
+    }
+    $('liveGateMsg').textContent = '';
+    try {
+      sessionStorage.setItem('thinkaTeacherDash', '1');
+    } catch (e) {}
+    TC.clear(box);
+    openDashboard();
+  }
+
+  $('liveGateGo').onclick = tryGate;
+  $('liveGateCode').addEventListener('keydown', function(event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      tryGate();
+    }
+  });
+  $('liveGateCode').addEventListener('input', function() {
+    $('liveGateMsg').textContent = '';
+  });
+  $('liveLock').onclick = function() {
+    try {
+      sessionStorage.removeItem('thinkaTeacherDash');
+    } catch (e) {}
+    if (window.ThinkaConfig && ThinkaConfig.isTeacherPasswordOn()) {
+      showPanel('');
+      showGate();
+    } else {
+      location.href = 'index.html';
+    }
+  };
+
+  /** Old pages land here with a hash: #roster, #settings, #cue, #dash. */
+  function route() {
+    var hash = String(location.hash || '').replace(/^#/, '');
+    var wait = 0;
+    function when(ready, fn) {
+      if (ready() || wait > 40) {
+        fn();
+        return;
+      }
+      wait++;
+      setTimeout(function() { when(ready, fn); }, 150);
+    }
+    if (hash === 'settings') {
+      showPanel('liveSettingsPanel');
+      paintCodeState();
+    } else if (hash === 'roster' || hash === 'dash' || hash === 'cue') {
+      when(function() { return loaded; }, function() {
+        if (!online || !currentClass()) {
+          if (hash === 'roster' && online && !classes.length) {
+            openWizard('');
+          }
+          return;
+        }
+        if (hash === 'roster') {
+          showPanel('liveRosterPanel');
+          openRoster();
+        } else if (hash === 'dash') {
+          $('liveDash').click();
+        } else {
+          var cue = $('cuePanel');
+          if (cue) {
+            cue.classList.add('is-attention');
+          }
+        }
+      });
+    }
+  }
+
+  // Roster opens fill themselves.
+  $('liveEditClass').addEventListener('click', function() {
+    if (openPanel === 'liveRosterPanel') {
+      openRoster();
+    }
+  });
+
+  window.ThinkaLive = {
+    guideToStep1: guideToStep1,
+    showPanel: showPanel,
+    state: function() {
+      return {classId: classId, online: online, loaded: loaded, classes: classes.length,
+        panel: openPanel, swapReady: swapReady()};
+    }
+  };
+
+  if (needsGate()) {
+    showGate();
+  } else {
+    openDashboard();
+  }
 })();

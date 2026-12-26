@@ -197,7 +197,7 @@
           exerciseLabel: 'Firefly Pop 1–2',
           exerciseNote: 'Relax is on',
           earlyHref: 'arcade.html?zone=drag&level=1',
-          earlyLabel: 'Firefly jars',
+          earlyLabel: 'Fill Jars',
           levels: 2
         },
         intermediate: {
@@ -370,7 +370,7 @@
         'Share (3 min): Are both plans algorithms?',
         'Grades 4–6 (Arcade Crew, Fynbos Garden): be the comparators of a sorting network, pick the one rule that works in two gardens, then three garden-bot puzzles where one plan must pass every test garden (Gr 4 one if on 8×6, Gr 5 if/else and move n on 10×7, Gr 6 else if and and on 12×8 with Peek at the code). Then choose the game rules (win, rival, power-up, scoring) with a live preview of their own Level 1. Cart v0.2.',
         'Grades 7–9 (Studio Crew): linear then binary search on the Seed Bank. Gr 7: three Signal Relays with jumps (filter zeros, max of two, countdown) then write the rival as chase(e, hero). Gr 8–9: the CAT Desk Seed Bank, three customer requests answered with queries (Gr 8 AND, field types and a sort; Gr 9 OR, ranges, contains and Count), a design round (data types and the primary key), then score() in the Signal Console (Gr 8 points per item, Gr 9 a multiplier and the power-up). The preview plays their own Level 1 with their code. Cart v0.2.',
-        'Projector moment: Higher/Lower rematch, the whole class against the facilitator.'
+        'Projector moment: Higher/Lower rematch, the whole class against the teacher.'
       ]
     },
     {

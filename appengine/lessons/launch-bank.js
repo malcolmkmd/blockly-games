@@ -1282,7 +1282,7 @@
       body: 'Type your parent\'s card number to unlock the coins.', kind: 'phish', clues: ['asks', 'sender']},
     {id: 'playtest', from: 'Lerato (your class)', addr: 'lerato@class.hub', subject: 'Playtest note for {title}',
       body: 'I reached the goal in 40 seconds! The rival is fast. Maybe one more life?', kind: 'legit', clues: []},
-    {id: 'swap', from: 'Facilitator', addr: 'facilitator@class.hub', subject: 'Play-Swap starts after the Tower',
+    {id: 'swap', from: 'Your teacher', addr: 'teacher@class.hub', subject: 'Playtest time after the Tower',
       body: 'Bring one bug report and one kind word for each game you play.', kind: 'legit', clues: []},
     {id: 'survey', from: 'Class hub', addr: 'hub@class.hub', subject: 'Your playtest survey has 6 answers',
       body: 'Open your Ledger to see what classmates said about {title}.', kind: 'legit', clues: []}

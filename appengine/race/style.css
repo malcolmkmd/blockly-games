@@ -369,3 +369,13 @@ input[type="text"] {
 }
 
 .race-gone { opacity: 0.45; }
+
+/* Embedded in the Teacher Dashboard (live.html Step 2): compact host view. */
+html.race-embed body { background: transparent; }
+html.race-embed .race-top { display: none; }
+html.race-embed .race-gate, html.race-embed .race-lobby, html.race-embed .race-board { margin: 0 auto; padding: 12px 18px; }
+html.race-embed h1 { margin: 0 0 4px; font-size: 1.6rem; }
+html.race-embed h2 { margin: 10px 0 4px; font-size: 1.15rem; }
+html.race-embed .race-lead { margin: 0 0 6px; }
+html.race-embed .race-url { font-size: 1.3rem; padding: 10px 14px; }
+html.race-embed .race-joinbox svg, html.race-embed .race-joinbox img, html.race-embed .race-qr { max-width: 120px; max-height: 120px; }

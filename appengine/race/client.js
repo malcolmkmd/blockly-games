@@ -25,6 +25,15 @@
   // Market Dash (W3–4) opens this page from the lesson HUD with the child's
   // first name and a way back to the lesson.
   nameDraft = param('name').slice(0, 16);
+  // A signed-in child never types their name: Race joins with it.
+  var signedName = (function() {
+    var session = window.ThinkaClass && window.ThinkaClass.session;
+    return session ? String(session.firstName || session.displayName || '').slice(0, 16) : '';
+  })();
+  if (!nameDraft && signedName) {
+    nameDraft = signedName;
+  }
+  var autoJoinSent = false;
   var backHref = /^lesson-play\.html\?[\w=&%-]*$/.test(param('back')) ? param('back') : '';
 
   function wants(name) {
@@ -40,6 +49,11 @@
   // computer, or this one with ?join=1.
   var teacherSeat = location.protocol !== 'file:' &&
       (wants('host') || (isLocalHost() && !wants('join')));
+  // Inside the Teacher Dashboard (live.html, Step 2): a compact host view.
+  var embedded = wants('embed');
+  if (embedded) {
+    document.documentElement.classList.add('race-embed');
+  }
 
   function esc(text) {
     return String(text == null ? '' : text)
@@ -284,6 +298,14 @@
             '<p class="race-error">' + esc(errorText) + '</p></div>';
         return;
       }
+      if (signedName && !autoJoinSent && !errorText) {
+        autoJoinSent = true;
+        send({type: 'join', name: nameDraft || signedName});
+        app.innerHTML = '<div class="race-gate" id="raceJoin"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
+            '<h1>Joining the race</h1>' +
+            '<p class="race-lead">You are racing as <strong>' + esc(nameDraft || signedName) + '</strong>. The teacher starts the race.</p></div>';
+        return;
+      }
       app.innerHTML = '<div class="race-gate" id="raceJoin"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
           '<h1>Join the race</h1>' +
           '<p class="race-lead">Type your name. The teacher starts the race.</p>' +
@@ -371,7 +393,7 @@
         '<h2>Racers</h2><div class="race-roster">' + roster + '</div>' + fill +
         '<p class="race-rules">' + esc(rulesLine()) + '</p>' +
         '<div class="race-actions">' + start +
-        (teacher ? '<a class="race-line" href="class.html">Class roster</a>' : '') +
+        (teacher && !embedded ? '<a class="race-line" href="live.html" target="_top">Teacher Dashboard</a>' : '') +
         '</div>' +
         '<p class="race-error">' + esc(errorText) + '</p></div>';
     if (teacher) {

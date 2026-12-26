@@ -69,22 +69,70 @@
         'font-weight="800" font-size="12" fill="' + INK + '">' + text + '</text></g>';
   }
 
-  function partOpen(id, nodes, fallback) {
-    var box = PLACE[id];
+  function partOpen(id, nodes, fallback, opts) {
     var label = labelOf(nodes, id, fallback);
-    return '<g class="bn-part" data-node="' + id + '" data-label="' + label +
-        '" data-critical role="button" tabindex="0" aria-label="' + label + '">';
+    var o = opts || {};
+    var cls = 'bn-part' + (o.fault === id ? ' is-fault' : '') + (o.empty === id ? ' is-empty' : '');
+    return '<g class="' + cls + '" data-node="' + id + '" data-label="' + label + '"' +
+        (o.fault === id ? ' data-fault="' + (o.faultKind || faultKind(id, o.hot)) + '"' : '') +
+        ' data-critical role="button" tabindex="0" aria-label="' + label + '">';
+  }
+
+  /** What a broken part looks like: sparks, smoke, heat or a flicker. */
+  function faultKind(id, hot) {
+    if (id === 'display' || id === 'screen') {
+      return 'flicker';
+    }
+    if (hot || id === 'cpu' || id === 'processor' || id === 'gpu') {
+      return 'heat';
+    }
+    if (id === 'ssd' || id === 'storage' || id === 'battery') {
+      return 'smoke';
+    }
+    return 'spark';
+  }
+
+  /**
+   * Animated fault effects for a part. CSS shows only the effect that
+   * matches data-fault, and hides them all once the part is fixed.
+   */
+  function faultFx(id) {
+    var box = PLACE[id] || PLACE.cpu;
+    var cx = box.x + box.w / 2;
+    var top = box.y + 6;
+    var star = function(x, y, r) {
+      return '<path d="M' + x + ' ' + (y - r) + 'L' + (x + r * 0.3) + ' ' + (y - r * 0.3) + 'L' + (x + r) + ' ' + y +
+          'L' + (x + r * 0.3) + ' ' + (y + r * 0.3) + 'L' + x + ' ' + (y + r) + 'L' + (x - r * 0.3) + ' ' + (y + r * 0.3) +
+          'L' + (x - r) + ' ' + y + 'L' + (x - r * 0.3) + ' ' + (y - r * 0.3) + 'Z"/>';
+    };
+    var wave = function(x) {
+      return '<path d="M' + x + ' ' + (top + 4) + 'c-8 -10 8 -18 0 -28s8 -18 0 -28"/>';
+    };
+    return '<g class="bn-fx" aria-hidden="true">' +
+      '<g class="bn-fx-spark" fill="#FFC233" stroke="' + INK + '" stroke-width="1.6">' +
+        star(box.x + 14, top + 8, 11) + star(box.x + box.w - 16, top + 14, 9) + star(cx, top - 4, 8) + '</g>' +
+      '<g class="bn-fx-smoke" fill="#8E86A0" stroke="' + INK + '" stroke-width="1.4">' +
+        '<circle cx="' + (cx - 16) + '" cy="' + top + '" r="10"/><circle cx="' + cx + '" cy="' + top + '" r="13"/>' +
+        '<circle cx="' + (cx + 18) + '" cy="' + top + '" r="9"/></g>' +
+      '<g class="bn-fx-heat" fill="none" stroke="#FF5A1F" stroke-width="4" stroke-linecap="round">' +
+        wave(cx - 30) + wave(cx) + wave(cx + 30) + '</g>' +
+      '<g class="bn-fx-heal" fill="#1FA463" stroke="' + INK + '" stroke-width="2">' +
+        '<circle cx="' + (box.x + box.w - 14) + '" cy="' + (box.y + 14) + '" r="13"/>' +
+        '<path d="M' + (box.x + box.w - 20) + ' ' + (box.y + 14) + 'l4 5 9-10" fill="none" stroke="#FBF6EC" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '</g>';
   }
 
   function fan(cx, cy, r) {
-    return '<g class="bn-fan" transform="translate(' + cx + ' ' + cy + ')">' +
+    // The outer group places the fan; the inner one spins (a CSS transform
+    // on the placed group would wipe its position).
+    return '<g transform="translate(' + cx + ' ' + cy + ')"><g class="bn-fan">' +
       '<circle r="' + r + '" fill="#DDF0FE" stroke="' + INK + '" stroke-width="3"/>' +
       '<path d="M0 0 C10 -' + (r - 8) + ' 22 -' + (r - 18) + ' 8 -6 Z" fill="#3FA9F5" stroke="' + INK + '" stroke-width="2"/>' +
       '<path d="M0 0 C' + (r - 8) + ' 10 ' + (r - 18) + ' 22 6 8 Z" fill="#1E7FCB" stroke="' + INK + '" stroke-width="2"/>' +
       '<path d="M0 0 C-10 ' + (r - 8) + ' -22 ' + (r - 18) + ' -8 6 Z" fill="#3FA9F5" stroke="' + INK + '" stroke-width="2"/>' +
       '<path d="M0 0 C-' + (r - 8) + ' -10 -' + (r - 18) + ' -22 -6 -8 Z" fill="#1E7FCB" stroke="' + INK + '" stroke-width="2"/>' +
       '<circle r="8" fill="#FFC233" stroke="' + INK + '" stroke-width="2.5"/>' +
-      '</g>';
+      '</g></g>';
   }
 
   function keysDeck() {
@@ -117,9 +165,18 @@
         '<rect x="110" y="88" width="200" height="8" rx="3" fill="#8E86A0"/>' +
         '<rect x="110" y="118" width="90" height="28" rx="8" fill="#FF5A1F"/>' +
       '</g>' +
+      '<g class="bn-noise" aria-hidden="true">' +
+        '<rect x="' + box.x + '" y="48" width="' + box.w + '" height="6" fill="#8B6CF6" opacity=".7"/>' +
+        '<rect x="' + box.x + '" y="96" width="' + box.w + '" height="4" fill="#FBF6EC" opacity=".5"/>' +
+        '<rect x="' + box.x + '" y="128" width="' + box.w + '" height="8" fill="#8B6CF6" opacity=".5"/>' +
+      '</g>' +
+      '<text class="bn-typed" x="350" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" ' +
+        'font-weight="700" font-size="64" fill="#FFC233"></text>' +
       '<g class="bn-boot" opacity="0">' +
-        '<rect x="250" y="58" width="200" height="72" rx="12" fill="#FBF6EC" stroke="' + INK + '" stroke-width="3"/>' +
-        '<text x="350" y="102" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="22" fill="' + INK + '">Thinka</text>' +
+        '<rect x="226" y="44" width="248" height="100" rx="14" fill="#FBF6EC" stroke="' + INK + '" stroke-width="3"/>' +
+        '<circle cx="270" cy="94" r="24" fill="#1FA463" stroke="' + INK + '" stroke-width="3"/>' +
+        '<path d="M258 94l9 10 16-18" fill="none" stroke="#FBF6EC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<text class="bn-boot-text" x="380" y="104" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="30" fill="' + INK + '">Fixed!</text>' +
       '</g>' +
       '<circle cx="350" cy="168" r="4" fill="#8E86A0"/>';
   }
@@ -146,10 +203,13 @@
     for (i = 0; i < 6; i++) {
       chips += '<rect x="' + (356 + i * 30) + '" y="384" width="24" height="36" rx="3" fill="#1FA463" stroke="' + INK + '" stroke-width="2"/>';
     }
-    return '<rect x="344" y="368" width="200" height="78" rx="8" fill="#DAF5E6" stroke="' + INK + '" stroke-width="3"/>' +
+    // The empty socket shows while the stick is out (pull scene).
+    return '<rect class="bn-socket" x="340" y="364" width="208" height="86" rx="10" fill="#FFF3CC" stroke="#FF5A1F" stroke-width="4" stroke-dasharray="12 8"/>' +
+      '<g class="bn-ram-art">' +
+      '<rect x="344" y="368" width="200" height="78" rx="8" fill="#DAF5E6" stroke="' + INK + '" stroke-width="3"/>' +
       chips.replace(/y="390"/g, 'y="384"').replace(/height="28"/g, 'height="36"') +
       '<path d="M356 446v14M374 446v14M392 446v14M410 446v14M428 446v14M446 446v14M464 446v14M482 446v14M500 446v14M518 446v14" stroke="' + INK + '" stroke-width="2.5"/>' +
-      '<rect x="424" y="436" width="22" height="12" fill="#FBF6EC"/>';
+      '<rect x="424" y="436" width="22" height="12" fill="#FBF6EC"/></g>';
   }
 
   function ssdArt() {
@@ -222,8 +282,8 @@
     return batteryArt();
   }
 
-  function drawPart(id, nodes) {
-    var html = partOpen(id, nodes, id);
+  function drawPart(id, nodes, opts) {
+    var html = partOpen(id, nodes, id, opts);
     if (id === 'display' || id === 'screen') {
       html += displayArt(id) + caption(labelOf(nodes, id, 'Display'), 118, 36);
     } else if (id === 'keyboard') {
@@ -245,7 +305,7 @@
     } else if (id === 'trackpad') {
       html += trackpadArt() + caption(labelOf(nodes, id, 'Pad'), 176, 372);
     }
-    html += hit(id, PLACE[id] || PLACE.cpu) + '</g>';
+    html += faultFx(id) + hit(id, PLACE[id] || PLACE.cpu) + '</g>';
     return html;
   }
 
@@ -258,7 +318,7 @@
     var i;
     var id;
     html = '<div class="bn-laptop' + (opts.hot ? ' is-hot' : '') +
-        (opts.calm ? ' is-calm' : '') + '" data-drop="bench">' +
+        (opts.calm ? ' is-calm' : '') + (opts.fault ? ' has-fault' : '') + '" data-drop="bench">' +
       '<svg class="bn-cutaway" viewBox="0 0 700 480" role="img" aria-label="Open laptop cutaway">' +
         '<rect x="18" y="188" width="664" height="278" rx="22" fill="#F2EADB" stroke="' + INK + '" stroke-width="4"/>' +
         '<rect x="30" y="200" width="640" height="254" rx="14" fill="#D5F6F1" stroke="' + INK + '" stroke-width="3"/>' +
@@ -274,7 +334,7 @@
     for (i = 0; i < order.length; i++) {
       id = order[i];
       if (ids[id]) {
-        html += drawPart(id, nodes);
+        html += drawPart(id, nodes, opts);
       }
     }
     html += '</svg><div class="bn-bubble" id="bnBubble" hidden></div></div>';
@@ -286,21 +346,25 @@
     var i;
     var spots = [[118, 78], [522, 78], [118, 292], [522, 292]];
     for (i = 0; i < screws; i++) {
-      dots += '<g class="bn-screw" data-screw="' + i + '" data-critical>' +
+      dots += '<g class="bn-screw" data-screw="' + i + '" data-critical role="button" aria-label="Screw ' + (i + 1) + '">' +
+          '<circle class="bn-screw-ring" cx="' + spots[i][0] + '" cy="' + spots[i][1] +
+          '" r="32" fill="rgba(255,194,51,.25)" stroke="#FF5A1F" stroke-width="4" stroke-dasharray="10 7"/>' +
+          '<g class="bn-screw-head" style="transform-origin:' + spots[i][0] + 'px ' + spots[i][1] + 'px">' +
           '<circle cx="' + spots[i][0] + '" cy="' + spots[i][1] +
           '" r="22" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
           '<path d="M' + (spots[i][0] - 10) + ' ' + spots[i][1] + 'h20M' +
           spots[i][0] + ' ' + (spots[i][1] - 10) + 'v20" stroke="' + INK +
-          '" stroke-width="3" stroke-linecap="round"/></g>';
+          '" stroke-width="3" stroke-linecap="round"/></g></g>';
     }
     return '<svg class="bn-art" viewBox="0 0 640 380" role="img" aria-label="Laptop underside">' +
+      '<g class="bn-lid">' +
       '<rect x="40" y="24" width="560" height="332" rx="28" fill="#F2EADB" stroke="' + INK + '" stroke-width="4"/>' +
       '<rect x="86" y="150" width="180" height="90" rx="12" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
       '<rect x="300" y="158" width="240" height="18" rx="6" fill="#8E86A0"/>' +
       '<rect x="300" y="190" width="240" height="18" rx="6" fill="#8E86A0"/>' +
       '<rect x="300" y="222" width="150" height="18" rx="6" fill="#C9772B"/>' +
       '<rect x="250" y="300" width="140" height="28" rx="8" fill="#D5F6F1" stroke="' + INK + '" stroke-width="2"/>' +
-      dots + '</svg>';
+      dots + '</g></svg>';
   }
 
   function tray() {
@@ -309,7 +373,7 @@
         '<rect x="18" y="36" width="144" height="88" rx="12" fill="#FBF6EC" stroke="' + INK + '" stroke-width="3"/>' +
         '<path d="M18 52h144" stroke="' + INK + '" stroke-width="3"/>' +
         '<rect x="48" y="18" width="84" height="28" rx="8" fill="#E6DBC6" stroke="' + INK + '" stroke-width="3"/>' +
-      '</svg><b>Screw tray</b></div>';
+      '</svg><b>Screw tray</b><span class="bn-tray-count" id="bnTrayCount"></span></div>';
   }
 
   function nodeGraph(nodes) {
@@ -390,7 +454,7 @@
       '<div class="bn-fm-table"><table><thead><tr><th>Name</th><th>Type</th><th>Size ↓</th></tr></thead><tbody>' +
         rows + '</tbody></table></div>' +
       '<div class="bn-bin" data-drop="bin" data-critical>' + binArt() +
-        '<div><b>Drop here to delete</b><span id="bnBinLabel">Pick files, then drop them in the bin.</span></div></div>' +
+        '<div><b>Tap the bin to delete</b><span id="bnBinLabel">Tick the safe files first.</span></div></div>' +
       '</div>';
   }
 
@@ -436,6 +500,7 @@
   }
 
   root.ThinkaBenchArt = {
+    faultKind: faultKind,
     underside: underside,
     tray: tray,
     chassis: chassis,

@@ -479,11 +479,11 @@ BlocklyDialogs['teacherUnlock'] = function(level, origin, callback) {
     return;
   }
   const content = BlocklyGames.getElementById('dialogTeacherUnlock');
-  const form = BlocklyGames.getElementById('teacherUnlockForm');
   const input = BlocklyGames.getElementById('teacherUnlockPassword');
   const error = BlocklyGames.getElementById('teacherUnlockError');
   const cancel = BlocklyGames.getElementById('teacherUnlockCancel');
-  if (!content || !form || !input || !error || !cancel) {
+  const ok = BlocklyGames.getElementById('teacherUnlockOk');
+  if (!content || !input || !error || !cancel || !ok) {
     callback(false);
     return;
   }
@@ -498,9 +498,10 @@ BlocklyDialogs['teacherUnlock'] = function(level, origin, callback) {
     }
     finished = true;
     BlocklyGames.awaitingTeacherUnlock = false;
-    form.onsubmit = null;
+    ok.onclick = null;
     cancel.onclick = null;
     input.oninput = null;
+    input.onkeydown = null;
     document.body.removeEventListener('keydown', onKey, true);
     callback(ok);
   };
@@ -519,17 +520,28 @@ BlocklyDialogs['teacherUnlock'] = function(level, origin, callback) {
   input.value = '';
   error.textContent = '';
 
-  form.onsubmit = function(e) {
-    e.preventDefault();
+  // A div and a masked text box, never a form or type=password, so the
+  // browser never offers to save the teacher code on a shared laptop.
+  const submit = function(e) {
+    if (e) {
+      e.preventDefault();
+    }
     if (ThinkaConfig.checkTeacherPassword(input.value)) {
       BlocklyGames.saveTeacherUnlock(BlocklyGames.storageName, level);
       unlocked = true;
+      input.value = '';
       BlocklyDialogs.hideDialog(true);
       return;
     }
-    error.textContent = 'That password is not correct. Try again.';
+    error.textContent = 'Not that code. Try again.';
     input.value = '';
     input.focus();
+  };
+  ok.onclick = submit;
+  input.onkeydown = function(e) {
+    if (e.key === 'Enter') {
+      submit(e);
+    }
   };
 
   cancel.onclick = function(e) {

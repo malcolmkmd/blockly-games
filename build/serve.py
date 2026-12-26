@@ -263,7 +263,7 @@ def classroom_banner(port):
     print('', flush=True)
     print('Students join at: %s' % hub, flush=True)
   print('', flush=True)
-  print('Live board: %s' % teacher, flush=True)
+  print('Teacher Dashboard: %s' % teacher, flush=True)
   print('Race host:  http://127.0.0.1:%d/race.html?host=1' % port, flush=True)
   print('Class roster file: %s' % class_api.get_store().path, flush=True)
   print('', flush=True)

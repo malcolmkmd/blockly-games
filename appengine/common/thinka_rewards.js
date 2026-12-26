@@ -402,12 +402,20 @@
       });
     }
     if (local) {
-      local.setItem('thinkaRewards', JSON.stringify({
-        points: snap.points,
-        badges: snap.badges,
-        seen: snap.seen,
-        updatedAt: Math.floor(Date.now() / 1000)
-      }));
+      // Write only when something changed: a write every 2.5 s would sync to
+      // the class hub every 2.5 s and churn anything that watches storage.
+      var before = parse(local.getItem('thinkaRewards')) || {};
+      var same = before.points === snap.points &&
+          JSON.stringify(before.badges || []) === JSON.stringify(snap.badges) &&
+          JSON.stringify(before.seen || []) === JSON.stringify(snap.seen);
+      if (!same) {
+        local.setItem('thinkaRewards', JSON.stringify({
+          points: snap.points,
+          badges: snap.badges,
+          seen: snap.seen,
+          updatedAt: Math.floor(Date.now() / 1000)
+        }));
+      }
     }
     snap.fresh = fresh;
     if (fresh.length) {
@@ -580,6 +588,13 @@
 
   var shelfOpen = false;
 
+  /**
+   * Old badge shelf painter. The hub now shows My Progress (index/hub.js),
+   * which repaints only when its data changes. Kept for pages that still
+   * carry a #badgeShelf host; it also repaints only on a new signature.
+   */
+  var shelfSig = '';
+
   function paintShelf() {
     var host = document.getElementById('badgeShelf');
     if (!host) return;
@@ -590,6 +605,11 @@
     }
     ensureToastCss();
     var snap = persist();
+    var sig = JSON.stringify([snap.points, snap.badges, shelfOpen, (snap.games || []).map(function(g) { return g.stars; })]);
+    if (sig === shelfSig && !host.hidden) {
+      return;
+    }
+    shelfSig = sig;
     host.hidden = false;
     host.classList.toggle('is-open', shelfOpen);
     var earned = {};

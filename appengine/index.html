@@ -30,7 +30,8 @@
     goog.require = goog.require || function() {};
   </script>
   <script src="src/thinka.config.js?v=signal-paper"></script>
-  <script src="index/hub.js?v=signal-paper-lock"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
+  <script src="index/hub.js?v=my-progress"></script>
 </head>
 <body class="thinka-hub" data-band="foundation" data-world="workshop">
 <div class="thinka-page">
@@ -39,16 +40,14 @@
     <p class="hub-tag" id="subtitle">Coding club</p>
     <div class="thinka-bar-tools hub-tools">
       <div class="hub-teacher" id="hubTeacher" hidden>
-        <a class="tk-btn tk-btn--ghost" href="live.html">Live board</a>
-        <button type="button" class="tk-btn tk-btn--ghost" id="editClass" hidden>Edit class</button>
-        <a class="tk-btn tk-btn--ghost" href="report.html">Parent reports</a>
-        <a class="tk-btn tk-btn--ghost" href="about.html">Educators</a>
+        <a class="tk-btn tk-btn--ghost" href="live.html">Teacher Dashboard</a>
       </div>
-      <button type="button" class="tk-btn tk-btn--ghost" id="teacherGate">Teacher</button>
+      <a class="tk-btn tk-btn--ghost" id="teacherGate" href="live.html">Teacher</a>
       <select id="languageMenu"></select>
     </div>
   </header>
 
+  <div class="hub-row">
   <section class="today-card tk-card" id="thinkaToday">
     <div class="today-art" id="todayArt" aria-hidden="true">
       <div class="today-bot" id="todayBot"></div>
@@ -59,16 +58,21 @@
       <p id="featuredBlurb">The Workshop. Meet the screen, keys and trackpad.</p>
       <div class="lesson-steps" id="lessonDots" aria-label="Lesson progress"></div>
       <a class="tk-btn tk-btn--go" id="thinkaPlayNow" href="lesson-play.html?week=1">Start</a>
+      <p class="today-then" id="todayThen" hidden></p>
       <p class="tk-small" id="progress-label-lessons" hidden>Not tried yet</p>
     </div>
   </section>
+
+  <!-- My Progress: always there, even before the first badge. Painted only
+       when its data changes, so polling never makes it flicker. -->
+  <section class="my-progress tk-card" id="myProgress" aria-labelledby="myProgressTitle">
+    <h2 class="my-progress-title" id="myProgressTitle">My Progress</h2>
+    <div class="my-progress-body" id="myProgressBody"></div>
+  </section>
+  </div>
   <a id="card-lessons" href="lessons.html" hidden>Lessons</a>
   <span id="stars-lessons" hidden></span>
   <span id="progress-lessons" hidden></span>
-
-  <ol class="term-map" id="termMap" aria-label="Term 1 weeks"></ol>
-
-  <section class="badge-shelf tk-card" id="badgeShelf" hidden></section>
 
   <section class="hub-more" id="hubMore" aria-labelledby="hubMoreTitle">
   <div class="hub-more-head">
@@ -103,12 +107,13 @@
     </div>
     <div class="hub-pass">
       <button type="button" class="tk-btn" id="hubPassOpen">Teacher pass</button>
-      <form class="hub-pass-form" id="hubPassForm" autocomplete="off" hidden>
+      <!-- A div, never a form, and a masked text box: no "Save password". -->
+      <div class="hub-pass-form" id="hubPassForm" role="dialog" aria-label="Teacher pass" hidden>
         <label for="hubPassCode">Teacher code</label>
-        <input type="password" id="hubPassCode" autocomplete="off" spellcheck="false">
-        <button type="submit" class="tk-btn tk-btn--go" id="hubPassGo">Unlock</button>
+        <input id="hubPassCode" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
+        <button type="button" class="tk-btn tk-btn--go" id="hubPassGo">Unlock</button>
         <button type="button" class="tk-btn tk-btn--ghost" id="hubPassCancel">Cancel</button>
-      </form>
+      </div>
     </div>
   </div>
   <div class="hub-games" id="hubGames">
@@ -210,13 +215,8 @@
   </section>
 
   <footer class="thinka-foot">
-    <p id="clearDataPara" class="thinka-reset" style="visibility: hidden">
-      Want to start over?
-      <button class="tk-btn" id="clearData">Clear data</button>
-    </p>
     <p class="thinka-foot-meta">Thinka.org.za
-      <a class="thinka-teacher-link" href="teacher.html">Teacher</a>
-      <a href="class.html">Class roster</a>
+      <a class="thinka-teacher-link" href="live.html">Teacher</a>
     </p>
   </footer>
 </div>

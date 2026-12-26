@@ -195,14 +195,33 @@
     }
     $('notesGate').hidden = false;
     $('notesList').hidden = true;
-    $('notesGate').onsubmit = function(ev) {
-      ev.preventDefault();
-      var value = $('notesPassword').value;
+    var box = $('notesPassword');
+    var TC = window.ThinkaTeacherCode;
+    if (TC) {
+      TC.mask(box);
+    }
+    function tryNotes(ev) {
+      if (ev) {
+        ev.preventDefault();
+      }
+      var value = TC ? TC.value(box) : box.value;
       if (ThinkaConfig.checkTeacherPassword(value)) {
         $('notesError').textContent = '';
         showNotes(notes);
       } else {
-        $('notesError').textContent = 'Try again';
+        $('notesError').textContent = 'Not that code. Try again.';
+      }
+      if (TC) {
+        TC.clear(box);
+      } else {
+        box.value = '';
+      }
+    }
+    // A div and a masked text box: browsers never offer to save the code.
+    $('notesOpen').onclick = tryNotes;
+    box.onkeydown = function(ev) {
+      if (ev.key === 'Enter') {
+        tryNotes(ev);
       }
     };
   }

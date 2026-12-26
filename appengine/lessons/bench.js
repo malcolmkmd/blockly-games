@@ -4,8 +4,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Week 1 Fix-it Bench for Grades 4–9. Probe, deduce, fix, then spec
- * the machine. Grades 8–9 add CAT Desk tickets. Nothing glows the answer.
+ * Week 1 Fix-it Bench for Grades 4–9.
+ *
+ * Every step has ONE short, concrete action in the mission bar at the top
+ * ("Drag the 2 screws into the tray to open the laptop!"). The thing to
+ * touch glows, a hand shows the first move, and every tap or drag answers
+ * straight away: snaps and sparkles when right, a purple wobble and a
+ * "try another" when not (never red).
+ *
+ * Explainer: open the laptop (screws), follow a keypress (Ctrl+S saves),
+ * seat the memory stick and cool the hot fan, then a first guided ticket.
+ * Exercise: six tickets (test the broken part, drag the best fix; Grades
+ * 5–9 mix in disk space, file folders and network checks; Grades 8–9 add
+ * CAT Desk tickets), then spec a machine inside a budget.
+ * Broken parts spark, smoke, overheat or flicker, and calm down when fixed:
+ * the power traces light up, the screen boots "Fixed!" and Thinka Bot cheers.
  */
 (function(root) {
   var shift = null;
@@ -28,6 +41,22 @@
     return String(text || '').replace(/[&<>"]/g, function(ch) {
       return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch];
     });
+  }
+
+  function sfx(name) {
+    if (root.ThinkaSfx && ThinkaSfx.play) {
+      ThinkaSfx.play(name);
+    }
+  }
+
+  function later(ctx, ms, fn) {
+    var id = root.setTimeout(fn, ctx && ctx.fast ? Math.min(ms, 120) : ms);
+    if (ctx && ctx.onCleanup) {
+      ctx.onCleanup(function() {
+        root.clearTimeout(id);
+      });
+    }
+    return id;
   }
 
   function starsOf(wrong, hints) {
@@ -68,6 +97,13 @@
     return shift;
   }
 
+  // -------------------------------------------------------------------
+  // Shell: HUD, the mission bar (one action), and the stage.
+
+  var WRENCH = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#FF5A1F" stroke="#241C35" stroke-width="2.5"/>' +
+      '<path d="M25.5 10.5a6 6 0 0 0-7.6 7.6l-7.4 7.4a2.2 2.2 0 0 0 3.1 3.1l7.4-7.4a6 6 0 0 0 7.6-7.6l-3.4 3.4-3.1-.6-.6-3.1z" ' +
+      'fill="#FBF6EC" stroke="#241C35" stroke-width="2" stroke-linejoin="round"/></svg>';
+
   function hud(state, ticketNo, total) {
     var grade = state.grade;
     var pips = '';
@@ -77,19 +113,56 @@
     }
     return '<header class="bn-hud">' +
       '<a class="bn-back" href="index.html">Lessons</a>' +
-      '<span class="bn-title">W1 · Fix-it Bench</span>' +
-      '<span class="bn-chip">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
+      '<span class="bn-title">Fix-it Bench</span>' +
+      '<span class="bn-chip">Grade ' + grade + ' · ' + crew(grade) + '</span>' +
       (grade >= 8 ? '<span class="bn-chip bn-chip--cat">CAT Desk · Systems</span>' : '') +
-      '<div class="bn-pips">' + pips + '</div>' +
+      '<div class="bn-pips" aria-label="Job ' + Math.min(total, ticketNo + 1) + ' of ' + total + '">' + pips + '</div>' +
       '<div class="bn-stat"><small>Score</small><b id="bnScore">' + state.score + '</b></div>' +
       '<button type="button" class="bn-back" id="bnHelp">Need help</button>' +
       '</header>';
   }
 
-  function shell(state, body, status, ticketNo, total) {
+  /**
+   * @param {string} prompt The one action for this step.
+   * @param {string=} step e.g. "Step 1 of 2".
+   */
+  function shell(state, body, prompt, ticketNo, total, step) {
     return '<div class="bn-app" data-bench="1">' + hud(state, ticketNo, total) +
-      '<div class="bn-stage">' + body + '</div>' +
-      '<div class="bn-status">' + status + '</div></div>';
+      '<div class="bn-mission" data-critical role="status" aria-live="polite">' +
+        '<span class="bn-mission-icon">' + WRENCH + '</span>' +
+        '<div class="bn-mission-text"><b id="bnPrompt">' + esc(prompt) + '</b>' +
+        '<span class="bn-sub" id="bnSub"></span></div>' +
+        '<span class="bn-mission-step" id="bnStep">' + esc(step || '') + '</span>' +
+      '</div>' +
+      '<div class="bn-stage">' + body + '</div></div>';
+  }
+
+  function setPrompt(text, step) {
+    var el = document.getElementById('bnPrompt');
+    var st = document.getElementById('bnStep');
+    var mission = document.querySelector('.bn-mission');
+    if (el && el.textContent !== text) {
+      el.textContent = text;
+      if (mission) {
+        mission.classList.remove('is-new');
+        void mission.offsetWidth;
+        mission.classList.add('is-new');
+      }
+    }
+    if (st && step != null) {
+      st.textContent = step;
+    }
+    setSub('', '');
+  }
+
+  /** kind: 'oops' (purple, a mistake), 'ok' (green), 'info' or ''. */
+  function setSub(text, kind) {
+    var el = document.getElementById('bnSub');
+    if (!el) {
+      return;
+    }
+    el.textContent = text || '';
+    el.className = 'bn-sub' + (kind ? ' bn-sub--' + kind : '');
   }
 
   function markBench() {
@@ -100,6 +173,9 @@
     var el = document.getElementById('bnScore');
     if (el) {
       el.textContent = String(state.score);
+      el.classList.remove('is-up');
+      void el.offsetWidth;
+      el.classList.add('is-up');
     }
   }
 
@@ -125,43 +201,113 @@
     }
   }
 
-  function showBubble(part, result, hot) {
-    var bubble = document.getElementById('bnBubble');
-    var laptop = document.querySelector('.bn-laptop');
-    var box;
-    var host;
-    var pct;
-    if (!bubble || !part || !laptop) {
-      return;
+  // -------------------------------------------------------------------
+  // Feedback: glow, hint hand, sparkle burst, purple wobble.
+
+  function glow(el, on) {
+    if (el) {
+      el.classList.toggle('bn-target', on !== false);
     }
-    host = laptop.getBoundingClientRect();
-    box = part.getBoundingClientRect();
-    pct = result === 'arrives' ? 86 : 28;
-    bubble.hidden = false;
-    bubble.className = 'bn-bubble ' + (result === 'arrives' ? 'is-ok' : 'is-bad');
-    bubble.innerHTML = '<b>' + partLabel(part) + '</b><div>' +
-        (result === 'arrives' ? 'Signal arrives' : 'Signal stops here') +
-        (hot ? ' · warm' : '') + '</div>' +
-        '<div class="bn-gauge"><i style="width:' + pct + '%"></i></div>';
-    var left = box.right - host.left + 8;
-    if (left + 156 > host.width) {
-      left = box.left - host.left - 156;
-    }
-    bubble.style.left = Math.max(8, left) + 'px';
-    bubble.style.top = Math.max(8, box.top - host.top + 8) + 'px';
   }
 
-  function bump(ctx, text) {
+  function clearGlow(scope) {
+    Array.prototype.forEach.call((scope || document).querySelectorAll('.bn-target'), function(el) {
+      el.classList.remove('bn-target');
+    });
+  }
+
+  function clearGuide() {
+    var old = document.getElementById('bnGuide');
+    if (old && old.parentNode) {
+      old.parentNode.removeChild(old);
+    }
+  }
+
+  /** A hand that slides from one thing to another, over and over. */
+  function guide(fromEl, toEl) {
+    clearGuide();
+    if (!fromEl || !toEl || !document.body) {
+      return;
+    }
+    root.setTimeout(function() {
+      var a = fromEl.getBoundingClientRect();
+      var b = toEl.getBoundingClientRect();
+      if (!a.width || !b.width) {
+        return;
+      }
+      var fx = Math.round(a.left + a.width / 2);
+      var fy = Math.round(a.top + a.height / 2);
+      var tx = Math.round(b.left + b.width / 2);
+      var ty = Math.round(b.top + b.height / 2);
+      var host = document.createElement('div');
+      host.id = 'bnGuide';
+      host.className = 'bn-guide';
+      host.setAttribute('aria-hidden', 'true');
+      host.style.setProperty('--fx', fx + 'px');
+      host.style.setProperty('--fy', fy + 'px');
+      host.style.setProperty('--tx', tx + 'px');
+      host.style.setProperty('--ty', ty + 'px');
+      host.innerHTML = '<svg class="bn-guide-path" width="100%" height="100%"><path d="M' + fx + ' ' + fy + ' Q' +
+          Math.round((fx + tx) / 2) + ' ' + Math.round(Math.min(fy, ty) - 60) + ' ' + tx + ' ' + ty + '"/></svg>' +
+          '<span class="bn-guide-hand"><svg viewBox="0 0 48 48"><path d="M18 26V10a4 4 0 0 1 8 0v12l2-1a4 4 0 0 1 4 1l1 1 2-1a4 4 0 0 1 5 3v9c0 6-5 11-11 11h-3c-4 0-7-2-9-5l-6-8a4 4 0 0 1 6-5z" ' +
+          'fill="#FBF6EC" stroke="#241C35" stroke-width="2.6" stroke-linejoin="round"/></svg></span>';
+      document.body.appendChild(host);
+    }, 60);
+  }
+
+  /** A short burst of sparkles at an element (cause and effect you can see). */
+  function burst(el, colour) {
+    if (!el || !document.body) {
+      return;
+    }
+    var r = el.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var cy = r.top + r.height / 2;
+    var colours = colour ? [colour] : ['#FFC233', '#FF5A1F', '#1FA463', '#3FA9F5', '#FF6FA3'];
+    var i;
+    for (i = 0; i < 12; i++) {
+      var dot = document.createElement('i');
+      var angle = (Math.PI * 2 * i) / 12;
+      var dist = 50 + (i % 3) * 22;
+      dot.className = 'bn-spark';
+      dot.style.left = cx + 'px';
+      dot.style.top = cy + 'px';
+      dot.style.background = colours[i % colours.length];
+      dot.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+      dot.style.setProperty('--dy', Math.round(Math.sin(angle) * dist) + 'px');
+      document.body.appendChild(dot);
+      (function(node) {
+        root.setTimeout(function() {
+          if (node.parentNode) {
+            node.parentNode.removeChild(node);
+          }
+        }, 900);
+      })(dot);
+    }
+  }
+
+  function wobble(el) {
+    if (!el) {
+      return;
+    }
+    el.classList.remove('is-oops');
+    void (el.getBoundingClientRect && el.getBoundingClientRect());
+    el.classList.add('is-oops');
+    root.setTimeout(function() {
+      el.classList.remove('is-oops');
+    }, 600);
+  }
+
+  /** A mistake: purple message, the thing wobbles, Thinka Bot bumps then encourages. */
+  function oops(ctx, text, el) {
     ctx.recordAttempt(false);
+    sfx('bonk');
     botPose('bump');
     if (ctx.setFace) {
       ctx.setFace('bump');
     }
-    var note = document.getElementById('bnOops');
-    if (note) {
-      note.textContent = text || 'That one tested fine.';
-      note.className = 'bn-oops';
-    }
+    setSub(text || 'Not that one. Try again!', 'oops');
+    wobble(el);
     root.setTimeout(function() {
       botPose('encourage');
       if (ctx.setFace) {
@@ -170,147 +316,23 @@
     }, 500);
   }
 
-  function setupOpen(ctx) {
-    var grade = gradeOf(ctx);
-    var count = grade >= 7 ? 4 : 2;
-    var left = count;
-    var state = ensureShift(ctx);
-    markBench();
-    ctx.root.innerHTML = shell(state,
-        '<div class="bn-card bn-explore" data-critical>' +
-          ThinkaBenchArt.underside(count) + ThinkaBenchArt.tray() +
-        '</div>',
-        'Drag each screw to the tray. Click a screw, then the tray, also works.',
-        0, 6);
-    var tray = ctx.root.querySelector('.bn-tray');
-    var screws = ctx.root.querySelectorAll('.bn-screw');
-    var armed = null;
-    Array.prototype.forEach.call(screws, function(screw) {
-      screw._kitDrag = ThinkaKit.enableDrag(screw, {
-        zones: [tray],
-        onDrop: function(item) {
-          if (item.getAttribute('data-gone') === '1') {
-            return;
-          }
-          item.setAttribute('data-gone', '1');
-          item.style.display = 'none';
-          tray.appendChild(item.cloneNode(true));
-          left--;
-          if (left <= 0) {
-            ctx.advance();
-          }
-        }
-      });
-      screw.addEventListener('click', function() {
-        armed = screw;
-      });
-    });
-    tray.addEventListener('click', function() {
-      if (armed && armed._kitDrag) {
-        armed._kitDrag.dropOn(tray);
-        armed = null;
-      }
-    });
-  }
-
-  function setupKeypress(ctx) {
-    var state = ensureShift(ctx);
-    var step = 0;
-    markBench();
-    ctx.root.innerHTML = shell(state,
-        '<div class="bn-card bn-explore" data-critical>' +
-          '<div><p class="bn-kicker">Follow the keypress</p>' +
-          '<p class="bn-quote" id="bnKeyMsg">Press any key. Watch the signal run.</p>' +
-          ThinkaBenchArt.chassis(BenchFaults.nodesFor(state.grade)) + '</div>' +
-          '<div class="bn-legend" id="bnKeyLog"></div>' +
-        '</div>',
-        'Press any key, then Ctrl+S.',
-        0, 6);
-    var board = ctx.root.querySelector('.bn-laptop');
-    function onKey(event) {
-      if (event.repeat) {
-        return;
-      }
-      if (step === 0) {
-        step = 1;
-        if (board) {
-          board.classList.add('is-pulsing');
-        }
-        document.getElementById('bnKeyMsg').textContent = 'Now press Ctrl+S to save.';
-        document.getElementById('bnKeyLog').innerHTML = '<div class="bn-log">Key → processor → memory → screen</div>';
-        return;
-      }
-      if (event.ctrlKey && (event.key === 's' || event.key === 'S')) {
-        event.preventDefault();
-        document.getElementById('bnKeyLog').innerHTML += '<div class="bn-log">Processor → storage. File saved.</div>';
-        root.removeEventListener('keydown', onKey);
-        ctx.advance();
-      }
+  function bubbleAt(part, title, text, kind) {
+    var bubble = document.getElementById('bnBubble');
+    var laptop = document.querySelector('.bn-laptop');
+    if (!bubble || !part || !laptop) {
+      return;
     }
-    root.addEventListener('keydown', onKey);
-    ctx.onCleanup(function() {
-      root.removeEventListener('keydown', onKey);
-    });
-  }
-
-  function setupPull(ctx) {
-    var state = ensureShift(ctx);
-    var seated = false;
-    var probes = 0;
-    markBench();
-    ctx.root.innerHTML = shell(state,
-        '<div class="bn-card bn-explore" data-critical>' +
-          '<p class="bn-quote">Thinka Bot pulled the memory chip. Drag it back, then probe two parts.</p>' +
-          ThinkaBenchArt.chassis(BenchFaults.nodesFor(state.grade)) +
-          '<button type="button" class="bn-fix" id="bnChip" data-critical>Memory chip</button>' +
-          '<div class="bn-legend" id="bnPullLog"></div>' +
-        '</div>',
-        'Seat the chip, then tap two parts to probe.',
-        0, 6);
-    var board = ctx.root.querySelector('.bn-laptop');
-    var socket = board.querySelector('[data-node="memory"], [data-node="ram"]') || board;
-    var chip = document.getElementById('bnChip');
-    chip._kitDrag = ThinkaKit.enableDrag(chip, {
-      zones: [socket],
-      onDrop: function() {
-        seated = true;
-        chip.hidden = true;
-        document.getElementById('bnPullLog').innerHTML = '<div class="bn-log">Chip seated.</div>';
-      },
-      onMiss: function() {
-        ctx.recordAttempt(false);
-        bump(ctx, 'The chip bounced back.');
-      }
-    });
-    socket.addEventListener('click', function() {
-      if (chip._kitDrag.armed()) {
-        chip._kitDrag.dropOn(socket);
-      }
-    });
-    board.addEventListener('click', function(event) {
-      var btn = event.target.closest('[data-node]');
-      if (!btn || !seated) {
-        return;
-      }
-      probes++;
-      btn.classList.add('is-probe-ok');
-      document.getElementById('bnPullLog').innerHTML +=
-          '<div class="bn-log">Probe · ' + partLabel(btn) + ' · arrives</div>';
-      if (probes >= 2) {
-        ctx.advance();
-      }
-    });
-  }
-
-  function ticketHot(ticket) {
-    var symptoms = ticket.symptoms || [];
-    var i;
-    for (i = 0; i < symptoms.length; i++) {
-      if (symptoms[i].id === 'heat' || symptoms[i].id === 'fan') {
-        return true;
-      }
+    var host = laptop.getBoundingClientRect();
+    var box = part.getBoundingClientRect();
+    bubble.hidden = false;
+    bubble.className = 'bn-bubble is-' + (kind || 'ok');
+    bubble.innerHTML = '<b>' + esc(title) + '</b><div>' + esc(text) + '</div>';
+    var left = box.right - host.left + 8;
+    if (left + 170 > host.width) {
+      left = box.left - host.left - 170;
     }
-    return /fan|hairdryer|hot|heat|vents/i.test(ticket.prompt || '');
+    bubble.style.left = Math.max(8, left) + 'px';
+    bubble.style.top = Math.max(8, box.top - host.top + 8) + 'px';
   }
 
   function partLabel(btn) {
@@ -320,6 +342,367 @@
     return btn.getAttribute('data-label') ||
         (btn.querySelector('b') && btn.querySelector('b').textContent) ||
         btn.getAttribute('data-node') || '';
+  }
+
+  var FAULT_WORD = {flicker: 'flickering', heat: 'overheating', smoke: 'smoking', spark: 'sparking'};
+
+  /** Light the power traces one after another, then boot the screen. */
+  function bootLaptop(laptop) {
+    if (!laptop) {
+      return;
+    }
+    laptop.classList.remove('is-hot', 'is-stop', 'has-fault');
+    laptop.classList.add('is-live', 'is-booting', 'is-calm', 'is-fixed');
+    Array.prototype.forEach.call(laptop.querySelectorAll('.bn-part.is-fault'), function(part) {
+      part.classList.remove('is-fault');
+      part.classList.add('is-healed');
+    });
+  }
+
+  // -------------------------------------------------------------------
+  // Explainer 1: open the laptop.
+
+  function setupOpen(ctx) {
+    var grade = gradeOf(ctx);
+    var count = grade >= 7 ? 4 : 2;
+    var left = count;
+    var state = ensureShift(ctx);
+    var started = false;
+    markBench();
+    ctx.root.innerHTML = shell(state,
+        '<div class="bn-card bn-explore bn-open" data-critical>' +
+          '<div class="bn-open-art">' + ThinkaBenchArt.underside(count) + '</div>' +
+          ThinkaBenchArt.tray() +
+        '</div>',
+        'Drag the ' + count + ' screws into the tray to open the laptop!',
+        0, 6, 'Step 1 of 4');
+    mountBot('point');
+    var tray = ctx.root.querySelector('.bn-tray');
+    var screws = ctx.root.querySelectorAll('.bn-screw');
+    var counter = document.getElementById('bnTrayCount');
+    var armed = null;
+    function paintCount() {
+      if (counter) {
+        counter.textContent = (count - left) + ' of ' + count + ' screws';
+      }
+    }
+    paintCount();
+    glow(tray);
+    Array.prototype.forEach.call(screws, function(screw) {
+      glow(screw);
+    });
+    guide(screws[0], tray);
+    function begin() {
+      if (!started) {
+        started = true;
+        clearGuide();
+      }
+    }
+    Array.prototype.forEach.call(screws, function(screw) {
+      screw._kitDrag = ThinkaKit.enableDrag(screw, {
+        zones: [tray],
+        onOver: function(item, zone) {
+          tray.classList.toggle('is-over', !!zone);
+        },
+        onDrop: function(item) {
+          if (item.getAttribute('data-gone') === '1') {
+            return;
+          }
+          begin();
+          item.setAttribute('data-gone', '1');
+          item.classList.remove('bn-target', 'is-armed');
+          item.classList.add('is-out');
+          root.setTimeout(function() {
+            item.style.display = 'none';
+          }, ctx.fast ? 20 : 380);
+          var copy = item.cloneNode(true);
+          copy.classList.remove('is-out', 'bn-target');
+          copy.style.display = '';
+          var mini = document.createElement('span');
+          mini.className = 'bn-tray-screw';
+          tray.appendChild(mini);
+          tray.appendChild(copy);
+          copy.style.display = 'none';
+          sfx('snap');
+          burst(tray, '#FFC233');
+          left--;
+          paintCount();
+          setSub(left > 0 ? 'Great! ' + left + (left === 1 ? ' screw' : ' screws') + ' to go.' : 'All screws out!', 'ok');
+          if (left <= 0) {
+            glow(tray, false);
+            ctx.root.querySelector('.bn-open').classList.add('is-opening');
+            setPrompt('The laptop is open. Let\'s look inside!', 'Step 1 of 4');
+            botPose('cheer');
+            sfx('whoosh');
+            ctx.advance();
+          }
+        },
+        onMiss: function() {
+          setSub('Drop it inside the glowing tray.', 'oops');
+          wobble(tray);
+        }
+      });
+      screw.addEventListener('click', function() {
+        if (screw.getAttribute('data-gone') === '1' || ThinkaKit.justDragged(screw)) {
+          return;
+        }
+        begin();
+        armed = screw;
+        Array.prototype.forEach.call(screws, function(s) { s.classList.remove('is-armed'); });
+        screw.classList.add('is-armed');
+        setSub('Now tap the tray.', 'info');
+      });
+    });
+    tray.addEventListener('click', function() {
+      if (armed && armed._kitDrag) {
+        armed._kitDrag.dropOn(tray);
+        armed = null;
+      }
+    });
+    ctx.onCleanup(clearGuide);
+  }
+
+  // -------------------------------------------------------------------
+  // Explainer 2: follow a keypress, then Ctrl+S.
+
+  function setupKeypress(ctx) {
+    var state = ensureShift(ctx);
+    var step = 0;
+    var ctrlTapped = false;
+    markBench();
+    ctx.root.innerHTML = shell(state,
+        '<div class="bn-card bn-explore" data-critical>' +
+          '<div class="bn-explore-main">' + ThinkaBenchArt.chassis(BenchFaults.nodesFor(state.grade)) + '</div>' +
+          '<div class="bn-side-col">' +
+            '<div class="bn-keys" id="bnKeys">' +
+              '<button type="button" class="bn-key bn-key--big" id="bnKeyAny" data-critical>A</button>' +
+            '</div>' +
+            '<p class="bn-keys-note" id="bnKeysNote">Press a key on your keyboard, or tap the A key.</p>' +
+            '<div class="bn-legend bn-legend--col" id="bnKeyLog"></div>' +
+            '<div class="bn-botrow"><div class="bn-bot" id="bnBot"></div>' +
+            '<p class="bn-quip" id="bnQuip">Watch the orange signal!</p></div>' +
+          '</div>' +
+        '</div>',
+        'Press any key and watch the signal run to the screen!',
+        0, 6, 'Step 2 of 4');
+    mountBot('point');
+    var board = ctx.root.querySelector('.bn-laptop');
+    var typed = board.querySelector('.bn-typed');
+    var keyAny = document.getElementById('bnKeyAny');
+    glow(keyAny);
+    glow(board.querySelector('[data-node="keyboard"]'));
+    function firstKey(letter) {
+      step = 1;
+      clearGlow(ctx.root);
+      board.classList.add('is-pulsing');
+      if (typed) {
+        typed.textContent = String(letter || 'A').slice(0, 1).toUpperCase();
+        typed.classList.add('is-on');
+      }
+      sfx('tap');
+      burst(board.querySelector('[data-node="screen"], [data-node="display"]') || board, '#FFC233');
+      document.getElementById('bnKeyLog').innerHTML = '<div class="bn-log">Key → processor → memory → screen</div>';
+      quip('It went all the way to the screen!');
+      botPose('cheer');
+      setPrompt('Now press Ctrl + S to save your work!', 'Step 2 of 4');
+      document.getElementById('bnKeys').innerHTML =
+          '<button type="button" class="bn-key bn-target" id="bnKeyCtrl" data-critical>Ctrl</button>' +
+          '<span class="bn-key-plus">+</span>' +
+          '<button type="button" class="bn-key bn-target" id="bnKeyS" data-critical>S</button>';
+      document.getElementById('bnKeysNote').textContent = 'Hold Ctrl and press S. Or tap Ctrl, then S.';
+      glow(board.querySelector('[data-node="storage"], [data-node="ssd"]'));
+      document.getElementById('bnKeyCtrl').onclick = function() {
+        ctrlTapped = true;
+        this.classList.add('is-down');
+        sfx('tap');
+      };
+      document.getElementById('bnKeyS').onclick = function() {
+        if (!ctrlTapped) {
+          setSub('Tap Ctrl first, then S.', 'oops');
+          wobble(document.getElementById('bnKeyCtrl'));
+          return;
+        }
+        saved();
+      };
+    }
+    function saved() {
+      if (step !== 1) {
+        return;
+      }
+      step = 2;
+      root.removeEventListener('keydown', onKey);
+      clearGlow(ctx.root);
+      var store = board.querySelector('[data-node="storage"], [data-node="ssd"]');
+      if (store) {
+        store.classList.add('is-healed');
+        bubbleAt(store, 'Saved!', 'Your work is safe in storage.', 'ok');
+        burst(store, '#1FA463');
+      }
+      sfx('star');
+      document.getElementById('bnKeyLog').innerHTML += '<div class="bn-log">Processor → storage. Saved!</div>';
+      setPrompt('Saved! Storage keeps your work safe.', 'Step 2 of 4');
+      quip('Saved. Nothing lost!');
+      ctx.advance();
+    }
+    keyAny.onclick = function() {
+      if (step === 0) {
+        firstKey('A');
+      }
+    };
+    function onKey(event) {
+      if (event.repeat) {
+        return;
+      }
+      if (step === 0) {
+        if (event.key && event.key.length === 1) {
+          firstKey(event.key);
+        } else {
+          firstKey('A');
+        }
+        return;
+      }
+      if (step === 1 && (event.ctrlKey || event.metaKey) && (event.key === 's' || event.key === 'S')) {
+        event.preventDefault();
+        saved();
+      }
+    }
+    root.addEventListener('keydown', onKey);
+    ctx.onCleanup(function() {
+      root.removeEventListener('keydown', onKey);
+    });
+  }
+
+  // -------------------------------------------------------------------
+  // Explainer 3: seat the memory stick, then cool the hot fan.
+
+  function setupPull(ctx) {
+    var state = ensureShift(ctx);
+    var nodes = BenchFaults.nodesFor(state.grade);
+    var memId = nodes.some(function(n) { return n.id === 'ram'; }) ? 'ram' :
+        (nodes.some(function(n) { return n.id === 'memory'; }) ? 'memory' : '');
+    var cpuId = nodes.some(function(n) { return n.id === 'cpu'; }) ? 'cpu' : 'processor';
+    var phase = memId ? 'seat' : 'cool';
+    var started = false;
+    markBench();
+    ctx.root.innerHTML = shell(state,
+        '<div class="bn-card bn-explore" data-critical>' +
+          '<div class="bn-explore-main">' +
+            ThinkaBenchArt.chassis(nodes, {empty: memId, fault: cpuId, faultKind: 'heat', hot: true}) + '</div>' +
+          '<div class="bn-side-col">' +
+            (memId ? '<button type="button" class="bn-fix bn-chip-card" id="bnChip" data-critical>' +
+              '<svg viewBox="0 0 120 52" aria-hidden="true"><rect x="4" y="4" width="112" height="36" rx="6" fill="#DAF5E6" stroke="#241C35" stroke-width="3"/>' +
+              '<rect x="14" y="12" width="16" height="20" rx="2" fill="#1FA463" stroke="#241C35" stroke-width="2"/>' +
+              '<rect x="38" y="12" width="16" height="20" rx="2" fill="#1FA463" stroke="#241C35" stroke-width="2"/>' +
+              '<rect x="62" y="12" width="16" height="20" rx="2" fill="#1FA463" stroke="#241C35" stroke-width="2"/>' +
+              '<rect x="86" y="12" width="16" height="20" rx="2" fill="#1FA463" stroke="#241C35" stroke-width="2"/>' +
+              '<path d="M14 40v8M26 40v8M38 40v8M50 40v8M70 40v8M82 40v8M94 40v8M106 40v8" stroke="#241C35" stroke-width="2.5"/></svg>' +
+              '<span>Memory stick<small>Drag me!</small></span></button>' : '') +
+            '<div class="bn-legend bn-legend--col" id="bnPullLog"></div>' +
+            '<div class="bn-botrow"><div class="bn-bot" id="bnBot"></div>' +
+            '<p class="bn-quip" id="bnQuip">' + (memId ? 'I pulled the memory out. Oops!' : 'Phew, it is hot in here!') + '</p></div>' +
+          '</div>' +
+        '</div>',
+        memId ? 'Drag the memory stick into the glowing slot!' : 'Tap the overheating fan to cool the laptop!',
+        0, 6, 'Step 3 of 4');
+    mountBot('point');
+    var board = ctx.root.querySelector('.bn-laptop');
+    var cpu = board.querySelector('[data-node="' + cpuId + '"]');
+    var chip = document.getElementById('bnChip');
+    var socket = memId ? board.querySelector('[data-node="' + memId + '"]') : null;
+    function toCool() {
+      phase = 'cool';
+      setPrompt('Tap the overheating fan to cool the laptop!', 'Step 3 of 4');
+      glow(cpu);
+      quip('The fan is wobbling. It is too hot!');
+    }
+    if (memId) {
+      glow(chip);
+      glow(socket);
+      guide(chip, socket);
+      chip._kitDrag = ThinkaKit.enableDrag(chip, {
+        zones: [socket],
+        onOver: function(item, zone) {
+          socket.classList.toggle('is-over', !!zone);
+        },
+        onDrop: function() {
+          if (phase !== 'seat') {
+            return;
+          }
+          clearGuide();
+          started = true;
+          chip.hidden = true;
+          socket.classList.remove('is-empty', 'bn-target');
+          socket.classList.add('is-snap', 'is-healed');
+          board.classList.add('is-pulsing');
+          sfx('snap');
+          burst(socket, '#1FA463');
+          document.getElementById('bnPullLog').innerHTML = '<div class="bn-log">Memory stick: click! Seated.</div>';
+          setSub('Click! The memory is back in.', 'ok');
+          botPose('cheer');
+          later(ctx, 700, toCool);
+        },
+        onMiss: function() {
+          oops(ctx, 'Drop the stick right on the glowing slot.', chip);
+        }
+      });
+      socket.addEventListener('click', function() {
+        if (phase === 'seat' && chip._kitDrag.armed()) {
+          chip._kitDrag.dropOn(socket);
+        }
+      });
+    } else {
+      toCool();
+    }
+    board.addEventListener('click', function(event) {
+      var part = event.target.closest('[data-node]');
+      if (!part || phase !== 'cool') {
+        return;
+      }
+      if (part !== cpu) {
+        oops(ctx, 'That part is cool. Tap the wobbling fan!', part);
+        return;
+      }
+      phase = 'done';
+      clearGlow(ctx.root);
+      cpu.classList.remove('is-fault');
+      cpu.classList.add('is-healed');
+      board.classList.remove('is-hot');
+      board.classList.add('is-calm', 'is-live');
+      sfx('whoosh');
+      burst(cpu, '#3FA9F5');
+      document.getElementById('bnPullLog').innerHTML += '<div class="bn-log">Fan: cool and steady.</div>';
+      setPrompt('Cool! The fan spins smoothly again.', 'Step 3 of 4');
+      botPose('cheer');
+      quip('Ahh, much better.');
+      ctx.advance();
+    });
+    ctx.onCleanup(clearGuide);
+  }
+
+  // -------------------------------------------------------------------
+  // Tickets.
+
+  function ticketHot(ticket) {
+    var symptoms = ticket.symptoms || [];
+    var i;
+    for (i = 0; i < symptoms.length; i++) {
+      if ((symptoms[i].id === 'heat' || symptoms[i].id === 'fan') && !symptoms[i].ok) {
+        return true;
+      }
+    }
+    return /fan|hairdryer|hot|heat|vents/i.test(ticket.prompt || '');
+  }
+
+  function faultOf(ticket) {
+    var probes = ticket.probes || {};
+    var nodes = ticket.nodes || [];
+    var i;
+    for (i = 0; i < nodes.length; i++) {
+      if (probes[nodes[i].id] && probes[nodes[i].id] !== 'arrives') {
+        return nodes[i].id;
+      }
+    }
+    return '';
   }
 
   function ticketCard(ticket, probesLeft) {
@@ -343,103 +726,89 @@
         '<span id="bnFreeNow"></span></div>';
     }
     return '<aside class="bn-card bn-ticket" data-critical>' +
-      '<div class="bn-kicker">Ticket · ' + esc(ticket.kind) + '</div>' +
+      '<div class="bn-kicker">Job from</div>' +
       '<div class="bn-who"><span class="bn-ava">' + esc(ticket.who.initial) + '</span>' +
       '<div><b>' + esc(ticket.who.name) + '</b><br>' + esc(ticket.who.place) + '</div></div>' +
       '<p class="bn-quote">“' + esc(ticket.prompt) + '”</p>' +
       (syms ? '<div class="bn-syms">' + syms + '</div>' : '') +
       disk +
       (ticket.kind === 'chain' || ticket.kind === 'spec' ?
-        '<div class="bn-probes">Probes left ' + dots + '</div>' : '') +
+        '<div class="bn-probes">Tests left ' + dots + '</div>' : '') +
       (ticket.kind === 'space' && ticket.trips ?
         '<div class="bn-probes">Bin trips left ' + dots + '</div>' : '') +
-      '<button type="button" class="bn-manual" id="bnManual">Bench manual · hint</button>' +
-      '<p id="bnOops"></p>' +
+      '<button type="button" class="bn-manual" id="bnManual">Hint</button>' +
       '<div class="bn-botrow"><div class="bn-bot" id="bnBot"></div>' +
-      '<p class="bn-quip" id="bnQuip">Probe a part. Watch the signal.</p></div></aside>';
+      '<p class="bn-quip" id="bnQuip">Let\'s fix it!</p></div></aside>';
   }
 
   function drawer(ticket) {
     var fixes = ticket.fixes || [];
-    return '<aside class="bn-card bn-drawer" data-critical><h3>Fix drawer</h3>' +
+    return '<aside class="bn-card bn-drawer" data-critical><h3>Fixes</h3>' +
       fixes.map(function(fix) {
         return '<button type="button" class="bn-fix" data-fix="' + fix.id + '" data-critical>' +
           '<span>' + esc(fix.label) + '<small>' + esc(fix.sub) + '</small></span></button>';
       }).join('') +
-      '<div class="bn-side-fill">Drag a fix onto the laptop. The screen boots if the test passes.</div></aside>';
+      '<div class="bn-side-fill">Drag a fix onto the laptop. Or tap a fix, then tap the laptop.</div></aside>';
   }
 
   function chainBoard(ticket) {
+    var fault = faultOf(ticket);
     return '<section class="bn-card bn-bench" data-drop="bench" data-critical>' +
-      ThinkaBenchArt.chassis(ticket.nodes || [], {hot: ticketHot(ticket)}) +
+      ThinkaBenchArt.chassis(ticket.nodes || [], {hot: ticketHot(ticket), fault: fault}) +
       '<div class="bn-legend" id="bnLog"></div></section>';
   }
 
-  function bindFixes(ctx, ticket, state, onPass) {
-    var bench = ctx.root.querySelector('[data-drop="bench"]') || ctx.root.querySelector('.bn-bench');
-    var armed = null;
-    var fixes = ctx.root.querySelectorAll('.bn-fix');
-    function apply(fixId) {
-      var answers = ticket.answers || [ticket.answer];
-      if (answers.indexOf(fixId) !== -1) {
-        state.score += 300 + Math.max(0, (ticket.budget || 3) - (ticket._used || 0)) * 100;
-        if (ticket._first !== false) {
-          state.streak++;
-          state.firstTry++;
-        }
-        paintScore(state);
-        botPose('cheer');
-        quip('That test passed.');
-        var host = ctx.root.querySelector('.bn-laptop') || ctx.root.querySelector('.bn-bench');
-        if (host) {
-          host.classList.remove('is-hot');
-          host.classList.add('is-booting', 'is-calm');
-        }
-        root.setTimeout(onPass, 900);
-        return;
-      }
-      ticket._first = false;
-      state.streak = 0;
-      state.wrong++;
-      bump(ctx, 'That one tested fine.');
-    }
-    Array.prototype.forEach.call(fixes, function(card) {
-      card._kitDrag = ThinkaKit.enableDrag(card, {
-        zones: [bench],
-        onDrop: function(item) {
-          apply(item.getAttribute('data-fix'));
-        }
-      });
-      card.addEventListener('click', function() {
-        armed = card;
-      });
-    });
-    if (bench) {
-      bench.addEventListener('click', function() {
-        if (armed) {
-          apply(armed.getAttribute('data-fix'));
-          armed = null;
-        }
-      });
-    }
-  }
-
-  function playChain(ctx, ticket, state, ticketNo, total, onPass) {
+  function playChain(ctx, ticket, state, ticketNo, total, onPass, opts) {
     var probesLeft = ticket.budget || (state.grade >= 7 ? 2 : 3);
+    var guided = !!(opts && opts.guided);
+    var phase = 'test';
+    var fault = faultOf(ticket);
     ticket._used = 0;
     ticket._first = true;
     ctx.root.innerHTML = shell(state,
         ticketCard(ticket, probesLeft) + chainBoard(ticket) + drawer(ticket),
-        'Probe a part · drag a fix onto the bench · press any key to test',
-        ticketNo, total);
+        'Tap the sparking part to test it!', ticketNo, total, 'Job ' + (ticketNo + 1) + ' of ' + total);
     var board = ctx.root.querySelector('.bn-laptop') || document.getElementById('bnBoard');
+    var faultPart = fault ? board.querySelector('[data-node="' + fault + '"]') : null;
+    var kind = faultPart ? faultPart.getAttribute('data-fault') : 'spark';
+    var word = FAULT_WORD[kind] || 'sparking';
+    var name = faultPart ? partLabel(faultPart) : '';
+    // Keep acronyms (CPU, RAM, SSD, GPU) in capitals.
+    name = /^[A-Z]{2,}$/.test(name) ? name : name.toLowerCase();
+    var testPrompt = faultPart ? 'Tap the ' + word + ' ' + name + ' to test it!' : 'Tap a part to test it!';
+    setPrompt(testPrompt, 'Job ' + (ticketNo + 1) + ' of ' + total);
     mountBot('think');
+    quip('Something is broken. Can you see it?');
+    if (faultPart) {
+      glow(faultPart);
+      if (guided) {
+        guide(document.querySelector('.bn-quote') || faultPart, faultPart);
+      }
+    }
+    function toFix() {
+      phase = 'fix';
+      clearGuide();
+      clearGlow(ctx.root);
+      setPrompt('Drag the best fix onto the laptop!', 'Job ' + (ticketNo + 1) + ' of ' + total);
+      setSub('Read ' + ticket.who.name + '\'s note for a clue.', 'info');
+      Array.prototype.forEach.call(ctx.root.querySelectorAll('.bn-fix:not(.is-tried)'), function(card) {
+        glow(card);
+      });
+      if (guided) {
+        guide(ctx.root.querySelector('.bn-drawer h3'), board);
+      }
+      botPose('point');
+      quip('Which fix will help?');
+    }
     board.addEventListener('click', function(event) {
       var btn = event.target.closest('[data-node]');
       var id;
       var result;
-      var meter;
-      if (!btn) {
+      if (!btn || phase === 'done') {
+        return;
+      }
+      if (fixArmed()) {
+        // A tapped fix, then the laptop: that is a fix, not a test.
         return;
       }
       id = btn.getAttribute('data-node');
@@ -448,36 +817,35 @@
       state.probesUsed++;
       if (probesLeft > 0) {
         probesLeft--;
+        var dots = ctx.root.querySelectorAll('.bn-probes .bn-dot:not(.is-used)');
+        if (dots.length) {
+          dots[dots.length - 1].classList.add('is-used');
+        }
       } else {
         state.score = Math.max(0, state.score - 50);
         paintScore(state);
       }
-      btn.classList.add('is-probing', 'is-lit');
+      btn.classList.add('is-lit');
       board.classList.add('is-pulsing');
-      if (result !== 'arrives') {
-        board.classList.add('is-stop');
+      sfx('tick');
+      if (result === 'arrives') {
+        btn.classList.add('is-probe-ok');
+        bubbleAt(btn, partLabel(btn), 'Works fine ✓', 'ok');
+        if (phase === 'test') {
+          setSub('That part works. Find the ' + word + ' one!', 'info');
+        }
+        quip(partLabel(btn) + ' works.');
+        return;
       }
-      if (ticketHot(ticket) || id === 'cpu' || id === 'processor' || id === 'gpu') {
-        btn.classList.add('is-hot');
-        board.classList.add('is-hot');
+      board.classList.add('is-stop');
+      btn.classList.add('is-probe-bad');
+      bubbleAt(btn, partLabel(btn), 'Found it! The signal stops here.', 'bad');
+      document.getElementById('bnLog').innerHTML =
+          '<div class="bn-log is-bad">Test · ' + esc(partLabel(btn)) + ' · signal stops here</div>';
+      botPose('hint');
+      if (phase === 'test') {
+        toFix();
       }
-      botPose('point');
-      quip('Reading ' + partLabel(btn) + '…');
-      showBubble(btn, result, board.classList.contains('is-hot'));
-      meter = btn.querySelector('.bn-meter');
-      if (meter) {
-        meter.hidden = false;
-      }
-      root.setTimeout(function() {
-        btn.classList.remove('is-probing');
-        btn.classList.add(result === 'arrives' ? 'is-probe-ok' : 'is-probe-bad');
-        botPose(result === 'arrives' ? 'think' : 'hint');
-        quip(result === 'arrives' ? 'That part answered.' : 'The signal stopped there.');
-      }, 280);
-      document.getElementById('bnLog').innerHTML +=
-          '<div class="bn-log' + (result === 'arrives' ? '' : ' is-bad') + '">Probe · ' +
-          partLabel(btn) + ' · ' +
-          (result === 'arrives' ? 'arrives' : 'stops here') + '</div>';
     });
     document.getElementById('bnManual').onclick = function() {
       state.hints++;
@@ -486,24 +854,122 @@
       Array.prototype.forEach.call(board.querySelectorAll('[data-node]'), function(btn) {
         btn.classList.toggle('is-half', half.indexOf(btn.getAttribute('data-node')) !== -1);
       });
+      setSub(phase === 'test' ? 'Look at ' + (ticket.hintArea || 'the glowing parts') + '.' :
+          'Think: what would fix "' + ticket.prompt + '"?', 'info');
     };
-    bindFixes(ctx, ticket, state, onPass);
+    var fixArmed = bindFixes(ctx, ticket, state, function() {
+      phase = 'done';
+      clearGuide();
+      clearGlow(ctx.root);
+      bootLaptop(board);
+      setPrompt('Fixed! The laptop works again.', 'Job ' + (ticketNo + 1) + ' of ' + total);
+      burst(board.querySelector('.bn-boot') || board);
+      sfx('badge');
+      later(ctx, 1500, onPass);
+    }, function() {
+      if (phase === 'test') {
+        toFix();
+      }
+    });
+    ctx.onCleanup(clearGuide);
+  }
+
+  /**
+   * Fix cards: drag onto the laptop, or tap then tap the laptop.
+   * @return {function(): boolean} Whether a fix card is armed.
+   */
+  function bindFixes(ctx, ticket, state, onFixed, onTried) {
+    var bench = ctx.root.querySelector('[data-drop="bench"]') || ctx.root.querySelector('.bn-bench');
+    var armed = null;
+    var fixes = ctx.root.querySelectorAll('.bn-fix');
+    var done = false;
+    function apply(card) {
+      var fixId = card.getAttribute('data-fix');
+      var answers = ticket.answers || [ticket.answer];
+      if (done) {
+        return;
+      }
+      Array.prototype.forEach.call(fixes, function(c) { c.classList.remove('is-armed'); });
+      if (answers.indexOf(fixId) !== -1) {
+        done = true;
+        state.score += 300 + Math.max(0, (ticket.budget || 3) - (ticket._used || 0)) * 100;
+        if (ticket._first !== false) {
+          state.streak++;
+          state.firstTry++;
+        }
+        paintScore(state);
+        card.classList.add('is-right');
+        botPose('cheer');
+        quip('Yes! That fixed it!');
+        if (ctx.setFace) {
+          ctx.setFace('cheer');
+        }
+        onFixed();
+        return;
+      }
+      ticket._first = false;
+      state.streak = 0;
+      state.wrong++;
+      card.classList.remove('bn-target');
+      card.classList.add('is-tried');
+      oops(ctx, 'That fix did not help. Try another one!', card);
+      quip('Hmm. Not that one.');
+      if (onTried) {
+        onTried();
+      }
+    }
+    Array.prototype.forEach.call(fixes, function(card) {
+      card._kitDrag = ThinkaKit.enableDrag(card, {
+        zones: [bench],
+        onOver: function(item, zone) {
+          if (bench) {
+            bench.classList.toggle('is-over', !!zone);
+          }
+        },
+        onDrop: function(item) {
+          clearGuide();
+          apply(item);
+        }
+      });
+      card.addEventListener('click', function() {
+        if (card.classList.contains('is-tried') || done || ThinkaKit.justDragged(card)) {
+          return;
+        }
+        armed = card;
+        Array.prototype.forEach.call(fixes, function(c) { c.classList.remove('is-armed'); });
+        card.classList.add('is-armed');
+        setSub('Now tap the laptop to try "' + card.querySelector('span').firstChild.textContent + '".', 'info');
+      });
+    });
+    if (bench) {
+      bench.addEventListener('click', function() {
+        if (armed) {
+          var card = armed;
+          armed = null;
+          apply(card);
+        }
+      });
+    }
+    return function() {
+      return !!armed;
+    };
   }
 
   function playSpace(ctx, ticket, state, ticketNo, total, onPass) {
+    var step = 'Job ' + (ticketNo + 1) + ' of ' + total;
     if (ticket.mode === 'fit') {
       ctx.root.innerHTML = shell(state,
           ticketCard(ticket, 0) +
           '<section class="bn-card bn-bench" data-critical>' +
-            '<p class="bn-quote">1 KB = 1 024 bytes. Drive makers sometimes use 1 000.</p>' +
+            '<p class="bn-quote">' + ticket.photos.toLocaleString('en-ZA') + ' photos × ' + ticket.photoMb + ' MB each. The stick holds ' +
+              ticket.stickGb + ' GB.</p>' +
             '<div class="bn-fit-art">' + ThinkaBenchArt.diskDonut(72, ticket.stickGb + ' GB') +
-            '<p>Work out the total size, then choose.</p></div>' +
-            '<button type="button" class="bn-go" data-fit="yes">Yes, it fits</button> ' +
-            '<button type="button" class="bn-go" data-fit="no">No, too big</button>' +
+            '<p>1 GB = 1 024 MB. Work out the total, then choose.</p></div>' +
+            '<div class="bn-fit-row"><button type="button" class="bn-go bn-target" data-fit="yes" data-critical>Yes, it fits</button> ' +
+            '<button type="button" class="bn-go bn-target" data-fit="no" data-critical>No, too big</button></div>' +
           '</section><aside class="bn-card bn-side"><h3>Bytes ladder</h3>' +
           ThinkaBenchArt.bytesLadder() + '</aside>',
-          'Work in 1 024-byte units, then choose.',
-          ticketNo, total);
+          'Will the photos fit on the stick? Tap Yes or No.', ticketNo, total, step);
       mountBot('think');
       ctx.root.querySelectorAll('[data-fit]').forEach(function(btn) {
         btn.onclick = function() {
@@ -511,10 +977,15 @@
           if (yes === BenchFaults.fitAnswer(ticket)) {
             state.score += 300;
             paintScore(state);
-            onPass();
+            btn.classList.add('is-right');
+            burst(btn);
+            sfx('badge');
+            botPose('cheer');
+            setPrompt(yes ? 'Right! They fit, with room to spare.' : 'Right! They are too big for the stick.', step);
+            later(ctx, 1200, onPass);
           } else {
             state.wrong++;
-            bump(ctx, 'Check the units again.');
+            oops(ctx, 'Not quite. Multiply photos × MB, then compare with 1 024 × GB.', btn);
           }
         };
       });
@@ -522,13 +993,13 @@
     }
     var picked = [];
     function pickedBytes() {
-      var total = 0;
+      var total2 = 0;
       ticket.files.forEach(function(file) {
         if (picked.indexOf(file.id) !== -1) {
-          total += file.bytes;
+          total2 += file.bytes;
         }
       });
-      return total;
+      return total2;
     }
     function paintSpace() {
       var freed = pickedBytes();
@@ -542,6 +1013,7 @@
       var label = document.getElementById('bnFreeNow');
       var count = document.getElementById('bnPickCount');
       var binLabel = document.getElementById('bnBinLabel');
+      var bin = document.querySelector('.bn-bin');
       if (meta) {
         meta.innerHTML = ThinkaBenchArt.diskDonut(usedPct, BenchFaults.bytesLabel(freeNow)) +
           '<span>Need ' + BenchFaults.bytesLabel(ticket.needBytes) + ' free</span>' +
@@ -565,6 +1037,8 @@
       if (spaceBar) {
         spaceBar.style.width = pct + '%';
       }
+      // The bin glows once enough is picked: "now tap me".
+      glow(bin, pct >= 100);
     }
     ctx.root.innerHTML = shell(state,
         ticketCard(ticket, ticket.trips) +
@@ -576,8 +1050,7 @@
           ThinkaBenchArt.bytesLadder() +
           '<p class="bn-side-fill">Never bin someone else’s only copy.</p>' +
           '</aside>',
-        'Pick files, then drop them on the bin. Sizes sort by bytes.',
-        ticketNo, total);
+        'Tap the files that are safe to delete, then tap the bin!', ticketNo, total, step);
     mountBot('point');
     quip('Never bin someone else’s only copy.');
     paintSpace();
@@ -588,6 +1061,7 @@
         if (at === -1) {
           picked.push(id);
           row.classList.add('is-pick');
+          sfx('tap');
         } else {
           picked.splice(at, 1);
           row.classList.remove('is-pick');
@@ -596,66 +1070,108 @@
       });
     });
     ctx.root.querySelector('.bn-bin').addEventListener('click', function() {
+      var bin = ctx.root.querySelector('.bn-bin');
       var result = BenchFaults.spaceSolved(ticket, picked);
       if (!result.ok) {
         state.wrong++;
-        bump(ctx, result.reason === 'only-copy' || result.reason === 'not-yours' ?
-            'That went back. Leave other people’s work.' :
-            'That does not free enough yet.');
+        if (result.file) {
+          var row = ctx.root.querySelector('[data-file="' + result.file.id + '"]');
+          if (row) {
+            row.classList.add('is-oops');
+          }
+        }
+        oops(ctx, result.reason === 'only-copy' || result.reason === 'not-yours' || result.reason === 'keep' ?
+            'Keep that one! It is someone else’s work. Untick it.' :
+            'Not enough space yet. Pick more big files.', bin);
         return;
       }
       state.score += 400;
       paintScore(state);
       botPose('cheer');
-      onPass();
+      burst(bin);
+      sfx('badge');
+      setPrompt('Space cleared! Now it can install.', step);
+      later(ctx, 1200, onPass);
     });
   }
 
   function playFiles(ctx, ticket, state, ticketNo, total, onPass) {
     var placed = {};
+    var step = 'Job ' + (ticketNo + 1) + ' of ' + total;
     ctx.root.innerHTML = shell(state,
         ticketCard(ticket, 0) +
         '<section class="bn-card bn-bench" data-critical>' +
-          '<p class="bn-quote">' + esc(ticket.path) + '</p>' +
-          '<div class="bn-board" id="bnFileBoard">' +
+          '<p class="bn-path">' + esc(ticket.path) + '</p>' +
+          '<div class="bn-board bn-file-board" id="bnFileBoard">' +
           ticket.files.map(function(file) {
-            return '<button type="button" class="bn-fix" data-file="' + file.id +
+            return '<button type="button" class="bn-fix bn-target" data-file="' + file.id +
               '" data-folder="' + file.folder + '" data-critical>' + esc(file.name) + '</button>';
           }).join('') + '</div>' +
-          '<div class="bn-legend">' +
+          '<div class="bn-legend bn-folders">' +
           ticket.folders.map(function(folder) {
-            return '<div class="bn-tray" data-folder="' + folder + '" data-critical>' + folder + '</div>';
+            return '<div class="bn-tray bn-folder" data-folder="' + folder + '" data-critical><b>' + folder + '</b>' +
+              '<span class="bn-folder-files"></span></div>';
           }).join('') + '</div></section>' +
-        '<aside class="bn-card bn-side"><p>Match the extension to the folder. The path is already written on the bench.</p>' +
+        '<aside class="bn-card bn-side"><p><b>.png</b> → art · <b>.mp3</b> → sound · <b>.docx .xlsx</b> → docs · ' +
+          '<b>.zip</b> → pack · <b>.js</b> → code</p>' +
           ThinkaBenchArt.bytesLadder() + '</aside>',
-        'Drag each file onto its folder, or click the file then the folder.',
-        ticketNo, total);
+        'Drag each file into the folder that matches its type!', ticketNo, total, step);
+    mountBot('point');
     var armed = null;
     ctx.root.querySelectorAll('[data-file]').forEach(function(card) {
-      var zone = ctx.root.querySelector('[data-folder="' + card.getAttribute('data-folder') + '"]');
+      var zone = ctx.root.querySelector('.bn-folder[data-folder="' + card.getAttribute('data-folder') + '"]');
       card._kitDrag = ThinkaKit.enableDrag(card, {
         zones: [zone],
+        onOver: function(item, over) {
+          zone.classList.toggle('is-over', !!over);
+        },
         onDrop: function(item) {
           placed[item.getAttribute('data-file')] = true;
           item.hidden = true;
+          zone.querySelector('.bn-folder-files').textContent =
+              (zone.querySelector('.bn-folder-files').textContent ? zone.querySelector('.bn-folder-files').textContent + ' · ' : '') +
+              item.textContent;
+          zone.classList.add('is-snap');
+          sfx('snap');
+          burst(zone, '#1FA463');
+          setSub('Yes! ' + item.textContent + ' goes in ' + zone.getAttribute('data-folder') + '.', 'ok');
           if (Object.keys(placed).length === ticket.files.length) {
             state.score += 300;
             paintScore(state);
-            onPass();
+            botPose('cheer');
+            sfx('badge');
+            setPrompt('Every file is in the right folder!', step);
+            later(ctx, 1200, onPass);
           }
         },
-        onMiss: function() {
+        onMiss: function(item) {
           state.wrong++;
-          bump(ctx, 'That folder does not match.');
+          oops(ctx, 'That folder does not match. Look at the end of the file name.', item);
         }
       });
-      card.addEventListener('click', function() { armed = card; });
+      card.addEventListener('click', function() {
+        if (card.hidden || ThinkaKit.justDragged(card)) {
+          return;
+        }
+        armed = card;
+        ctx.root.querySelectorAll('[data-file]').forEach(function(c) { c.classList.remove('is-armed'); });
+        card.classList.add('is-armed');
+        setSub('Now tap its folder.', 'info');
+      });
     });
-    ctx.root.querySelectorAll('.bn-tray').forEach(function(tray) {
+    ctx.root.querySelectorAll('.bn-folder').forEach(function(tray) {
       tray.addEventListener('click', function() {
-        if (armed && armed._kitDrag) {
-          armed._kitDrag.dropOn(tray);
-          armed = null;
+        if (!armed || !armed._kitDrag) {
+          return;
+        }
+        var card = armed;
+        armed = null;
+        card.classList.remove('is-armed');
+        if (card.getAttribute('data-folder') === tray.getAttribute('data-folder')) {
+          card._kitDrag.dropOn(tray);
+        } else {
+          state.wrong++;
+          oops(ctx, 'That folder does not match. Look at the end of the file name.', tray);
         }
       });
     });
@@ -669,21 +1185,26 @@
   }
 
   function playNet(ctx, ticket, state, ticketNo, total, onPass) {
-    var seen = {};
+    var step = 'Job ' + (ticketNo + 1) + ' of ' + total;
+    var next = 0;
+    var done = false;
     ctx.root.innerHTML = shell(state,
         ticketCard(ticket, 0) +
-        '<section class="bn-card bn-bench" data-critical>' +
-          ticket.steps.map(function(step) {
-            return '<button type="button" class="bn-opt" data-step="' + step.id +
-              '" data-critical>' + esc(step.label) + '</button>';
+        '<section class="bn-card bn-bench bn-net" data-critical>' +
+          '<ol class="bn-net-steps">' +
+          ticket.steps.map(function(s, i) {
+            return '<li><button type="button" class="bn-opt bn-net-step' + (i === 0 ? ' bn-target' : '') + '" data-step="' + s.id +
+              '" data-critical><span class="bn-net-n">' + (i + 1) + '</span>' + esc(s.label) +
+              '<span class="bn-net-mark"></span></button></li>';
           }).join('') +
-          '<p id="bnPing">Ping the class hub to read the real round trip.</p>' +
+          '</ol>' +
+          '<p id="bnPing">Tap Ping hub to see how fast the class hub answers.</p>' +
           '<button type="button" class="bn-go" id="bnPingBtn">Ping hub</button>' +
         '</section>' +
         '<aside class="bn-card bn-side"><p>A local hub can work even when the wider internet does not.</p>' +
-          '<div class="bn-side-fill">Ping the hub, then read the hops from the laptop out.</div></aside>',
-        'Check each hop. Then choose the fix.',
-        ticketNo, total);
+          '<div class="bn-side-fill">Check from the laptop outwards: Wi-Fi first, outside sites last.</div></aside>',
+        'Tap each check from top to bottom to find the one that fails!', ticketNo, total, step);
+    mountBot('point');
     document.getElementById('bnPingBtn').onclick = function() {
       var t0 = Date.now();
       var xhr = new XMLHttpRequest();
@@ -698,30 +1219,43 @@
       };
       xhr.send();
     };
-    ctx.root.querySelectorAll('[data-step]').forEach(function(btn) {
+    var buttons = ctx.root.querySelectorAll('[data-step]');
+    Array.prototype.forEach.call(buttons, function(btn, index) {
       btn.onclick = function() {
         var id = btn.getAttribute('data-step');
-        seen[id] = true;
-        if (id === ticket.broken) {
-          btn.classList.add('is-on');
-          if (ticket.broken === 'wan') {
-            state.score += 300;
-            paintScore(state);
-            onPass();
-          }
-        } else {
-          btn.classList.add('is-on');
+        if (done) {
+          return;
         }
-        if (ticket.broken === 'signin' && seen.signin) {
+        if (index !== next) {
+          oops(ctx, 'Go in order: tap check ' + (next + 1) + ' first.', btn);
+          return;
+        }
+        btn.classList.remove('bn-target');
+        if (id === ticket.broken) {
+          done = true;
+          btn.classList.add('is-bad');
+          btn.querySelector('.bn-net-mark').textContent = '✗ fails';
           state.score += 300;
           paintScore(state);
-          onPass();
+          botPose('cheer');
+          burst(btn, '#8B6CF6');
+          sfx('badge');
+          setPrompt('Found it! "' + btn.textContent.replace(/✗ fails$/, '').replace(/^\d/, '').trim() + '" is the broken step.', step);
+          later(ctx, 1400, onPass);
+          return;
+        }
+        btn.classList.add('is-on');
+        btn.querySelector('.bn-net-mark').textContent = '✓ ok';
+        sfx('tick');
+        next++;
+        if (buttons[next]) {
+          glow(buttons[next]);
         }
       };
     });
   }
 
-  function playTicket(ctx, ticket, state, ticketNo, total, onPass) {
+  function playTicket(ctx, ticket, state, ticketNo, total, onPass, opts) {
     markBench();
     if (ticket.kind === 'space') {
       playSpace(ctx, ticket, state, ticketNo, total, onPass);
@@ -732,7 +1266,7 @@
     } else if (ticket.kind === 'net') {
       playNet(ctx, ticket, state, ticketNo, total, onPass);
     } else {
-      playChain(ctx, ticket, state, ticketNo, total, onPass);
+      playChain(ctx, ticket, state, ticketNo, total, onPass, opts);
     }
     if (root.ThinkaMetrics) {
       ThinkaMetrics.saveLive({
@@ -750,7 +1284,11 @@
     var state = ensureShift(ctx);
     playTicket(ctx, state.ticket0, state, 0, 6, function() {
       ctx.finish();
-    });
+    }, {guided: true});
+    var step = document.getElementById('bnStep');
+    if (step) {
+      step.textContent = 'Step 4 of 4';
+    }
   }
 
   function setupTickets(ctx) {
@@ -765,10 +1303,13 @@
             (state.tickets[state.index]._used || 0));
         state.index++;
         show();
-      });
+      }, {guided: state.index === 0});
     }
     show();
   }
+
+  // -------------------------------------------------------------------
+  // Spec the machine.
 
   var CABINET = {
     screen: [{id: 'small', label: 'Small screen', cost: 300}, {id: 'big', label: 'Big screen', cost: 700}],
@@ -806,7 +1347,9 @@
     var senior = grade >= 7;
     var spec = senior ? DEV : CABINET;
     var budget = senior ? 6500 : 2000;
+    var money = senior ? 'R' : 'T$';
     var pick = {};
+    var last = '';
     Object.keys(spec).forEach(function(key) {
       pick[key] = spec[key][0].id;
     });
@@ -819,13 +1362,13 @@
       html += '<div class="bn-machine-grid"><p class="bn-kicker">' +
           (senior ? 'Spec your dev machine' : 'Build your cabinet') + '</p>';
       html += '<p class="bn-quote">Stay inside ' + (senior ? 'R6 500' : 'T$2 000') +
-          '. Drag a part into the chassis.</p>';
+          '. Tap a part, or drag it into the drawing.</p>';
       Object.keys(spec).forEach(function(key) {
         html += '<div><p class="bn-kicker">' + key + '</p>';
         spec[key].forEach(function(item) {
           html += '<button type="button" class="bn-opt' + (pick[key] === item.id ? ' is-on' : '') +
             '" data-key="' + key + '" data-id="' + item.id + '" data-critical>' +
-            esc(item.label) + '<span>' + (senior ? 'R' : 'T$') + item.cost + '</span></button>';
+            esc(item.label) + '<span>' + money + item.cost + '</span></button>';
         });
         html += '</div>';
       });
@@ -833,18 +1376,29 @@
         ThinkaBenchArt.machineChassis(senior, pick) + '</div>' +
         '<aside class="bn-side">' +
         '<p class="bn-total' + (over ? ' is-over' : '') +
-        '">Total ' + (senior ? 'R' : 'T$') + cost + '</p>' +
+        '">Total ' + money + cost + '</p>' +
         '<div class="bn-budget' + (over ? ' is-over' : '') + '"><i style="width:' + pct + '%"></i></div>' +
-        '<p>Budget ' + (senior ? 'R' : 'T$') + budget + '</p>' +
+        '<p>Budget ' + money + budget + '</p>' +
+        (over ? '<p class="bn-over-note">Over budget! Pick a cheaper part.</p>' : '') +
         (senior && grade >= 8 ? '<p>Studio install needs 6.0 GB. Cost per GB is on the storage choice.</p>' : '') +
-        '<div class="bn-side-fill">Parts snap into the drawing. The meter fills as the cost grows.</div>' +
-        '<button type="button" class="bn-go" id="bnDone"' + (over ? ' disabled' : '') +
+        '<div class="bn-side-fill">Parts snap into the drawing. The bar fills as the cost grows.</div>' +
+        '<button type="button" class="bn-go' + (over ? '' : ' bn-target') + '" id="bnDone"' + (over ? ' disabled' : '') +
         ' data-critical>Save machine</button></aside></div>';
-      ctx.root.innerHTML = shell(state, html, 'Choose parts. Going over budget keeps Save off.', 6, 6);
+      ctx.root.innerHTML = shell(state, html,
+          over ? 'Too expensive! Swap a part for a cheaper one.' :
+            'Pick one part for each slot, then tap Save machine!', 6, 6, 'Last job');
+      if (last) {
+        var snapped = ctx.root.querySelector('.bn-slot.is-in');
+        if (snapped) {
+          burst(ctx.root.querySelector('.bn-build-wrap'), '#FFC233');
+        }
+      }
       var chassis = ctx.root.querySelector('[data-drop="chassis"]');
       ctx.root.querySelectorAll('.bn-opt').forEach(function(btn) {
         btn.onclick = function() {
           pick[btn.getAttribute('data-key')] = btn.getAttribute('data-id');
+          last = btn.getAttribute('data-key');
+          sfx('snap');
           paint();
         };
         if (chassis && root.ThinkaKit) {
@@ -852,6 +1406,8 @@
             zones: [chassis],
             onDrop: function(item) {
               pick[item.getAttribute('data-key')] = item.getAttribute('data-id');
+              last = item.getAttribute('data-key');
+              sfx('snap');
               paint();
             }
           });
@@ -878,6 +1434,8 @@
             ThinkaCart.patch('grade', grade);
             ThinkaCart.patch('machine', machine);
           }
+          burst(done);
+          sfx('badge');
           finishShift(ctx, state);
         };
       }
@@ -977,5 +1535,6 @@
     exercise: exercise,
     wipe: true
   };
-  root.ThinkaBench = {ensureShift: ensureShift, setupOvertime: setupOvertime};
+  root.ThinkaBench = {ensureShift: ensureShift, setupOvertime: setupOvertime,
+    faultOf: faultOf, machineCost: machineCost};
 })(typeof window !== 'undefined' ? window : globalThis);

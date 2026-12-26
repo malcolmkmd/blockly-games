@@ -3,7 +3,7 @@
   grid-template-columns: minmax(150px, 18vw) minmax(0, 1fr);
   gap: 12px;
   width: 100%;
-  min-height: calc(100vh - 148px);
+  min-height: 0; max-height: calc(100vh - 225px);
 }
 
 .wd-side,
@@ -21,7 +21,7 @@
   gap: 10px;
 }
 
-.wd-side .tb { width: 100%; height: auto; }
+.wd-side .tb { width: auto; max-width: 100%; max-height: 160px; height: auto; align-self: center; }
 
 .wd-prompt {
   margin: 0;
@@ -161,6 +161,6 @@
 .xp-page[data-world="depot"] .wd-step { color: var(--ink); }
 
 @media (max-height: 800px) {
-  .wd-stage { min-height: calc(100vh - 112px); }
+  .wd-stage { min-height: 0; max-height: calc(100vh - 225px); }
   .wd-art { max-height: calc(100vh - 240px); }
 }

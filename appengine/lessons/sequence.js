@@ -416,6 +416,83 @@
     ];
   }
 
+  function wantsPhaserMode() {
+    return /[?&]mode=phaser(?:&|$)/.test(String((root.location && root.location.search) || ''));
+  }
+
+  function enhanceListW5(list, band, isEx) {
+    if (!(root.ThinkaW56Phaser && root.ThinkaW56Phaser.canUse())) return list;
+    if (wantsPhaserMode()) {
+      return [{
+        id: isEx ? 'trail1' : 'meet',
+        caption: '',
+        setup: function(ctx) {
+          root.ThinkaW56Phaser.mount(ctx.root, {
+            grade: Number(ctx.grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2)),
+            week: 5,
+            fast: !!ctx.fast,
+            onAttempt: function(ok) { if (ctx.recordAttempt) ctx.recordAttempt(ok); },
+            onComplete: function(stats) {
+              try {
+                root.localStorage.setItem('thinkaLesson_t1w5_explainer', '1');
+                root.localStorage.setItem('thinkaLesson_t1w5_exercise', '1');
+              } catch (e) {}
+              if (root.ThinkaClass && root.ThinkaClass.reportProgress) {
+                root.ThinkaClass.reportProgress('t1w5', 'exercise', stats.stars || 3);
+              }
+              if (ctx.finish) ctx.finish();
+              else if (ctx.done) ctx.done();
+            }
+          });
+          ctx.onCleanup(function() { if (root.ThinkaW56Phaser) root.ThinkaW56Phaser.destroy(); });
+        }
+      }];
+    }
+    return list.map(function(item) {
+      var origSetup = item.setup;
+      return {
+        id: item.id,
+        caption: item.caption,
+        setup: function(ctx) {
+          origSetup(ctx);
+          var art = ctx.root.querySelector('.wd-art');
+          if (!art || !art.parentNode) return;
+          var host = root.document.createElement('div');
+          host.className = 'wd-phaser-host';
+          host.style.width = '100%';
+          if (art.querySelector('[data-n], [data-cell], [data-tower], #trBug, button, a')) {
+            art.style.maxHeight = '76px';
+            art.parentNode.insertBefore(host, art);
+          } else {
+            art.parentNode.replaceChild(host, art);
+          }
+          var handle = root.ThinkaW56Phaser.mount(host, {
+            grade: Number(ctx.grade) || 2,
+            week: 5,
+            compact: true,
+            compactTotal: 3,
+            fast: !!ctx.fast
+          });
+          if (handle) {
+            var clicks = 0;
+            ctx.root.addEventListener('click', function(ev) {
+              if (ev.target && ev.target.closest && ev.target.closest('button, .wd-stone, .wd-card, .xp-arrow')) {
+                clicks++;
+                handle.setProgress(Math.min(3, clicks));
+              }
+            });
+            ctx.onCleanup(function() { if (root.ThinkaW56Phaser) root.ThinkaW56Phaser.destroy(); });
+          }
+        }
+      };
+    });
+  }
+
+  var origSeqScenes = scenes;
+  scenes = function(band) { return enhanceListW5(origSeqScenes(band), band, false); };
+  var origSeqEx = exercise;
+  exercise = function(band) { return enhanceListW5(origSeqEx(band), band, true); };
+
   root.ThinkaModules = root.ThinkaModules || {};
   root.ThinkaModules.sequence = {id: 'sequence', scenes: scenes, exercise: exercise};
   root.ThinkaSequence = {plans: PLANS, scenes: scenes, exercise: exercise};

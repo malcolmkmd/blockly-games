@@ -133,6 +133,21 @@
       'lessons/w34-phaser.js',
       'lessons/typing.js'
     ],
+    sequence: [
+      'common/thinka-phaser.js',
+      'lessons/w56-phaser.js',
+      'lessons/sequence.js'
+    ],
+    algorithm: [
+      'common/thinka-phaser.js',
+      'lessons/w56-phaser.js',
+      'lessons/algorithm.js'
+    ],
+    loops: [
+      'common/thinka-phaser.js',
+      'lessons/w7-phaser.js',
+      'lessons/loops.js'
+    ],
     bench: [
       'common/thinka_cart.js',
       'lessons/kit.js',
@@ -186,6 +201,8 @@
     route: [
       'common/thinka_cart.js',
       'common/thinka_solver.js',
+      'common/thinka-phaser.js',
+      'lessons/w56-phaser.js',
       'lessons/kit.js',
       'lessons/kit-os.js',
       'lessons/precision-bank.js',
@@ -198,6 +215,8 @@
     // 1 (route bank and art) for the rules preview, the W2 palette and hero,
     // the W3 cast, and Signal OS for the CAT Seed Bank.
     planner: [
+      'common/thinka-phaser.js',
+      'lessons/w56-phaser.js',
       'common/thinka_cart.js',
       'common/thinka_solver.js',
       'lessons/kit.js',
@@ -214,6 +233,8 @@
     // Level 1 (route bank and art) for the spawn preview, the W2 palette and
     // hero, the W3 cast, and Signal OS for the CAT Survey Loop.
     tides: [
+      'common/thinka-phaser.js',
+      'lessons/w7-phaser.js',
       'common/thinka_cart.js',
       'common/thinka_solver.js',
       'lessons/kit.js',
@@ -232,6 +253,8 @@
     // cart player and JS-Interpreter (ThinkaSandbox) for their code, and
     // Signal OS for the CAT Safe Launch.
     launch: [
+      'common/thinka-phaser.js',
+      'lessons/w8-phaser.js',
       'common/thinka_cart.js',
       'common/thinka_solver.js',
       'lessons/kit.js',
@@ -255,7 +278,9 @@
     debug: [
       'common/showcase_art.js',
       'lessons/showcase.js',
-      'lessons/debug.js'
+      'lessons/debug.js',
+      'common/thinka-phaser.js',
+      'lessons/w8-phaser.js'
     ]
   };
   var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision'], rush: ['kit-os', 'precision', 'keyline'],

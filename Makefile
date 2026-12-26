@@ -108,6 +108,7 @@ test: test-levels
 	node build/test_phaser.js
 	node build/test_wave1_arcade_trio.js
 	node build/test_wave1_slice2.js
+	node build/test_wave1_slice3.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves

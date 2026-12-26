@@ -708,7 +708,57 @@ const reboot = {
   },
 };
 
-const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot];
+const w56Phaser = {
+  id: 'w56-phaser',
+  label: 'Weeks 5–6 Phaser 3 missions (appengine/lessons/w56-phaser.js)',
+  files: ['appengine/lessons/w56-phaser.js'],
+  load() {
+    const box = sandbox(['appengine/lessons/w56-phaser.js']);
+    const tracks = [];
+    for (const week of [5, 6]) {
+      for (const tier of ['junior', 'middle', 'senior']) {
+        const list = box.ThinkaW56Phaser.missionsFor(week, tier);
+        tracks.push({
+          id: 'w' + week + '-' + tier,
+          label: 'Week ' + week + ' Phaser (' + tier + ')',
+          levels: list.map((m, i) => {
+            const rows = [];
+            for (let y = 0; y < m.rows; y++) {
+              let row = '';
+              for (let x = 0; x < m.cols; x++) {
+                if (m.start.x === x && m.start.y === y) row += 'S';
+                else if (m.goal.x === x && m.goal.y === y) row += 'G';
+                else if (m.obstacles.some((o) => o.x === x && o.y === y)) row += '#';
+                else row += '.';
+              }
+              rows.push(row);
+            }
+            const level = Solver.fromRows(rows, {moves: 'abs', id: 'w' + week + '-' + tier + '-' + (i + 1)});
+            return {
+              id: m.title,
+              level: level,
+              introduces: week === 6 ? 'algorithm' : 'sequence',
+              blocks: ['arrows'],
+              checks: [() => {
+                const delta = {U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0]};
+                let x = m.start.x, y = m.start.y;
+                for (const d of m.solution) {
+                  x += delta[d][0]; y += delta[d][1];
+                  if (x < 0 || y < 0 || x >= m.cols || y >= m.rows) return 'solution walks off board';
+                  if (m.obstacles.some((o) => o.x === x && o.y === y)) return 'solution hits obstacle';
+                }
+                return (x === m.goal.x && y === m.goal.y) ? '' : 'solution does not end at goal';
+              }],
+            };
+          }),
+        });
+      }
+    }
+    return tracks;
+  },
+};
+
+const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot, w56Phaser];
 
 /** Weeks 6–8: register({id, label, files, load}) before running test_levels. */
 function register(source) {

@@ -2210,6 +2210,53 @@
     ];
   }
 
+  function wantsPhaserMode() {
+    return /[?&]mode=phaser(?:&|$)/.test(String((root.location && root.location.search) || ''));
+  }
+
+  function phaserRouteScene(g) {
+    return [{
+      id: 'phaser-route',
+      caption: '',
+      setup: function(ctx) {
+        var grade = Number(ctx.grade) || g || 5;
+        root.ThinkaW56Phaser && root.ThinkaW56Phaser.mount(ctx.root, {
+          grade: grade,
+          week: 5,
+          fast: !!ctx.fast,
+          onAttempt: function(ok) { if (ctx.recordAttempt) ctx.recordAttempt(ok); },
+          onComplete: function(stats) {
+            try {
+              root.localStorage.setItem('thinkaLesson_t1w5_explainer', '1');
+              root.localStorage.setItem('thinkaLesson_t1w5_exercise', '1');
+            } catch (e) {}
+            if (root.ThinkaClass && root.ThinkaClass.reportProgress) {
+              root.ThinkaClass.reportProgress('t1w5', 'exercise', stats.stars || 3);
+            }
+            if (ctx.finish) ctx.finish();
+            else if (ctx.done) ctx.done();
+          }
+        });
+        ctx.onCleanup(function() { if (root.ThinkaW56Phaser) root.ThinkaW56Phaser.destroy(); });
+      }
+    }];
+  }
+
+  var origRtScenes = scenes;
+  scenes = function(band, grade) {
+    if (wantsPhaserMode() && root.ThinkaW56Phaser && root.ThinkaW56Phaser.canUse()) {
+      return phaserRouteScene(grade || (band === 'senior' ? 8 : 5));
+    }
+    return origRtScenes(band, grade);
+  };
+  var origRtEx = exercise;
+  exercise = function(band, grade) {
+    if (wantsPhaserMode() && root.ThinkaW56Phaser && root.ThinkaW56Phaser.canUse()) {
+      return phaserRouteScene(grade || (band === 'senior' ? 8 : 5));
+    }
+    return origRtEx(band, grade);
+  };
+
   root.ThinkaModules = root.ThinkaModules || {};
   root.ThinkaModules.route = {
     id: 'route',

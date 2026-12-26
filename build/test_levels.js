@@ -7,8 +7,9 @@
  * Sources come from build/level_sources.js (Blockly Maze, the Grades 1–3
  * lessons and their Maze links, Week 5 Karoo Trails and Signal Relays, the
  * Level 1 starter maps, Week 6 Fynbos Garden bot puzzles and Grade 7 jump
- * relays, the Fix-it Depot
- * grid jobs). For each level:
+ * relays, Week 7 Tidepool Coast loop puzzles (which must need their loop)
+ * and Signal Console loop exercises, the Fix-it Depot grid jobs). For
+ * each level:
  *   1. Solvable: ThinkaSolver (appengine/common/thinka_solver.js) finds a
  *      route from the start through every required collectible, switch
  *      and gate to the goal, avoiding walls and hazards.

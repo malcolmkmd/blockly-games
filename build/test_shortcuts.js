@@ -3,7 +3,7 @@
  * Signal OS shortcut whitelist. Chrome will not let a page block
  * Ctrl+W/T/N/Tab, Alt+Tab, Alt+F4 or the Windows key, so no lesson may
  * ever ask for them. Checks the kit's lists, bindKeys(), and every
- * shortcut string in the Week 2, 4, 5 and 6 sources.
+ * shortcut string in the Week 2, 4, 5, 6 and 7 sources.
  * Run: node build/test_shortcuts.js
  */
 'use strict';
@@ -153,6 +153,36 @@ test('every shortcut string in the Week 6 sources (Fynbos Garden, jump relays, S
     });
   });
   assert.ok(/t\.tagName === 'TEXTAREA' \|\| t\.tagName === 'INPUT' \|\| t\.tagName === 'SELECT'/.test(planner), 'keys never fire inside a text field');
+});
+
+test('every shortcut string in the Week 7 sources (Tidepool Coast, console loops, Survey Loop) is whitelisted', () => {
+  ['appengine/lessons/tides.js', 'appengine/lessons/tides-bank.js', 'appengine/lessons/art/tides-art.js'].forEach((rel) => {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    shortcutStrings(src).forEach((combo) => {
+      assert.ok(OS.isAllowed(combo), rel + ' uses ' + combo);
+    });
+    NEVER.filter((combo) => combo.indexOf('+') !== -1).forEach((combo) => {
+      assert.strictEqual(src.indexOf("'" + combo + "'"), -1, rel + ' mentions ' + combo);
+    });
+  });
+  // The tide puzzles bind only Enter (run), Delete (remove a block) and Escape, and never inside a text field.
+  const tides = fs.readFileSync(path.join(ROOT, 'appengine/lessons/tides.js'), 'utf8');
+  const blocks = tides.match(/onKeys\(ctx, \{([\s\S]*?)\n {4}\}\);/g) || [];
+  assert.ok(blocks.length >= 1, 'the tide puzzles bind keys through onKeys');
+  blocks.forEach((block) => {
+    (block.match(/^\s{6}(\w+):/gm) || []).map((k) => k.trim().replace(':', '')).forEach((k) => {
+      assert.ok(['Enter', 'Delete', 'Escape'].indexOf(k) !== -1 && OS.isAllowed(k), 'tides binds ' + k);
+    });
+  });
+  assert.ok(/t\.tagName === 'TEXTAREA' \|\| t\.tagName === 'INPUT' \|\| t\.tagName === 'SELECT'/.test(tides), 'keys never fire inside a text field');
+  // The console screen steers with the arrow keys only (once clicked), all capturable.
+  const keyMap = tides.match(/var keyMap = \{([^}]*)\}/);
+  assert.ok(keyMap, 'the console keys are listed in one place');
+  (keyMap[1].match(/(\w+):/g) || []).map((k) => k.replace(':', '')).forEach((k) => {
+    assert.ok(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(k) !== -1 && OS.isAllowed(k), 'the console binds ' + k);
+  });
+  // No keydown handler anywhere else in the Week 7 files.
+  assert.strictEqual((tides.match(/addEventListener\('keydown'/g) || []).length, 2, 'onKeys and the console screen only');
 });
 
 test('speedrun hints only teach whitelisted keys', () => {

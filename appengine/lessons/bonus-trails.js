@@ -52,9 +52,21 @@
     start: startPlanner,
     makeFields: [{id: 'prompt', label: 'Ask about a plan'}, {id: 'answer', label: 'The answer'}]
   });
+  // Grades 4–9 keep going inside the tides module (a tier-4 tide puzzle or
+  // an extra console loop). Grades 1–3 keep the in-page challenge.
+  function startTides(session) {
+    var grade = Number(session && session.grade) || 0;
+    if (grade >= 4) {
+      root.location.href = 'lesson-play.html?week=7&overtime=1&grade=' + grade + '&stay=1';
+      return;
+    }
+    ThinkaBonus.paintChallenge();
+  }
+
   ThinkaBonus.register('t1w7', {
     concept: 'Loops',
     generate: pack('A loop says a plan in', 'Fewer blocks', ['Fewer blocks', 'More screens', 'Louder sounds']),
+    start: startTides,
     makeFields: [{id: 'prompt', label: 'Ask about a loop'}, {id: 'answer', label: 'The answer'}]
   });
   ThinkaBonus.register('t1w8', {

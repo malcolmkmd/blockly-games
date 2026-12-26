@@ -7,7 +7,8 @@
  * Term 1 2027: eight weeks, ids t1wN. Week 1 is Knowing Your Computer.
  * Week 5 keeps the sequencing explainer for Grades 1–3; Grades 4–9 get
  * the route module. Week 6 keeps the algorithm lesson for Grades 1–3;
- * Grades 4–9 get the planner module. Later weeks register
+ * Grades 4–9 get the planner module. Week 7 keeps the loops lesson for
+ * Grades 1–3; Grades 4–9 get the tides module. Later weeks register
  * ThinkaModules['<slug>'] and set ready: true.
  */
 (function(root) {
@@ -377,6 +378,15 @@
       world: 'coast',
       ready: true,
       player: 'loops',
+      // Gr 1–3 keep the loops lesson. Grades 4–6 are the Arcade Crew
+      // (Tidepool Coast loop puzzles + spawns, frames and the twist),
+      // Grades 7–9 the Studio Crew (console loops in TIC(); Gr 8–9 the CAT
+      // Survey Loop).
+      tracks: {
+        early: {grades: [1, 3], player: 'loops'},
+        arcade: {grades: [4, 6], player: 'tides', crew: 'arcade', label: 'Tidepool Coast · Spawns & twist'},
+        studio: {grades: [7, 9], player: 'tides', crew: 'studio', label: 'Game loop · collisions · Survey Loop'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: bandsForMarket(7, {
@@ -393,7 +403,10 @@
         'Hook (2 min): Clap six times, then repeat six times.',
         'Explainer (5 min): Wave pattern, fold a repeat, set the lighthouse count.',
         'Exercise (10 min): Pick the shorter loop, then the tide maze.',
-        'Share (3 min): Why might two blocks beat eight?'
+        'Share (3 min): Why might two blocks beat eight?',
+        'Grades 4–6 (Arcade Crew, Tidepool Coast): spot where the pattern starts again and fold twelve blocks into repeat 3, match the lighthouse jobs to repeat, forever and every 2 s, then three loop puzzles where the block cap can only be met with a loop (Gr 4 repeat n on 8×6, Gr 5 move n, crab waves and forever on 10×7, Gr 6 nested loops and a two-frame walk on 12×8 with Peek at the code). Then choose the spawn rhythm, frame 2 of the walk and a bonus twist (speed ramp, wave pattern or collectible combo) with a live preview of their own Level 1. Cart v0.3.',
+        'Grades 7–9 (Studio Crew, Signal Console): TIC() made visible at 30 frames a second, then a for loop over an array of crabs. Gr 7: draw every crab, move every crab, the collision loop. Gr 8: timed spawns capped by the W1 machine, a collect loop, then the CAT Desk Survey Loop (fair and leading questions, answer types, cleaning, COUNTIF and AVERAGE, a bar chart, a decision). Gr 9: a spawn wave, removing safely while looping, and the Survey Loop with sampling bias and a misleading axis. Then the spawn rhythm and twist in code (Gr 9 writes twist()). Cart v0.3.',
+        'Projector moment: Loop golf, the smallest block count for the hardest tide puzzle, by team.'
       ]
     },
     {

@@ -18,8 +18,10 @@
  *    relay: {...} (Signal Relay puzzles, checked by running, not solving)}
  *
  * Week 6 (planner: Fynbos Garden bot puzzles and their explore garden, and
- * the Grade 7 Signal Relays with jumps) is registered below. Weeks 7–8 add theirs with register(): tides (Tide
- * puzzles) and launch (Signal Tower lamps, the Gremlin). Any file
+ * the Grade 7 Signal Relays with jumps) and Week 7 (tides: Tide puzzles
+ * for Gr 4–6 and the Signal Console loop exercises for Gr 7–9) are
+ * registered below. Week 8 adds launch (Signal Tower lamps, the Gremlin)
+ * with register(). Any file
  * under appengine/ that defines a grid map and isn't listed in a source's
  * `files` fails the test, so a new game can't skip the check.
  */
@@ -442,6 +444,117 @@ const planner = {
 };
 
 // ---------------------------------------------------------------------------
+// 4b. Week 7 Tidepool Coast (module tides). Tide puzzles (Gr 4–6): the map
+//     is the channel the par program walks, so the par plan solves it; the
+//     cap (par + the grade's slack) must sit below the shortest plan with
+//     no loop at all (§4.12.3), the plan may only use the puzzle's toolbox,
+//     and Gr 6 nests its loops. Signal Console loops (Gr 7–9): each
+//     exercise's reference program matches itself and its own invariant on
+//     the machine's MAX, the starter does not pass, and the line cap is
+//     below a loop-free version.
+
+function tideEntry(p, Bank) {
+  const spec = Bank.TIDE_GRADES[p.grade];
+  const used = Bank.blocksUsed(p.program);
+  return {
+    id: p.id + ' v' + p.variant + ' ' + p.mirror + ' j' + p.jitter,
+    level: p.level,
+    introduces: p.introduces,
+    blocks: used,
+    solution: {moves: Bank.loopTokens(p.program), steps: p.steps, turns: p.turns, blocks: used},
+    checks: [
+      () => p.fits ? '' : 'the par program walks off the Grade ' + p.grade + ' grid',
+      () => p.solvable ? '' : 'no route through every sea star to the rock pool',
+      () => p.level.w === spec.w && p.level.h === spec.h ? '' : 'grid is ' + p.level.w + '×' + p.level.h + ', not the Grade ' + p.grade + ' grid',
+      () => p.cap - p.par === spec.slack ? '' : 'slack is ' + (p.cap - p.par) + ', not ' + spec.slack,
+      () => p.par === Bank.countBlocks(p.program) && p.par <= p.cap ? '' : 'the par plan does not fit the cap',
+      () => {
+        const run = Bank.runTide(p, p.program);
+        return run.ok ? '' : 'the par plan fails: ' + run.reason;
+      },
+      () => Bank.hasLoop(p.program) ? '' : 'the par plan has no loop',
+      // §4.12.3: the cap can't be met without the week's loop block.
+      () => p.loopFree > p.cap ? '' : 'fits its cap of ' + p.cap + ' with ' + p.loopFree + ' blocks and no loop, so it does not teach the loop',
+      () => used.every((k) => p.toolbox.blocks.indexOf(k) !== -1) ? '' : 'the par plan uses a block outside the toolbox (' + used.join(', ') + ')',
+      () => p.depth <= spec.depth ? '' : 'loops nest ' + p.depth + ' deep; Grade ' + p.grade + ' allows ' + spec.depth,
+      () => p.grade !== 6 || p.depth === 2 ? '' : 'a Grade 6 tide puzzle should nest its loops',
+      () => p.introduces !== 'forever' || (used.indexOf('forever') !== -1 && used.indexOf('repeat') === -1) ? '' : 'the forever puzzle must use forever, not a count',
+      () => !p.animate || Bank.runTide(p, Bank.parseProg(Bank.progText(p.program).replace(/ ?X/g, ''))).reason === 'slide' ? '' :
+          'a two-frame walk passes without next frame',
+      () => p.stars > 0 ? '' : 'no sea stars to collect',
+    ],
+  };
+}
+
+function consoleEntry(c, Bank) {
+  return {
+    id: c.id + ' (Gr ' + c.grade + ', MAX ' + c.max + ')',
+    level: null,
+    introduces: c.introduces,
+    relay: c,
+    solution: {moves: Bank.lineCount(c.ref) + ' lines ' + c.id, steps: c.refLines, turns: 0},
+    checks: [
+      () => {
+        const run = Bank.runConsole(c.ref, {frames: c.frames, consts: c.consts, watch: c.watch, seed: c.seed});
+        return run.ok ? c.verify(run) : 'the reference crashes: ' + run.error;
+      },
+      () => Bank.consoleCheck(c, c.ref).ok ? '' : 'the reference does not pass its own check',
+      () => Bank.consoleCheck(c, c.starter).ok ? 'the starter already passes' : '',
+      () => /\bfor\s*\(/.test(c.ref) ? '' : 'the reference has no for loop',
+      () => c.loopFree > c.cap ? '' : 'a loop-free version (' + c.loopFree + ' lines) fits the cap of ' + c.cap,
+      () => c.cap - c.refLines === Bank.CONSOLE_GRADES[c.grade].slack ? '' : 'line slack is ' + (c.cap - c.refLines),
+    ],
+  };
+}
+
+const tides = {
+  id: 'tides',
+  label: 'Week 7 tides: Tide puzzles Gr 4–6 + console loops Gr 7–9',
+  files: ['appengine/lessons/tides-bank.js', 'appengine/lessons/tides.js'],
+  load() {
+    const box = sandbox(['appengine/lessons/route-bank.js', 'appengine/lessons/tides-bank.js']);
+    const Bank = box.TidesBank;
+    const tracks = [];
+    for (const g of [4, 5, 6]) {
+      for (let v = 0; v < 2; v++) {
+        for (let m = 0; m < 4; m++) {
+          tracks.push({id: 'tides gr' + g + ' variant ' + v + ' mirror ' + m, label: 'Tidepool Coast · Gr ' + g + ' · authored',
+            levels: Bank.TIDES[g].map((slot, i) => tideEntry(Bank.buildTide(g, slot, i, v, m, 4), Bank))
+                .concat([Object.assign(tideEntry(Bank.buildTide(g, Bank.OVERTIME_TIDES[g], 3, 0, m, 4), Bank), {overtime: true})])});
+        }
+      }
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        tracks.push({id: 'tides gr' + g + ' seed ' + seed, label: 'Tidepool Coast · Gr ' + g + ' · seeds', seeded: true,
+          levels: Bank.tides(g, seed).map((p) => tideEntry(p, Bank))
+              .concat([Object.assign(tideEntry(Bank.overtimeTide(g, seed), Bank), {overtime: true})])});
+      }
+    }
+    for (const g of [7, 8, 9]) {
+      for (const machine of [{maxEntities: 12}, {maxEntities: 24}, {maxEntities: 48}]) {
+        for (let seed = 1; seed <= 8; seed++) {
+          const list = Bank.consoles(g, seed, machine).map((c) => consoleEntry(c, Bank));
+          list.push(Object.assign(consoleEntry(Bank.overtimeConsole(g, seed, machine), Bank), {overtime: true}));
+          tracks.push({id: 'console gr' + g + ' max ' + machine.maxEntities + ' seed ' + seed, label: 'Signal Console loops · Gr ' + g,
+            seeded: seed > 1, levels: list});
+        }
+      }
+    }
+    // The explore staircase: the unrolled plan has 12 blocks, the fold has 5.
+    const ex = Bank.exploreChunk();
+    tracks.push({id: 'tides explore', label: 'Tidepool Coast explore', noRepeatCheck: true, levels: [{
+      id: 'explore chunk', level: ex.level, introduces: 'repeat', blocks: ['repeat'],
+      checks: [
+        () => Bank.runTide(ex, ex.program).ok ? '' : 'the folded plan does not reach the pool',
+        () => Bank.runTide(ex, ex.unrolled).ok ? '' : 'the unrolled plan does not reach the pool',
+        () => ex.unrolled.length === Bank.EXPLORE_CHUNK.chunk * Bank.EXPLORE_CHUNK.times ? '' : 'the unrolled plan is not chunk × times',
+        () => Bank.chunkTap(Bank.EXPLORE_CHUNK.chunk).ok && !Bank.chunkTap(0).ok ? '' : 'the chunk tap answer is wrong',
+      ],
+    }]});
+    return tracks;
+  },
+};
+
+// ---------------------------------------------------------------------------
 // 5. Fix-it Depot grid jobs (reboot 3.1–3.3): generated crack boards.
 
 const reboot = {
@@ -484,7 +597,7 @@ const reboot = {
   },
 };
 
-const SOURCES = [maze, lessons13, route, planner, reboot];
+const SOURCES = [maze, lessons13, route, planner, tides, reboot];
 
 /** Weeks 6–8: register({id, label, files, load}) before running test_levels. */
 function register(source) {

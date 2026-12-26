@@ -17,6 +17,110 @@
 
   var pending = null;
 
+  // Thinka Grand Prix preferences (track theme + Team Mode)
+  var gpPrefs = (function() {
+    var saved = {theme: 'safari', teamMode: false};
+    try {
+      var raw = JSON.parse(localStorage.getItem('thinkaGrandPrixPrefs') || '{}') || {};
+      if (raw.theme === 'safari' || raw.theme === 'city' || raw.theme === 'space') saved.theme = raw.theme;
+      if (typeof raw.teamMode === 'boolean') saved.teamMode = raw.teamMode;
+    } catch (e) {}
+    var qTheme = param('theme');
+    if (qTheme === 'safari' || qTheme === 'city' || qTheme === 'space') saved.theme = qTheme;
+    if (wants('teams')) saved.teamMode = true;
+    return saved;
+  })();
+
+  function saveGpPrefs() {
+    try { localStorage.setItem('thinkaGrandPrixPrefs', JSON.stringify(gpPrefs)); } catch (e) {}
+  }
+
+  var gpMountedPhase = '';
+  var demoMode = wants('demo');
+  var demoTimer = null;
+
+  function usePhaser() {
+    return !!(window.ThinkaGrandPrixPhaser && window.ThinkaGrandPrixPhaser.canUse());
+  }
+
+  function themeControlsHtml() {
+    var themes = [
+      ['safari', 'Safari Loop'],
+      ['city', 'City Skyline'],
+      ['space', 'Space Circuit']
+    ];
+    return themes.map(function(t) {
+      var on = gpPrefs.theme === t[0] ? ' is-on' : '';
+      return '<button type="button" class="gp-pill' + on + '" data-gp-theme="' + t[0] + '">' + t[1] + '</button>';
+    }).join('') +
+    '<button type="button" class="gp-pill gp-pill--team' + (gpPrefs.teamMode ? ' is-on' : '') +
+    '" id="gpTeamToggle">Team Mode: ' + (gpPrefs.teamMode ? 'On' : 'Off') + '</button>';
+  }
+
+  function bindGpControls() {
+    app.querySelectorAll('[data-gp-theme]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        gpPrefs.theme = btn.getAttribute('data-gp-theme');
+        saveGpPrefs();
+        app.querySelectorAll('[data-gp-theme]').forEach(function(b) {
+          b.classList.toggle('is-on', b.getAttribute('data-gp-theme') === gpPrefs.theme);
+        });
+        if (window.ThinkaGrandPrixPhaser && window.ThinkaGrandPrixPhaser.current) {
+          window.ThinkaGrandPrixPhaser.current.setTheme(gpPrefs.theme);
+        }
+      });
+    });
+    var tBtn = document.getElementById('gpTeamToggle');
+    if (tBtn) {
+      tBtn.addEventListener('click', function() {
+        gpPrefs.teamMode = !gpPrefs.teamMode;
+        saveGpPrefs();
+        tBtn.classList.toggle('is-on', gpPrefs.teamMode);
+        tBtn.textContent = 'Team Mode: ' + (gpPrefs.teamMode ? 'On' : 'Off');
+        if (window.ThinkaGrandPrixPhaser && window.ThinkaGrandPrixPhaser.current) {
+          window.ThinkaGrandPrixPhaser.current.setTeamMode(gpPrefs.teamMode);
+        }
+      });
+    }
+  }
+
+  function startDemoRace() {
+    var phase = param('phase') === 'podium' ? 'podium' : 'race';
+    state = {
+      you: 'player',
+      yourId: 'p1',
+      phase: phase,
+      difficulty: 'easy',
+      lineId: 'zoom',
+      line: 'ready set go zoom to the finish',
+      msLeft: 24000,
+      countdown: 3,
+      players: [
+        {id: 'p1', name: nameDraft || 'Thabo', color: '#FF5A1F', pos: 46, streak: 6, speed: true, shield: true, place: 1, bot: false},
+        {id: 'p2', name: 'Amahle', color: '#14B8A6', pos: 41, streak: 4, speed: true, shield: false, place: 2, bot: false},
+        {id: 'p3', name: 'Kgomotso', color: '#FFC233', pos: 35, streak: 2, speed: false, shield: false, place: 3, bot: false},
+        {id: 'p4', name: 'Zippy', color: '#8B6CF6', pos: 30, streak: 3, speed: true, shield: false, place: 4, bot: true},
+        {id: 'p5', name: 'Bolt', color: '#3FA9F5', pos: 26, streak: 1, speed: false, shield: false, place: 5, bot: true},
+        {id: 'p6', name: 'Nova', color: '#1FA463', pos: 21, streak: 0, speed: false, shield: false, place: 6, bot: true}
+      ]
+    };
+    render();
+    if (demoTimer) clearInterval(demoTimer);
+    if (phase === 'race') {
+      demoTimer = setInterval(function() {
+        if (!state || state.phase !== 'race') return;
+        state.msLeft = Math.max(1000, state.msLeft - 600);
+        state.players.forEach(function(p, idx) {
+          p.pos += (idx === 0 ? 2 : (idx % 2 === 0 ? 1 : 2));
+        });
+        state.players.sort(function(a, b) { return b.pos - a.pos; });
+        state.players.forEach(function(p, i) { p.place = i + 1; });
+        render();
+      }, 650);
+    }
+  }
+
+
   function param(name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
     return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
@@ -318,6 +422,9 @@
       return;
     }
     if (state.phase === 'lobby') {
+      gpMountedPhase = '';
+      app.classList.remove('race-app--gp');
+      if (window.ThinkaGrandPrixPhaser) window.ThinkaGrandPrixPhaser.destroy();
       renderLobby();
       return;
     }
@@ -422,6 +529,46 @@
   function renderRace() {
     var player = me();
     var seconds = Math.ceil((state.msLeft || 0) / 1000);
+    if (usePhaser()) {
+      app.classList.add('race-app--gp');
+      if (gpMountedPhase !== 'race' || !document.getElementById('gpStage')) {
+        gpMountedPhase = 'race';
+        var typing = player ?
+            '<div class="gp-bottom"><div class="race-prompt" id="gpPrompt" aria-live="polite">' +
+            promptHtml(state.line, player.pos) + '</div><p class="race-rules" id="gpRules">' +
+            esc(rulesLine()) + '</p></div>' :
+            '<div class="gp-bottom"><p class="race-lead" style="margin:0">Thinka Grand Prix — Watch the bots zoom! 3 in a row triggers Turbo Boost.</p></div>';
+        app.innerHTML = '<div class="race-board race-board--gp">' +
+            '<div class="gp-topbar">' +
+              '<a class="race-logo" href="index.html">thinka<span>.</span> Grand Prix</a>' +
+              '<div class="gp-controls">' + themeControlsHtml() + '</div>' +
+              '<div class="gp-clock-pill" id="gpClock">' + seconds + 's</div>' +
+            '</div>' +
+            '<div class="gp-stage-wrap" id="gpStage"></div>' +
+            typing +
+            '</div>';
+        bindGpControls();
+        window.ThinkaGrandPrixPhaser.mount(document.getElementById('gpStage'), {
+          theme: gpPrefs.theme,
+          teamMode: gpPrefs.teamMode,
+          state: state
+        });
+      } else {
+        var clk = document.getElementById('gpClock');
+        if (clk) clk.textContent = seconds + 's';
+        if (player) {
+          var pr = document.getElementById('gpPrompt');
+          if (pr) pr.innerHTML = promptHtml(state.line, player.pos);
+          var rl = document.getElementById('gpRules');
+          if (rl) rl.textContent = rulesLine();
+        }
+        if (window.ThinkaGrandPrixPhaser.current) {
+          window.ThinkaGrandPrixPhaser.current.update(state, gpPrefs);
+        }
+      }
+      return;
+    }
+    app.classList.remove('race-app--gp');
     var typing = '';
     if (player) {
       typing = '<div class="race-prompt" aria-live="polite">' +
@@ -460,6 +607,41 @@
     var teacher = state.you === 'teacher';
     countRace();
     var winner = (state.players || [])[0];
+    if (usePhaser()) {
+      app.classList.add('race-app--gp');
+      if (gpMountedPhase !== 'podium' || !document.getElementById('gpStage')) {
+        gpMountedPhase = 'podium';
+        app.innerHTML = '<div class="race-board race-board--gp">' +
+            '<div class="gp-topbar">' +
+              '<a class="race-logo" href="index.html">thinka<span>.</span> Grand Prix</a>' +
+              '<div class="gp-controls">' + themeControlsHtml() + '</div>' +
+              (teacher ? '<button type="button" id="againBtn">New race</button>' :
+                '<span class="gp-clock-pill">FINISH</span>') +
+            '</div>' +
+            '<div class="gp-stage-wrap" id="gpStage"></div>' +
+            '<div class="gp-bottom"><p class="race-lead" style="margin:0">' +
+              (winner ? '<strong>' + esc(winner.name) + '</strong> takes the chequered flag! ' : '') +
+              (teacher ? 'Click New race to run another round.' : 'Wait for the teacher to start a new race.') +
+            '</p></div>' +
+            '</div>';
+        bindGpControls();
+        if (teacher && document.getElementById('againBtn')) {
+          document.getElementById('againBtn').addEventListener('click', function() {
+            gpMountedPhase = '';
+            send({type: 'again'});
+          });
+        }
+        window.ThinkaGrandPrixPhaser.mount(document.getElementById('gpStage'), {
+          theme: gpPrefs.theme,
+          teamMode: gpPrefs.teamMode,
+          state: state
+        });
+      } else if (window.ThinkaGrandPrixPhaser.current) {
+        window.ThinkaGrandPrixPhaser.current.update(state, gpPrefs);
+      }
+      return;
+    }
+    app.classList.remove('race-app--gp');
     app.innerHTML = '<div class="race-board"><h1>' +
         (winner ? esc(winner.name) + ' wins' : 'Race over') + '</h1>' +
         podium(state.players || []) +
@@ -484,10 +666,22 @@
       return;
     }
     event.preventDefault();
+    if (demoMode && state && state.players && state.players[0]) {
+      var meP = me();
+      if (meP) {
+        meP.pos += 2;
+        meP.streak = (meP.streak || 0) + 1;
+        meP.speed = meP.streak >= 3;
+        render();
+      }
+      return;
+    }
     send({type: 'key', key: event.key});
   });
 
-  if (location.protocol === 'file:') {
+  if (demoMode) {
+    startDemoRace();
+  } else if (location.protocol === 'file:') {
     offline = true;
     render();
   } else {

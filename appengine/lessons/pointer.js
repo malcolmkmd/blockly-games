@@ -285,6 +285,52 @@
     return list;
   }
 
+
+  function phaserScenes(band, fallbackList) {
+    if (!(root.ThinkaW2Phaser && root.ThinkaW2Phaser.canUse())) {
+      return fallbackList;
+    }
+    var roundIds = ['move', 'click', 'drag', 'dblclick', 'multi'];
+    return roundIds.map(function(rid, idx) {
+      var fb = fallbackList[idx] || fallbackList[0];
+      var isLast = idx === roundIds.length - 1;
+      return {
+        id: fb.id || rid,
+        caption: '',
+        setup: function(ctx) {
+          var handle = root.ThinkaW2Phaser.mount(ctx.root, {
+            grade: Number(ctx.grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2)),
+            roundId: rid,
+            fast: !!ctx.fast,
+            onAttempt: function(ok) {
+              if (ctx.recordAttempt) ctx.recordAttempt(ok);
+            },
+            onComplete: function() {
+              try { root.localStorage.setItem('thinkaLesson_t1w2_exercise', '1'); } catch (e) {}
+              if (isLast && ctx.finish) ctx.finish();
+              else if (ctx.done) ctx.done();
+            },
+            onFallback: function() {
+              fb.setup(ctx);
+            }
+          });
+          if (!handle) {
+            fb.setup(ctx);
+            return;
+          }
+          ctx.onCleanup(function() {
+            root.ThinkaW2Phaser.destroy();
+          });
+        }
+      };
+    });
+  }
+
+  var origScenes = scenes;
+  scenes = function(band) {
+    return phaserScenes(band, origScenes(band));
+  };
+
   root.ThinkaModules = root.ThinkaModules || {};
   root.ThinkaModules.pointer = {
     id: 'pointer',

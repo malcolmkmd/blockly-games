@@ -118,6 +118,21 @@
       'lessons/computer-phaser.js',
       'lessons/computer.js'
     ],
+    pointer: [
+      'common/thinka-phaser.js',
+      'lessons/w2-phaser.js',
+      'lessons/pointer.js'
+    ],
+    keyboard: [
+      'common/thinka-phaser.js',
+      'lessons/w34-phaser.js',
+      'lessons/keyboard.js'
+    ],
+    typing: [
+      'common/thinka-phaser.js',
+      'lessons/w34-phaser.js',
+      'lessons/typing.js'
+    ],
     bench: [
       'common/thinka_cart.js',
       'lessons/kit.js',
@@ -127,6 +142,8 @@
       'lessons/bench.js'
     ],
     precision: [
+      'common/thinka-phaser.js',
+      'lessons/w2-phaser.js',
       'common/thinka_cart.js',
       'lessons/kit.js',
       'lessons/kit-os.js',
@@ -136,6 +153,8 @@
     ],
     // Week 3 reuses the W2 sprite editor and Signal OS for the cast and Doc Lab.
     keyline: [
+      'common/thinka-phaser.js',
+      'lessons/w34-phaser.js',
       'common/thinka_cart.js',
       'lessons/kit.js',
       'lessons/kit-os.js',
@@ -149,6 +168,8 @@
     // Week 4 reuses the W3 keyboard, customers and title art, the W2 theme
     // scenes and sprites, and Signal OS for the Market Ledger.
     rush: [
+      'common/thinka-phaser.js',
+      'lessons/w34-phaser.js',
       'common/thinka_cart.js',
       'lessons/kit.js',
       'lessons/kit-os.js',

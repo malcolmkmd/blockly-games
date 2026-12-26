@@ -319,6 +319,45 @@
     ];
   }
 
+
+  var origTpScenes = scenes;
+  scenes = function(band) {
+    var list = origTpScenes(band);
+    if (!(root.ThinkaW34Phaser && root.ThinkaW34Phaser.canUse())) {
+      return list;
+    }
+    var fb = list[0];
+    return [{
+      id: 'shift',
+      caption: '',
+      setup: function(ctx) {
+        var handle = root.ThinkaW34Phaser.mount(ctx.root, {
+          grade: Number(ctx.grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2)),
+          week: 4,
+          targetCount: ctx.fast ? 2 : 5,
+          onAttempt: function(ok) {
+            if (ctx.recordAttempt) ctx.recordAttempt(ok);
+          },
+          onComplete: function() {
+            try { root.localStorage.setItem('thinkaLesson_t1w4_exercise', '1'); } catch (e) {}
+            if (ctx.finish) ctx.finish();
+            else if (ctx.done) ctx.done();
+          },
+          onFallback: function() {
+            if (fb) fb.setup(ctx);
+          }
+        });
+        if (!handle && fb) {
+          fb.setup(ctx);
+          return;
+        }
+        ctx.onCleanup(function() {
+          root.ThinkaW34Phaser.destroy();
+        });
+      }
+    }];
+  };
+
   root.ThinkaModules = root.ThinkaModules || {};
   root.ThinkaModules.typing = {id: 'typing', scenes: scenes, exercise: exercise};
   root.ThinkaTyping = {scenes: scenes, exercise: exercise, gameHref: gameHref};

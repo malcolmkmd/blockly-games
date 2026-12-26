@@ -8,8 +8,10 @@
  * Week 5 keeps the sequencing explainer for Grades 1–3; Grades 4–9 get
  * the route module. Week 6 keeps the algorithm lesson for Grades 1–3;
  * Grades 4–9 get the planner module. Week 7 keeps the loops lesson for
- * Grades 1–3; Grades 4–9 get the tides module. Later weeks register
- * ThinkaModules['<slug>'] and set ready: true.
+ * Grades 1–3; Grades 4–9 get the tides module. Week 8 keeps Fix-it Depot,
+ * the Signal Tower and the showcase piece for Grades 1–3; Grades 4–9 get
+ * the launch module. Later weeks register ThinkaModules['<slug>'] and set
+ * ready: true.
  */
 (function(root) {
   var BANDS = ['foundation', 'intermediate', 'senior'];
@@ -416,6 +418,16 @@
       world: 'depot',
       ready: true,
       player: 'debug',
+      // Gr 1–3 keep Fix-it Depot, the Signal Tower and then make their
+      // showcase piece. Grades 4–6 are the Arcade Crew (the Gremlin in their
+      // own Studio Blocks cart, Tower Run, Fix it, polish, Snap and Launch),
+      // Grades 7–9 the Studio Crew (the same in their own console code; Gr
+      // 8–9 the CAT Safe Launch as lamp 8).
+      tracks: {
+        early: {grades: [1, 3], player: 'debug'},
+        arcade: {grades: [4, 6], player: 'launch', crew: 'arcade', label: 'Signal Tower · Fix it · Launch'},
+        studio: {grades: [7, 9], player: 'launch', crew: 'studio', label: 'Tower Run · Fix it · Safe Launch'}
+      },
       minutes: 20,
       parts: PARTS,
       bands: bandsForMarket(8, {
@@ -432,7 +444,11 @@
         'Hook (2 min): Read steps with one mistake. Children say bug.',
         'Explainer (5 min): Watch the signal stop, tap the bug, fix one step, run.',
         'Exercise (10 min): Signal Tower checkpoint lights one lamp per challenge.',
-        'Share (3 min): Why predict where it stops before Run?'
+        'Share (3 min): Why predict where it stops before Run?',
+        'Grades 1–3: after the Signal Tower lights, each child makes a showcase piece for the parent report (about 3 minutes): Gr 1 a stamped scene, Gr 2 a stamped scene or a three-picture story, Gr 3 a Turtle picture or a story.',
+        'Grades 4–6 (Arcade Crew): the Gremlin hides one bug in a copy of their own cart; the tests stop purple on their own Level 1. Then Tower Run (eight lamps, one per week, timed with splits), Fix it (Gr 4 a swapped or missing block, Gr 5 + a loop count off by one, Gr 6 + a wrong comparison or a missing collision) and a bug log line, then polish, play, Snap and Launch v1.0.',
+        'Grades 7–9 (Studio Crew): the same in their own console code with Run checks and Step mode (Gr 7 x -= 1 or a misspelled variable, Gr 8 + an off-by-one loop and a wrong comparison, Gr 9 two bugs that interact, both logged). Gr 8–9: lamp 8 is the CAT Desk Safe Launch (phishing inbox, launch checklist, passphrase).',
+        'Share (5 min): Play-Swap from the live board (Arcade panel). Every laptop opens a classmate\'s game, never their own; Grades 1–3 get a game marked easy enough. Children leave a kind word or a bug report, then Swap.'
       ]
     }
   ];

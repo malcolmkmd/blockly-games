@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arcade Launch · Play-Swap — Thinka</title>
+  <link rel="stylesheet" href="common/common.css">
+  <link rel="stylesheet" href="common/thinka-tokens.css">
+  <link rel="stylesheet" href="playswap.css">
+</head>
+<body class="thinka-swap">
+  <div class="ps-app" id="psApp" data-state="loading">
+    <header class="ps-bar">
+      <a class="ps-back" href="index.html">Lessons</a>
+      <span class="ps-title">Arcade Launch · Play-Swap</span>
+      <span class="ps-chip" id="psRound">Round 1</span>
+      <span class="thinka-bar-tools ps-tools"></span>
+    </header>
+    <main class="ps-stage">
+      <aside class="ps-card ps-now" id="psNow">
+        <p class="ps-kicker">Now playing</p>
+        <h1 class="ps-h" id="psGame">A classmate's game</h1>
+        <p class="ps-tag" id="psTagline"></p>
+        <p class="ps-by" id="psBy"></p>
+        <div class="ps-theme" id="psTheme"></div>
+        <p class="ps-small" id="psStory"></p>
+        <p class="ps-keys"><b>How to play</b> Click the screen, then use the arrow keys. Space or Enter starts.</p>
+      </aside>
+      <section class="ps-card ps-play">
+        <div class="ps-cabinet" id="psCabinet">
+          <canvas id="psCanvas" width="240" height="136" tabindex="0" aria-label="Classmate's game" data-critical></canvas>
+        </div>
+        <div class="ps-playbar">
+          <span class="ps-state" id="psState">Title screen</span>
+          <button type="button" class="ps-btn" id="psRestart" data-critical>Restart</button>
+        </div>
+        <div class="ps-wait" id="psWait" hidden>
+          <h2 id="psWaitH">Waiting for games</h2>
+          <p id="psWaitP">Your facilitator will start Play-Swap soon.</p>
+          <a class="ps-btn" href="index.html">Back to lessons</a>
+        </div>
+      </section>
+      <aside class="ps-card ps-review">
+        <p class="ps-kicker">Leave something kind</p>
+        <div class="ps-chips" id="psChips"></div>
+        <p class="ps-kicker">Or a bug report</p>
+        <label class="ps-field"><span>I did…</span><input type="text" id="psDid" maxlength="120" placeholder="walked right into the corner" data-critical></label>
+        <label class="ps-field"><span>I expected…</span><input type="text" id="psExpected" maxlength="120" placeholder="to stop at the wall" data-critical></label>
+        <label class="ps-field"><span>It did…</span><input type="text" id="psGot" maxlength="120" placeholder="went through the wall" data-critical></label>
+        <button type="button" class="ps-btn" id="psSend" data-critical>Send bug report</button>
+        <p class="ps-thanks" id="psThanks" role="status"></p>
+        <button type="button" class="ps-go" id="psSwap" data-critical>Swap · next game</button>
+      </aside>
+    </main>
+  </div>
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka_cart.js?v=thinka-lessons"></script>
+  <script src="lessons/precision-bank.js?v=thinka-lessons"></script>
+  <script src="lessons/keyline-bank.js?v=thinka-lessons"></script>
+  <script src="lessons/rush-bank.js?v=thinka-lessons"></script>
+  <script src="common/thinka_solver.js?v=thinka-lessons"></script>
+  <script src="lessons/route-bank.js?v=thinka-lessons"></script>
+  <script src="lessons/planner-bank.js?v=thinka-lessons"></script>
+  <script src="lessons/tides-bank.js?v=thinka-lessons"></script>
+  <script src="third-party/JS-Interpreter/compressed.js"></script>
+  <script src="common/cart_sandbox.js?v=thinka-lessons"></script>
+  <script src="common/cart_player.js?v=thinka-lessons"></script>
+  <script src="playswap.js?v=thinka-lessons"></script>
+</body>
+</html>

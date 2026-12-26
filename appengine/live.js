@@ -402,6 +402,112 @@
     };
   });
 
+  // -------------------------------------------------------------------
+  // Week 8 Arcade Launch · Play-Swap (gr4-9-term1-plan.md §4 W8, §8.4).
+
+  function paintArcade(view) {
+    var swap = (view && view.playswap) || {};
+    var carts = (view && view.carts) || [];
+    $('liveSwapState').textContent = swap.on ? 'Play-Swap is on · round ' + (Number(swap.round) + 1) : 'Play-Swap is off';
+    $('liveSwapState').className = 'live-swap-state' + (swap.on ? ' is-on' : '');
+    $('liveSwapNext').disabled = !swap.on;
+    $('liveSwapStop').disabled = !swap.on;
+    var host = $('liveCarts');
+    host.innerHTML = '';
+    if (!carts.length) {
+      host.textContent = 'No games launched yet. Children press Launch v1.0 at the end of Week 8.';
+    }
+    carts.forEach(function(cart) {
+      var card = document.createElement('article');
+      card.className = 'live-cart' + (cart.hidden ? ' is-hidden' : '');
+      card.setAttribute('data-owner', cart.ownerId);
+      card.innerHTML = '<div class="live-cart-shot"></div><strong></strong><span></span><span class="live-cart-stats"></span>' +
+          '<ul class="live-cart-reports"></ul><button type="button" class="tk-btn live-cart-hide"></button>';
+      var shot = card.children[0];
+      if (cart.snapshot) {
+        var img = document.createElement('img');
+        img.src = cart.snapshot;
+        img.alt = cart.title;
+        shot.appendChild(img);
+      } else {
+        shot.textContent = cart.title;
+      }
+      card.children[1].textContent = cart.title;
+      card.children[2].textContent = cart.displayName + ' · Gr ' + cart.grade + (cart.easy ? ' · easy' : '');
+      card.children[3].textContent = 'Played ' + cart.plays + (cart.minis ? ' · ' + cart.minis + ' by Grades 1–3' : '') +
+          ' · ' + (cart.reports || []).length + ' notes';
+      (cart.reports || []).slice(-3).forEach(function(rep) {
+        var li = document.createElement('li');
+        li.textContent = rep.kind === 'bug' ? 'Bug: ' + rep.did + ' → ' + rep.got : 'Kind word: ' + rep.chip;
+        if (rep.kind === 'bug' && !rep.helpful) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tk-btn live-helpful';
+          b.textContent = 'Helpful';
+          b.onclick = function() {
+            request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/arcade', {helpful: rep.id}, function() { loadArcade(); });
+          };
+          li.appendChild(b);
+        } else if (rep.helpful) {
+          li.className = 'is-helpful';
+        }
+        card.children[4].appendChild(li);
+      });
+      var hide = card.children[5];
+      hide.textContent = cart.hidden ? 'Show in the Arcade' : 'Hide from the Arcade';
+      hide.onclick = function() {
+        request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/arcade',
+            cart.hidden ? {show: cart.ownerId} : {hide: cart.ownerId}, function() { loadArcade(); });
+      };
+      host.appendChild(card);
+    });
+    var waiting = (view && view.notLaunched) || [];
+    $('liveNotLaunched').textContent = waiting.length ? 'Not launched yet: ' + waiting.join(', ') : '';
+    var pairs = $('livePairs');
+    pairs.innerHTML = '';
+    ((view && view.pairs) || []).forEach(function(row) {
+      var li = document.createElement('li');
+      li.setAttribute('data-player', row.playerId);
+      li.setAttribute('data-owner', row.ownerId || '');
+      li.textContent = row.ownerId ? row.player + ' plays ' + row.title + ' (' + row.owner + ')' : row.player + ' waits for a classmate\'s game';
+      pairs.appendChild(li);
+    });
+  }
+
+  function loadArcade() {
+    if (!classId) {
+      return;
+    }
+    request('GET', '/class/api/classes/' + encodeURIComponent(classId) + '/arcade', null, function(st, view) {
+      if (view && view.ok) {
+        paintArcade(view);
+      }
+    });
+  }
+
+  function swapAction(action) {
+    request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/playswap', {action: action}, function() {
+      loadArcade();
+    });
+  }
+
+  if ($('liveArcade')) {
+    $('liveArcade').onclick = function() {
+      $('liveArcadePanel').hidden = !$('liveArcadePanel').hidden;
+      $('liveTeamsPanel').hidden = true;
+      $('liveBoardsPanel').hidden = true;
+      loadArcade();
+    };
+    $('liveSwapStart').onclick = function() { swapAction('start'); };
+    $('liveSwapNext').onclick = function() { swapAction('next'); };
+    $('liveSwapStop').onclick = function() { swapAction('stop'); };
+    setInterval(function() {
+      if (!$('liveArcadePanel').hidden) {
+        loadArcade();
+      }
+    }, 5000);
+  }
+
   $('liveStart').onclick = startToday;
   $('livePause').onclick = function() {
     control(paused ? 'resume' : 'pause');

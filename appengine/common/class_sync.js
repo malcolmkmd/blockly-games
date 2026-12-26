@@ -362,6 +362,37 @@
     overlay.hidden = false;
   }
 
+  /**
+   * Week 8 Play-Swap: when the facilitator starts it (or moves to the next
+   * round) on the live board, this laptop opens a classmate's game. Once
+   * per round per tab, so a child who goes back to the hub is not pulled
+   * in again until the next round.
+   */
+  function openPlaySwap(swap) {
+    var page = location.pathname || '';
+    var seen = '';
+    if (!swap || !swap.on || /(playswap|live|class|report|projector|teacher|facilitator)\.html$/.test(page)) {
+      return false;
+    }
+    // Per child, so a classmate taking over this laptop still gets the round.
+    var key = 'thinkaSwapRound_' + ((session && session.studentId) || '');
+    try {
+      seen = sessionStorage.getItem(key) || '';
+    } catch (e) {
+      seen = '';
+    }
+    if (seen === String(swap.round)) {
+      return false;
+    }
+    try {
+      sessionStorage.setItem(key, String(swap.round));
+    } catch (e2) {
+      // Without sessionStorage the page still opens once.
+    }
+    location.href = 'playswap.html';
+    return true;
+  }
+
   function pollToday() {
     var xhr;
     if (!session) {
@@ -380,6 +411,9 @@
         return;
       }
       applyToday(data && data.today);
+      if (openPlaySwap(data && data.playswap)) {
+        return;
+      }
       if (data && data.today && data.today.part === 'explainer' &&
           location.pathname.indexOf('lesson-play.html') === -1 &&
           location.pathname.indexOf('live.html') === -1 &&

@@ -237,6 +237,82 @@ def team_lanes():
   ]
 
 
+# ---------------------------------------------------------------------------
+# Week 8 class Arcade and Play-Swap (gr4-9-term1-plan.md §4 W8, §10.1).
+
+_REPORT_CHIPS = ('fun', 'tricky', 'pretty', 'funny', 'fair', 'again')
+_MAX_REPORTS = 40
+
+
+def _stable(text):
+  value = 0
+  for ch in str(text or ''):
+    value = (value * 31 + ord(ch)) % 1000003
+  return value
+
+
+def playswap_pairs(owners, players, round_no):
+  """Pair every player with a classmate's cart. Nobody gets their own.
+
+  owners: carts in a fixed order, [{'id': owner student id, 'easy': bool}].
+  players: [{'id', 'grade', 'offset'}]; offset counts that child's Swaps.
+  A cart owner with shift s gets owners[(j + s) % n] with 1 <= s <= n - 1,
+  so it is never their own, and with equal offsets every cart is played by
+  exactly one owner. Grades 1-3 (and anyone without a cart) get a cart
+  marked easy when there is one. Returns {player id: owner id or None}.
+  """
+  ids = [row['id'] for row in owners]
+  easy = [row['id'] for row in owners if row.get('easy')]
+  n = len(ids)
+  out = {}
+  for player in players:
+    pid = player['id']
+    k = int(round_no or 0) + int(player.get('offset') or 0)
+    if pid in ids:
+      if n < 2:
+        out[pid] = None
+        continue
+      j = ids.index(pid)
+      out[pid] = ids[(j + 1 + (k % (n - 1))) % n]
+      continue
+    pool = easy if (int(player.get('grade') or 0) <= 3 and easy) else ids
+    pool = [oid for oid in pool if oid != pid]
+    out[pid] = pool[(_stable(pid) + k) % len(pool)] if pool else None
+  return out
+
+
+def cart_launched(cart):
+  try:
+    return isinstance(cart, dict) and int(cart.get('launchedAt') or 0) > 0
+  except (TypeError, ValueError):
+    return False
+
+
+def _clean_text(value, limit):
+  text = re.sub(r'[\x00-\x1f\x7f]', ' ', str(value or ''))
+  return re.sub(r'\s+', ' ', text).strip()[:limit]
+
+
+def showcase_cart(cart, hide_snapshot=False):
+  """The cart fields the showcase page needs (never the code)."""
+  if not isinstance(cart, dict):
+    return None
+  keep = {}
+  for key in ('title', 'tagline', 'theme', 'palette', 'sprites', 'cast', 'story', 'soundPack', 'rules', 'machine',
+              'versions', 'launchedAt', 'grade', 'polish', 'bugs'):
+    if key in cart:
+      keep[key] = cart[key]
+  level = cart.get('level')
+  if isinstance(level, dict):
+    keep['level'] = {'from': level.get('from') or '', 'par': level.get('par') or 0, 'own': bool(level.get('tiles'))}
+  code = cart.get('code')
+  keep['hasCode'] = bool(isinstance(code, dict) and code.get('src'))
+  snap = cart.get('snapshot')
+  if isinstance(snap, dict) and snap.get('img') and not hide_snapshot:
+    keep['snapshot'] = {'img': snap.get('img'), 'w': snap.get('w') or 240, 'h': snap.get('h') or 136, 'at': snap.get('at') or 0}
+  return keep
+
+
 def progress_key_ok(key):
   return isinstance(key, str) and bool(_KEY_RE.match(key)) and key not in PRIVATE_KEYS
 
@@ -487,6 +563,8 @@ def reward_summary(progress):
     wrong = 0
   if bench.get('game') == 'bench' and int(meta.get('tickets') or 0) >= 6 and wrong == 0:
     badges.append('bench-tech')
+  if cart_launched(parse_metric(progress.get('thinkaCart_t1'))):
+    badges.append('shipped')
   for badge in saved.get('badges') or []:
     if badge not in badges:
       badges.append(badge)
@@ -1253,6 +1331,10 @@ class ClassStore(object):
         cart = parse_metric(progress.get('thinkaCart_t1')) or {}
         cat = parse_metric(progress.get('thinkaCat_t1')) or {}
         best = parse_metric(progress.get('thinkaBest_bench')) or {}
+        piece = parse_metric(progress.get('thinkaShowcase_t1')) or None
+        tower = parse_metric(progress.get('thinkaTower_t1')) or {}
+        arcade = record.get('arcade') or {}
+        sid = student['id']
         students.append({
             'id': student['id'],
             'firstName': student['firstName'],
@@ -1276,6 +1358,14 @@ class ClassStore(object):
             'bestScore': best.get('score') or 0,
             'showName': str(progress.get('thinkaPref_showName') or '') == '1',
             'boardsHidden': bool(student.get('boardsHidden')),
+            'showcase': piece if isinstance(piece, dict) else None,
+            'towerLamps': sum(1 for lamp in (tower.get('lamps') or []) if lamp),
+            'arcade': {
+                'plays': int((arcade.get('plays') or {}).get(sid) or 0),
+                'minis': int((arcade.get('minis') or {}).get(sid) or 0),
+                'reports': len((arcade.get('reports') or {}).get(sid) or []),
+                'hidden': sid in (arcade.get('hidden') or []),
+            },
         })
       rank = {'needs_help': 0, 'working': 1, 'bonus': 2, 'done': 3, 'away': 4}
       students.sort(key=lambda row: (
@@ -1315,10 +1405,12 @@ class ClassStore(object):
         return None
       self._touch(data, token)
       record = data['classes'].get(student.get('classId')) or {}
+      swap = record.get('playswap') or {}
       return {
           'classId': record.get('id'),
           'grade': int(student.get('grade') or record.get('grade') or 1),
           'today': record.get('today'),
+          'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0)},
       }
     return self._mutate(read)
 
@@ -1610,6 +1702,263 @@ class ClassStore(object):
         'machines': machines,
         'className': (report.get('class') or {}).get('name') or '',
     }
+
+  # -------------------------------------------------------------------------
+  # Week 8: the class Arcade, Play-Swap and the frozen showcase.
+
+  def _arcade_owners(self, data, class_id):
+    record = data['classes'].get(class_id) or {}
+    hidden = set((record.get('arcade') or {}).get('hidden') or [])
+    owners = []
+    for student in sorted(data['students'].values(), key=lambda row: row['id']):
+      if student.get('classId') != class_id or student['id'] in hidden:
+        continue
+      cart = parse_metric((student.get('progress') or {}).get('thinkaCart_t1'))
+      if cart_launched(cart):
+        grade = int(student.get('grade') or record.get('grade') or 1)
+        owners.append({'id': student['id'], 'grade': grade, 'easy': grade <= 6, 'cart': cart})
+    return owners
+
+  def _arcade_players(self, data, class_id):
+    record = data['classes'].get(class_id) or {}
+    offsets = ((record.get('playswap') or {}).get('offsets') or {})
+    players = []
+    for student in sorted(data['students'].values(), key=lambda row: row['id']):
+      if student.get('classId') != class_id:
+        continue
+      players.append({'id': student['id'], 'grade': int(student.get('grade') or record.get('grade') or 1),
+                      'offset': int(offsets.get(student['id']) or 0)})
+    return players
+
+  def _owner_label(self, student, record):
+    grade = int(student.get('grade') or record.get('grade') or 1)
+    progress = student.get('progress') or {}
+    if str(progress.get('thinkaPref_showName') or '') == '1' and not student.get('boardsHidden'):
+      return display_name(student)
+    return 'A Studio Crew dev' if grade >= 7 else 'An Arcade Crew dev'
+
+  def _pairs(self, data, class_id):
+    record = data['classes'].get(class_id) or {}
+    swap = record.get('playswap') or {}
+    owners = self._arcade_owners(data, class_id)
+    players = self._arcade_players(data, class_id)
+    return owners, playswap_pairs(owners, players, int(swap.get('round') or 0))
+
+  def playswap(self, class_id, action):
+    action = str(action or '')
+
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      swap = dict(record.get('playswap') or {'on': False, 'round': 0, 'offsets': {}})
+      if action == 'start':
+        swap = {'on': True, 'round': 0, 'offsets': {}, 'startedAt': int(time.time())}
+      elif action == 'next':
+        if not swap.get('on'):
+          return None, 'Start Play-Swap first.'
+        swap['round'] = int(swap.get('round') or 0) + 1
+        swap['offsets'] = {}
+      elif action == 'stop':
+        swap['on'] = False
+      else:
+        return None, 'Pick start, next or stop.'
+      record['playswap'] = swap
+      owners, pairs = self._pairs(data, class_id)
+      return {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0), 'carts': len(owners),
+              'pairs': pairs}, None
+    return self._mutate(change)
+
+  def arcade(self, class_id):
+    def read(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None
+      arcade = record.get('arcade') or {}
+      swap = record.get('playswap') or {}
+      owners, pairs = self._pairs(data, class_id)
+      by_id = {row['id']: row for row in owners}
+      students = {sid: st for sid, st in data['students'].items() if st.get('classId') == class_id}
+      carts = []
+      hidden = arcade.get('hidden') or []
+      for student in sorted(students.values(), key=lambda row: row['firstName'].lower()):
+        cart = parse_metric((student.get('progress') or {}).get('thinkaCart_t1')) or {}
+        if not cart_launched(cart):
+          continue
+        sid = student['id']
+        snap = cart.get('snapshot') if isinstance(cart.get('snapshot'), dict) else {}
+        carts.append({
+            'ownerId': sid,
+            'displayName': display_name(student),
+            'grade': int(student.get('grade') or record.get('grade') or 1),
+            'title': str(cart.get('title') or 'My game')[:40],
+            'theme': cart.get('theme') or 'karoo-dusk',
+            'snapshot': snap.get('img') or '',
+            'launchedAt': int(cart.get('launchedAt') or 0),
+            'plays': int((arcade.get('plays') or {}).get(sid) or 0),
+            'minis': int((arcade.get('minis') or {}).get(sid) or 0),
+            'reports': list((arcade.get('reports') or {}).get(sid) or [])[-6:],
+            'hidden': sid in hidden,
+            'easy': sid in by_id and by_id[sid]['easy'],
+        })
+      rows = []
+      for pid, oid in pairs.items():
+        player = students.get(pid) or {}
+        owner = students.get(oid) or {}
+        cart = (by_id.get(oid) or {}).get('cart') or {}
+        rows.append({'playerId': pid, 'player': display_name(player), 'ownerId': oid or '',
+                     'owner': display_name(owner) if owner else '', 'title': str(cart.get('title') or '')[:40]})
+      rows.sort(key=lambda row: row['player'].lower())
+      waiting = [display_name(st) for st in students.values()
+                 if not cart_launched(parse_metric((st.get('progress') or {}).get('thinkaCart_t1')))
+                 and int(st.get('grade') or 1) >= 4]
+      return {'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0)},
+              'carts': carts, 'pairs': rows, 'notLaunched': sorted(waiting)}
+    return self._view(read)
+
+  def set_arcade(self, class_id, fields):
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      arcade = record.setdefault('arcade', {})
+      hidden = arcade.setdefault('hidden', [])
+      hide_id = fields.get('hide')
+      show_id = fields.get('show')
+      if hide_id and hide_id not in hidden:
+        hidden.append(hide_id)
+      if show_id and show_id in hidden:
+        hidden.remove(show_id)
+      helpful = fields.get('helpful')
+      if helpful:
+        for rows in (arcade.get('reports') or {}).values():
+          for row in rows:
+            if row.get('id') == helpful:
+              row['helpful'] = True
+      return {'hidden': list(hidden)}, None
+    return self._mutate(change)
+
+  def playswap_for_token(self, token, swap_now=False):
+    def change(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None, 'sign-in'
+      self._touch(data, token)
+      class_id = student.get('classId')
+      record = data['classes'].get(class_id) or {}
+      swap = record.get('playswap') or {}
+      if swap_now and swap.get('on'):
+        offsets = swap.setdefault('offsets', {})
+        offsets[student['id']] = int(offsets.get(student['id']) or 0) + 1
+        record['playswap'] = swap
+      owners, pairs = self._pairs(data, class_id)
+      oid = pairs.get(student['id'])
+      out = {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0), 'carts': len(owners),
+             'grade': int(student.get('grade') or record.get('grade') or 1), 'ownerId': '', 'cart': None}
+      if oid and oid != student['id']:
+        owner = data['students'].get(oid) or {}
+        row = [o for o in owners if o['id'] == oid][0]
+        cart = dict(row['cart'])
+        cart.pop('docs', None)
+        cart.pop('project', None)
+        out.update({'ownerId': oid, 'owner': self._owner_label(owner, record), 'easy': row['easy'],
+                    'ownerGrade': row['grade'], 'cart': cart})
+      return out, None
+    return self._mutate(change)
+
+  def cart_play(self, token, owner_id):
+    def change(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None, 'sign-in'
+      owner = data['students'].get(owner_id or '')
+      if not owner or owner.get('classId') != student.get('classId'):
+        return None, 'That game is not in this class.'
+      if owner_id == student['id']:
+        return None, 'Play a classmate\'s game.'
+      record = data['classes'].get(student.get('classId')) or {}
+      arcade = record.setdefault('arcade', {})
+      seen = arcade.setdefault('players', {}).setdefault(owner_id, [])
+      if student['id'] not in seen:
+        seen.append(student['id'])
+        plays = arcade.setdefault('plays', {})
+        plays[owner_id] = int(plays.get(owner_id) or 0) + 1
+        if int(student.get('grade') or 0) <= 3:
+          minis = arcade.setdefault('minis', {})
+          minis[owner_id] = int(minis.get(owner_id) or 0) + 1
+      return {'plays': int((arcade.get('plays') or {}).get(owner_id) or 0)}, None
+    return self._mutate(change)
+
+  def cart_report(self, token, owner_id, report):
+    if not isinstance(report, dict):
+      return None, 'A report needs a map.'
+    kind = 'bug' if report.get('kind') == 'bug' else 'kind'
+    chip = str(report.get('chip') or '')
+    row = {'kind': kind, 'at': int(time.time())}
+    if kind == 'kind':
+      if chip not in _REPORT_CHIPS:
+        return None, 'Pick a kind word.'
+      row['chip'] = chip
+    else:
+      for field in ('did', 'expected', 'got'):
+        row[field] = _clean_text(report.get(field), 120)
+      if not row['did'] or not row['got']:
+        return None, 'Say what you did and what happened.'
+
+    def change(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None, 'sign-in'
+      owner = data['students'].get(owner_id or '')
+      if not owner or owner.get('classId') != student.get('classId'):
+        return None, 'That game is not in this class.'
+      if owner_id == student['id']:
+        return None, 'Review a classmate\'s game.'
+      record = data['classes'].get(student.get('classId')) or {}
+      rows = record.setdefault('arcade', {}).setdefault('reports', {}).setdefault(owner_id, [])
+      row['id'] = 'r' + secrets.token_hex(5)
+      row['from'] = display_name(student)
+      rows.append(row)
+      if len(rows) > _MAX_REPORTS:
+        del rows[0:len(rows) - _MAX_REPORTS]
+      return row, None
+    return self._mutate(change)
+
+  def term_report(self, class_id, catalog, term=1):
+    """The report, with each child's showcase frozen into students[sid].showcase.t<term>."""
+    report = self.report(class_id, catalog)
+    if report is None:
+      return None
+    key = 't' + str(int(term or 1))
+
+    def freeze(data):
+      record = data['classes'].get(class_id) or {}
+      hidden = (record.get('arcade') or {}).get('hidden') or []
+      frozen = {}
+      for row in report['students']:
+        student = data['students'].get(row['id'])
+        if not student:
+          continue
+        progress = student.get('progress') or {}
+        cart = parse_metric(progress.get('thinkaCart_' + key))
+        piece = parse_metric(progress.get('thinkaShowcase_' + key))
+        old = (student.get('showcase') or {}).get(key) or {}
+        snap = {
+            'cart': showcase_cart(cart, row['id'] in hidden) if cart else old.get('cart'),
+            'piece': piece if isinstance(piece, dict) else old.get('piece'),
+            'plays': (row.get('arcade') or {}).get('plays') or 0,
+            'minis': (row.get('arcade') or {}).get('minis') or 0,
+            'towerLamps': row.get('towerLamps') or 0,
+            'frozenAt': int(time.time()),
+        }
+        student.setdefault('showcase', {})[key] = snap
+        frozen[row['id']] = snap
+      return frozen
+    frozen = self._mutate(freeze)
+    for row in report['students']:
+      row['showcaseFrozen'] = frozen.get(row['id'])
+    report['term'] = int(term or 1)
+    return report
 
   def backup_bytes(self):
     def read(data):

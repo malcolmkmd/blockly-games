@@ -223,3 +223,24 @@ body.thinka-live {
 @media (max-width: 1000px) {
   .live-layout { grid-template-columns: 1fr; }
 }
+
+/* Week 8 Arcade Launch · Play-Swap panel */
+.live-arcade { display: flex; flex-direction: column; gap: 12px; }
+.live-arcade-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.live-arcade-head .tk-small { max-width: 520px; }
+.live-swap-state { margin: 0; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper-2); font-weight: 800; }
+.live-swap-state.is-on { background: var(--ember); }
+.live-swap-controls { display: flex; gap: 8px; margin-left: auto; }
+.live-arcade-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+.live-arcade-body h3 { margin: 0 0 6px; font-family: var(--f-display); }
+.live-carts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.live-cart { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-0); }
+.live-cart.is-hidden { opacity: .55; border-style: dashed; }
+.live-cart-shot { display: grid; place-items: center; aspect-ratio: 240 / 136; border: 2px solid var(--ink); border-radius: 8px; background: var(--night-1);
+  color: var(--paper-1); font-weight: 800; overflow: hidden; }
+.live-cart-shot img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.live-cart-stats { font-size: 13px; color: var(--ink-2); }
+.live-cart-reports { margin: 0; padding-left: 16px; font-size: 13px; }
+.live-cart-reports li.is-helpful::after { content: ' · helpful'; color: var(--fyn); font-weight: 800; }
+.live-helpful { margin-left: 6px; padding: 2px 8px; font-size: 12px; }
+.live-pairs { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }

@@ -20,8 +20,8 @@
  * Week 6 (planner: Fynbos Garden bot puzzles and their explore garden, and
  * the Grade 7 Signal Relays with jumps) and Week 7 (tides: Tide puzzles
  * for Gr 4–6 and the Signal Console loop exercises for Gr 7–9) are
- * registered below. Week 8 adds launch (Signal Tower lamps, the Gremlin)
- * with register(). Any file
+ * registered below, and so is Week 8 (launch: the Signal Tower lamp grids
+ * for Gr 4–6 and the Gremlin's seeded bugs on every starter Level 1). Any file
  * under appengine/ that defines a grid map and isn't listed in a source's
  * `files` fails the test, so a new game can't skip the check.
  */
@@ -555,6 +555,117 @@ const tides = {
 };
 
 // ---------------------------------------------------------------------------
+// 4c. Week 8 Fix-it Depot → Signal Tower (module launch). Tower Run lamps
+//     (Gr 4–6) that are grids: lamp 5 programs a route (par from the
+//     solver, cap = par + the grade's slack, at least three runs), lamp 6
+//     picks the shortest plan that still works (the detour works and is
+//     longer; from Gr 5 a shorter broken plan stops early), lamp 8 finds
+//     the buggy step (the bug walks into a rock inside that step; the fix
+//     reaches the goal). The Gremlin (explore and Fix it, Gr 4–6) on every
+//     starter Level 1 and theme: the cart's own program passes all its
+//     tests, every seeded bug makes one fail, and the grade gets the bugs
+//     §4.11 W8 names.
+
+function lampLevel(rows, id) {
+  return Solver.fromRows(rows, {moves: 'abs', requireAll: true, id: id});
+}
+
+const launch = {
+  id: 'launch',
+  label: 'Week 8 launch: Signal Tower lamps Gr 4–6 + the Gremlin',
+  files: ['appengine/lessons/launch-bank.js', 'appengine/lessons/launch.js'],
+  load() {
+    const box = sandbox(['appengine/lessons/precision-bank.js', 'appengine/lessons/keyline-bank.js', 'appengine/lessons/route-bank.js',
+      'appengine/lessons/planner-bank.js', 'appengine/lessons/tides-bank.js', 'appengine/lessons/launch-bank.js']);
+    const L = box.LaunchBank;
+    const tracks = [];
+    const towerSeeds = Math.min(SEEDS, 120);
+    for (const g of [4, 5, 6]) {
+      const spec = L.TRAIL_LAMP[g];
+      for (let seed = 1; seed <= towerSeeds; seed++) {
+        const lamps = L.tower(g, seed, {title: 'Dune Dash'});
+        const trail = lamps[4];
+        const plan = lamps[5];
+        const bug = lamps[7];
+        const levels = [];
+        levels.push({
+          id: 'gr' + g + ' seed ' + seed + ' lamp 5 trail', level: lampLevel(trail.rows, 'lamp5-' + g + '-' + seed), introduces: 'route', blocks: ['arrows'],
+          checks: [
+            (e, res) => res && res.steps === trail.par ? '' : 'par ' + trail.par + ' is not the solver\'s ' + (res && res.steps),
+            () => trail.cap - trail.par === spec.slack ? '' : 'slack is ' + (trail.cap - trail.par) + ', not ' + spec.slack,
+            () => L.walkAbs(trail.rows, trail.route).ok ? '' : 'the par route does not reach the goal',
+            () => L.runsOf(trail.route).length >= 3 ? '' : 'the route has fewer than three runs',
+            () => trail.par >= spec.minSteps && trail.par <= spec.maxSteps ? '' : 'route length ' + trail.par + ' is outside the grade range',
+            () => trail.rows.length === spec.h && trail.rows[0].length === spec.w ? '' : 'grid is not ' + spec.w + '×' + spec.h,
+            () => (trail.rows.join('').split('*').length - 1) === spec.items ? '' : 'collectibles do not match the grade',
+            () => L.lampCheck(trail, trail.route).ok && !L.lampCheck(trail, trail.route.slice(0, -1)).ok ? '' : 'lampCheck does not judge the route',
+          ],
+        });
+        const short = plan.plans.filter((p) => p.id === 'short')[0];
+        const long = plan.plans.filter((p) => p.id === 'long')[0];
+        const broken = plan.plans.filter((p) => p.id === 'broken')[0];
+        levels.push({
+          id: 'gr' + g + ' seed ' + seed + ' lamp 6 plan', level: lampLevel(plan.rows, 'lamp6-' + g + '-' + seed), introduces: 'shorter-plan', blocks: ['arrows'],
+          decisions: 1,
+          checks: [
+            () => L.walkAbs(plan.rows, short.moves).ok ? '' : 'the short plan fails',
+            () => long && L.walkAbs(plan.rows, long.moves).ok && long.moves.length > short.moves.length ? '' : 'the long plan fails or is not longer',
+            () => g === 4 || (broken && !L.walkAbs(plan.rows, broken.moves).ok && broken.moves.length < short.moves.length) ? '' : 'the broken plan works or is not shorter',
+            () => g !== 4 || plan.plans.length === 2 ? '' : 'Grade 4 compares two working plans',
+          ],
+        });
+        const moves = L.expand(bug.steps);
+        const run = L.walkAbs(bug.rows, moves);
+        const before = L.expand(bug.steps.slice(0, bug.answer)).length;
+        levels.push({
+          id: 'gr' + g + ' seed ' + seed + ' lamp 8 bug', level: lampLevel(bug.rows, 'lamp8-' + g + '-' + seed), introduces: 'debug', blocks: ['arrows'],
+          allowRepeat: 'the bug lamp may reuse a map shape: the twist is the bug, not the map',
+          checks: [
+            () => !run.ok && run.bump ? '' : 'the buggy steps do not stop at a rock',
+            () => run.step >= before && run.step < before + bug.steps[bug.answer].n ? '' : 'the stop is not inside the buggy step',
+            () => L.walkAbs(bug.rows, L.expand(bug.fixed)).ok ? '' : 'the fixed steps do not reach the goal',
+            () => bug.steps.filter((s2, i) => s2.dir !== bug.fixed[i].dir).length === 1 ? '' : 'more than one step differs',
+          ],
+        });
+        tracks.push({id: 'tower gr' + g + ' seed ' + seed, label: 'Signal Tower lamps · Gr ' + g, seeded: seed > 1, levels: levels});
+      }
+    }
+    // The Gremlin on every starter Level 1, in every theme.
+    const themes = ['karoo-dusk', 'fynbos-neon', 'tidepool-coral', 'rooftop-rain', 'space-veld'];
+    const rules = [{win: 'collect-all', enemy: 'patrol', points: 10}, {win: 'survive', enemy: 'chase', points: 25}, {win: 'reach-goal', enemy: 'bounce', points: 5}];
+    for (const starter of box.RouteBank.STARTERS) {
+      const tiles = box.RouteBank.starterTiles(starter.id);
+      themes.forEach((theme, ti) => {
+        const cart = {title: 'Gremlin test', theme: theme, level: {tiles: tiles}, rules: rules[ti % 3]};
+        const levels = [];
+        for (const g of [4, 5, 6]) {
+          for (const phase of ['explore', 'fixit']) {
+            for (let seed = 1; seed <= 6; seed++) {
+              const p = L.seedArcade(cart, g, seed, phase);
+              const want = phase === 'explore' ? 1 : (g === 4 ? 1 : 2);
+              levels.push({
+                id: starter.id + ' ' + theme + ' gr' + g + ' ' + phase + ' seed ' + seed, level: null, introduces: 'debug',
+                checks: [
+                  () => L.runArcade(p.original, p.meta).ok ? '' : 'the cart\'s own program fails: ' + L.runArcade(p.original, p.meta).fail.why,
+                  () => p.bugs.length === want ? '' : p.bugs.length + ' bugs seeded, want ' + want,
+                  () => !L.runArcade(p.rows, p.meta).ok ? '' : 'the bugged program still passes',
+                  () => p.meta.ownLevel ? '' : 'the Gremlin did not use the child\'s own level',
+                  () => phase === 'explore' || g < 5 || p.bugs.some((b) => b.kind === 'offbyone') ? '' : 'Grade ' + g + ' needs a loop count off by one',
+                  () => phase === 'explore' || g < 6 || p.bugs.some((b) => b.kind === 'compare' || b.kind === 'collision') ? '' : 'Grade 6 needs a comparison or collision bug',
+                  () => phase === 'fixit' || ['swap', 'missing'].indexOf(p.bugs[0].kind) !== -1 ? '' : 'the explore bug is not a swapped or missing step',
+                ],
+              });
+            }
+          }
+        }
+        tracks.push({id: 'gremlin ' + starter.id + ' ' + theme, label: 'The Gremlin · Gr 4–6 carts', noRepeatCheck: true, levels: levels});
+      });
+    }
+    return tracks;
+  },
+};
+
+// ---------------------------------------------------------------------------
 // 5. Fix-it Depot grid jobs (reboot 3.1–3.3): generated crack boards.
 
 const reboot = {
@@ -597,7 +708,7 @@ const reboot = {
   },
 };
 
-const SOURCES = [maze, lessons13, route, planner, tides, reboot];
+const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot];
 
 /** Weeks 6–8: register({id, label, files, load}) before running test_levels. */
 function register(source) {

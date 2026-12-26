@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Week 8 — Debugging in Fix-it Depot, then the Signal Tower checkpoint.
+ * Week 8 — Debugging in Fix-it Depot, then the Signal Tower checkpoint,
+ * then (straight after the tower, no tap-through) the showcase piece for
+ * the parent report (lessons/showcase.js, thinkaShowcase_t1).
  */
 (function(root) {
   var LAMP = ['#FF5A1F', '#8B6CF6', '#14B8A6', '#FF6FA3', '#C9772B', '#1FA463', '#3FA9F5', '#FFC233'];
@@ -287,11 +289,32 @@
           '<p class="wd-finish">The Signal Tower is shining. Well done.</p></div></div>';
         ctx.setFace('proud');
         sfx('badge');
+        // On to the showcase piece by itself; the lesson finishes when it is saved.
         root.setTimeout(function() {
+          if (root.ThinkaShowcase) {
+            ctx.advance();
+          } else if (root.ThinkaPlayer && ThinkaPlayer.finishExercise) {
+            ThinkaPlayer.finishExercise();
+          }
+        }, ctx.fast ? 40 : 1400);
+      }
+    });
+    rounds.push({
+      id: 'showcase',
+      caption: 'Make your picture',
+      setup: function(ctx) {
+        if (!root.ThinkaShowcase) {
           if (root.ThinkaPlayer && ThinkaPlayer.finishExercise) {
             ThinkaPlayer.finishExercise();
           }
-        }, ctx.fast ? 40 : 900);
+          return;
+        }
+        ThinkaShowcase.setup(ctx, {
+          grade: ctx.grade,
+          onSaved: function() {
+            root.setTimeout(function() { ctx.advance(); }, ctx.fast ? 40 : 1200);
+          }
+        });
       }
     });
     return rounds;

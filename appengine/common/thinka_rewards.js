@@ -16,7 +16,8 @@
     {id: 'five-bonus', name: 'Five bonus jobs', how: 'Finish five extra challenges.', colour: '#FF5A1F'},
     {id: 'ten-bonus', name: 'Ten bonus jobs', how: 'Finish ten extra challenges.', colour: '#FFC233'},
     {id: 'signal-tower', name: 'Signal tower', how: 'Light the Signal Tower.', colour: '#3FA9F5'},
-    {id: 'bench-tech', name: 'Bench tech', how: 'Fix six tickets with no wrong fix.', colour: '#C9772B'}
+    {id: 'bench-tech', name: 'Bench tech', how: 'Fix six tickets with no wrong fix.', colour: '#C9772B'},
+    {id: 'shipped', name: 'Shipped', how: 'Launch your game, version 1.0, to the class Arcade.', colour: '#FF5A1F'}
   ];
 
   var ICONS = {
@@ -26,6 +27,7 @@
     'typing-speed': '<rect x="8" y="16" width="32" height="18" rx="3" fill="#D5F6F1" stroke="#241C35" stroke-width="2.4"/><path d="M13 22h4M20 22h4M27 22h4M34 22h2M13 28h22" stroke="#14B8A6" stroke-width="2.2" stroke-linecap="round"/><path d="M30 10l6 4-6 4" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     'trail-maker': '<circle cx="14" cy="30" r="5" fill="#F6E4D0" stroke="#241C35" stroke-width="2.2"/><circle cx="24" cy="22" r="5" fill="#C9772B" stroke="#241C35" stroke-width="2.2"/><circle cx="34" cy="14" r="5" fill="#FFC233" stroke="#241C35" stroke-width="2.2"/><path d="M18 27l3-3M28 19l3-3" stroke="#241C35" stroke-width="2" stroke-linecap="round"/>',
     'loop-maker': '<path d="M16 24a8 8 0 1 1 3 6.2" fill="none" stroke="#8B6CF6" stroke-width="3.2" stroke-linecap="round"/><path d="M16 30l-1-7 7 2" fill="#8B6CF6" stroke="#241C35" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="14" fill="none" stroke="#241C35" stroke-width="2.2"/>',
+    shipped: '<path d="M24 6c7 5 10 12 8 21l-8 5-8-5c-2-9 1-16 8-21z" fill="#FBF6EC" stroke="#241C35" stroke-width="2.2" stroke-linejoin="round"/><circle cx="24" cy="18" r="3.6" fill="#3FA9F5" stroke="#241C35" stroke-width="1.8"/><path d="M19 32l-3 8M29 32l3 8M24 34v8" stroke="#FF5A1F" stroke-width="2.8" stroke-linecap="round"/>',
     'bug-fixer': '<ellipse cx="24" cy="25" rx="8" ry="10" fill="#DAF5E6" stroke="#241C35" stroke-width="2.2"/><circle cx="24" cy="16" r="4" fill="#1FA463" stroke="#241C35" stroke-width="2"/><path d="M12 20l6 3M36 20l-6 3M12 30h6M36 30h-6M24 35v5" stroke="#241C35" stroke-width="2.1" stroke-linecap="round"/><path d="M30 12l6-4" stroke="#FF5A1F" stroke-width="2.4" stroke-linecap="round"/>',
     'perfect-week': '<path d="M24 9l3.2 6.6 7.2.7-5.4 4.8 1.6 7.1L24 24.8 17.4 28.2l1.6-7.1-5.4-4.8 7.2-.7z" fill="#FFC233" stroke="#241C35" stroke-width="2.2"/><path d="M12 34h24" stroke="#241C35" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="34" r="2" fill="#FF5A1F"/><circle cx="24" cy="34" r="2" fill="#FF5A1F"/><circle cx="32" cy="34" r="2" fill="#FF5A1F"/>',
     'brave-try': '<path d="M18 28c0-6 3-10 6-12 3 2 6 6 6 12" fill="#FFE3EE" stroke="#241C35" stroke-width="2.2"/><path d="M16 28h16v6H16z" fill="#FF6FA3" stroke="#241C35" stroke-width="2.2"/><path d="M24 12v4" stroke="#241C35" stroke-width="2.2" stroke-linecap="round"/><path d="M14 18l3 2M34 18l-3 2" stroke="#8B6CF6" stroke-width="2.2" stroke-linecap="round"/>',
@@ -142,6 +144,8 @@
         Number(bench.wrongAttempts || 0) === 0) {
       ids.push('bench-tech');
     }
+    var cart = readKey('thinkaCart_t1') || {};
+    if (Number(cart.launchedAt) > 0) ids.push('shipped');
     return ids;
   }
 

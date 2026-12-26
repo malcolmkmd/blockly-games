@@ -20,6 +20,10 @@ _CONTROL = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/control$')
 _TEAMS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/teams$')
 _BOARDS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/boards$')
 _PROJECTOR = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/projector$')
+_PLAYSWAP = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/playswap$')
+_ARCADE = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/arcade$')
+_TERM_REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/term-report$')
+_CART_ACTION = re.compile(r'^/class/api/carts/([A-Za-z0-9_]+)/(play|report)$')
 _ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret|end-session)$')
 
 
@@ -75,6 +79,15 @@ def _read_json(raw):
   if not isinstance(data, dict):
     raise ValueError('expected an object')
   return data
+
+
+def _first(query, name, default=''):
+  got = query.get(name)
+  if isinstance(got, list):
+    return got[0] if got else default
+  if isinstance(got, str):
+    return got
+  return default
 
 
 def handle(method, path, query, raw, store=None):
@@ -212,6 +225,59 @@ def handle(method, path, query, raw, store=None):
       if view is None:
         return _error(404, 'That class is not on this laptop.')
       return _json(200, {'ok': True, 'projector': view})
+    matched = _TERM_REPORT.match(path or '')
+    if matched and method == 'GET':
+      try:
+        term = int(_first(query, 'term', '1') or 1)
+      except ValueError:
+        term = 1
+      report = store.term_report(matched.group(1), load_catalog(), term)
+      if report is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, report)
+    matched = _PLAYSWAP.match(path or '')
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      result, err = store.playswap(matched.group(1), body.get('action'))
+      if err:
+        status = 404 if 'not on this laptop' in err else 400
+        return _error(status, err)
+      return _json(200, {'ok': True, 'playswap': result})
+    matched = _ARCADE.match(path or '')
+    if matched and method == 'GET':
+      view = store.arcade(matched.group(1))
+      if view is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, dict({'ok': True}, **view))
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      result, err = store.set_arcade(matched.group(1), body)
+      if err:
+        return _error(404, err)
+      return _json(200, {'ok': True, 'arcade': result})
+    if path == '/class/api/playswap' and method == 'GET':
+      result, err = store.playswap_for_token(_first(query, 'token'))
+      if err:
+        return _error(401, err)
+      return _json(200, dict({'ok': True}, **result))
+    if path == '/class/api/playswap/swap' and method == 'POST':
+      body = _read_json(raw)
+      result, err = store.playswap_for_token(body.get('token') or '', swap_now=True)
+      if err:
+        return _error(401, err)
+      return _json(200, dict({'ok': True}, **result))
+    matched = _CART_ACTION.match(path or '')
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      if matched.group(2) == 'play':
+        result, err = store.cart_play(body.get('token') or '', matched.group(1))
+      else:
+        result, err = store.cart_report(body.get('token') or '', matched.group(1), body.get('report') or {})
+      if err == 'sign-in':
+        return _error(401, err)
+      if err:
+        return _error(400, err)
+      return _json(200, {'ok': True, 'result': result})
     if path == '/class/api/today' and method == 'GET':
       token = ''
       got = query.get('token')
@@ -222,7 +288,8 @@ def handle(method, path, query, raw, store=None):
       info = store.today_for_token(token)
       if info is None:
         return _error(401, 'sign-in')
-      return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade')})
+      return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade'),
+                         'playswap': info.get('playswap')})
     if path == '/class/api/puzzles' and method == 'GET':
       token = ''
       lesson = 't1w1'

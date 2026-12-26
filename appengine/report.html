@@ -12,16 +12,18 @@
     <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
     <div>
       <h1>Parent reports</h1>
-      <p>One page for each child. Print, or save as a document from the print window.</p>
+      <p>Two pages for each child: the report, then the showcase page with a picture of their own work. Print, or save as a document from the print window.</p>
     </div>
     <label>Class
       <select id="reportClass" aria-label="Class"></select>
     </label>
     <button type="button" class="tk-btn tk-btn--go" id="reportPrintAll">Print all</button>
+    <button type="button" class="tk-btn" id="reportPrintShowcase">Print showcase pages</button>
   </header>
   <p class="report-offline no-print" id="reportOffline" hidden>Double-click Start Class, then open Parent reports again.</p>
   <main id="reportPages"></main>
   <script src="common/report-copy.js"></script>
+  <script src="common/showcase_art.js"></script>
   <script src="report.js"></script>
 </body>
 </html>

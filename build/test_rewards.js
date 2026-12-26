@@ -74,7 +74,8 @@ test('hub has a badge shelf for signed-in children', () => {
 test('each badge has its own illustrated icon', () => {
   const rewards = load({});
   const icons = rewards.BADGES.map((badge) => rewards.icon(badge.id, true));
-  assert.strictEqual(icons.length, 13);
+  assert.strictEqual(icons.length, 14);
+  assert.notStrictEqual(rewards.icon('shipped', true), rewards.icon('first-lamp', true), 'Shipped (W8 launch) has its own icon');
   assert.ok(icons.every((html) => html.indexOf('<svg') !== -1));
   assert.ok(rewards.icon('first-lamp', false).indexOf('badge-lock') !== -1);
   assert.notStrictEqual(rewards.icon('first-lamp', true), rewards.icon('typing-speed', true));

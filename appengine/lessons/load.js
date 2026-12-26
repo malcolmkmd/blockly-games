@@ -197,11 +197,44 @@
       'lessons/tides-bank.js',
       'lessons/art/tides-art.js',
       'lessons/tides.js'
+    ],
+    // Week 8 plays the child's own cart: ThinkaSolver and the W5 route art
+    // for the Gremlin trace and the Tower trails, the W2 palette and hero,
+    // the W3 cast, the W4 sound packs, the W6 rules, the W7 console, the
+    // cart player and JS-Interpreter (ThinkaSandbox) for their code, and
+    // Signal OS for the CAT Safe Launch.
+    launch: [
+      'common/thinka_cart.js',
+      'common/thinka_solver.js',
+      'lessons/kit.js',
+      'lessons/kit-os.js',
+      'lessons/precision-bank.js',
+      'lessons/keyline-bank.js',
+      'lessons/rush-bank.js',
+      'lessons/route-bank.js',
+      'lessons/art/route-art.js',
+      'lessons/planner-bank.js',
+      'lessons/tides-bank.js',
+      'third-party/JS-Interpreter/compressed.js',
+      'common/cart_sandbox.js',
+      'common/cart_player.js',
+      'lessons/launch-bank.js',
+      'lessons/art/launch-art.js',
+      'lessons/launch.js'
+    ],
+    // Grades 1–3 Week 8 keeps Fix-it Depot and the Signal Tower, then the
+    // creative showcase piece for the parent report (lessons/showcase.js).
+    debug: [
+      'common/showcase_art.js',
+      'lessons/showcase.js',
+      'lessons/debug.js'
     ]
   };
   var MODULE_CSS = {precision: ['kit-os'], keyline: ['kit-os', 'precision'], rush: ['kit-os', 'precision', 'keyline'],
     route: ['kit-os', 'precision', 'keyline'], planner: ['kit-os', 'precision', 'keyline', 'route'],
-    tides: ['kit-os', 'precision', 'keyline', 'route', 'planner']};
+    tides: ['kit-os', 'precision', 'keyline', 'route', 'planner'],
+    launch: ['kit-os', 'precision', 'keyline', 'route', 'planner', 'tides'],
+    debug: ['showcase']};
 
   function loadFiles(list, done) {
     var i = 0;

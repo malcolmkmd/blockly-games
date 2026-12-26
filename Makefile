@@ -98,6 +98,8 @@ test: test-levels
 	node build/test_w6_browser.js
 	node build/test_tides.js
 	node build/test_w7_browser.js
+	node build/test_launch.js
+	node build/test_w8_browser.js
 	node build/test_bonus.js
 	node build/test_report_copy.js
 	node build/test_rewards.js

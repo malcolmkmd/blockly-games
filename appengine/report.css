@@ -156,3 +156,33 @@ body.thinka-report {
     page-break-after: auto;
   }
 }
+
+/* Page 2: the showcase page. Signal & Paper: paper, ink, the child's own
+   colours as the only accent, cut-paper cards, a thin signal line. */
+.report-showcase { display: flex; flex-direction: column; gap: 12px; background: #FBF6EC; }
+.report-showcase .sc-head h2 { margin: 6px 0 0; font-family: var(--f-display); font-size: 32px; }
+.sc-titleline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; font-size: 18px; }
+.sc-titleline b { font-family: var(--f-display); }
+.sc-swatches { display: inline-flex; gap: 4px; margin-left: 6px; }
+.sc-swatches i { width: 18px; height: 18px; border: 1.5px solid #241C35; border-radius: 4px; }
+.sc-game { display: flex; justify-content: center; align-items: center; gap: 14px; }
+.sc-frame { padding: 10px; background: #fff; border: 2.5px solid #241C35; border-radius: 14px; box-shadow: 4px 4px 0 #E6DBC6; line-height: 0; }
+.sc-snap { display: block; max-width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; }
+.sc-titlecard { width: 148px; height: auto; flex: none; border: 2.5px solid #241C35; border-radius: 14px; }
+.sc-frame--piece { align-self: center; width: 150mm; max-width: 100%; }
+.sc-frame--piece.is-story { width: 100%; box-sizing: border-box; }
+.sc-frame--piece .sc-art { width: 100%; height: auto; display: block; border-radius: 8px; }
+.sc-signal { width: 100%; height: 10px; }
+.sc-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sc-card { padding: 10px 14px; background: #fff; border: 2px solid #241C35; border-radius: 12px; box-shadow: 3px 3px 0 #E6DBC6; }
+.sc-card h3 { margin: 0 0 6px; font-family: var(--f-display); font-size: 18px; }
+.sc-card ul { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.35; }
+.sc-card li + li { margin-top: 4px; }
+.sc-played { margin: 0; font-size: 16px; font-weight: 700; }
+.sc-home { margin-top: 0; }
+
+@media print {
+  .report-showcase { background: #FBF6EC; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report-page { break-after: page; }
+  .report-page:last-child { break-after: auto; }
+}

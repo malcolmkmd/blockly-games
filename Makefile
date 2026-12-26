@@ -104,8 +104,17 @@ test: test-levels
 	node build/test_report_copy.js
 	node build/test_rewards.js
 	node build/test_ux_flow.js
+	python3 build/test_update.py
+	node build/test_phaser.js
 
-deps:
+# Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
+# runtime folder. It runs first so a failed download below still leaves
+# Phaser in place. Never fed through Closure: pages load it with <script>.
+phaser:
+	mkdir -p appengine/third-party/phaser
+	cp third-party/phaser/phaser.min.js third-party/phaser/LICENSE.md appengine/third-party/phaser/
+
+deps: phaser
 	$(foreach bin,$(REQUIRED_BINS),\
 	    $(if $(shell command -v $(bin) 2> /dev/null),$(info Found `$(bin)`),$(error Please install `$(bin)`)))
 	mkdir -p build/third-party-downloads
@@ -162,4 +171,4 @@ clean-deps:
 	rm -rf build/third-party-downloads
 
 # Prevent non-traditional rules from exiting with no changes.
-.PHONY: deps games test test-levels offline
+.PHONY: deps phaser games test test-levels offline

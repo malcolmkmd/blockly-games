@@ -11,6 +11,7 @@ const http = require('http');
 const path = require('path');
 const {spawn} = require('child_process');
 const cdp = require('./chrome_cdp');
+const hunt = require('./phaser_hunt');
 
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.THINKA_SHOTS || '/opt/cursor/artifacts/screenshots';
@@ -146,8 +147,19 @@ async function main() {
     await cdp.waitFor(browser, `document.querySelector('.bn-app') && document.body.innerText.indexOf('Fix-it Bench')!==-1`);
     const g8 = await cdp.evaluate(browser, `document.body.innerText`);
     assert.match(g8, /CAT Desk|Studio Crew|Fix-it Bench/);
+    // Grades 1–3 hunt: Phaser 3 stage, then the same finishExercise hook.
     await cdp.go(browser, origin + '/lesson-play.html?week=1&band=foundation&fast=1&part=exercise');
-    await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='hunt1'`);
+    const round1 = await hunt.waitRound(browser, 1);
+    assert.deepStrictEqual([round1.mode, round1.answer], ['which', 'camera']);
+    assert.strictEqual(await cdp.evaluate(browser, `!!document.querySelector('#xpRoot > .tk-phaser-stage canvas')`), true,
+        'foundation Week 1 mounts the Phaser stage');
+    await hunt.playHunt(browser);
+    const finished = await cdp.evaluate(browser, `JSON.parse(localStorage.getItem('thinkaMetric_t1w1_exercise') || '{}')`);
+    assert.ok(finished.completedAt > 0, 'finishExercise ran after round 10');
+    // Without Phaser the SVG hunt still plays.
+    await cdp.evaluate(browser, `localStorage.removeItem('thinkaLesson_t1w1_exercise');1`);
+    await cdp.go(browser, origin + '/lesson-play.html?week=1&band=foundation&fast=1&part=exercise&phaser=0');
+    await cdp.waitFor(browser, `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='hunt1' && document.querySelector('.ws-laptop')`);
     await tap(browser, '.ws-hot[data-part="screen"]');
     await cdp.waitFor(browser, `!document.getElementById('xpNext').hidden`);
     await cdp.go(browser, origin + '/lesson-play.html?week=3&band=foundation&fast=1&stay=1');

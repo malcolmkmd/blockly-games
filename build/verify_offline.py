@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+# Copyright 2026 Thinka
+# SPDX-License-Identifier: Apache-2.0
+"""Check a built offline ZIP before it goes to teachers. Standard library only.
+
+Run by build/pack_offline.sh after zipping (so `make offline` fails on a bad
+pack), or by hand: python3 build/verify_offline.py offline/Thinka-Coding-Games-offline.zip
+
+Checks: Phaser 3 is inside (and matches third-party/phaser/VERSION.txt), the
+Thinka art pack and the Phaser scene files are there, the updater and both
+thinka-version.json stamps are there, and no packed page, stylesheet or
+script loads anything from the internet (no CDN).
+"""
+
+import hashlib
+import json
+import os
+import re
+import sys
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+TOP = 'Thinka Coding Games/'
+GAMES = TOP + 'game-files/'
+
+REQUIRED = [
+    GAMES + 'third-party/phaser/phaser.min.js',
+    GAMES + 'third-party/phaser/LICENSE.md',
+    GAMES + 'common/thinka-phaser.js',
+    GAMES + 'lessons/computer-phaser.js',
+    GAMES + 'lessons/computer.js',
+    GAMES + 'arcade/src/pop-phaser.js',
+    GAMES + 'arcade.html',
+    GAMES + 'live.html',
+    GAMES + 'thinka-art/bot/thinka-bot.png',
+    GAMES + 'thinka-art/g1w1/g1w1-desk-bg.webp',
+    GAMES + 'thinka-art/pop/pop-stage-bg.webp',
+    GAMES + 'thinka-art/pop/orb-ember.png',
+    GAMES + 'thinka-art/pop/orb-teal.png',
+    GAMES + 'thinka-art/pop/orb-gold.png',
+    GAMES + 'thinka-art/pop/star-burst.png',
+    GAMES + 'thinka-version.json',
+    TOP + 'thinka-version.json',
+    TOP + 'server/serve.py',
+    TOP + 'server/updater.py',
+    TOP + 'server/class_store.py',
+] + [GAMES + 'thinka-art/g1w1/part-%s.png' % p for p in
+     ('laptop', 'camera', 'keyboard', 'mouse', 'speaker', 'power', 'mic', 'trackpad')]
+
+# Loading from the network: script/link/img src or href, CSS url()/@import,
+# fetch/XHR to a full URL. Namespace strings (xmlns="http://www.w3.org/...")
+# and plain links in text are not requests.
+NETWORK = [
+    re.compile(r'''<(?:script|img|link|iframe|source|audio|video)\b[^>]*\b(?:src|href)\s*=\s*["']\s*(?:https?:)?//''', re.I),
+    re.compile(r'''url\(\s*["']?\s*(?:https?:)?//''', re.I),
+    re.compile(r'''@import\s+(?:url\()?\s*["']\s*(?:https?:)?//''', re.I),
+    re.compile(r'''\bfetch\(\s*["']https?://''', re.I),
+    re.compile(r'''\.open\(\s*["'][A-Z]+["']\s*,\s*["']https?://''', re.I),
+    re.compile(r'''\.src\s*=\s*["']https?://''', re.I),
+]
+
+
+def phaser_sha():
+  with open(os.path.join(ROOT, 'third-party', 'phaser', 'VERSION.txt'), encoding='utf-8') as handle:
+    m = re.search(r'SHA-256:\s+([0-9a-f]{64})', handle.read())
+  return m.group(1) if m else None
+
+
+def main(argv):
+  path = argv[1] if len(argv) > 1 else os.path.join(ROOT, 'offline', 'Thinka-Coding-Games-offline.zip')
+  problems = []
+  with zipfile.ZipFile(path) as zf:
+    names = set(zf.namelist())
+    for req in REQUIRED:
+      if req not in names:
+        problems.append('missing ' + req)
+    if GAMES + 'third-party/phaser/phaser.min.js' in names:
+      got = hashlib.sha256(zf.read(GAMES + 'third-party/phaser/phaser.min.js')).hexdigest()
+      if got != phaser_sha():
+        problems.append('phaser.min.js does not match third-party/phaser/VERSION.txt')
+    for stamp in (TOP + 'thinka-version.json', GAMES + 'thinka-version.json'):
+      if stamp in names:
+        try:
+          data = json.loads(zf.read(stamp).decode('utf-8'))
+        except ValueError:
+          data = {}
+        if not re.match(r'^[0-9a-f]{40}$', str(data.get('commit') or '')):
+          problems.append(stamp + ' has no commit')
+    for name in sorted(names):
+      if not name.startswith(GAMES) or '/third-party/' in name:
+        continue
+      if not name.endswith(('.html', '.css', '.js')):
+        continue
+      text = zf.read(name).decode('utf-8', 'replace')
+      for pattern in NETWORK:
+        m = pattern.search(text)
+        if m:
+          problems.append('network load in %s: %s' % (name[len(TOP):], m.group(0)[:80]))
+          break
+  if problems:
+    print('Offline pack check FAILED:')
+    for line in problems:
+      print('  - ' + line)
+    return 1
+  print('Offline pack check passed: Phaser 3, the Thinka art, the updater and '
+        'version stamps are inside; nothing loads from the internet.')
+  return 0
+
+
+if __name__ == '__main__':
+  sys.exit(main(sys.argv))

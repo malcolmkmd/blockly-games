@@ -718,3 +718,47 @@ body.arcade-app.arcade-app--combo {
   .arcade-jar.is-full .arcade-jar-sparks i,
   .arcade-jar.is-full .arcade-jar-bug { animation: none; }
 }
+
+/* Arcade Pop drawn with Phaser 3 (arcade/src/pop-phaser.js). The canvas
+   sits under the DOM buttons, which stay as invisible hit targets so the
+   controller judges every click exactly as before. */
+.pop-phaser-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.pop-phaser-layer canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.arcade-stage.is-phaser .veld-scene {
+  display: none;
+}
+
+.arcade-stage.is-phaser .arcade-hit,
+.arcade-stage.is-phaser .arcade-moth {
+  opacity: 0;
+  box-shadow: none;
+}
+
+.arcade-stage.is-phaser .arcade-approach,
+.arcade-stage.is-phaser .arcade-slider-path,
+.arcade-stage.is-phaser .arcade-slider-end,
+.arcade-stage.is-phaser .arcade-follow,
+.arcade-stage.is-phaser .arcade-burst,
+.arcade-stage.is-phaser .arcade-trail,
+.arcade-stage.is-phaser .arcade-float,
+.arcade-stage.is-phaser .arcade-combo-count {
+  visibility: hidden;
+}
+
+/* Pop fits 1366x768 with no scrolling: the stage takes the height left
+   under the header, HUD and clock (about 300px), still 4:3. */
+.arcade-page--pop .arcade-stage {
+  max-height: min(calc(100vh - 300px), 620px);
+  width: min(100%, calc(min(calc(100vh - 300px), 620px) * 4 / 3));
+}

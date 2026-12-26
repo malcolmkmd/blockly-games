@@ -29,6 +29,7 @@ sys.path.insert(0, HERE)
 from race_hub import HUB  # noqa: E402
 from race_ws import accept_value  # noqa: E402
 import class_api  # noqa: E402
+import updater  # noqa: E402
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
@@ -39,6 +40,9 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 
   def do_GET(self):
     path = urlparse(self.path).path
+    if path.startswith('/api/update/'):
+      self._update_api()
+      return
     if path.startswith('/class/api/'):
       self._class_api()
       return
@@ -52,6 +56,9 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 
   def do_POST(self):
     path = urlparse(self.path).path
+    if path.startswith('/api/update/'):
+      self._update_api()
+      return
     if path.startswith('/class/api/'):
       self._class_api()
       return
@@ -98,6 +105,29 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     self.send_header('Content-Length', str(len(body)))
     for key, value in extra:
       self.send_header(key, value)
+    self.end_headers()
+    self.wfile.write(body)
+
+  def _update_api(self):
+    """Check for updates / install one (build/updater.py)."""
+    parsed = urlparse(self.path)
+    try:
+      length = int(self.headers.get('Content-Length') or '0')
+    except ValueError:
+      length = 0
+    if length < 0 or length > 64 * 1024:
+      self.send_error(413)
+      return
+    raw = self.rfile.read(length) if length else b''
+    web = getattr(self, 'directory', None)
+    status, payload = updater.handle(
+        updater.get_updater(HERE, web), self.command, parsed.path,
+        self.client_address[0], self.headers, raw,
+        port=self.server.server_address[1], query=parsed.query)
+    body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+    self.send_response(status)
+    self.send_header('Content-Type', 'application/json; charset=utf-8')
+    self.send_header('Content-Length', str(len(body)))
     self.end_headers()
     self.wfile.write(body)
 

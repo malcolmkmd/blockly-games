@@ -187,6 +187,9 @@ function initPlay(zone) {
 
   Arcade.engine = new Arcade.Engine(level);
   paintHud();
+  if (zone.id === 'pop') {
+    attachPopFx_();
+  }
   // A locked URL is already prompting via the shared lock pass. Wait for
   // that dialog before the how-to card or the Start key can cover it.
   // Level 1 of a locked zone is playable by the per-level rule, so that
@@ -744,7 +747,12 @@ function startRound() {
   if (!stage) {
     return;
   }
+  // The Phaser layer (Pop) lives for the whole page; keep it across rounds.
+  const phaserLayer = stage.querySelector('.pop-phaser-layer');
   stage.textContent = '';
+  if (phaserLayer) {
+    stage.appendChild(phaserLayer);
+  }
   stage.classList.add('is-live');
   const comboHud = document.createElement('div');
   comboHud.className = 'arcade-combo-count';
@@ -924,11 +932,13 @@ function saveProgress(stats) {
   const store = storage();
   if (store) {
     try {
-      store[BlocklyGames.storageName + BlocklyGames.LEVEL] = JSON.stringify({
+      // setItem (not a property write) so class sync carries the finished
+      // level to the class laptop: leaderboards and the parent report read it.
+      store.setItem(BlocklyGames.storageName + BlocklyGames.LEVEL, JSON.stringify({
         'score': stats.score,
         'stars': stats.stars,
         'hits': stats.hits,
-      });
+      }));
     } catch (e) {
       // Ignore quota / SecurityError; the stars below still try.
     }
@@ -1737,6 +1747,10 @@ function flashMiss() {
  * @param {boolean} good True for a hit, false for a miss.
  */
 function floatLabel(fx, fy, label, good) {
+  const pfx = popFx_();
+  if (pfx) {
+    pfx['float'](fx, fy, label, good);
+  }
   const el = addToStage('arcade-float' + (good ? '' : ' arcade-float--bad'));
   el.textContent = label;
   placeAt(el, fx, fy);
@@ -1871,6 +1885,38 @@ function paintPopChrome_() {
 }
 
 /**
+ * Phaser 3 drawing layer for Pop (arcade/src/pop-phaser.js), or null.
+ * @type {Object}
+ * @private
+ */
+Arcade.popFx_ = null;
+
+/**
+ * Mount the Phaser stage for Pop. It draws only: this controller still
+ * owns timing, judging and scoring, and its DOM buttons stay the hit
+ * targets. If Phaser cannot start, the DOM pieces keep drawing.
+ * @private
+ */
+function attachPopFx_() {
+  const lib = window['ThinkaPopPhaser'];
+  const host = stage();
+  if (!lib || !lib['attach'] || !host || Arcade.popFx_) {
+    return;
+  }
+  Arcade.popFx_ = lib['attach'](host, {});
+}
+
+/**
+ * The Phaser layer when it is drawing this round, else null.
+ * @returns {Object} Renderer.
+ * @private
+ */
+function popFx_() {
+  const fx = Arcade.popFx_;
+  return fx && fx['active']() ? fx : null;
+}
+
+/**
  * Letter grade from PR #9, extended with D and a full-combo S.
  * @param {number} accuracy Percent.
  * @param {boolean} fullCombo No misses.
@@ -1923,6 +1969,7 @@ function popController() {
   let holding = false;
   let combo = 0;
   let maxCombo = 0;
+  let fxSeq = 0;
   Arcade.popCounts_ = counts;
   Arcade.popOffsets_ = offsets;
   Arcade.popMaxCombo_ = 0;
@@ -1954,6 +2001,10 @@ function popController() {
       }
     }
     Arcade.popMaxCombo_ = maxCombo;
+    const fx = popFx_();
+    if (fx) {
+      fx['combo'](combo);
+    }
   }
 
   function pointerFrac_(e) {
@@ -2013,6 +2064,19 @@ function popController() {
       note.follow = follow;
     }
     live.push(note);
+    note.fxId = ++fxSeq;
+    const fx = popFx_();
+    if (fx) {
+      fx['spawn']({
+        'id': note.fxId,
+        'x': note.x,
+        'y': note.y,
+        'size': note.size,
+        'kind': note.kind,
+        'n': note.n,
+        'path': note.path || null,
+      });
+    }
     el.addEventListener('pointerdown', function(e) {
       onNoteDown(e, note);
     });
@@ -2030,8 +2094,17 @@ function popController() {
     el.setAttribute('aria-label', 'Moth, leave it');
     placeAt(el, moth.x, moth.y);
     moth.el = el;
+    moth.fxId = ++fxSeq;
+    const mothFx = popFx_();
+    if (mothFx) {
+      mothFx['moth']({'id': moth.fxId, 'x': moth.x, 'y': moth.y, 'size': moth.size});
+    }
     el.addEventListener('pointerdown', function(e) {
       e.preventDefault();
+      const tapFx = popFx_();
+      if (tapFx) {
+        tapFx['mothTap'](moth.fxId);
+      }
       if (!relax) {
         engine.penalty(Date.now());
         combo = 0;
@@ -2056,7 +2129,12 @@ function popController() {
     } else {
       counts.ok++;
     }
-    floatLabel(note.x, note.y, gold ? 'Gold ' + label : label, true);
+    const fx = popFx_();
+    if (fx) {
+      fx['hit'](note.fxId, label, points, combo, gold);
+    } else {
+      floatLabel(note.x, note.y, gold ? 'Gold ' + label : label, true);
+    }
     burstHit_(note.x, note.y);
     const sfx = window['ThinkaSfx'];
     if (sfx && sfx['hit']) {
@@ -2076,7 +2154,12 @@ function popController() {
     counts.miss++;
     combo = 0;
     Arcade.popFullCombo_ = false;
-    floatLabel(note.x, note.y, 'miss', false);
+    const fx = popFx_();
+    if (fx) {
+      fx['miss'](note.fxId);
+    } else {
+      floatLabel(note.x, note.y, 'miss', false);
+    }
     flashMiss();
     const sfx = window['ThinkaSfx'];
     if (sfx && sfx['pff']) {
@@ -2188,6 +2271,9 @@ function popController() {
   return {
     setup: function() {
       startedAt = Date.now();
+      if (Arcade.popFx_ && Arcade.popFx_['ready']()) {
+        Arcade.popFx_['begin']();
+      }
       paintPopChrome_();
       paintCombo();
       const sfx = window['ThinkaSfx'];
@@ -2209,11 +2295,11 @@ function popController() {
       try {
         const store = storage();
         if (store) {
-          store['thinkaRuns_arcade_pop'] = JSON.stringify({
+          store.setItem('thinkaRuns_arcade_pop', JSON.stringify({
             'seed': seed,
             'level': BlocklyGames.LEVEL,
             'at': Date.now(),
-          });
+          }));
         }
       } catch (err) {
         // Seed is also kept in Arcade.lastSeed_ for the result card.
@@ -2236,11 +2322,19 @@ function popController() {
           note.ring.style.transform =
               'translate(-50%, -50%) scale(' + scale + ')';
         }
+        const ringFx = popFx_();
+        if (ringFx) {
+          ringFx['ring'](note.fxId, scale);
+        }
         if (note.kind === 'slider' && note.holding && note.path) {
           const u = Math.max(0, Math.min(1, (now - hitAt) / (note.dur || 1)));
           const ball = Arcade.Beatmap.quadPoint(note.path, u);
           if (note.follow) {
             placeAt(note.follow, ball.x, ball.y);
+          }
+          const followFx = popFx_();
+          if (followFx) {
+            followFx['follow'](note.fxId, ball.x, ball.y);
           }
           note.frames++;
           const box = stage().getBoundingClientRect();
@@ -2279,6 +2373,10 @@ function popController() {
       }
       while (live.length) {
         clearLive(live.pop());
+      }
+      const fx = popFx_();
+      if (fx) {
+        fx['end']();
       }
     },
   };

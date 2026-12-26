@@ -1011,3 +1011,148 @@ body.is-gated .live-drawer {
 /* Global Blockly Games button margins never leak into the dashboard. */
 .thinka-live .tk-btn { margin: 0; }
 .live-step-note { line-height: 1.25; }
+
+/* ------------------------------------------------------------------
+   Check for updates. The header button carries an Ember dot when a new
+   version is ready; the card opens in the work area in place of the class
+   view, so it never covers the steps and the 1366x768 dashboard never scrolls. */
+.live-links .live-update-btn {
+  position: relative;
+  min-height: 40px;
+  padding: 0 14px;
+  margin-left: 6px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.live-update-btn.has-update::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ember);
+  border: 2.5px solid var(--ink);
+}
+
+/* Opens in the work area (in place of the class view), so it never covers
+   the three steps. The card itself stays a compact 560px column. */
+.live-update {
+  box-sizing: border-box;
+  margin: 8px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 20px;
+  overflow: auto;
+}
+.live-update > * {
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+}
+.live-work > .live-update:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+}
+
+.live-update[hidden] {
+  display: none !important;
+}
+
+.live-update-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.live-update-head h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 26px;
+}
+
+.live-update p {
+  margin: 0;
+}
+
+.live-update-version {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.live-update-status {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.2;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-chip, 10px);
+  background: var(--paper-2);
+}
+
+.live-update-status[data-state="newest"],
+.live-update-status[data-state="done"] {
+  background: var(--fyn-tint);
+}
+
+.live-update-status[data-state="ready"] {
+  background: var(--sun-tint);
+}
+
+.live-update-status[data-state="offline"],
+.live-update-status[data-state="error"] {
+  background: var(--jac-tint);
+}
+
+.live-update-why {
+  color: var(--ink-2);
+}
+
+.live-update-bar {
+  height: 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.live-update-bar[hidden] {
+  display: none;
+}
+
+.live-update-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--ember);
+  transition: width 0.3s ease-out;
+}
+
+.live-update-code {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.live-update-code[hidden],
+.live-update-why[hidden],
+.live-update-actions .tk-btn[hidden] {
+  display: none;
+}
+
+.live-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.live-update-safe {
+  color: var(--ink-2);
+}

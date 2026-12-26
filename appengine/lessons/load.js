@@ -111,6 +111,13 @@
 
   // Modules with helpers (Grades 4–9) load their files in order.
   var MODULE_FILES = {
+    // Grades 1–3 Week 1: the hunt draws with Phaser 3 (bundled, loaded on
+    // demand by common/thinka-phaser.js) and falls back to the SVG hunt.
+    computer: [
+      'common/thinka-phaser.js',
+      'lessons/computer-phaser.js',
+      'lessons/computer.js'
+    ],
     bench: [
       'common/thinka_cart.js',
       'lessons/kit.js',

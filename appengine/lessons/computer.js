@@ -866,6 +866,28 @@
 
   function exercise(band) {
     var rounds = huntBank(band);
+    var phaser = root.ThinkaComputerPhaser;
+    // Grades 1-3: the Workshop Hunt is drawn with Phaser 3 on the classroom
+    // desk (lessons/computer-phaser.js). If Phaser cannot start, each round
+    // falls back to the DOM/SVG hunt below with its own prompt.
+    if (band === 'foundation' && phaser && phaser.available()) {
+      return phaser.ROUNDS.map(function(item, index) {
+        var legacy = rounds[index] || rounds[rounds.length - 1];
+        return {
+          id: 'hunt' + (index + 1),
+          caption: item.prompt,
+          setup: function(ctx) {
+            phaser.setupRound(ctx, item, index, phaser.ROUNDS.length, function() {
+              var caption = root.document && root.document.getElementById('xpCaption');
+              if (caption) {
+                caption.textContent = legacy.prompt;
+              }
+              setupHunt(ctx, band, legacy, index, rounds.length);
+            });
+          }
+        };
+      });
+    }
     return rounds.map(function(item, index) {
       return {
         id: 'hunt' + (index + 1),

@@ -9,3 +9,9 @@ build/third-party-downloads/
 /offline
 /data
 /node_modules
+
+# Written by build/updater.py after a one-click update (the tracked
+# thinka-version.json at the repo root holds only the label).
+/appengine/thinka-version.json
+/.update-backup
+/.update-staging

@@ -1,0 +1,22 @@
+Phaser 3 — offline production bundle
+=====================================
+
+Version:      3.90.0  (latest stable Phaser 3.x on npm as of 26 Dec 2026; npm "latest" is Phaser 4.3.0, which is NOT used)
+File:         phaser.min.js  (full build: WebGL + Canvas fallback, includes Arcade Physics, Tweens, Particles, Input/drag)
+Size:         1,196,122 bytes (about 1.14 MiB); gzip about 317 KB
+SHA-256:      e92ddef111ba42e92d316979c732311757093688ea1810591cb7aa2858eba7a7
+Source:       npm registry tarball https://registry.npmjs.org/phaser/-/phaser-3.90.0.tgz (package/dist/phaser.min.js)
+Tarball SHA-256: c4e3a8da498ab94aa8859c7a32cb89140d94bfd95d769bee36a98cdef1bea6e6
+Upstream:     https://github.com/phaserjs/phaser  (release v3.90.0)
+License:      MIT License, Copyright (c) 2024 Richard Davey, Phaser Studio Inc. See LICENSE.md in this folder.
+
+Checks done (26 Dec 2026, on the prep box):
+- node --check phaser.min.js: syntax OK.
+- Header contains VERSION:"3.90.0".
+- No sourceMappingURL and no runtime network loads. The only URLs in the file are the
+  https://phaser.io banner/link text and the SVG/XHTML XML namespace strings.
+- Headless Chrome loaded it from file:// and booted a scene with renderer=2 (WebGL)
+  and, with --disable-webgl, renderer=1 (Canvas fallback). Both printed PHASER_OK 3.90.0.
+
+Runtime dependencies: none. Load with a plain <script src="third-party/phaser/phaser.min.js"></script>.
+Do NOT feed this file through Closure Compiler (build/compress.py); load it as a separate script tag.

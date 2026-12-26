@@ -9,6 +9,9 @@
  *      leaderboards, parent reports, and Play-Swap once two or more
  *      children have launched a game.
  * Teacher code & data (header) changes the code and clears this laptop.
+ * Check for updates (header) installs a newer version from GitHub on the
+ * teacher laptop with one click (build/updater.py); it never touches class
+ * lists, progress, launched games or the teacher code.
  * Panels open in the work area one at a time, so the page never scrolls at
  * 1366x768. A button that needs a class sends the teacher back to Step 1
  * with a visible note. The page opens behind the teacher code (a div
@@ -26,7 +29,8 @@
   var weekTouched = false;
   var openPanel = '';
   var PANELS = ['liveRosterPanel', 'liveDashPanel', 'liveLeaderPanel', 'liveTeamsPanel',
-    'liveBoardsPanel', 'liveArcadePanel', 'liveSettingsPanel'];
+    'liveBoardsPanel', 'liveArcadePanel', 'liveSettingsPanel',
+    'liveUpdateCard'];
 
   function $(id) {
     return document.getElementById(id);
@@ -618,6 +622,10 @@
       btn.setAttribute('aria-expanded', btn.getAttribute('data-panel') === openPanel ? 'true' : 'false');
     });
     $('liveMonitor').hidden = !!openPanel || !(online && currentClass());
+    var updateBtn = $('liveUpdateBtn');
+    if (updateBtn) {
+      updateBtn.setAttribute('aria-expanded', openPanel === 'liveUpdateCard' ? 'true' : 'false');
+    }
     if (openPanel !== 'liveDashPanel') {
       // Leave the race page loaded only while its panel is open.
       var frame = $('liveDashFrame');
@@ -1234,6 +1242,9 @@
       action: 'Change it',
       onOk: function() {
         ThinkaConfig.setTeacherPassword(a, function(ok) {
+          if (ok) {
+            syncServerCode({code: a});
+          }
           TC.clear($('liveNewCode'));
           TC.clear($('liveNewCode2'));
           note('liveCodeNote', ok ? 'Saved. Use the new code from now on.' : 'Could not save the code in this browser.');
@@ -1250,7 +1261,11 @@
       action: 'Reset',
       confirmOnly: true,
       onOk: function() {
-        note('liveCodeNote', ThinkaConfig.resetTeacherPassword() ? 'Reset. The teacher code is thinka again.' :
+        var reset = ThinkaConfig.resetTeacherPassword();
+        if (reset) {
+          syncServerCode({code: ThinkaConfig.TEACHER_PASSWORD || 'thinka'});
+        }
+        note('liveCodeNote', reset ? 'Reset. The teacher code is thinka again.' :
             'Could not reset the code in this browser.');
         paintCodeState();
       }
@@ -1263,7 +1278,11 @@
       copy: 'Locked levels and the dashboard will open with no code.',
       action: 'Turn it off',
       onOk: function() {
-        note('liveCodeNote', ThinkaConfig.removeTeacherPassword() ? 'The teacher code is off.' :
+        var off = ThinkaConfig.removeTeacherPassword();
+        if (off) {
+          syncServerCode({off: true});
+        }
+        note('liveCodeNote', off ? 'The teacher code is off.' :
             'Could not change the code in this browser.');
         paintCodeState();
       }
@@ -1287,6 +1306,288 @@
       }
     });
   };
+
+  // -------------------------------------------------------------------
+  // Check for updates. serve.py answers /api/update/* (build/updater.py).
+  // Status is read-only and offline-safe; installing runs on the teacher
+  // laptop only, behind the teacher code checked by the server.
+
+  var updateCode = '';     // typed at the gate in this page load (memory only)
+  var updatePoll = 0;
+  var updateStatus = null;
+  var UPDATE_PHASES = {
+    downloading: 'Downloading the update…',
+    checking: 'Checking the update…',
+    building: 'Building the games…',
+    'backing-up': 'Saving a backup…',
+    installing: 'Installing…',
+    'rolling-back': 'Putting your games back…'
+  };
+
+  function serverHere() {
+    return /^https?:$/.test(location.protocol);
+  }
+
+  function updateRequest(method, url, body, code, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.timeout = 8000;
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    if (method !== 'GET') {
+      xhr.setRequestHeader('X-Thinka-Update', '1');
+      if (code != null) {
+        xhr.setRequestHeader('X-Thinka-Teacher-Code', code);
+      }
+    }
+    xhr.onreadystatechange = function() {
+      var data = null;
+      if (xhr.readyState !== 4) {
+        return;
+      }
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (e) {
+        data = null;
+      }
+      done(xhr.status, data);
+    };
+    xhr.ontimeout = function() { done(0, null); };
+    xhr.onerror = function() { done(0, null); };
+    xhr.send(body ? JSON.stringify(body) : null);
+  }
+
+  /** Keep the server's copy of the teacher code in step (loopback only). */
+  function syncServerCode(body) {
+    if (!serverHere()) {
+      return;
+    }
+    updateRequest('POST', '/api/update/teacher-code', body, null, function() {});
+  }
+
+  function setUpdate(state, text, why) {
+    var status = $('liveUpdateStatus');
+    status.textContent = text;
+    status.setAttribute('data-state', state);
+    $('liveUpdateWhy').textContent = why || '';
+    $('liveUpdateWhy').hidden = !why;
+    $('liveUpdateCard').setAttribute('data-state', state);
+  }
+
+  function showUpdateButtons(opts) {
+    $('liveUpdateCheck').hidden = !!opts.busy;
+    $('liveUpdateInstall').hidden = !opts.install;
+    $('liveUpdateReload').hidden = !opts.reload;
+    $('liveUpdateBar').hidden = !opts.busy;
+    $('liveUpdateCheck').disabled = !!opts.checking;
+    if (!opts.install) {
+      $('liveUpdateCodeRow').hidden = true;
+    }
+  }
+
+  function paintVersion(st) {
+    var cur = st && st.current;
+    var text = 'Version: ';
+    if (cur && cur.commit) {
+      text += (cur.label ? cur.label + ' ' : '') + '(' + (cur.short || String(cur.commit).slice(0, 7)) + ')';
+    } else {
+      text += 'unknown';
+    }
+    $('liveUpdateVersion').textContent = text;
+  }
+
+  function paintUpdateBadge(st) {
+    var ready = !!(st && st.updateAvailable);
+    $('liveUpdateBtn').classList.toggle('has-update', ready);
+    $('liveUpdateBtn').textContent = ready ? 'Update ready' : 'Check for updates';
+  }
+
+  function paintUpdateStatus(st) {
+    updateStatus = st;
+    paintVersion(st);
+    paintUpdateBadge(st);
+    if (st.busy) {
+      pollUpdate();
+      return;
+    }
+    if (st.offline) {
+      setUpdate('offline', 'No internet right now. Connect to Wi-Fi and try again.');
+      showUpdateButtons({});
+      return;
+    }
+    if (st.updateAvailable) {
+      var latest = st.latest || {};
+      setUpdate('ready', 'A new version is ready.', st.canInstall ?
+          (latest.message ? 'New: ' + latest.message : '') : st.reason);
+      showUpdateButtons({install: !!st.canInstall});
+      return;
+    }
+    setUpdate('newest', 'You have the newest version.');
+    showUpdateButtons({});
+  }
+
+  function checkUpdates(force, quiet) {
+    if (!serverHere()) {
+      setUpdate('offline', 'Double-click Start Class, then check for updates here.');
+      showUpdateButtons({});
+      return;
+    }
+    if (!quiet) {
+      setUpdate('checking', 'Checking for updates…');
+      showUpdateButtons({checking: true});
+    }
+    updateRequest('GET', '/api/update/status' + (force ? '?force=1' : ''), null, null, function(code, data) {
+      if (code !== 200 || !data) {
+        if (!quiet) {
+          setUpdate('offline', 'Double-click Start Class, leave it open, then check again.');
+          showUpdateButtons({});
+        }
+        return;
+      }
+      if (quiet && $('liveUpdateCard').hidden) {
+        updateStatus = data;
+        paintVersion(data);
+        paintUpdateBadge(data);
+        return;
+      }
+      paintUpdateStatus(data);
+    });
+  }
+
+  function pollUpdate() {
+    clearTimeout(updatePoll);
+    updateRequest('GET', '/api/update/progress', null, null, function(code, data) {
+      if (code !== 200 || !data) {
+        // The server may be restarting; keep trying for a little while.
+        updatePoll = setTimeout(pollUpdate, 1500);
+        return;
+      }
+      var phase = data.phase;
+      var result = data.result || {};
+      if (phase === 'done') {
+        $('liveUpdateFill').style.width = '100%';
+        setUpdate('done', result.message || 'Update installed. Reload the page.');
+        showUpdateButtons({reload: true});
+        $('liveUpdateBtn').classList.remove('has-update');
+        $('liveUpdateBtn').textContent = 'Check for updates';
+        return;
+      }
+      if (phase === 'error') {
+        setUpdate('error', 'The update did not install. Your games are unchanged.', result.error || '');
+        showUpdateButtons({});
+        return;
+      }
+      if (phase === 'idle') {
+        showUpdateButtons({});
+        return;
+      }
+      setUpdate('busy', UPDATE_PHASES[phase] || 'Installing…');
+      showUpdateButtons({busy: true});
+      $('liveUpdateFill').style.width = Math.max(4, Number(data.percent) || 0) + '%';
+      updatePoll = setTimeout(pollUpdate, 700);
+    });
+  }
+
+  function codeNeeded() {
+    return !!(window.ThinkaConfig && ThinkaConfig.isTeacherPasswordOn());
+  }
+
+  function installUpdate() {
+    var row = $('liveUpdateCodeRow');
+    var box = $('liveUpdateCode');
+    var code = updateCode;
+    if (!row.hidden) {
+      code = TC.value(box).trim();
+    }
+    if (codeNeeded() && !code) {
+      // The masked, non-credential code box (never type="password").
+      row.hidden = false;
+      TC.mask(box);
+      TC.clear(box);
+      box.focus();
+      setUpdate('ready', 'Type the teacher code, then press Install update.');
+      return;
+    }
+    var commit = updateStatus && updateStatus.latest ? updateStatus.latest.commit : '';
+    setUpdate('busy', 'Downloading the update…');
+    showUpdateButtons({busy: true});
+    $('liveUpdateFill').style.width = '4%';
+    updateRequest('POST', '/api/update/apply', {commit: commit}, code || '', function(status, data) {
+      if (status === 202) {
+        updateCode = code;
+        TC.clear(box);
+        row.hidden = true;
+        pollUpdate();
+        return;
+      }
+      if (status === 403 && data && /code/i.test(data.error || '')) {
+        updateCode = '';
+        setUpdate('ready', 'Not that code. Try again.');
+        showUpdateButtons({install: true});
+        row.hidden = false;
+        TC.mask(box);
+        TC.clear(box);
+        box.focus();
+        return;
+      }
+      setUpdate('error', 'The update did not install. Your games are unchanged.',
+          (data && data.error) || 'Double-click Start Class, leave it open, then try again.');
+      showUpdateButtons({});
+    });
+  }
+
+  function toggleUpdateCard(open) {
+    var card = $('liveUpdateCard');
+    if (open == null) {
+      open = card.hidden;
+    }
+    // The card lives in the work area, so opening it swaps out the class
+    // view (and any other panel) instead of covering the three steps.
+    if (open) {
+      showPanel('liveUpdateCard');
+    } else if (openPanel === 'liveUpdateCard') {
+      showPanel('');
+    } else {
+      card.hidden = true;
+    }
+    $('liveUpdateBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      if (updateStatus && !updateStatus.busy) {
+        paintUpdateStatus(updateStatus);
+      }
+      checkUpdates(true);
+    }
+  }
+
+  $('liveUpdateBtn').onclick = function() {
+    toggleUpdateCard();
+  };
+  window.addEventListener('hashchange', function() {
+    if (String(location.hash) === '#updates' && started) {
+      toggleUpdateCard(true);
+    }
+  });
+  $('liveUpdateClose').onclick = function() {
+    toggleUpdateCard(false);
+    $('liveUpdateBtn').focus();
+  };
+  $('liveUpdateCheck').onclick = function() {
+    checkUpdates(true);
+  };
+  $('liveUpdateInstall').onclick = installUpdate;
+  $('liveUpdateReload').onclick = function() {
+    location.reload();
+  };
+  $('liveUpdateCode').addEventListener('keydown', function(event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      installUpdate();
+    }
+  });
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && !$('liveUpdateCard').hidden) {
+      toggleUpdateCard(false);
+    }
+  });
 
   // -------------------------------------------------------------------
   // The teacher code gate.
@@ -1316,6 +1617,10 @@
     load();
     setInterval(load, 5000);
     route();
+    // A quiet look for updates: the header button says "Update ready".
+    setTimeout(function() {
+      checkUpdates(false, true);
+    }, 1200);
   }
 
   function showGate() {
@@ -1339,6 +1644,9 @@
     try {
       sessionStorage.setItem('thinkaTeacherDash', '1');
     } catch (e) {}
+    // Kept in memory for this page only, so Install update needs no retyping.
+    updateCode = TC.value(box);
+    syncServerCode({code: updateCode});
     TC.clear(box);
     openDashboard();
   }
@@ -1380,6 +1688,8 @@
     if (hash === 'settings') {
       showPanel('liveSettingsPanel');
       paintCodeState();
+    } else if (hash === 'updates') {
+      toggleUpdateCard(true);
     } else if (hash === 'roster' || hash === 'dash' || hash === 'cue') {
       when(function() { return loaded; }, function() {
         if (!online || !currentClass()) {

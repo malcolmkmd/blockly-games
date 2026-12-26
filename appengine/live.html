@@ -36,9 +36,11 @@
     <nav class="live-links" aria-label="Dashboard tools">
       <a class="tk-btn tk-btn--ghost" id="liveProjector" href="projector.html" target="_blank">Projector</a>
       <button type="button" class="tk-btn tk-btn--ghost" id="liveSettings" aria-expanded="false" data-panel="liveSettingsPanel">Teacher code &amp; data</button>
+      <button type="button" class="tk-btn live-update-btn" id="liveUpdateBtn" aria-expanded="false" aria-controls="liveUpdateCard">Check for updates</button>
       <button type="button" class="tk-btn tk-btn--ghost" id="liveLock">Lock</button>
     </nav>
   </header>
+
 
   <p class="live-offline" id="liveOffline" role="alert" hidden>Double-click Start Class, leave that window open, then open this page again.</p>
 
@@ -97,6 +99,28 @@
 
   <div class="live-work" id="liveWork">
     <!-- Panels open here, one at a time, in place of the class view. -->
+    <!-- One-click updates (build/updater.py). Opens in the work area, in place of the class view,
+         so it never covers the three steps and the page never scrolls. Teacher page only. -->
+  <section class="live-update tk-card" id="liveUpdateCard" hidden aria-labelledby="liveUpdateTitle">
+    <div class="live-update-head">
+      <h2 id="liveUpdateTitle">Updates</h2>
+      <button type="button" class="tk-btn tk-btn--ghost" id="liveUpdateClose">Close</button>
+    </div>
+    <p class="live-update-version" id="liveUpdateVersion">Version: checking…</p>
+    <p class="live-update-status" id="liveUpdateStatus" role="status" data-state="idle">Press Check for updates.</p>
+    <p class="live-update-why" id="liveUpdateWhy" hidden></p>
+    <div class="live-update-bar" id="liveUpdateBar" hidden><span id="liveUpdateFill"></span></div>
+    <div class="live-update-code" id="liveUpdateCodeRow" hidden>
+      <label for="liveUpdateCode">Teacher code</label>
+      <input id="liveUpdateCode" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
+    </div>
+    <div class="live-update-actions">
+      <button type="button" class="tk-btn" id="liveUpdateCheck">Check for updates</button>
+      <button type="button" class="tk-btn tk-btn--go" id="liveUpdateInstall" hidden>Install update</button>
+      <button type="button" class="tk-btn tk-btn--go" id="liveUpdateReload" hidden>Reload</button>
+    </div>
+    <p class="tk-small live-update-safe">Updates never change class lists, children's progress, launched games or your teacher code.</p>
+  </section>
     <section class="live-panel tk-card" id="liveRosterPanel" hidden aria-labelledby="liveRosterTitle">
       <div class="live-panel-head">
         <h2 class="tk-h1" id="liveRosterTitle">Class &amp; children</h2>

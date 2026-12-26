@@ -48,6 +48,7 @@ const path = require('path');
 const vm = require('vm');
 const {spawn, spawnSync} = require('child_process');
 const chrome = require('./chrome_cdp');
+const phaserHunt = require('./phaser_hunt');
 
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.THINKA_SHOTS || '/opt/cursor/artifacts/screenshots';
@@ -704,33 +705,11 @@ async function facilitator(cdp, base, port, dataDir) {
 // 2–4. The student hub lock.
 
 async function playWeek1Exercise(cdp, base) {
+  // Grades 1–3 play the Workshop Hunt in Phaser 3 (lessons/computer-phaser.js):
+  // real canvas taps and drags, the same finishExercise hook.
   await go(cdp, base + '/lesson-play.html?week=1&fast=1&part=exercise');
   await chrome.waitFor(cdp, "document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene') === 'hunt1'", 8000);
-  for (let round = 1; round <= 10; round++) {
-    await chrome.waitFor(cdp, `document.getElementById('xpRoot').getAttribute('data-scene') === 'hunt${round}' && document.querySelector('.ws-laptop')`);
-    const info = await chrome.evaluate(cdp, "({type: document.getElementById('xpRoot').getAttribute('data-round-type'), answer: document.getElementById('xpRoot').getAttribute('data-answer')})");
-    if (info.type === 'label' || info.type === 'match') {
-      if (round === 2) {
-        // Drag the label tile onto the part (the hunt uses the same drag as Build it).
-        const from = await center(cdp, '.ws-chip[data-part="' + info.answer + '"]');
-        const to = await center(cdp, '.ws-laptop .ws-hot[data-part="' + info.answer + '"]');
-        await realDrag(cdp, from, to);
-      } else {
-        await realClick(cdp, '.ws-chip[data-part="' + info.answer + '"]');
-        await realClick(cdp, '.ws-laptop .ws-hot[data-part="' + info.answer + '"]');
-      }
-    } else if (info.type === 'signal') {
-      await chrome.evaluate(cdp, "document.querySelector('.ws-hot[data-part=\"keyboard\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));1");
-      await chrome.evaluate(cdp, `document.querySelector('.ws-hot[data-part="${info.answer}"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));1`);
-    } else {
-      await chrome.evaluate(cdp, `document.querySelector('.ws-laptop .ws-hot[data-part="${info.answer}"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));1`);
-    }
-    if (round < 10) {
-      await chrome.waitFor(cdp, "!document.getElementById('xpNext').hidden", 6000);
-      await chrome.click(cdp, '#xpNext');
-    }
-  }
-  await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w1_exercise') === '1'", 10000);
+  await phaserHunt.playHunt(cdp);
 }
 
 async function studentHub(cdp, base, port, dataDir, ids) {
@@ -1430,7 +1409,8 @@ function copyAudit() {
   const studentFiles = ['appengine/leaderboard.html', 'appengine/index.html', 'appengine/index/hub.js', 'appengine/playswap.html',
     'appengine/playswap.js', 'appengine/bonus.html', 'appengine/arcade/src/levels.js', 'appengine/arcade/src/main.js', 'appengine/race/client.js',
     'appengine/reboot/main.js', 'appengine/common/class_sync.js', 'appengine/common/class_signin.js', 'appengine/lessons/launch-bank.js',
-    'appengine/lessons/rush.js', 'appengine/lessons/bench.js'];
+    'appengine/lessons/rush.js', 'appengine/lessons/bench.js', 'appengine/lessons/computer-phaser.js',
+    'appengine/arcade/src/pop-phaser.js', 'appengine/common/thinka-phaser.js'];
   const hits = [];
   studentFiles.forEach((rel) => {
     read(rel).split('\n').forEach((line, i) => {

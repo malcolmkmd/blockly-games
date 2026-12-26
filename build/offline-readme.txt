@@ -30,6 +30,20 @@ Host a Race with the class
 4. Close the Start Class window when the class is finished.
    That ends the race. The class roster stays saved.
 
+Getting updates
+---------------
+
+1. Double-click Start Class on the teacher laptop and connect it to
+   the internet.
+2. On the Teacher Dashboard, press Check for updates (top right).
+3. If it says A new version is ready, press Install update and type
+   the teacher code. Thinka saves a backup first and puts everything
+   back if anything goes wrong.
+
+Updates never change class lists, children's progress, launched games
+or the teacher code. With no internet it simply says so. If it says the
+update needs the offline package, ask Thinka for the new ZIP.
+
 Mac, the first time: if the computer says the file cannot be opened,
 right-click Start Class (Mac).command, choose Open, then Open.
 

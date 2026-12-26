@@ -7,7 +7,7 @@
 
 (function() {
   var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'maze', 'bird', 'turtle',
-              'botfactory', 'movie', 'music', 'pond-tutor', 'pond-duck'];
+              'botfactory', 'movie', 'music', 'robosoccer', 'laservault', 'pond-tutor', 'pond-duck'];
   var START_ORDER = ['maze', 'arcade', 'keys', 'reboot', 'puzzle', 'bird',
                      'turtle', 'movie', 'music', 'pond-tutor', 'pond-duck'];
   var MAX_LEVEL = 10;
@@ -87,6 +87,9 @@
     // stops halfway still sees how far they got.
     if (app === 'botfactory') {
       return [{name: 'botfactory', levels: 12}];
+    }
+    if (app === 'robosoccer' || app === 'laservault') {
+      return [{name: app, levels: 12}];
     }
     if (app === 'reboot') {
       return [{name: app, levels: 10}];

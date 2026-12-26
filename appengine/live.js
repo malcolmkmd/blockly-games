@@ -28,7 +28,7 @@
   var lastReport = null;
   var weekTouched = false;
   var openPanel = '';
-  var PANELS = ['liveRosterPanel', 'liveDashPanel', 'liveBotTourneyPanel', 'liveLeaderPanel', 'liveTeamsPanel',
+  var PANELS = ['liveRosterPanel', 'liveDashPanel', 'liveBotTourneyPanel', 'liveRoboSoccerPanel', 'liveLeaderPanel', 'liveTeamsPanel',
     'liveBoardsPanel', 'liveArcadePanel', 'liveSettingsPanel',
     'liveUpdateCard'];
 
@@ -1152,9 +1152,20 @@
     };
   }
 
+  if ($('liveRoboSoccer')) {
+    $('liveRoboSoccer').onclick = function() {
+      if (togglePanel('liveRoboSoccerPanel', $('liveRoboSoccer'))) {
+        var f = $('liveRoboSoccerFrame');
+        if (f && (!f.src || f.src.indexOf('robosoccer.html') === -1)) {
+          f.src = 'robosoccer.html?race=1';
+        }
+      }
+    };
+  }
+
   if ($('liveBotTourney')) {
     $('liveBotTourney').onclick = function() {
-      if (togglePanel('liveBotTourneyPanel', $('liveBotTourney'))) {
+      if (togglePanel('liveBotTourneyPanel', 'liveRoboSoccerPanel', $('liveBotTourney'))) {
         $('liveBotTourneyFrame').src = 'pond-duck.html?tournament=1&embed=1';
       }
     };

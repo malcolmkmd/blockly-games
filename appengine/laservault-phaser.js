@@ -1,0 +1,945 @@
+/**
+ * @license
+ * Copyright 2026 Thinka
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * Laser Vault — Grades 4–9 deterministic grid-traced laser puzzle game in Phaser 3.
+ * 12 deterministic levels with additive-glow beams, mirrors, splitters, colour filters,
+ * pressure plates, movable crates, and vault doors.
+ * 100% offline: zero audio files, zero network calls.
+ */
+(function(root) {
+  'use strict';
+
+  var COLS = 9;
+  var ROWS = 6;
+  var DX = [1, 0, -1, 0]; // 0:E, 1:S, 2:W, 3:N
+  var DY = [0, 1, 0, -1];
+
+  // Mirror angles: 0 = flat (blocks), 1 = '/' (E<->N, W<->S), 2 = vertical (blocks), 3 = '\' (E<->S, W<->N)
+  function reflectDir(angle, dir) {
+    var a = ((angle % 4) + 4) % 4;
+    if (a === 1) { // '/'
+      if (dir === 0) return 3;
+      if (dir === 3) return 0;
+      if (dir === 2) return 1;
+      if (dir === 1) return 2;
+    } else if (a === 3) { // '\'
+      if (dir === 0) return 1;
+      if (dir === 1) return 0;
+      if (dir === 2) return 3;
+      if (dir === 3) return 2;
+    }
+    return -1; // blocked / absorbed
+  }
+
+  var BEAM_HEX = {
+    ember: 0xFF5A1F,
+    teal:  0x14B8A6,
+    gold:  0xFFC233
+  };
+
+  function cloneState(lv) {
+    return {
+      bot: { x: lv.bot.x, y: lv.bot.y, dir: lv.bot.dir },
+      emitter: { x: lv.emitter.x, y: lv.emitter.y, dir: lv.emitter.dir, color: lv.emitter.color || 'ember' },
+      mirrors: (lv.mirrors || []).map(function(m) { return { x: m.x, y: m.y, angle: m.angle }; }),
+      splitters: (lv.splitters || []).map(function(s) { return { x: s.x, y: s.y }; }),
+      filters: (lv.filters || []).map(function(f) { return { x: f.x, y: f.y, color: f.color }; }),
+      plates: (lv.plates || []).map(function(p) { return { x: p.x, y: p.y }; }),
+      crates: (lv.crates || []).map(function(c) { return { x: c.x, y: c.y }; }),
+      doors: (lv.doors || []).map(function(d) { return { x: d.x, y: d.y, color: d.color || null, open: false }; }),
+      walls: (lv.walls || []).map(function(w) { return { x: w.x, y: w.y }; }),
+      mirrorCursor: 0
+    };
+  }
+
+  function platesAllPressed(st) {
+    if (!st.plates.length) return true;
+    for (var i = 0; i < st.plates.length; i++) {
+      var p = st.plates[i];
+      var pressed = (st.bot.x === p.x && st.bot.y === p.y);
+      if (!pressed) {
+        for (var c = 0; c < st.crates.length; c++) {
+          if (st.crates[c].x === p.x && st.crates[c].y === p.y) { pressed = true; break; }
+        }
+      }
+      if (!pressed) return false;
+    }
+    return true;
+  }
+
+  function traceBeams(st) {
+    var segments = [];
+    st.doors.forEach(function(d) { d.open = false; });
+    if (!platesAllPressed(st)) {
+      return { segments: segments, powered: false, allDoorsOpen: false };
+    }
+
+    var queue = [{ x: st.emitter.x, y: st.emitter.y, dir: st.emitter.dir, color: st.emitter.color }];
+    var visited = {};
+    var guard = 0;
+
+    while (queue.length && guard < 120) {
+      guard++;
+      var ray = queue.shift();
+      var cx = ray.x, cy = ray.y, dir = ray.dir, color = ray.color;
+      for (var step = 0; step < 24; step++) {
+        var nx = cx + DX[dir];
+        var ny = cy + DY[dir];
+        if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) break;
+        var vkey = nx + ',' + ny + ',' + dir + ',' + color;
+        if (visited[vkey]) break;
+        visited[vkey] = true;
+
+        segments.push({ x1: cx, y1: cy, x2: nx, y2: ny, color: color });
+
+        // Wall check
+        var hitWall = false;
+        for (var w = 0; w < st.walls.length; w++) {
+          if (st.walls[w].x === nx && st.walls[w].y === ny) { hitWall = true; break; }
+        }
+        if (hitWall) break;
+
+        // Door check
+        var hitDoor = false;
+        for (var d = 0; d < st.doors.length; d++) {
+          var dr = st.doors[d];
+          if (dr.x === nx && dr.y === ny) {
+            if (!dr.color || dr.color === color) dr.open = true;
+            hitDoor = true;
+            break;
+          }
+        }
+        if (hitDoor) break;
+
+        // Filter check
+        for (var f = 0; f < st.filters.length; f++) {
+          if (st.filters[f].x === nx && st.filters[f].y === ny) {
+            color = st.filters[f].color;
+          }
+        }
+
+        // Splitter check
+        var hitSplit = false;
+        for (var sp = 0; sp < st.splitters.length; sp++) {
+          if (st.splitters[sp].x === nx && st.splitters[sp].y === ny) {
+            queue.push({ x: nx, y: ny, dir: (dir + 1) % 4, color: color });
+            queue.push({ x: nx, y: ny, dir: (dir + 3) % 4, color: color });
+            hitSplit = true;
+            break;
+          }
+        }
+        if (hitSplit) break;
+
+        // Mirror check
+        var hitMirror = false;
+        for (var m = 0; m < st.mirrors.length; m++) {
+          if (st.mirrors[m].x === nx && st.mirrors[m].y === ny) {
+            var ndir = reflectDir(st.mirrors[m].angle, dir);
+            hitMirror = true;
+            if (ndir >= 0) {
+              dir = ndir;
+              cx = nx; cy = ny;
+              hitMirror = false; // continue ray from mirror
+            }
+            break;
+          }
+        }
+        if (hitMirror) break;
+
+        cx = nx; cy = ny;
+      }
+    }
+
+    var allOpen = st.doors.length > 0 && st.doors.every(function(d) { return d.open; });
+    return { segments: segments, powered: true, allDoorsOpen: allOpen };
+  }
+
+  function countBlocks(blocks) {
+    var n = 0;
+    (blocks || []).forEach(function(b) {
+      if (!b) return;
+      n += 1;
+      if (b.body) n += countBlocks(b.body);
+      if (b.thenBody) n += countBlocks(b.thenBody);
+      if (b.elseBody) n += countBlocks(b.elseBody);
+    });
+    return n;
+  }
+
+  function simulateLevel(lv, blocks) {
+    var st = cloneState(lv);
+    var usedTypes = {};
+    var defs = {};
+    var callCount = 0;
+    var fired = false;
+
+    (blocks || []).forEach(function(b) {
+      if (b && b.type === 'define' && b.name) {
+        defs[b.name] = b.body || [];
+        usedTypes.define = true;
+      }
+    });
+
+    function isBlocked(x, y) {
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return true;
+      for (var w = 0; w < st.walls.length; w++) if (st.walls[w].x === x && st.walls[w].y === y) return true;
+      for (var d = 0; d < st.doors.length; d++) if (st.doors[d].x === x && st.doors[d].y === y) return true;
+      return false;
+    }
+
+    function moveBot() {
+      var nx = st.bot.x + DX[st.bot.dir];
+      var ny = st.bot.y + DY[st.bot.dir];
+      if (isBlocked(nx, ny)) return;
+      // Check crate push
+      for (var c = 0; c < st.crates.length; c++) {
+        if (st.crates[c].x === nx && st.crates[c].y === ny) {
+          var cx = nx + DX[st.bot.dir];
+          var cy = ny + DY[st.bot.dir];
+          if (isBlocked(cx, cy)) return;
+          st.crates[c].x = cx;
+          st.crates[c].y = cy;
+          break;
+        }
+      }
+      st.bot.x = nx;
+      st.bot.y = ny;
+    }
+
+    function rotateMirror(idx, delta) {
+      var targetIdx = idx;
+      if (idx === 'next') {
+        targetIdx = st.mirrorCursor % Math.max(1, st.mirrors.length);
+        st.mirrorCursor++;
+      }
+      if (st.mirrors[targetIdx]) {
+        st.mirrors[targetIdx].angle = (st.mirrors[targetIdx].angle + delta + 4) % 4;
+      }
+    }
+
+    function runList(list, depth) {
+      if (!list || depth > 8) return;
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i];
+        if (!b || !b.type) continue;
+        usedTypes[b.type] = true;
+        if (b.type === 'define') continue;
+        if (b.type === 'move') moveBot();
+        else if (b.type === 'turn_left') st.bot.dir = (st.bot.dir + 3) % 4;
+        else if (b.type === 'turn_right') st.bot.dir = (st.bot.dir + 1) % 4;
+        else if (b.type === 'rotate_mirror') rotateMirror(b.index != null ? b.index : 0, b.dir === 'left' ? -1 : 1);
+        else if (b.type === 'change_colour') st.emitter.color = b.color || 'teal';
+        else if (b.type === 'fire_beam') fired = true;
+        else if (b.type === 'repeat') {
+          var times = Math.max(1, Math.min(12, Number(b.times) || 2));
+          for (var r = 0; r < times; r++) runList(b.body || [], depth + 1);
+        } else if (b.type === 'repeat_until') {
+          for (var u = 0; u < 8; u++) {
+            var tr = traceBeams(st);
+            if (tr.allDoorsOpen) break;
+            runList(b.body || [], depth + 1);
+          }
+        } else if (b.type === 'if_cond') {
+          var ok = false;
+          if (b.cond === 'plate_pressed') ok = platesAllPressed(st);
+          else if (b.cond === 'beam_teal') ok = st.emitter.color === 'teal';
+          if (ok) runList(b.thenBody || [], depth + 1);
+          else runList(b.elseBody || [], depth + 1);
+        } else if (b.type === 'call') {
+          callCount++;
+          if (defs[b.name]) runList(defs[b.name], depth + 1);
+        }
+      }
+    }
+
+    runList(blocks, 0);
+    var trace = traceBeams(st);
+
+    var ruleMissing = null;
+    if (trace.allDoorsOpen && lv.requireRule) {
+      if (lv.requireRule === 'repeat' && !usedTypes.repeat) ruleMissing = 'Use a Repeat block to rotate the row of mirrors!';
+      if (lv.requireRule === 'repeat_until' && !usedTypes.repeat_until) ruleMissing = 'Use a Repeat Until block to aim the mirror!';
+      if (lv.requireRule === 'if_cond' && !usedTypes.if_cond) ruleMissing = 'Use an If block to check the plate and switch beam colour!';
+      if (lv.requireRule === 'define_3x' && (!usedTypes.define || callCount < 3)) ruleMissing = 'Define the procedure and call it 3 times!';
+    }
+
+    var pass = trace.allDoorsOpen && !ruleMissing;
+    var blkCount = countBlocks(blocks);
+    var stars = pass ? (blkCount <= (lv.parBlocks || 99) ? 3 : 2) : 0;
+    var reason = pass
+      ? 'Vault unlocked! ' + stars + '★'
+      : (ruleMissing || (!trace.powered
+          ? 'Step on all pressure plates to power the laser emitter!'
+          : 'The laser beam has not reached every matching vault door yet.'));
+
+    return {
+      pass: pass,
+      stars: stars,
+      blockCount: blkCount,
+      state: st,
+      trace: trace,
+      fired: fired,
+      reason: reason
+    };
+  }
+
+  var LEVELS = [
+    {
+      id: 1, grades: 'Gr 4–5', concept: 'Cause and effect', parBlocks: 2,
+      title: 'First Reflection',
+      goal: 'Rotate Mirror 1 right once so the ember beam bounces down into the vault door, then fire!',
+      bot: { x: 1, y: 4, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
+      mirrors: [{ x: 4, y: 1, angle: 2 }], // needs angle 3 ('\')
+      doors: [{ x: 4, y: 5 }],
+      palette: ['rotate_m0_r', 'rotate_m0_l', 'fire_beam'],
+      solution: [{ type: 'rotate_mirror', index: 0, dir: 'right' }, { type: 'fire_beam' }]
+    },
+    {
+      id: 2, grades: 'Gr 4–5', concept: 'Sequence', parBlocks: 3,
+      title: 'Double Bounce',
+      goal: 'Turn Mirror 1 right and Mirror 2 right to route the laser around the corner into the vault.',
+      bot: { x: 1, y: 4, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
+      mirrors: [{ x: 4, y: 1, angle: 2 }, { x: 4, y: 4, angle: 2 }], // M0->3('\'), M1->3('\') -> East
+      doors: [{ x: 8, y: 4 }],
+      palette: ['rotate_m0_r', 'rotate_m1_r', 'fire_beam'],
+      solution: [
+        { type: 'rotate_mirror', index: 0, dir: 'right' },
+        { type: 'rotate_mirror', index: 1, dir: 'right' },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 3, grades: 'Gr 4–5', concept: 'Bot movement', parBlocks: 3,
+      title: 'Power Plate',
+      goal: 'Move Thinka Bot forward 2 tiles onto the glowing pressure plate to power the laser!',
+      bot: { x: 1, y: 4, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
+      plates: [{ x: 3, y: 4 }],
+      doors: [{ x: 8, y: 1 }],
+      palette: ['move', 'turn_left', 'turn_right', 'fire_beam'],
+      solution: [{ type: 'move' }, { type: 'move' }, { type: 'fire_beam' }]
+    },
+    {
+      id: 4, grades: 'Gr 4–5', concept: 'Combining', parBlocks: 4,
+      title: 'Power and Aim',
+      goal: 'Move Thinka Bot onto the pressure plate, then rotate Mirror 1 right to unlock the vault.',
+      bot: { x: 2, y: 4, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
+      plates: [{ x: 4, y: 4 }],
+      mirrors: [{ x: 6, y: 1, angle: 2 }], // -> 3('\') -> South to (6,5)
+      doors: [{ x: 6, y: 5 }],
+      palette: ['move', 'rotate_m0_r', 'fire_beam'],
+      solution: [
+        { type: 'move' }, { type: 'move' },
+        { type: 'rotate_mirror', index: 0, dir: 'right' },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 5, grades: 'Gr 4–5', concept: 'Debugging', parBlocks: 2,
+      title: 'Fix-It: Broken Mirror',
+      goal: 'Mirror 1 and Mirror 3 are right, but Mirror 2 is tilted wrong! Debug and rotate Mirror 2.',
+      bot: { x: 1, y: 5, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
+      mirrors: [
+        { x: 3, y: 1, angle: 3 }, // '\' -> S
+        { x: 3, y: 4, angle: 1 }, // WRONG '/' (goes W), needs 3('\') -> E
+        { x: 7, y: 4, angle: 1 }  // '/' -> N to (7,0)
+      ],
+      doors: [{ x: 7, y: 0 }],
+      palette: ['rotate_m0_r', 'rotate_m1_r', 'rotate_m2_r', 'fire_beam'],
+      solution: [
+        { type: 'rotate_mirror', index: 1, dir: 'right' },
+        { type: 'rotate_mirror', index: 1, dir: 'right' },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 6, grades: 'Gr 6–7', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
+      title: 'Mirror Relay Loop',
+      goal: 'All 4 mirrors need 1 right turn to complete the relay. Use Repeat 4× { Rotate Next Mirror }!',
+      bot: { x: 0, y: 5, dir: 0 },
+      emitter: { x: 0, y: 0, dir: 0, color: 'teal' },
+      mirrors: [
+        { x: 3, y: 0, angle: 2 }, // -> 3('\') -> S
+        { x: 3, y: 3, angle: 2 }, // -> 3('\') -> E
+        { x: 6, y: 3, angle: 0 }, // -> 1('/') -> N
+        { x: 6, y: 1, angle: 0 }  // -> 1('/') -> E to (8,1)
+      ],
+      doors: [{ x: 8, y: 1 }],
+      palette: ['repeat_4_next', 'rotate_next_r', 'fire_beam'],
+      solution: [
+        { type: 'repeat', times: 4, body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 7, grades: 'Gr 6–7', concept: 'Until loop', parBlocks: 2, requireRule: 'repeat_until',
+      title: 'Auto-Aim Until Lock',
+      goal: 'Mirror 1 starts flat. Use "Repeat until beam hits vault" to rotate it until the crystal locks!',
+      bot: { x: 1, y: 4, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
+      mirrors: [{ x: 5, y: 1, angle: 0 }], // needs 3('\') -> S to (5,5)
+      doors: [{ x: 5, y: 5 }],
+      palette: ['repeat_until_m0', 'rotate_m0_r', 'fire_beam'],
+      solution: [
+        { type: 'repeat_until', cond: 'beam_hits_target', body: [{ type: 'rotate_mirror', index: 0, dir: 'right' }] },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 8, grades: 'Gr 6–7', concept: 'Planning', parBlocks: 2,
+      title: 'Splitter Crystal',
+      goal: 'Aim Mirror 1 into the splitter crystal so the beam splits up AND down to unlock both vault doors!',
+      bot: { x: 1, y: 5, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
+      mirrors: [{ x: 3, y: 1, angle: 2 }, { x: 3, y: 3, angle: 2 }], // M0->3('\') S, M1->3('\') E into splitter at (6,3)
+      splitters: [{ x: 6, y: 3 }], // splits E -> S (6,5) and N (6,0)
+      doors: [{ x: 6, y: 0 }, { x: 6, y: 5 }],
+      palette: ['rotate_m0_r', 'rotate_m1_r', 'fire_beam'],
+      solution: [
+        { type: 'rotate_mirror', index: 0, dir: 'right' },
+        { type: 'rotate_mirror', index: 1, dir: 'right' },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 9, grades: 'Gr 8–9', concept: 'Conditionals', parBlocks: 3, requireRule: 'if_cond',
+      title: 'Teal Vault Filter',
+      goal: 'Move onto the plate, then use "If plate pressed → switch beam to Teal" to open the Teal vault door!',
+      bot: { x: 1, y: 4, dir: 0 },
+      emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
+      plates: [{ x: 2, y: 4 }],
+      doors: [{ x: 8, y: 2, color: 'teal' }],
+      palette: ['move', 'if_plate_teal', 'colour_gold', 'fire_beam'],
+      solution: [
+        { type: 'move' },
+        { type: 'if_cond', cond: 'plate_pressed', thenBody: [{ type: 'change_colour', color: 'teal' }], elseBody: [] },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 10, grades: 'Gr 8–9', concept: 'Logic AND', parBlocks: 4,
+      title: 'Dual Pressure Plates (AND)',
+      goal: 'Both plates must be held down together! Push the crate onto Plate 1, then step onto Plate 2.',
+      bot: { x: 1, y: 4, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
+      crates: [{ x: 2, y: 4 }],
+      plates: [{ x: 4, y: 4 }, { x: 3, y: 4 }], // Push crate 2 tiles east to (4,4); bot lands on (3,4)!
+      doors: [{ x: 8, y: 1 }],
+      palette: ['move', 'turn_left', 'turn_right', 'fire_beam'],
+      solution: [
+        { type: 'move' },
+        { type: 'move' },
+        { type: 'fire_beam' }
+      ]
+    },
+    {
+      id: 11, grades: 'Gr 8–9', concept: 'Functions', parBlocks: 4, requireRule: 'define_3x',
+      title: 'Procedure: Turn & Fire',
+      goal: 'Define "align_next" once and call it 3 times to align all 3 mirrors into the vault!',
+      bot: { x: 0, y: 5, dir: 0 },
+      emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
+      mirrors: [
+        { x: 2, y: 1, angle: 2 }, // -> 3('\') S
+        { x: 2, y: 4, angle: 2 }, // -> 3('\') E
+        { x: 7, y: 4, angle: 0 }  // -> 1('/') N to (7,0)
+      ],
+      doors: [{ x: 7, y: 0 }],
+      palette: ['define_align', 'call_align', 'fire_beam'],
+      solution: [
+        { type: 'define', name: 'align_next', body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }, { type: 'fire_beam' }] },
+        { type: 'call', name: 'align_next' },
+        { type: 'call', name: 'align_next' },
+        { type: 'call', name: 'align_next' }
+      ]
+    },
+    {
+      id: 12, grades: 'Gr 8–9', concept: 'Master vault', parBlocks: 5,
+      title: 'The Grand Laser Vault',
+      goal: 'Push the crate onto Plate 1 (bot lands on Plate 2), switch beam to Gold, and aim Mirror 1 into the splitter to open both Gold doors!',
+      bot: { x: 1, y: 4, dir: 0 },
+      emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
+      crates: [{ x: 2, y: 4 }],
+      plates: [{ x: 4, y: 4 }, { x: 3, y: 4 }],
+      mirrors: [{ x: 3, y: 2, angle: 2 }, { x: 3, y: 3, angle: 2 }], // M0->3('\') S to (3,3), M1->3('\') E to splitter (6,3)
+      splitters: [{ x: 6, y: 3 }],
+      doors: [{ x: 6, y: 0, color: 'gold' }, { x: 6, y: 5, color: 'gold' }],
+      palette: ['move', 'colour_gold', 'rotate_m0_r', 'rotate_m1_r', 'fire_beam'],
+      solution: [
+        { type: 'move' },
+        { type: 'move' },
+        { type: 'change_colour', color: 'gold' },
+        { type: 'rotate_mirror', index: 0, dir: 'right' },
+        { type: 'rotate_mirror', index: 1, dir: 'right' },
+        { type: 'fire_beam' }
+      ]
+    }
+  ];
+
+  var PALETTE_DEFS = {
+    move: { label: 'Move Bot Forward', block: { type: 'move' }, color: '#14B8A6' },
+    turn_left: { label: 'Turn Bot Left', block: { type: 'turn_left' }, color: '#FFC233' },
+    turn_right: { label: 'Turn Bot Right', block: { type: 'turn_right' }, color: '#FFC233' },
+    rotate_m0_r: { label: 'Rotate Mirror 1 Right', block: { type: 'rotate_mirror', index: 0, dir: 'right' }, color: '#FFC233' },
+    rotate_m0_l: { label: 'Rotate Mirror 1 Left', block: { type: 'rotate_mirror', index: 0, dir: 'left' }, color: '#FFC233' },
+    rotate_m1_r: { label: 'Rotate Mirror 2 Right', block: { type: 'rotate_mirror', index: 1, dir: 'right' }, color: '#FFC233' },
+    rotate_m2_r: { label: 'Rotate Mirror 3 Right', block: { type: 'rotate_mirror', index: 2, dir: 'right' }, color: '#FFC233' },
+    rotate_next_r: { label: 'Rotate Next Mirror Right', block: { type: 'rotate_mirror', index: 'next', dir: 'right' }, color: '#FFC233' },
+    colour_teal: { label: 'Change Beam → Teal', block: { type: 'change_colour', color: 'teal' }, color: '#14B8A6' },
+    colour_gold: { label: 'Change Beam → Gold', block: { type: 'change_colour', color: 'gold' }, color: '#FFC233' },
+    fire_beam: { label: 'Fire Laser Beam', block: { type: 'fire_beam' }, color: '#FF5A1F' },
+    repeat_4_next: {
+      label: 'Repeat 4× { Rotate Next Mirror }',
+      block: { type: 'repeat', times: 4, body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] },
+      color: '#8B6CF6'
+    },
+    repeat_until_m0: {
+      label: 'Repeat Until Vault Locks { Rotate M1 }',
+      block: { type: 'repeat_until', cond: 'beam_hits_target', body: [{ type: 'rotate_mirror', index: 0, dir: 'right' }] },
+      color: '#8B6CF6'
+    },
+    if_plate_teal: {
+      label: 'If Plate Pressed → Beam Teal',
+      block: { type: 'if_cond', cond: 'plate_pressed', thenBody: [{ type: 'change_colour', color: 'teal' }], elseBody: [] },
+      color: '#8B6CF6'
+    },
+    define_align: {
+      label: 'Define align_next { Rotate + Fire }',
+      block: { type: 'define', name: 'align_next', body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }, { type: 'fire_beam' }] },
+      color: '#8B6CF6'
+    },
+    call_align: { label: 'Do align_next', block: { type: 'call', name: 'align_next' }, color: '#1FA463' }
+  };
+
+  function blockLabel(b) {
+    if (!b) return '';
+    if (b.type === 'move') return 'Move Bot Forward';
+    if (b.type === 'turn_left') return 'Turn Bot Left';
+    if (b.type === 'turn_right') return 'Turn Bot Right';
+    if (b.type === 'rotate_mirror') {
+      var who = b.index === 'next' ? 'Next Mirror' : ('Mirror ' + (Number(b.index) + 1));
+      return 'Rotate ' + who + ' ' + (b.dir === 'left' ? 'Left' : 'Right');
+    }
+    if (b.type === 'change_colour') return 'Change Beam → ' + b.color;
+    if (b.type === 'fire_beam') return 'Fire Laser Beam';
+    if (b.type === 'repeat') return 'Repeat ' + b.times + '× { Rotate Next Mirror }';
+    if (b.type === 'repeat_until') return 'Repeat Until Vault Locks { Rotate M1 }';
+    if (b.type === 'if_cond') return 'If Plate Pressed → Beam Teal';
+    if (b.type === 'define') return 'Define ' + b.name + ' { Rotate + Fire }';
+    if (b.type === 'call') return 'Do ' + b.name;
+    return b.type;
+  }
+
+  function verifyAllLevels() {
+    return LEVELS.map(function(lv) {
+      var sim = simulateLevel(lv, lv.solution);
+      return { id: lv.id, title: lv.title, pass: sim.pass, stars: sim.stars, reason: sim.reason };
+    });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      LEVELS: LEVELS,
+      simulateLevel: simulateLevel,
+      verifyAllLevels: verifyAllLevels
+    };
+    if (typeof window === 'undefined') return;
+  }
+
+  // --- Browser & Phaser 3 Vault ---
+  var PROGRESS_KEY = 'thinkaLaserVault_progress';
+  var LB_KEY = 'thinkaLeaderboard_laservault';
+  var REPORT_KEY = 'thinkaReport_laservault';
+
+  var state = {
+    levelIdx: 0,
+    blocks: [],
+    completed: {},
+    sim: null,
+    pulse: 0
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function getGrade() {
+    try { return root.localStorage.getItem('thinkaGrade') || 'Grade 6'; } catch (e) { return 'Grade 6'; }
+  }
+  function getStudentName() {
+    try { return root.localStorage.getItem('thinkaStudentName') || 'Vault Coder'; } catch (e) { return 'Vault Coder'; }
+  }
+
+  function loadProgress() {
+    try {
+      var raw = root.localStorage.getItem(PROGRESS_KEY);
+      if (raw) state.completed = JSON.parse(raw) || {};
+    } catch (e) {}
+  }
+
+  function saveProgress() {
+    try {
+      root.localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.completed));
+      var totalStars = 0, done = 0, concepts = [];
+      LEVELS.forEach(function(lv) {
+        if (state.completed[lv.id]) {
+          done++;
+          totalStars += state.completed[lv.id];
+          if (concepts.indexOf(lv.concept) === -1) concepts.push(lv.concept);
+        }
+      });
+      var rep = 'Laser Vault: ' + done + '/12 vaults unlocked, ' + totalStars + ' stars' +
+        (concepts.length ? ' — Learned: ' + concepts.slice(0, 4).join(', ') : '') + '.';
+      root.localStorage.setItem(REPORT_KEY, rep);
+
+      var lb = JSON.parse(root.localStorage.getItem(LB_KEY) || '{}');
+      var g = getGrade();
+      var board = (lb[g] || []).filter(function(r) { return r.name !== getStudentName(); });
+      board.push({
+        name: getStudentName(),
+        grade: g,
+        stars: totalStars,
+        levels: done,
+        updatedAt: new Date().toISOString()
+      });
+      board.sort(function(a, b) { return b.stars - a.stars; });
+      lb[g] = board.slice(0, 20);
+      root.localStorage.setItem(LB_KEY, JSON.stringify(lb));
+    } catch (e) {}
+  }
+
+  function setFeedback(text, kind) {
+    var el = $('lvFeedback');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'lv-feedback' + (kind ? ' ' + kind : '');
+  }
+
+  function renderDots() {
+    var box = $('lvLevels');
+    if (!box) return;
+    box.innerHTML = '';
+    LEVELS.forEach(function(lv, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lv-dot' + (state.levelIdx === idx ? ' active' : '') + (state.completed[lv.id] ? ' done' : '');
+      btn.textContent = String(lv.id);
+      btn.title = 'Vault ' + lv.id + ': ' + lv.title;
+      btn.onclick = function() { selectLevel(idx); };
+      box.appendChild(btn);
+    });
+  }
+
+  function renderPalette() {
+    var pal = $('lvPalette');
+    if (!pal) return;
+    pal.innerHTML = '';
+    var lv = LEVELS[state.levelIdx];
+    (lv.palette || []).forEach(function(k) {
+      var def = PALETTE_DEFS[k];
+      if (!def) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lv-chip';
+      btn.style.borderLeftColor = def.color;
+      btn.textContent = '+ ' + def.label;
+      btn.onclick = function() {
+        if (root.ThinkaSynth) { root.ThinkaSynth.unlock(); root.ThinkaSynth.laserClick(); }
+        state.blocks.push(JSON.parse(JSON.stringify(def.block)));
+        renderProgram();
+      };
+      pal.appendChild(btn);
+    });
+  }
+
+  function renderProgram() {
+    var list = $('lvProgram');
+    if (!list) return;
+    list.innerHTML = '';
+    if (state.blocks.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'lv-empty';
+      empty.textContent = 'Add laser & bot blocks above, then press Run & Fire!';
+      list.appendChild(empty);
+      return;
+    }
+    state.blocks.forEach(function(b, idx) {
+      var row = document.createElement('div');
+      row.className = 'lv-block';
+      var lbl = document.createElement('span');
+      lbl.textContent = (idx + 1) + '. ' + blockLabel(b);
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'lv-rm';
+      rm.textContent = '×';
+      rm.onclick = function() {
+        state.blocks.splice(idx, 1);
+        renderProgram();
+      };
+      row.appendChild(lbl);
+      row.appendChild(rm);
+      list.appendChild(row);
+    });
+  }
+
+  function selectLevel(idx) {
+    state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    state.blocks = [];
+    var lv = LEVELS[state.levelIdx];
+    state.sim = simulateLevel(lv, []);
+    if ($('lvGradeBadge')) $('lvGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
+    if ($('lvGoalTitle')) $('lvGoalTitle').textContent = 'Vault ' + lv.id + ': ' + lv.title;
+    if ($('lvGoalText')) $('lvGoalText').textContent = lv.goal;
+    setFeedback('Align mirrors, power plates, and press Run & Fire!', 'idle');
+    renderDots();
+    renderPalette();
+    renderProgram();
+  }
+
+  function loadSolution() {
+    var lv = LEVELS[state.levelIdx];
+    state.blocks = JSON.parse(JSON.stringify(lv.solution));
+    renderProgram();
+  }
+
+  function runProgram() {
+    if (root.ThinkaSynth) root.ThinkaSynth.unlock();
+    var lv = LEVELS[state.levelIdx];
+    var sim = simulateLevel(lv, state.blocks);
+    state.sim = sim;
+    state.pulse = 1.0;
+
+    if (sim.pass) {
+      var prev = state.completed[lv.id] || 0;
+      state.completed[lv.id] = Math.max(prev, sim.stars);
+      saveProgress();
+      renderDots();
+      setFeedback('Vault ' + lv.id + ' unlocked! ' + sim.stars + '★ — ' + lv.concept + ' mastered.', 'pass');
+      if (root.ThinkaSynth) root.ThinkaSynth.vaultUnlock();
+    } else {
+      setFeedback('Not unlocked yet: ' + sim.reason, 'retry');
+      if (root.ThinkaSynth) root.ThinkaSynth.laserHum(260);
+    }
+    return sim;
+  }
+
+  function mountStage() {
+    var container = $('lvStage');
+    if (!container || !root.ThinkaPhaser) return;
+    root.ThinkaPhaser.load(function(Phaser) {
+      if (!Phaser) {
+        container.innerHTML = '<div class="lv-fallback">This game needs a newer browser.</div>';
+        return;
+      }
+      var W = 880, H = 660;
+      var TILE = 84;
+      var OX = Math.floor((W - COLS * TILE) / 2);
+      var OY = 88;
+
+      var scene = {
+        key: 'LaserVaultScene',
+        create: function() {
+          this.g = this.add.graphics();
+          this.glow = this.add.graphics();
+          if (Phaser.BlendModes && Phaser.BlendModes.ADD != null) {
+            this.glow.setBlendMode(Phaser.BlendModes.ADD);
+          }
+          this.titleTxt = this.add.text(OX, 26, 'THINKA LASER VAULT · SECURITY GRID', {
+            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+            fontSize: '20px', fontStyle: 'bold', color: '#FBF6EC'
+          });
+          this.powerTxt = this.add.text(W - OX, 28, 'EMITTER: READY', {
+            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+            fontSize: '15px', fontStyle: 'bold', color: '#14B8A6'
+          }).setOrigin(1, 0);
+        },
+        update: function() {
+          var g = this.g;
+          var gl = this.glow;
+          g.clear();
+          gl.clear();
+
+          var sim = state.sim || simulateLevel(LEVELS[state.levelIdx], []);
+          var st = sim.state;
+          var tr = sim.trace;
+
+          // Vault backdrop
+          g.fillStyle(0x1B1530, 1);
+          g.fillRoundedRect(0, 0, W, H, 16);
+
+          this.powerTxt.setText(tr.powered ? ('BEAM: ' + st.emitter.color.toUpperCase()) : 'POWER PLATE NEEDED');
+          this.powerTxt.setColor(tr.powered ? '#14B8A6' : '#FFC233');
+
+          // Grid floor tiles
+          for (var y = 0; y < ROWS; y++) {
+            for (var x = 0; x < COLS; x++) {
+              var tx = OX + x * TILE;
+              var ty = OY + y * TILE;
+              g.fillStyle((x + y) % 2 === 0 ? 0x261E3F : 0x2C2348, 1);
+              g.fillRoundedRect(tx + 3, ty + 3, TILE - 6, TILE - 6, 10);
+              g.lineStyle(1.5, 0x3D3263, 1);
+              g.strokeRoundedRect(tx + 3, ty + 3, TILE - 6, TILE - 6, 10);
+            }
+          }
+
+          function cx(gx) { return OX + gx * TILE + TILE / 2; }
+          function cy(gy) { return OY + gy * TILE + TILE / 2; }
+
+          // Pressure plates
+          st.plates.forEach(function(p) {
+            var px = cx(p.x), py = cy(p.y);
+            var active = (st.bot.x === p.x && st.bot.y === p.y) || st.crates.some(function(c){ return c.x === p.x && c.y === p.y; });
+            g.fillStyle(active ? 0x1FA463 : 0x8B6CF6, 0.35);
+            g.fillRoundedRect(px - 28, py - 28, 56, 56, 10);
+            g.lineStyle(3, active ? 0x1FA463 : 0xFFC233, 1);
+            g.strokeRoundedRect(px - 26, py - 26, 52, 52, 10);
+          });
+
+          // Crates
+          st.crates.forEach(function(c) {
+            var px = cx(c.x), py = cy(c.y);
+            g.fillStyle(0xFFC233, 1);
+            g.fillRoundedRect(px - 24, py - 24, 48, 48, 8);
+            g.lineStyle(3, 0x241C35, 1);
+            g.strokeRoundedRect(px - 24, py - 24, 48, 48, 8);
+            g.lineBetween(px - 18, py - 18, px + 18, py + 18);
+            g.lineBetween(px + 18, py - 18, px - 18, py + 18);
+          });
+
+          // Emitter
+          var ex = cx(st.emitter.x), ey = cy(st.emitter.y);
+          var eHex = BEAM_HEX[st.emitter.color] || 0xFF5A1F;
+          g.fillStyle(0x241C35, 1);
+          g.fillRoundedRect(ex - 28, ey - 28, 56, 56, 12);
+          g.lineStyle(3, eHex, 1);
+          g.strokeRoundedRect(ex - 28, ey - 28, 56, 56, 12);
+          g.fillStyle(eHex, 1);
+          g.fillCircle(ex, ey, 14);
+
+          // Splitters
+          st.splitters.forEach(function(sp) {
+            var sx = cx(sp.x), sy = cy(sp.y);
+            g.fillStyle(0x14B8A6, 0.85);
+            g.fillTriangle(sx, sy - 26, sx + 26, sy, sx, sy + 26);
+            g.fillTriangle(sx, sy - 26, sx - 26, sy, sx, sy + 26);
+            g.lineStyle(2.5, 0xFBF6EC, 1);
+            g.strokeCircle(sx, sy, 10);
+          });
+
+          // Mirrors
+          st.mirrors.forEach(function(m, idx) {
+            var mx = cx(m.x), my = cy(m.y);
+            g.fillStyle(0x3A2F5E, 1);
+            g.fillCircle(mx, my, 24);
+            var a = ((m.angle % 4) + 4) % 4;
+            g.lineStyle(6, 0xFFC233, 1);
+            if (a === 0) g.lineBetween(mx - 24, my, mx + 24, my);
+            else if (a === 1) g.lineBetween(mx - 20, my + 20, mx + 20, my - 20); // '/'
+            else if (a === 2) g.lineBetween(mx, my - 24, mx, my + 24);
+            else g.lineBetween(mx - 20, my - 20, mx + 20, my + 20); // '\'
+            g.lineStyle(2, 0xFBF6EC, 1);
+            g.strokeCircle(mx, my, 6);
+          });
+
+          // Vault Doors
+          st.doors.forEach(function(d) {
+            var dx = cx(d.x), dy = cy(d.y);
+            var dHex = d.open ? 0x1FA463 : (d.color ? BEAM_HEX[d.color] : 0x8B6CF6);
+            g.fillStyle(d.open ? 0x1FA463 : 0x241C35, 1);
+            g.fillRoundedRect(dx - 30, dy - 30, 60, 60, 12);
+            g.lineStyle(4, dHex, 1);
+            g.strokeRoundedRect(dx - 30, dy - 30, 60, 60, 12);
+            // Receiver gem
+            g.fillStyle(d.open ? 0xFFC233 : dHex, 1);
+            g.fillCircle(dx, dy, d.open ? 16 : 11);
+          });
+
+          // Additive-glow Laser Beams
+          var shimmer = 0.78 + 0.22 * Math.sin(Date.now() / 120);
+          tr.segments.forEach(function(seg) {
+            var col = BEAM_HEX[seg.color] || 0xFF5A1F;
+            var x1 = cx(seg.x1), y1 = cy(seg.y1), x2 = cx(seg.x2), y2 = cy(seg.y2);
+            // Wide outer additive glow
+            gl.lineStyle(16, col, 0.28 * shimmer);
+            gl.lineBetween(x1, y1, x2, y2);
+            gl.lineStyle(8, col, 0.7 * shimmer);
+            gl.lineBetween(x1, y1, x2, y2);
+            // Hot core
+            g.lineStyle(3, 0xFBF6EC, 0.95);
+            g.lineBetween(x1, y1, x2, y2);
+          });
+
+          // Thinka Bot
+          var bx = cx(st.bot.x), by = cy(st.bot.y);
+          g.fillStyle(0x14B8A6, 1);
+          g.fillRoundedRect(bx - 20, by - 20, 40, 40, 10);
+          g.lineStyle(3, 0xFBF6EC, 1);
+          g.strokeRoundedRect(bx - 20, by - 20, 40, 40, 10);
+          g.fillStyle(0x241C35, 1);
+          g.fillCircle(bx - 6, by - 3, 3.5);
+          g.fillCircle(bx + 6, by - 3, 3.5);
+          // Direction indicator dot
+          g.fillStyle(0xFFC233, 1);
+          g.fillCircle(bx + DX[st.bot.dir] * 14, by + DY[st.bot.dir] * 14, 4.5);
+        }
+      };
+
+      root.ThinkaPhaser.mount(container, {
+        width: W,
+        height: H,
+        backgroundColor: '#1B1530',
+        scene: scene
+      });
+    });
+  }
+
+  function init() {
+    loadProgress();
+    if ($('lvRunBtn')) $('lvRunBtn').onclick = function() { runProgram(); };
+    if ($('lvResetBtn')) $('lvResetBtn').onclick = function() {
+      state.blocks = [];
+      state.sim = simulateLevel(LEVELS[state.levelIdx], []);
+      renderProgram();
+      setFeedback('Vault reset! Try a fresh sequence.', 'idle');
+    };
+    if ($('lvNextBtn')) $('lvNextBtn').onclick = function() {
+      selectLevel((state.levelIdx + 1) % LEVELS.length);
+    };
+    if ($('lvSoundBtn')) {
+      $('lvSoundBtn').onclick = function() {
+        if (!root.ThinkaSynth) return;
+        var next = !root.ThinkaSynth.isMuted();
+        root.ThinkaSynth.setMuted(next);
+        $('lvSoundBtn').textContent = next ? 'Sound: Off' : 'Sound: On';
+      };
+    }
+    selectLevel(0);
+    mountStage();
+  }
+
+  root.ThinkaLaserVault = {
+    LEVELS: LEVELS,
+    simulateLevel: simulateLevel,
+    verifyAllLevels: verifyAllLevels,
+    selectLevel: selectLevel,
+    loadSolution: loadSolution,
+    runProgram: runProgram,
+    getState: function() {
+      return {
+        levelIdx: state.levelIdx,
+        levelId: LEVELS[state.levelIdx].id,
+        completedCount: Object.keys(state.completed).length
+      };
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

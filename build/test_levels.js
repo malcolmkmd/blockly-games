@@ -155,6 +155,43 @@ for (const r of m2Results) {
 }
 summary.push(m2Row);
 
+// Wave 3 Slice 2: Beat Lab (12), Robo-Soccer (12), Laser Vault (12).
+const BeatLab = require('../appengine/beatlab-phaser.js');
+const blResults = BeatLab.verifyAllLevels();
+const blRow = {label: 'Beat Lab (appengine/beatlab-phaser.js)', tracks: 3, levels: blResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of blResults) {
+  total++;
+  if (!r.pass) {
+    blRow.unsolvable++;
+    failures.push({source: 'beatlab', track: 'tier-' + r.tier, level: 'L' + r.id, kind: 'unsolvable', reason: 'Beat Lab solution did not pass checker'});
+  }
+}
+summary.push(blRow);
+
+const RoboSoccer = require('../appengine/robosoccer-phaser.js');
+const rsResults = RoboSoccer.verifyAllLevels();
+const rsRow = {label: 'Robo-Soccer (appengine/robosoccer-phaser.js)', tracks: 1, levels: rsResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of rsResults) {
+  total++;
+  if (!r.pass) {
+    rsRow.unsolvable++;
+    failures.push({source: 'robosoccer', track: 'levels', level: 'L' + r.id, kind: 'unsolvable', reason: r.reason || 'did not score'});
+  }
+}
+summary.push(rsRow);
+
+const LaserVault = require('../appengine/laservault-phaser.js');
+const lvResults = LaserVault.verifyAllLevels();
+const lvRow = {label: 'Laser Vault (appengine/laservault-phaser.js)', tracks: 1, levels: lvResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of lvResults) {
+  total++;
+  if (!r.pass) {
+    lvRow.unsolvable++;
+    failures.push({source: 'laservault', track: 'levels', level: 'L' + r.id, kind: 'unsolvable', reason: r.reason || 'vault did not unlock'});
+  }
+}
+summary.push(lvRow);
+
 // The Blockly Maze's own structural, toolbox and solution checks.
 const maze = spawnSync(process.execPath, [path.join(__dirname, 'test_maze_levels.js')], {encoding: 'utf8'});
 const mazeLine = ((maze.stdout || '').trim().split('\n').pop() || '').trim();

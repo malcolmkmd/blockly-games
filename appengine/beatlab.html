@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Beat Lab — offline Web Audio rhythm and music coding studio for Grades 1–9.">
+  <title>Thinka Games : Beat Lab</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka-sfx.js?v=signal-paper"></script>
+  <script src="common/thinka_synth.js?v=wave3"></script>
+  <script src="common/thinka-bot.js?v=signal-paper"></script>
+  <script src="common/thinka-phaser.js?v=phaser-390"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #FBF6EC; color: #241C35;
+      font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+    }
+    .bl-shell {
+      display: flex; flex-direction: column; width: 100vw; height: 100vh;
+      max-width: 100vw; max-height: 100vh; overflow: hidden;
+    }
+    .bl-header {
+      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      background: #FFFFFF; border-bottom: 3px solid #241C35;
+      height: 54px; flex: 0 0 54px;
+    }
+    .bl-back {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+      background: #FBF6EC; color: #241C35; border: 2px solid #241C35;
+      border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 13px;
+      box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+    }
+    .bl-title {
+      font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
+      font-size: 19px; font-weight: 800; margin: 0; white-space: nowrap;
+    }
+    .bl-badge {
+      padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: #ECE6FF; border: 2px solid #241C35; color: #241C35; white-space: nowrap;
+    }
+    .bl-levels {
+      display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center;
+      overflow: hidden;
+    }
+    .bl-dot {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid #241C35;
+      background: #FBF6EC; color: #241C35; font-size: 12px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .bl-dot.active { background: #FF5A1F; color: #FFFFFF; transform: scale(1.08); }
+    .bl-dot.done { background: #1FA463; color: #FFFFFF; }
+    .bl-dot.free { width: auto; padding: 0 10px; border-radius: 999px; }
+    .bl-tools { display: flex; align-items: center; gap: 6px; }
+    .bl-btn {
+      padding: 6px 10px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-weight: 700; font-size: 13px;
+      cursor: pointer; box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .bl-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #241C35; }
+    .bl-btn--go { background: #1FA463; color: #FFFFFF; }
+    .bl-btn--ember { background: #FF5A1F; color: #FFFFFF; }
+    .bl-btn--sun { background: #FFC233; color: #241C35; }
+    .bl-btn--teal { background: #14B8A6; color: #FFFFFF; }
+    .bl-main {
+      display: grid; grid-template-columns: 420px 1fr; gap: 12px;
+      padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
+    }
+    .bl-panel {
+      display: flex; flex-direction: column; gap: 8px; background: #FFFFFF;
+      border: 3px solid #241C35; border-radius: 16px; padding: 10px;
+      box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden;
+    }
+    .bl-goal {
+      background: #FFF3CC; border: 2px solid #241C35; border-radius: 12px;
+      padding: 8px 10px; flex: 0 0 auto;
+    }
+    .bl-goal h2 {
+      margin: 0 0 3px; font-size: 15px; font-weight: 800;
+      font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    }
+    .bl-goal p { margin: 0; font-size: 13px; line-height: 1.3; }
+    .bl-kits {
+      display: flex; flex-wrap: wrap; gap: 5px; flex: 0 0 auto;
+    }
+    .bl-kit-btn {
+      padding: 5px 8px; border-radius: 8px; border: 2px solid #241C35;
+      background: #FBF6EC; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .bl-kit-btn:hover { background: #FFC233; }
+    .bl-palette {
+      display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto;
+    }
+    .bl-chip {
+      padding: 6px 9px; border-radius: 10px; border: 2px solid #241C35;
+      border-left-width: 6px; background: #FBF6EC; color: #241C35;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .bl-program {
+      flex: 1; min-height: 0; overflow-y: auto; background: #FBF6EC;
+      border: 2px dashed #8E86A0; border-radius: 12px; padding: 8px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .bl-empty { color: #5B5170; font-size: 13px; text-align: center; padding: 14px 8px; }
+    .bl-block {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 9px; border-radius: 9px; background: #FFFFFF;
+      border: 2px solid #241C35; font-size: 13px; font-weight: 700;
+    }
+    .bl-rm {
+      border: none; background: #ECE6FF; color: #241C35; width: 22px; height: 22px;
+      border-radius: 6px; font-weight: 800; cursor: pointer;
+    }
+    .bl-controls {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 0 0 auto;
+    }
+    .bl-bpm {
+      display: inline-flex; align-items: center; gap: 4px; margin-left: auto;
+      font-size: 12px; font-weight: 800;
+    }
+    .bl-feedback {
+      padding: 7px 10px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FBF6EC; font-size: 13px; font-weight: 700; flex: 0 0 auto;
+    }
+    .bl-feedback.pass { background: #DAF5E6; border-color: #1FA463; }
+    .bl-feedback.retry { background: #ECE6FF; border-color: #8B6CF6; }
+    .bl-stage-wrap {
+      display: flex; align-items: center; justify-content: center;
+      background: #241C35; border: 3px solid #241C35; border-radius: 16px;
+      box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden; padding: 4px;
+    }
+    #blStage { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    #blStage canvas { max-width: 100%; max-height: 100%; display: block; }
+    .bl-fallback { color: #FBF6EC; font-weight: 700; padding: 20px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="bl-shell">
+    <header class="bl-header">
+      <a class="bl-back" href="index.html">← Games</a>
+      <h1 class="bl-title">Beat Lab</h1>
+      <span class="bl-badge" id="blTierBadge">Tier A · Gr 1–3</span>
+      <nav class="bl-levels" id="blLevels" aria-label="Beat Lab levels"></nav>
+      <div class="bl-tools">
+        <button type="button" class="bl-btn" id="blSoundBtn">Sound: On</button>
+        <a class="bl-btn" href="music.html?classic=1" title="Open classic Blockly Music">Classic</a>
+      </div>
+    </header>
+    <main class="bl-main">
+      <section class="bl-panel" aria-label="Beat Lab workspace">
+        <div class="bl-goal">
+          <h2 id="blGoalTitle">Level 1</h2>
+          <p id="blGoalText"></p>
+        </div>
+        <div class="bl-kits" id="blKitsRow" hidden>
+          <button type="button" class="bl-kit-btn" data-kit="amapiano">Amapiano</button>
+          <button type="button" class="bl-kit-btn" data-kit="kwaito">Kwaito</button>
+          <button type="button" class="bl-kit-btn" data-kit="hiphop">Hip-Hop</button>
+          <button type="button" class="bl-kit-btn" data-kit="marimba">Marimba</button>
+        </div>
+        <div class="bl-palette" id="blPalette"></div>
+        <div class="bl-program" id="blProgram"></div>
+        <div class="bl-controls">
+          <button type="button" class="bl-btn bl-btn--go" id="blPlayBtn">▶ Play &amp; Check</button>
+          <button type="button" class="bl-btn" id="blStopBtn">■ Stop</button>
+          <button type="button" class="bl-btn bl-btn--sun" id="blHearBtn">♪ Hear Groove</button>
+          <button type="button" class="bl-btn" id="blClearBtn">Reset</button>
+          <span class="bl-bpm">
+            <button type="button" class="bl-btn" id="blBpmDown" style="padding:3px 7px;">−</button>
+            <span id="blBpmVal">110 BPM</span>
+            <button type="button" class="bl-btn" id="blBpmUp" style="padding:3px 7px;">+</button>
+          </span>
+        </div>
+        <div class="bl-controls">
+          <button type="button" class="bl-btn bl-btn--teal" id="blSaveBtn">Save to My Beats</button>
+          <button type="button" class="bl-btn bl-btn--ember" id="blShowcaseBtn">Save to Showcase</button>
+        </div>
+        <div class="bl-feedback" id="blFeedback" role="status">Build the beat and press Play &amp; Check!</div>
+      </section>
+      <section class="bl-stage-wrap" aria-label="Beat Lab studio stage">
+        <div id="blStage"></div>
+      </section>
+    </main>
+  </div>
+  <script src="beatlab-phaser.js?v=wave3"></script>
+</body>
+</html>

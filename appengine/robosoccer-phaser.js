@@ -1,0 +1,1006 @@
+/**
+ * @license
+ * Copyright 2026 Thinka
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * Robo-Soccer — Grades 3–9 deterministic fixed-step Phaser 3 soccer coding game.
+ * 12 deterministic levels + Teacher-launched Race Mode (?race=1).
+ * 100% offline: zero audio files, zero network calls.
+ */
+(function(root) {
+  'use strict';
+
+  var PITCH = {
+    W: 880, H: 660,
+    left: 60, right: 820, top: 70, bottom: 590,
+    goalTop: 224, goalBottom: 436, goalX: 820
+  };
+
+  function dist(ax, ay, bx, by) {
+    var dx = ax - bx, dy = ay - by;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function goalieYAt(goalie, tick) {
+    if (!goalie) return 330;
+    if (!goalie.moving) return goalie.y;
+    var minY = goalie.minY != null ? goalie.minY : 246;
+    var maxY = goalie.maxY != null ? goalie.maxY : 414;
+    var speed = goalie.speed || 0.025;
+    var phase = (tick * speed + (goalie.phase || 0)) % 2;
+    var tri = phase <= 1 ? phase : (2 - phase);
+    return minY + tri * (maxY - minY);
+  }
+
+  function countBlocks(blocks) {
+    var n = 0;
+    (blocks || []).forEach(function(b) {
+      if (!b) return;
+      n += 1;
+      if (b.body) n += countBlocks(b.body);
+      if (b.thenBody) n += countBlocks(b.thenBody);
+      if (b.elseBody) n += countBlocks(b.elseBody);
+    });
+    return n;
+  }
+
+  // Deterministic fixed-step simulation
+  function simulateLevel(level, blocks) {
+    var x = level.start.x;
+    var y = level.start.y;
+    var heading = level.start.heading || 0; // degrees, 0 = East
+    var tick = 0;
+    var botPath = [{ x: x, y: y, heading: heading, tick: 0 }];
+    var ballPath = [{ x: x + 22, y: y, tick: 0 }];
+    var hasBall = true;
+    var outcome = 'miss';
+    var reason = 'Kick the ball into the goal!';
+    var usedTypes = {};
+    var callCount = 0;
+    var defs = {};
+
+    (blocks || []).forEach(function(b) {
+      if (b && b.type === 'define' && b.name) {
+        defs[b.name] = b.body || [];
+        usedTypes.define = true;
+      }
+    });
+
+    function checkObstacle(px, py, radius) {
+      var cones = level.cones || [];
+      for (var i = 0; i < cones.length; i++) {
+        if (dist(px, py, cones[i].x, cones[i].y) < radius + 16) {
+          return 'cone';
+        }
+      }
+      var defenders = level.defenders || [];
+      for (var j = 0; j < defenders.length; j++) {
+        if (dist(px, py, defenders[j].x, defenders[j].y) < radius + 22) {
+          return 'defender';
+        }
+      }
+      return null;
+    }
+
+    function defenderAhead() {
+      var rad = heading * Math.PI / 180;
+      var lookX = x + Math.cos(rad) * 90;
+      var lookY = y + Math.sin(rad) * 90;
+      var defenders = level.defenders || [];
+      for (var i = 0; i < defenders.length; i++) {
+        if (dist(lookX, lookY, defenders[i].x, defenders[i].y) < 88 || dist(x, y, defenders[i].x, defenders[i].y) < 120) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function moveSteps(steps) {
+      var totalSub = Math.max(1, Math.round((Number(steps) || 1) * 6));
+      var rad = heading * Math.PI / 180;
+      for (var s = 0; s < totalSub; s++) {
+        if (outcome === 'blocked' || outcome === 'goal') return;
+        var nx = x + Math.cos(rad) * 10;
+        var ny = y + Math.sin(rad) * 10;
+        tick++;
+        if (nx < PITCH.left + 14 || nx > PITCH.right - 14 || ny < PITCH.top + 14 || ny > PITCH.bottom - 14) {
+          outcome = 'blocked';
+          reason = 'Out of bounds! Keep your bot on the green pitch.';
+          return;
+        }
+        var hit = checkObstacle(nx, ny, 16);
+        if (hit) {
+          outcome = 'blocked';
+          reason = hit === 'cone' ? 'Bumped a cone! Steer around it.' : 'A defender tackled the ball! Dodge around them.';
+          botPath.push({ x: nx, y: ny, heading: heading, tick: tick });
+          return;
+        }
+        x = nx;
+        y = ny;
+        botPath.push({ x: x, y: y, heading: heading, tick: tick });
+        if (hasBall) {
+          ballPath.push({ x: x + Math.cos(rad) * 22, y: y + Math.sin(rad) * 22, tick: tick });
+        }
+      }
+    }
+
+    function kickBall(power, corner) {
+      if (!hasBall || outcome === 'blocked' || outcome === 'goal') return;
+      hasBall = false;
+      var rad = heading * Math.PI / 180;
+      var bx = x + Math.cos(rad) * 22;
+      var by = y + Math.sin(rad) * 22;
+
+      var dirX = Math.cos(rad);
+      var dirY = Math.sin(rad);
+      if (corner === 'left' || corner === 'top') {
+        var tx = PITCH.goalX, ty = PITCH.goalTop + 34;
+        var d1 = dist(bx, by, tx, ty) || 1;
+        dirX = (tx - bx) / d1; dirY = (ty - by) / d1;
+      } else if (corner === 'center') {
+        var tx2 = PITCH.goalX, ty2 = 330;
+        var d2 = dist(bx, by, tx2, ty2) || 1;
+        dirX = (tx2 - bx) / d2; dirY = (ty2 - by) / d2;
+      } else if (corner === 'right' || corner === 'bottom') {
+        var tx3 = PITCH.goalX, ty3 = PITCH.goalBottom - 34;
+        var d3 = dist(bx, by, tx3, ty3) || 1;
+        dirX = (tx3 - bx) / d3; dirY = (ty3 - by) / d3;
+      }
+
+      var maxDist = Math.max(180, (Number(power) || 6) * 105);
+      var subSteps = Math.round(maxDist / 12);
+      for (var k = 0; k < subSteps; k++) {
+        bx += dirX * 12;
+        by += dirY * 12;
+        tick++;
+        ballPath.push({ x: bx, y: by, tick: tick });
+
+        // Check goalie save
+        if (level.goalie) {
+          var gy = goalieYAt(level.goalie, tick);
+          if (dist(bx, by, level.goalie.x, gy) < 28) {
+            outcome = 'saved';
+            reason = 'The goalie saved it! Aim for the open corner or adjust timing.';
+            return;
+          }
+        }
+        // Check goal scored
+        if (bx >= PITCH.goalX - 4 && by >= PITCH.goalTop + 8 && by <= PITCH.goalBottom - 8) {
+          outcome = 'goal';
+          reason = 'GOOOAL! What a strike!';
+          return;
+        }
+        // Check obstacle hit
+        var hit = checkObstacle(bx, by, 10);
+        if (hit) {
+          outcome = 'blocked';
+          reason = hit === 'cone' ? 'The shot hit a cone! Get a clear lane first.' : 'Defender blocked the shot!';
+          return;
+        }
+        if (bx < PITCH.left || bx > PITCH.right + 10 || by < PITCH.top || by > PITCH.bottom) {
+          outcome = 'miss';
+          reason = 'Wide of the goal! Check your angle and try again.';
+          return;
+        }
+      }
+      if (bx >= 660 && by >= 170 && by <= 490) {
+        outcome = 'box';
+        reason = 'Close! The ball reached the penalty box — kick harder or closer!';
+      }
+    }
+
+    function runList(list, depth) {
+      if (!list || depth > 8 || tick > 600) return;
+      for (var i = 0; i < list.length; i++) {
+        if (outcome === 'blocked' || outcome === 'goal' || outcome === 'saved') return;
+        var b = list[i];
+        if (!b || !b.type) continue;
+        usedTypes[b.type] = true;
+        if (b.type === 'define') {
+          continue;
+        } else if (b.type === 'move') {
+          moveSteps(b.steps || 1);
+        } else if (b.type === 'turn') {
+          heading = (heading + (Number(b.deg) || 0)) % 360;
+          tick++;
+          botPath.push({ x: x, y: y, heading: heading, tick: tick });
+        } else if (b.type === 'dribble_to') {
+          var dx = (b.x || x) - x;
+          var dy = (b.y || y) - y;
+          heading = Math.atan2(dy, dx) * 180 / Math.PI;
+          moveSteps(Math.sqrt(dx * dx + dy * dy) / 60);
+        } else if (b.type === 'kick') {
+          kickBall(b.power || 6, b.corner || 'ahead');
+        } else if (b.type === 'repeat') {
+          var times = Math.max(1, Math.min(10, Number(b.times) || 2));
+          for (var r = 0; r < times; r++) runList(b.body || [], depth + 1);
+        } else if (b.type === 'if_defender_near') {
+          if (defenderAhead()) runList(b.thenBody || [], depth + 1);
+          else runList(b.elseBody || [], depth + 1);
+        } else if (b.type === 'call') {
+          callCount++;
+          if (defs[b.name]) runList(defs[b.name], depth + 1);
+        }
+      }
+    }
+
+    runList(blocks, 0);
+
+    var ruleMissing = null;
+    if (outcome === 'goal' && level.requireRule) {
+      if (level.requireRule === 'repeat' && !usedTypes.repeat) ruleMissing = 'Use a Repeat block to win this level!';
+      if (level.requireRule === 'if_defender_near' && !usedTypes.if_defender_near) ruleMissing = 'Use the "if defender near" block to dodge!';
+      if (level.requireRule === 'define_2x' && (!usedTypes.define || callCount < 2)) ruleMissing = 'Define the "dodge" function and call it twice!';
+    }
+    var pass = outcome === 'goal' && !ruleMissing;
+    var blkCount = countBlocks(blocks);
+    var stars = pass ? (blkCount <= (level.parBlocks || 99) ? 3 : 2) : (outcome === 'box' ? 1 : 0);
+
+    return {
+      pass: pass,
+      outcome: outcome,
+      reason: ruleMissing || reason,
+      stars: stars,
+      blockCount: blkCount,
+      botPath: botPath,
+      ballPath: ballPath,
+      totalTicks: tick
+    };
+  }
+
+  var LEVELS = [
+    {
+      id: 1, grades: 'Gr 3–4', concept: 'Move + kick', parBlocks: 2,
+      title: 'Open Goal Striker',
+      goal: 'Move forward 3 steps, then kick straight into the empty goal.',
+      start: { x: 220, y: 330, heading: 0 },
+      cones: [], defenders: [], goalie: null,
+      palette: ['move_3', 'move_2', 'kick_ahead'],
+      solution: [{ type: 'move', steps: 3 }, { type: 'kick', power: 7, corner: 'ahead' }]
+    },
+    {
+      id: 2, grades: 'Gr 3–4', concept: 'Turns', parBlocks: 3,
+      title: 'Turn and Shoot',
+      goal: 'Your bot faces the sideline. Turn right 90°, move forward 3 steps, and kick!',
+      start: { x: 240, y: 330, heading: -90 },
+      cones: [], defenders: [], goalie: null,
+      palette: ['turn_right', 'turn_left', 'move_3', 'kick_ahead'],
+      solution: [{ type: 'turn', deg: 90 }, { type: 'move', steps: 3 }, { type: 'kick', power: 7, corner: 'ahead' }]
+    },
+    {
+      id: 3, grades: 'Gr 3–4', concept: 'Path planning', parBlocks: 6,
+      title: 'Cone in the Lane',
+      goal: 'Steer around the orange cone in the middle and fire into the net.',
+      start: { x: 180, y: 330, heading: 0 },
+      cones: [{ x: 360, y: 330 }], defenders: [], goalie: null,
+      palette: ['turn_left', 'turn_right', 'move_2', 'move_4', 'kick_ahead'],
+      solution: [
+        { type: 'turn', deg: -90 },
+        { type: 'move', steps: 2 },
+        { type: 'turn', deg: 90 },
+        { type: 'move', steps: 4 },
+        { type: 'turn', deg: 90 },
+        { type: 'move', steps: 2 },
+        { type: 'turn', deg: -90 },
+        { type: 'kick', power: 7, corner: 'ahead' }
+      ]
+    },
+    {
+      id: 4, grades: 'Gr 3–4', concept: 'Sequence of turns', parBlocks: 8,
+      title: 'Three-Cone Zigzag',
+      goal: 'Zigzag past 3 training cones, then shoot at the center of the goal.',
+      start: { x: 150, y: 420, heading: 0 },
+      cones: [{ x: 290, y: 420 }, { x: 430, y: 270 }, { x: 580, y: 420 }],
+      defenders: [], goalie: null,
+      palette: ['turn_left', 'turn_right', 'move_2', 'move_3', 'kick_center'],
+      solution: [
+        { type: 'turn', deg: -90 },
+        { type: 'move', steps: 2 },
+        { type: 'turn', deg: 90 },
+        { type: 'move', steps: 3 },
+        { type: 'turn', deg: 90 },
+        { type: 'move', steps: 2 },
+        { type: 'turn', deg: -90 },
+        { type: 'move', steps: 2 },
+        { type: 'turn', deg: -90 },
+        { type: 'move', steps: 2 },
+        { type: 'kick', power: 7, corner: 'center' }
+      ]
+    },
+    {
+      id: 5, grades: 'Gr 3–4', concept: 'Aiming', parBlocks: 2,
+      title: 'Beat the Keeper',
+      goal: 'The goalie guards the top corner. Dribble closer and kick towards the bottom-right corner!',
+      start: { x: 280, y: 330, heading: 0 },
+      cones: [], defenders: [],
+      goalie: { x: 796, y: 262, moving: false },
+      palette: ['move_3', 'kick_left', 'kick_center', 'kick_right'],
+      solution: [{ type: 'move', steps: 3 }, { type: 'kick', power: 7, corner: 'right' }]
+    },
+    {
+      id: 6, grades: 'Gr 5–6', concept: 'Angles', parBlocks: 4,
+      title: '45° Diagonal Strike',
+      goal: 'Turn 45° down-right to line up a diagonal lane past the cones, move 3 steps, and shoot!',
+      start: { x: 240, y: 170, heading: 0 },
+      cones: [{ x: 430, y: 170 }, { x: 260, y: 330 }],
+      defenders: [], goalie: null,
+      palette: ['turn_45', 'turn_neg45', 'move_3', 'kick_ahead', 'kick_center'],
+      solution: [
+        { type: 'turn', deg: 45 },
+        { type: 'move', steps: 3 },
+        { type: 'turn', deg: -45 },
+        { type: 'kick', power: 8, corner: 'ahead' }
+      ]
+    },
+    {
+      id: 7, grades: 'Gr 5–6', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
+      title: 'Repeat Slalom',
+      goal: 'Use a Repeat 2× slalom block to weave through both cone gates, then kick!',
+      start: { x: 140, y: 390, heading: 0 },
+      cones: [{ x: 250, y: 390 }, { x: 490, y: 390 }],
+      defenders: [], goalie: null,
+      palette: ['repeat_2_slalom', 'kick_center', 'move_2'],
+      solution: [
+        {
+          type: 'repeat', times: 2,
+          body: [
+            { type: 'turn', deg: -90 },
+            { type: 'move', steps: 2 },
+            { type: 'turn', deg: 90 },
+            { type: 'move', steps: 4 },
+            { type: 'turn', deg: 90 },
+            { type: 'move', steps: 2 },
+            { type: 'turn', deg: -90 }
+          ]
+        },
+        { type: 'kick', power: 7, corner: 'center' }
+      ]
+    },
+    {
+      id: 8, grades: 'Gr 5–6', concept: 'Planning', parBlocks: 5,
+      title: 'Outflank the Defender',
+      goal: 'A defender guards the middle. Take the top wing around them and aim for the top-left corner!',
+      start: { x: 180, y: 330, heading: 0 },
+      cones: [],
+      defenders: [{ x: 440, y: 330 }],
+      goalie: { x: 796, y: 398, moving: false },
+      palette: ['turn_left', 'turn_right', 'move_2', 'move_5', 'kick_left', 'kick_right'],
+      solution: [
+        { type: 'turn', deg: -90 },
+        { type: 'move', steps: 2 },
+        { type: 'turn', deg: 90 },
+        { type: 'move', steps: 5 },
+        { type: 'kick', power: 7, corner: 'left' }
+      ]
+    },
+    {
+      id: 9, grades: 'Gr 5–6', concept: 'Timing', parBlocks: 2,
+      title: 'Moving Goalie Timing',
+      goal: 'The goalie patrols up and down! Move 4 steps to time the opening, then shoot into the top-left corner.',
+      start: { x: 220, y: 330, heading: 0 },
+      cones: [], defenders: [],
+      goalie: { x: 796, y: 250, moving: true, minY: 246, maxY: 414, speed: 0.028, phase: 0.1 },
+      palette: ['move_2', 'move_4', 'kick_left', 'kick_right'],
+      solution: [
+        { type: 'move', steps: 4 },
+        { type: 'kick', power: 7, corner: 'left' }
+      ]
+    },
+    {
+      id: 10, grades: 'Gr 7–9', concept: 'Conditionals', parBlocks: 3, requireRule: 'if_defender_near',
+      title: 'Smart Defender Sensor',
+      goal: 'Move 2 steps, then use "if defender near" to dodge up around the defender, and shoot!',
+      start: { x: 180, y: 330, heading: 0 },
+      cones: [],
+      defenders: [{ x: 380, y: 330 }],
+      goalie: null,
+      palette: ['move_2', 'if_defender_dodge', 'kick_center'],
+      solution: [
+        { type: 'move', steps: 2 },
+        {
+          type: 'if_defender_near',
+          thenBody: [
+            { type: 'turn', deg: -90 },
+            { type: 'move', steps: 2 },
+            { type: 'turn', deg: 90 },
+            { type: 'move', steps: 4 }
+          ],
+          elseBody: [{ type: 'move', steps: 3 }]
+        },
+        { type: 'kick', power: 7, corner: 'center' }
+      ]
+    },
+    {
+      id: 11, grades: 'Gr 7–9', concept: 'Functions', parBlocks: 4, requireRule: 'define_2x',
+      title: 'Double Dodge Function',
+      goal: 'Define a "dodge" function once and call it twice to beat both defenders, then score!',
+      start: { x: 130, y: 390, heading: 0 },
+      cones: [],
+      defenders: [{ x: 250, y: 390 }, { x: 490, y: 390 }],
+      goalie: null,
+      palette: ['define_dodge', 'call_dodge', 'kick_center'],
+      solution: [
+        {
+          type: 'define', name: 'dodge',
+          body: [
+            { type: 'turn', deg: -90 },
+            { type: 'move', steps: 2 },
+            { type: 'turn', deg: 90 },
+            { type: 'move', steps: 4 },
+            { type: 'turn', deg: 90 },
+            { type: 'move', steps: 2 },
+            { type: 'turn', deg: -90 }
+          ]
+        },
+        { type: 'call', name: 'dodge' },
+        { type: 'call', name: 'dodge' },
+        { type: 'kick', power: 7, corner: 'center' }
+      ]
+    },
+    {
+      id: 12, grades: 'Gr 7–9', concept: 'Combining & efficiency', parBlocks: 4,
+      title: 'Championship Final',
+      goal: 'Beat the cone, dodge the defender, and time your strike past the moving goalie! Fewest blocks earns 3 stars.',
+      start: { x: 150, y: 390, heading: 0 },
+      cones: [{ x: 270, y: 390 }],
+      defenders: [{ x: 450, y: 270 }],
+      goalie: { x: 796, y: 250, moving: true, minY: 246, maxY: 414, speed: 0.025, phase: 0.35 },
+      palette: ['dribble_wing', 'move_3', 'turn_right', 'kick_right', 'kick_left'],
+      solution: [
+        { type: 'dribble_to', x: 350, y: 450 },
+        { type: 'dribble_to', x: 560, y: 410 },
+        { type: 'kick', power: 7, corner: 'right' }
+      ]
+    }
+  ];
+
+  var PALETTE_DEFS = {
+    move_2: { label: 'Move Forward 2', block: { type: 'move', steps: 2 }, color: '#14B8A6' },
+    move_3: { label: 'Move Forward 3', block: { type: 'move', steps: 3 }, color: '#14B8A6' },
+    move_4: { label: 'Move Forward 4', block: { type: 'move', steps: 4 }, color: '#14B8A6' },
+    move_5: { label: 'Move Forward 5', block: { type: 'move', steps: 5 }, color: '#14B8A6' },
+    turn_left: { label: 'Turn Left 90°', block: { type: 'turn', deg: -90 }, color: '#FFC233' },
+    turn_right: { label: 'Turn Right 90°', block: { type: 'turn', deg: 90 }, color: '#FFC233' },
+    turn_45: { label: 'Turn 45°', block: { type: 'turn', deg: 45 }, color: '#FFC233' },
+    turn_neg45: { label: 'Turn -45°', block: { type: 'turn', deg: -45 }, color: '#FFC233' },
+    kick_ahead: { label: 'Kick Forward', block: { type: 'kick', power: 7, corner: 'ahead' }, color: '#FF5A1F' },
+    kick_left: { label: 'Kick Top-Left Corner', block: { type: 'kick', power: 7, corner: 'left' }, color: '#FF5A1F' },
+    kick_center: { label: 'Kick Center Goal', block: { type: 'kick', power: 7, corner: 'center' }, color: '#FF5A1F' },
+    kick_right: { label: 'Kick Bottom-Right Corner', block: { type: 'kick', power: 7, corner: 'right' }, color: '#FF5A1F' },
+    dribble_wing: { label: 'Dribble to Wing Spot', block: { type: 'dribble_to', x: 560, y: 410 }, color: '#1FA463' },
+    repeat_2_slalom: {
+      label: 'Repeat 2× { Slalom Around Cone }',
+      block: {
+        type: 'repeat', times: 2,
+        body: [
+          { type: 'turn', deg: -90 }, { type: 'move', steps: 2 },
+          { type: 'turn', deg: 90 }, { type: 'move', steps: 4 },
+          { type: 'turn', deg: 90 }, { type: 'move', steps: 2 },
+          { type: 'turn', deg: -90 }
+        ]
+      },
+      color: '#8B6CF6'
+    },
+    if_defender_dodge: {
+      label: 'If Defender Near → Dodge Up',
+      block: {
+        type: 'if_defender_near',
+        thenBody: [
+          { type: 'turn', deg: -90 }, { type: 'move', steps: 2 },
+          { type: 'turn', deg: 90 }, { type: 'move', steps: 4 }
+        ],
+        elseBody: [{ type: 'move', steps: 3 }]
+      },
+      color: '#8B6CF6'
+    },
+    define_dodge: {
+      label: 'Define dodge { Go Around }',
+      block: {
+        type: 'define', name: 'dodge',
+        body: [
+          { type: 'turn', deg: -90 }, { type: 'move', steps: 2 },
+          { type: 'turn', deg: 90 }, { type: 'move', steps: 4 },
+          { type: 'turn', deg: 90 }, { type: 'move', steps: 2 },
+          { type: 'turn', deg: -90 }
+        ]
+      },
+      color: '#8B6CF6'
+    },
+    call_dodge: { label: 'Do dodge', block: { type: 'call', name: 'dodge' }, color: '#1FA463' }
+  };
+
+  function blockLabel(b) {
+    if (!b) return '';
+    if (b.type === 'move') return 'Move Forward ' + (b.steps || 1);
+    if (b.type === 'turn') return b.deg === -90 ? 'Turn Left 90°' : (b.deg === 90 ? 'Turn Right 90°' : 'Turn ' + b.deg + '°');
+    if (b.type === 'kick') return 'Kick (' + (b.corner || 'ahead') + ')';
+    if (b.type === 'dribble_to') return 'Dribble to (' + b.x + ', ' + b.y + ')';
+    if (b.type === 'repeat') return 'Repeat ' + b.times + '× { Slalom }';
+    if (b.type === 'if_defender_near') return 'If Defender Near → Dodge Up';
+    if (b.type === 'define') return 'Define ' + b.name + ' { Go Around }';
+    if (b.type === 'call') return 'Do ' + b.name;
+    return b.type;
+  }
+
+  function verifyAllLevels() {
+    return LEVELS.map(function(lv) {
+      var sim = simulateLevel(lv, lv.solution);
+      return { id: lv.id, title: lv.title, pass: sim.pass, stars: sim.stars, outcome: sim.outcome, reason: sim.reason };
+    });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      LEVELS: LEVELS,
+      simulateLevel: simulateLevel,
+      verifyAllLevels: verifyAllLevels
+    };
+    if (typeof window === 'undefined') return;
+  }
+
+  // --- Browser & Phaser 3 Pitch ---
+  var PROGRESS_KEY = 'thinkaRoboSoccer_progress';
+  var LB_KEY = 'thinkaLeaderboard_robosoccer';
+  var REPORT_KEY = 'thinkaReport_robosoccer';
+
+  var isRace = /[?&]race=1/.test(root.location ? root.location.search : '');
+
+  var state = {
+    levelIdx: 0,
+    blocks: [],
+    completed: {}, // levelId -> stars
+    sim: null,
+    animTick: 0,
+    playing: false,
+    showMissTrace: false,
+    confetti: [],
+    raceActive: false,
+    raceSeconds: 90,
+    raceGoals: 0,
+    raceTimer: 0
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function getGrade() {
+    try {
+      return root.localStorage.getItem('thinkaGrade') || 'Grade 5';
+    } catch (e) { return 'Grade 5'; }
+  }
+
+  function getStudentName() {
+    try {
+      return root.localStorage.getItem('thinkaStudentName') || 'Striker';
+    } catch (e) { return 'Striker'; }
+  }
+
+  function loadProgress() {
+    try {
+      var raw = root.localStorage.getItem(PROGRESS_KEY);
+      if (raw) state.completed = JSON.parse(raw) || {};
+    } catch (e) {}
+  }
+
+  function saveProgress() {
+    try {
+      root.localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.completed));
+      var totalStars = 0, done = 0, concepts = [];
+      LEVELS.forEach(function(lv) {
+        if (state.completed[lv.id]) {
+          done++;
+          totalStars += state.completed[lv.id];
+          if (concepts.indexOf(lv.concept) === -1) concepts.push(lv.concept);
+        }
+      });
+      // Parent report
+      var rep = 'Robo-Soccer: ' + done + '/12 levels completed, ' + totalStars + ' stars' +
+        (concepts.length ? ' — Learned: ' + concepts.slice(0, 4).join(', ') : '') + '.';
+      root.localStorage.setItem(REPORT_KEY, rep);
+
+      // Per-grade leaderboard
+      var lb = JSON.parse(root.localStorage.getItem(LB_KEY) || '{}');
+      var g = getGrade();
+      var board = lb[g] || [];
+      var name = getStudentName();
+      var existing = board.filter(function(r) { return r.name !== name; });
+      existing.push({
+        name: name,
+        grade: g,
+        stars: totalStars,
+        levels: done,
+        raceGoals: state.raceGoals,
+        updatedAt: new Date().toISOString()
+      });
+      existing.sort(function(a, b) { return (b.stars - a.stars) || (b.raceGoals - a.raceGoals); });
+      lb[g] = existing.slice(0, 20);
+      root.localStorage.setItem(LB_KEY, JSON.stringify(lb));
+    } catch (e) {}
+  }
+
+  function setFeedback(text, kind) {
+    var el = $('rsFeedback');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'rs-feedback' + (kind ? ' ' + kind : '');
+  }
+
+  function renderDots() {
+    var box = $('rsLevels');
+    if (!box) return;
+    box.innerHTML = '';
+    LEVELS.forEach(function(lv, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rs-dot' + (state.levelIdx === idx ? ' active' : '') + (state.completed[lv.id] ? ' done' : '');
+      btn.textContent = String(lv.id);
+      btn.title = 'Level ' + lv.id + ': ' + lv.title;
+      btn.onclick = function() { selectLevel(idx); };
+      box.appendChild(btn);
+    });
+  }
+
+  function renderPalette() {
+    var pal = $('rsPalette');
+    if (!pal) return;
+    pal.innerHTML = '';
+    var lv = LEVELS[state.levelIdx];
+    (lv.palette || []).forEach(function(k) {
+      var def = PALETTE_DEFS[k];
+      if (!def) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rs-chip';
+      btn.style.borderLeftColor = def.color;
+      btn.textContent = '+ ' + def.label;
+      btn.onclick = function() {
+        if (root.ThinkaSynth) root.ThinkaSynth.unlock();
+        state.blocks.push(JSON.parse(JSON.stringify(def.block)));
+        renderProgram();
+      };
+      pal.appendChild(btn);
+    });
+  }
+
+  function renderProgram() {
+    var list = $('rsProgram');
+    if (!list) return;
+    list.innerHTML = '';
+    if (state.blocks.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'rs-empty';
+      empty.textContent = 'Tap soccer blocks above to plan your dribble and shot!';
+      list.appendChild(empty);
+      return;
+    }
+    state.blocks.forEach(function(b, idx) {
+      var row = document.createElement('div');
+      row.className = 'rs-block';
+      var lbl = document.createElement('span');
+      lbl.textContent = (idx + 1) + '. ' + blockLabel(b);
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'rs-rm';
+      rm.textContent = '×';
+      rm.onclick = function() {
+        state.blocks.splice(idx, 1);
+        renderProgram();
+      };
+      row.appendChild(lbl);
+      row.appendChild(rm);
+      list.appendChild(row);
+    });
+  }
+
+  function selectLevel(idx) {
+    state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    state.blocks = [];
+    state.sim = null;
+    state.playing = false;
+    state.animTick = 0;
+    state.showMissTrace = false;
+    var lv = LEVELS[state.levelIdx];
+    if ($('rsGradeBadge')) $('rsGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
+    if ($('rsGoalTitle')) $('rsGoalTitle').textContent = 'Level ' + lv.id + ': ' + lv.title;
+    if ($('rsGoalText')) $('rsGoalText').textContent = lv.goal;
+    setFeedback('Build your play and press Run!', 'idle');
+    renderDots();
+    renderPalette();
+    renderProgram();
+  }
+
+  function loadSolution() {
+    var lv = LEVELS[state.levelIdx];
+    state.blocks = JSON.parse(JSON.stringify(lv.solution));
+    renderProgram();
+  }
+
+  function runProgram() {
+    if (root.ThinkaSynth) root.ThinkaSynth.unlock();
+    var lv = LEVELS[state.levelIdx];
+    var sim = simulateLevel(lv, state.blocks);
+    state.sim = sim;
+    state.animTick = 0;
+    state.playing = true;
+    state.showMissTrace = !sim.pass;
+
+    if (root.ThinkaSynth) root.ThinkaSynth.soccerKick();
+
+    if (sim.pass) {
+      var prev = state.completed[lv.id] || 0;
+      state.completed[lv.id] = Math.max(prev, sim.stars);
+      if (state.raceActive) {
+        state.raceGoals++;
+        if ($('rsRaceGoals')) $('rsRaceGoals').textContent = state.raceGoals + ' goals';
+      }
+      saveProgress();
+      renderDots();
+      setFeedback('GOOOAL! ' + sim.stars + '★ — ' + lv.title + ' complete!', 'pass');
+      for (var i = 0; i < 24; i++) {
+        state.confetti.push({
+          x: PITCH.goalX - 10, y: 260 + Math.random() * 140,
+          vx: -2 - Math.random() * 4, vy: (Math.random() - 0.5) * 6,
+          life: 1.0,
+          color: [0xFFC233, 0xFF5A1F, 0x14B8A6, 0x1FA463][i % 4]
+        });
+      }
+      if (root.ThinkaSynth) root.ThinkaSynth.soccerCheer();
+    } else {
+      setFeedback('Try again: ' + sim.reason, 'retry');
+      if (root.ThinkaSynth) root.ThinkaSynth.soccerBounce();
+    }
+    return sim;
+  }
+
+  function startRace() {
+    if (root.ThinkaSynth) {
+      root.ThinkaSynth.unlock();
+      root.ThinkaSynth.soccerWhistle();
+    }
+    state.raceActive = true;
+    state.raceSeconds = 90;
+    state.raceGoals = 0;
+    if ($('rsRaceTimer')) $('rsRaceTimer').textContent = '90s';
+    if ($('rsRaceGoals')) $('rsRaceGoals').textContent = '0 goals';
+    if (state.raceTimer) clearInterval(state.raceTimer);
+    state.raceTimer = setInterval(function() {
+      state.raceSeconds--;
+      if ($('rsRaceTimer')) $('rsRaceTimer').textContent = state.raceSeconds + 's';
+      if (state.raceSeconds <= 0) {
+        clearInterval(state.raceTimer);
+        state.raceActive = false;
+        saveProgress();
+        if (root.ThinkaSynth) root.ThinkaSynth.soccerWhistle();
+        setFeedback('Full time! Class Race finished with ' + state.raceGoals + ' goals!', 'pass');
+      }
+    }, 1000);
+  }
+
+  function mountStage() {
+    var container = $('rsStage');
+    if (!container || !root.ThinkaPhaser) return;
+    root.ThinkaPhaser.load(function(Phaser) {
+      if (!Phaser) {
+        container.innerHTML = '<div class="rs-fallback">This game needs a newer browser.</div>';
+        return;
+      }
+      var scene = {
+        key: 'RoboSoccerScene',
+        create: function() {
+          this.g = this.add.graphics();
+          this.titleTxt = this.add.text(PITCH.left, 24, 'THINKA STADIUM · ROBO-SOCCER', {
+            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+            fontSize: '20px', fontStyle: 'bold', color: '#FBF6EC'
+          });
+        },
+        update: function() {
+          var g = this.g;
+          var lv = LEVELS[state.levelIdx];
+          g.clear();
+
+          // Stadium surround
+          g.fillStyle(0x241C35, 1);
+          g.fillRoundedRect(0, 0, PITCH.W, PITCH.H, 16);
+
+          // Lush green pitch stripes
+          var stripeCount = 8;
+          var stripeW = (PITCH.right - PITCH.left) / stripeCount;
+          for (var s = 0; s < stripeCount; s++) {
+            g.fillStyle(s % 2 === 0 ? 0x1FA463 : 0x1B9358, 1);
+            g.fillRect(PITCH.left + s * stripeW, PITCH.top, stripeW + 1, PITCH.bottom - PITCH.top);
+          }
+
+          // Chalk lines
+          g.lineStyle(3, 0xFBF6EC, 0.92);
+          g.strokeRect(PITCH.left, PITCH.top, PITCH.right - PITCH.left, PITCH.bottom - PITCH.top);
+          var midX = (PITCH.left + PITCH.right) / 2;
+          g.lineBetween(midX, PITCH.top, midX, PITCH.bottom);
+          g.strokeCircle(midX, 330, 62);
+          g.fillStyle(0xFBF6EC, 1);
+          g.fillCircle(midX, 330, 5);
+          // Penalty box
+          g.strokeRect(PITCH.right - 150, 170, 150, 320);
+
+          // Goal net
+          g.fillStyle(0xFBF6EC, 0.25);
+          g.fillRect(PITCH.goalX, PITCH.goalTop, 36, PITCH.goalBottom - PITCH.goalTop);
+          g.lineStyle(4, 0xFFC233, 1);
+          g.strokeRect(PITCH.goalX, PITCH.goalTop, 36, PITCH.goalBottom - PITCH.goalTop);
+          g.lineStyle(1.5, 0xFBF6EC, 0.5);
+          for (var ny = PITCH.goalTop + 20; ny < PITCH.goalBottom; ny += 20) {
+            g.lineBetween(PITCH.goalX, ny, PITCH.goalX + 36, ny);
+          }
+
+          // Cones
+          (lv.cones || []).forEach(function(c) {
+            g.fillStyle(0x241C35, 0.35);
+            g.fillEllipse(c.x, c.y + 12, 30, 12);
+            g.fillStyle(0xFF5A1F, 1);
+            g.fillTriangle(c.x, c.y - 18, c.x - 15, c.y + 12, c.x + 15, c.y + 12);
+            g.lineStyle(2.5, 0x241C35, 1);
+            g.strokeTriangle(c.x, c.y - 18, c.x - 15, c.y + 12, c.x + 15, c.y + 12);
+            g.fillStyle(0xFBF6EC, 1);
+            g.fillRect(c.x - 7, c.y - 3, 14, 5);
+          });
+
+          // Defenders
+          (lv.defenders || []).forEach(function(d) {
+            g.fillStyle(0x241C35, 0.35);
+            g.fillEllipse(d.x, d.y + 18, 42, 16);
+            g.fillStyle(0x8B6CF6, 1);
+            g.fillRoundedRect(d.x - 20, d.y - 20, 40, 38, 10);
+            g.lineStyle(3, 0x241C35, 1);
+            g.strokeRoundedRect(d.x - 20, d.y - 20, 40, 38, 10);
+            g.fillStyle(0xFBF6EC, 1);
+            g.fillCircle(d.x - 7, d.y - 4, 4);
+            g.fillCircle(d.x + 7, d.y - 4, 4);
+          });
+
+          // Advance playback tick
+          var curTick = 0;
+          if (state.sim) {
+            if (state.playing) {
+              state.animTick = Math.min(state.sim.totalTicks, state.animTick + 1.5);
+              if (state.animTick >= state.sim.totalTicks) state.playing = false;
+            }
+            curTick = Math.floor(state.animTick);
+          }
+
+          // Goalie
+          if (lv.goalie) {
+            var gy = goalieYAt(lv.goalie, state.sim ? curTick : Math.floor(Date.now() / 40));
+            g.fillStyle(0xFFC233, 1);
+            g.fillRoundedRect(lv.goalie.x - 16, gy - 22, 32, 44, 10);
+            g.lineStyle(3, 0x241C35, 1);
+            g.strokeRoundedRect(lv.goalie.x - 16, gy - 22, 32, 44, 10);
+            g.fillStyle(0x241C35, 1);
+            g.fillCircle(lv.goalie.x - 5, gy - 6, 3.5);
+            g.fillCircle(lv.goalie.x - 5, gy + 6, 3.5);
+          }
+
+          // Path trace (jacaranda on miss, sun-gold on goal)
+          if (state.sim && state.sim.ballPath.length > 1) {
+            var traceColor = state.sim.pass ? 0xFFC233 : 0x8B6CF6;
+            g.lineStyle(4, traceColor, 0.85);
+            for (var i = 1; i < state.sim.ballPath.length; i += 2) {
+              var p0 = state.sim.ballPath[i - 1];
+              var p1 = state.sim.ballPath[i];
+              if (p1.tick <= curTick) {
+                g.lineBetween(p0.x, p0.y, p1.x, p1.y);
+              }
+            }
+          }
+
+          // Bot & ball current positions
+          var botPt = { x: lv.start.x, y: lv.start.y, heading: lv.start.heading };
+          var ballPt = { x: lv.start.x + 22 * Math.cos(lv.start.heading * Math.PI / 180), y: lv.start.y + 22 * Math.sin(lv.start.heading * Math.PI / 180) };
+          if (state.sim) {
+            for (var bp = 0; bp < state.sim.botPath.length; bp++) {
+              if (state.sim.botPath[bp].tick <= curTick) botPt = state.sim.botPath[bp];
+            }
+            for (var kp = 0; kp < state.sim.ballPath.length; kp++) {
+              if (state.sim.ballPath[kp].tick <= curTick) ballPt = state.sim.ballPath[kp];
+            }
+          }
+
+          // Thinka Striker Bot
+          g.fillStyle(0x241C35, 0.35);
+          g.fillEllipse(botPt.x, botPt.y + 20, 44, 16);
+          g.fillStyle(0xFF5A1F, 1);
+          g.fillRoundedRect(botPt.x - 22, botPt.y - 22, 44, 44, 12);
+          g.lineStyle(3, 0x241C35, 1);
+          g.strokeRoundedRect(botPt.x - 22, botPt.y - 22, 44, 44, 12);
+          // Heading visor
+          var hRad = botPt.heading * Math.PI / 180;
+          g.fillStyle(0xFBF6EC, 1);
+          g.fillCircle(botPt.x + Math.cos(hRad) * 9 - Math.sin(hRad) * 6, botPt.y + Math.sin(hRad) * 9 + Math.cos(hRad) * 6, 4);
+          g.fillCircle(botPt.x + Math.cos(hRad) * 9 + Math.sin(hRad) * 6, botPt.y + Math.sin(hRad) * 9 - Math.cos(hRad) * 6, 4);
+
+          // Soccer Ball
+          g.fillStyle(0xFBF6EC, 1);
+          g.fillCircle(ballPt.x, ballPt.y, 12);
+          g.lineStyle(2.5, 0x241C35, 1);
+          g.strokeCircle(ballPt.x, ballPt.y, 12);
+          g.fillStyle(0x241C35, 1);
+          g.fillCircle(ballPt.x, ballPt.y, 4.5);
+
+          // Goal confetti
+          for (var cf = state.confetti.length - 1; cf >= 0; cf--) {
+            var p = state.confetti[cf];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.02;
+            if (p.life <= 0) state.confetti.splice(cf, 1);
+            else {
+              g.fillStyle(p.color, p.life);
+              g.fillRect(p.x, p.y, 8, 8);
+            }
+          }
+        }
+      };
+
+      root.ThinkaPhaser.mount(container, {
+        width: PITCH.W,
+        height: PITCH.H,
+        backgroundColor: '#241C35',
+        scene: scene
+      });
+    });
+  }
+
+  function init() {
+    loadProgress();
+    if (isRace && $('rsRaceBar')) {
+      $('rsRaceBar').hidden = false;
+    }
+    if ($('rsRunBtn')) $('rsRunBtn').onclick = function() { runProgram(); };
+    if ($('rsResetBtn')) $('rsResetBtn').onclick = function() {
+      state.blocks = [];
+      state.sim = null;
+      state.playing = false;
+      state.showMissTrace = false;
+      renderProgram();
+      setFeedback('Pitch reset! Try a new play.', 'idle');
+    };
+    if ($('rsNextBtn')) $('rsNextBtn').onclick = function() {
+      selectLevel((state.levelIdx + 1) % LEVELS.length);
+    };
+    if ($('rsStartRaceBtn')) $('rsStartRaceBtn').onclick = function() { startRace(); };
+    if ($('rsSoundBtn')) {
+      $('rsSoundBtn').onclick = function() {
+        if (!root.ThinkaSynth) return;
+        var next = !root.ThinkaSynth.isMuted();
+        root.ThinkaSynth.setMuted(next);
+        $('rsSoundBtn').textContent = next ? 'Sound: Off' : 'Sound: On';
+      };
+    }
+    selectLevel(0);
+    mountStage();
+  }
+
+  root.ThinkaRoboSoccer = {
+    LEVELS: LEVELS,
+    simulateLevel: simulateLevel,
+    verifyAllLevels: verifyAllLevels,
+    selectLevel: selectLevel,
+    loadSolution: loadSolution,
+    runProgram: runProgram,
+    startRace: startRace,
+    getState: function() {
+      return {
+        levelIdx: state.levelIdx,
+        levelId: LEVELS[state.levelIdx].id,
+        isRace: isRace,
+        raceActive: state.raceActive,
+        raceGoals: state.raceGoals,
+        completedCount: Object.keys(state.completed).length
+      };
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

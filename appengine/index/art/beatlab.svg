@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72" role="img" aria-label="Beat Lab">
+  <rect x="4" y="4" width="64" height="64" rx="16" fill="#ECE6FF" stroke="#241C35" stroke-width="3"/>
+  <!-- Step pads -->
+  <rect x="12" y="44" width="10" height="10" rx="3" fill="#FF5A1F" stroke="#241C35" stroke-width="2"/>
+  <rect x="25" y="44" width="10" height="10" rx="3" fill="#FFC233" stroke="#241C35" stroke-width="2"/>
+  <rect x="38" y="44" width="10" height="10" rx="3" fill="#14B8A6" stroke="#241C35" stroke-width="2"/>
+  <rect x="51" y="44" width="10" height="10" rx="3" fill="#8B6CF6" stroke="#241C35" stroke-width="2"/>
+  <!-- Headphones arc -->
+  <path d="M21 31 A15 15 0 0 1 51 31" fill="none" stroke="#241C35" stroke-width="4" stroke-linecap="round"/>
+  <rect x="16" y="25" width="7" height="13" rx="3.5" fill="#FF5A1F" stroke="#241C35" stroke-width="2.5"/>
+  <rect x="49" y="25" width="7" height="13" rx="3.5" fill="#FF5A1F" stroke="#241C35" stroke-width="2.5"/>
+  <!-- Bot head -->
+  <rect x="25" y="21" width="22" height="18" rx="6" fill="#14B8A6" stroke="#241C35" stroke-width="2.5"/>
+  <circle cx="32" cy="29" r="2.5" fill="#FBF6EC"/>
+  <circle cx="40" cy="29" r="2.5" fill="#FBF6EC"/>
+  <path d="M32 34 Q36 37 40 34" fill="none" stroke="#FBF6EC" stroke-width="2" stroke-linecap="round"/>
+</svg>

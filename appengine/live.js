@@ -1133,6 +1133,25 @@
     }
   };
 
+  if ($('liveMovie2Tier')) {
+    var m2Sel = $('liveMovie2Tier');
+    var m2Note = $('liveMovie2TierNote');
+    try {
+      m2Sel.value = window.localStorage.getItem('thinkaMovie2TierOverride') || '';
+    } catch (e) {}
+    m2Sel.onchange = function() {
+      try {
+        if (m2Sel.value) {
+          window.localStorage.setItem('thinkaMovie2TierOverride', m2Sel.value);
+          if (m2Note) m2Note.textContent = 'Movie 2.0 locked to Tier ' + m2Sel.value + ' on this laptop.';
+        } else {
+          window.localStorage.removeItem('thinkaMovie2TierOverride');
+          if (m2Note) m2Note.textContent = 'Movie 2.0 set back to Auto (by grade).';
+        }
+      } catch (e) {}
+    };
+  }
+
   if ($('liveBotTourney')) {
     $('liveBotTourney').onclick = function() {
       if (togglePanel('liveBotTourneyPanel', $('liveBotTourney'))) {

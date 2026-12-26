@@ -130,6 +130,31 @@ for (const f of unregistered) {
     reason: f + ' defines grid levels but is not in build/level_sources.js'});
 }
 
+// Wave 3 Slice 1: Bot Factory (12 deterministic conveyor levels) & Movie 2.0 (28 guided missions).
+const BotFactory = require('../appengine/botfactory-phaser.js');
+const bfResults = BotFactory.verifyAllLevels();
+const bfRow = {label: 'Bot Factory (appengine/botfactory-phaser.js)', tracks: 1, levels: bfResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of bfResults) {
+  total++;
+  if (!r.pass) {
+    bfRow.unsolvable++;
+    failures.push({source: 'botfactory', track: 'levels', level: 'L' + r.id, kind: 'unsolvable', reason: r.ruleMissing || JSON.stringify(r.diffs)});
+  }
+}
+summary.push(bfRow);
+
+const Movie2 = require('../appengine/movie2-phaser.js');
+const m2Results = Movie2.verifyAllMissions();
+const m2Row = {label: 'Movie 2.0 missions (appengine/movie2-phaser.js)', tracks: 3, levels: m2Results.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of m2Results) {
+  total++;
+  if (!r.pass) {
+    m2Row.unsolvable++;
+    failures.push({source: 'movie2', track: 'tier-' + r.tier, level: r.id, kind: 'unsolvable', reason: 'mission solution did not pass checker'});
+  }
+}
+summary.push(m2Row);
+
 // The Blockly Maze's own structural, toolbox and solution checks.
 const maze = spawnSync(process.execPath, [path.join(__dirname, 'test_maze_levels.js')], {encoding: 'utf8'});
 const mazeLine = ((maze.stdout || '').trim().split('\n').pop() || '').trim();

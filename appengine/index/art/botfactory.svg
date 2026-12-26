@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72" role="img" aria-label="Bot Factory">
+  <rect x="4" y="4" width="64" height="64" rx="16" fill="#FFF3CC" stroke="#241C35" stroke-width="3"/>
+  <!-- Conveyor belt -->
+  <rect x="10" y="50" width="52" height="10" rx="5" fill="#241C35"/>
+  <circle cx="17" cy="55" r="3" fill="#FFC233"/>
+  <circle cx="36" cy="55" r="3" fill="#FFC233"/>
+  <circle cx="55" cy="55" r="3" fill="#FFC233"/>
+  <!-- Robot arm -->
+  <path d="M22 10 L22 20 L30 24" fill="none" stroke="#241C35" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22" cy="19" r="3.5" fill="#FF5A1F" stroke="#241C35" stroke-width="2"/>
+  <!-- Cute bot on belt -->
+  <rect x="24" y="25" width="24" height="22" rx="6" fill="#14B8A6" stroke="#241C35" stroke-width="3"/>
+  <line x1="36" y1="25" x2="36" y2="19" stroke="#241C35" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="36" cy="17" r="3" fill="#FFC233" stroke="#241C35" stroke-width="2"/>
+  <circle cx="31" cy="34" r="3" fill="#FBF6EC" stroke="#241C35" stroke-width="1.5"/>
+  <circle cx="41" cy="34" r="3" fill="#FBF6EC" stroke="#241C35" stroke-width="1.5"/>
+  <circle cx="31" cy="34" r="1.2" fill="#241C35"/>
+  <circle cx="41" cy="34" r="1.2" fill="#241C35"/>
+  <path d="M31 41 Q36 44 41 41" fill="none" stroke="#241C35" stroke-width="2" stroke-linecap="round"/>
+</svg>

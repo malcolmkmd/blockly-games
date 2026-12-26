@@ -1,0 +1,895 @@
+/**
+ * Bot Factory — Grades 1–4 Phaser 3 Canvas 2D conveyor-belt coding game.
+ * 12 deterministically solvable levels + Free Build sandbox.
+ * Exports window.ThinkaBotFactory in browser and module.exports in Node for make test-levels.
+ */
+'use strict';
+
+(function(root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(null);
+  } else {
+    root.ThinkaBotFactory = factory(root);
+  }
+}(typeof self !== 'undefined' ? self : this, function(win) {
+  var STAGE_W = 1366;
+  var STAGE_H = 768;
+
+  function blankBot(overrides) {
+    return Object.assign({
+      colour: 'raw',      // raw | ember | teal | gold
+      bolts: 0,
+      coatedBolts: 0,     // bolts added BEFORE paint get painted over!
+      sticker: 'none',    // none | star | circle | heart
+      eyes: 'none',       // none | happy | star | sleepy
+      box: 'none'         // none | standard | gold | teal
+    }, overrides || {});
+  }
+
+  // -------------------------------------------------------------------------
+  // 12 deterministically solvable levels + known solutions
+  // -------------------------------------------------------------------------
+  var LEVELS = [
+    {
+      id: 1, grades: '1–2', concept: 'sequencing', par: 1,
+      title: 'First Coat',
+      goal: 'Paint one bot ember.',
+      hint: 'Snap Paint → Ember, then press Run Belt.',
+      inputs: [blankBot()],
+      targets: [blankBot({colour: 'ember'})],
+      solution: [{type: 'paint', colour: 'ember'}]
+    },
+    {
+      id: 2, grades: '1–2', concept: 'sequencing', par: 2,
+      title: 'Paint & Pack',
+      goal: 'Paint the bot teal, then pack it in a box.',
+      hint: 'Snap Paint → Teal, then Pack in Box.',
+      inputs: [blankBot()],
+      targets: [blankBot({colour: 'teal', box: 'standard'})],
+      solution: [{type: 'paint', colour: 'teal'}, {type: 'pack', box: 'standard'}]
+    },
+    {
+      id: 3, grades: '1–2', concept: 'sequencing', par: 3,
+      title: 'Golden Star Eyes',
+      goal: 'Paint gold, add star eyes, and pack in a box.',
+      hint: 'Paint → Gold, Add Eyes → Star, Pack in Box.',
+      inputs: [blankBot()],
+      targets: [blankBot({colour: 'gold', eyes: 'star', box: 'standard'})],
+      solution: [
+        {type: 'paint', colour: 'gold'},
+        {type: 'eyes', eyes: 'star'},
+        {type: 'pack', box: 'standard'}
+      ]
+    },
+    {
+      id: 4, grades: '1–2', concept: 'order', par: 4,
+      title: 'Order Matters!',
+      goal: 'Add 1 bolt BEFORE painting ember (so the bolt gets coated), then add a heart sticker and pack.',
+      hint: 'Bolt first, then Paint Ember, then Heart Sticker, then Pack.',
+      inputs: [blankBot()],
+      targets: [blankBot({colour: 'ember', bolts: 1, coatedBolts: 1, sticker: 'heart', box: 'standard'})],
+      solution: [
+        {type: 'bolt'},
+        {type: 'paint', colour: 'ember'},
+        {type: 'sticker', sticker: 'heart'},
+        {type: 'pack', box: 'standard'}
+      ]
+    },
+    {
+      id: 5, grades: '1–2', concept: 'planning', par: 4,
+      title: '4-Step Custom Bot',
+      goal: 'Match the order card: teal paint, happy eyes, circle sticker, and pack in a box.',
+      hint: 'Paint Teal → Happy Eyes → Circle Sticker → Pack.',
+      inputs: [blankBot()],
+      targets: [blankBot({colour: 'teal', eyes: 'happy', sticker: 'circle', box: 'standard'})],
+      solution: [
+        {type: 'paint', colour: 'teal'},
+        {type: 'eyes', eyes: 'happy'},
+        {type: 'sticker', sticker: 'circle'},
+        {type: 'pack', box: 'standard'}
+      ]
+    },
+    {
+      id: 6, grades: '3', concept: 'loops', par: 2, requireRepeat: true,
+      title: 'Triple Bolts',
+      goal: 'Use Repeat 3 to add 3 bolts to the bot.',
+      hint: 'Snap Repeat (3× Add Bolt).',
+      inputs: [blankBot({colour: 'teal'})],
+      targets: [blankBot({colour: 'teal', bolts: 3})],
+      solution: [{type: 'repeat', count: 3, body: [{type: 'bolt'}]}]
+    },
+    {
+      id: 7, grades: '3', concept: 'loops', par: 4, requireRepeat: true,
+      title: 'Assembly Line ×3',
+      goal: 'Use Repeat 3 to paint 3 bots teal with star stickers and move the belt.',
+      hint: 'Use Repeat 3 with Paint Teal, Star Sticker, and Move Belt.',
+      inputs: [blankBot(), blankBot(), blankBot()],
+      targets: [
+        blankBot({colour: 'teal', sticker: 'star'}),
+        blankBot({colour: 'teal', sticker: 'star'}),
+        blankBot({colour: 'teal', sticker: 'star'})
+      ],
+      solution: [{
+        type: 'repeat', count: 3,
+        body: [
+          {type: 'paint', colour: 'teal'},
+          {type: 'sticker', sticker: 'star'},
+          {type: 'move'}
+        ]
+      }]
+    },
+    {
+      id: 8, grades: '3', concept: 'debugging', par: 3,
+      title: 'Fix-it! Buggy Belt',
+      goal: 'The belt program has 1 wrong step! Fix it so the bot is teal with happy eyes and packed.',
+      hint: 'Change Paint Ember to Paint Teal.',
+      inputs: [blankBot()],
+      targets: [blankBot({colour: 'teal', eyes: 'happy', box: 'standard'})],
+      preloaded: [
+        {type: 'paint', colour: 'ember'},
+        {type: 'eyes', eyes: 'happy'},
+        {type: 'pack', box: 'standard'}
+      ],
+      solution: [
+        {type: 'paint', colour: 'teal'},
+        {type: 'eyes', eyes: 'happy'},
+        {type: 'pack', box: 'standard'}
+      ]
+    },
+    {
+      id: 9, grades: '4', concept: 'if-else', par: 4, requireIf: true,
+      title: 'Colour Sensor',
+      goal: 'Two bots arrive. Teal bots get a star sticker; ember bots get a circle sticker.',
+      hint: 'Use Repeat 2 with If colour is teal → Star Sticker else → Circle Sticker, then Move Belt.',
+      inputs: [blankBot({colour: 'teal'}), blankBot({colour: 'ember'})],
+      targets: [
+        blankBot({colour: 'teal', sticker: 'star'}),
+        blankBot({colour: 'ember', sticker: 'circle'})
+      ],
+      solution: [{
+        type: 'repeat', count: 2,
+        body: [
+          {type: 'if_else', cond: 'is_teal', thenAct: {type: 'sticker', sticker: 'star'}, elseAct: {type: 'sticker', sticker: 'circle'}},
+          {type: 'move'}
+        ]
+      }]
+    },
+    {
+      id: 10, grades: '4', concept: 'if-else', par: 4, requireIf: true,
+      title: 'Smart Box Sorter',
+      goal: 'Sort 4 bots: pack teal bots into gold boxes and ember bots into teal boxes.',
+      hint: 'Repeat 4: If colour is teal → Pack Gold Box else → Pack Teal Box, then Move Belt.',
+      inputs: [
+        blankBot({colour: 'teal'}),
+        blankBot({colour: 'ember'}),
+        blankBot({colour: 'teal'}),
+        blankBot({colour: 'ember'})
+      ],
+      targets: [
+        blankBot({colour: 'teal', box: 'gold'}),
+        blankBot({colour: 'ember', box: 'teal'}),
+        blankBot({colour: 'teal', box: 'gold'}),
+        blankBot({colour: 'ember', box: 'teal'})
+      ],
+      solution: [{
+        type: 'repeat', count: 4,
+        body: [
+          {type: 'if_else', cond: 'is_teal', thenAct: {type: 'pack', box: 'gold'}, elseAct: {type: 'pack', box: 'teal'}},
+          {type: 'move'}
+        ]
+      }]
+    },
+    {
+      id: 11, grades: '4', concept: 'loop-if', par: 4, requireRepeat: true, requireIf: true,
+      title: 'Eye Inspector',
+      goal: 'Check all 3 bots: if a bot has no eyes, add star eyes.',
+      hint: 'Repeat 3: If has no eyes → Add Star Eyes, then Move Belt.',
+      inputs: [
+        blankBot({colour: 'gold', eyes: 'none'}),
+        blankBot({colour: 'teal', eyes: 'happy'}),
+        blankBot({colour: 'ember', eyes: 'none'})
+      ],
+      targets: [
+        blankBot({colour: 'gold', eyes: 'star'}),
+        blankBot({colour: 'teal', eyes: 'happy'}),
+        blankBot({colour: 'ember', eyes: 'star'})
+      ],
+      solution: [{
+        type: 'repeat', count: 3,
+        body: [
+          {type: 'if_else', cond: 'no_eyes', thenAct: {type: 'eyes', eyes: 'star'}, elseAct: {type: 'noop'}},
+          {type: 'move'}
+        ]
+      }]
+    },
+    {
+      id: 12, grades: '4', concept: 'efficiency', par: 5, requireRepeat: true, requireIf: true,
+      title: 'Big 5-Bot Order',
+      goal: 'Finish 5 mixed bots! Teal → star sticker, non-teal → heart sticker, add happy eyes if missing, and pack. Fewest blocks wins a bonus star!',
+      hint: 'Repeat 5: If colour is teal → Star else → Heart, If no eyes → Happy Eyes, Pack, Move Belt.',
+      inputs: [
+        blankBot({colour: 'teal', eyes: 'none'}),
+        blankBot({colour: 'ember', eyes: 'sleepy'}),
+        blankBot({colour: 'teal', eyes: 'star'}),
+        blankBot({colour: 'gold', eyes: 'none'}),
+        blankBot({colour: 'teal', eyes: 'none'})
+      ],
+      targets: [
+        blankBot({colour: 'teal', eyes: 'happy', sticker: 'star', box: 'standard'}),
+        blankBot({colour: 'ember', eyes: 'sleepy', sticker: 'heart', box: 'standard'}),
+        blankBot({colour: 'teal', eyes: 'star', sticker: 'star', box: 'standard'}),
+        blankBot({colour: 'gold', eyes: 'happy', sticker: 'heart', box: 'standard'}),
+        blankBot({colour: 'teal', eyes: 'happy', sticker: 'star', box: 'standard'})
+      ],
+      solution: [{
+        type: 'repeat', count: 5,
+        body: [
+          {type: 'if_else', cond: 'is_teal', thenAct: {type: 'sticker', sticker: 'star'}, elseAct: {type: 'sticker', sticker: 'heart'}},
+          {type: 'if_else', cond: 'no_eyes', thenAct: {type: 'eyes', eyes: 'happy'}, elseAct: {type: 'noop'}},
+          {type: 'pack', box: 'standard'},
+          {type: 'move'}
+        ]
+      }]
+    }
+  ];
+
+  function countBlocks(program) {
+    var n = 0;
+    (program || []).forEach(function(step) {
+      n++;
+      if (step.type === 'repeat' && Array.isArray(step.body)) {
+        n += countBlocks(step.body);
+      }
+    });
+    return n;
+  }
+
+  function evalCond(bot, cond) {
+    if (cond === 'is_teal') return bot.colour === 'teal';
+    if (cond === 'is_ember') return bot.colour === 'ember';
+    if (cond === 'has_sticker') return bot.sticker !== 'none';
+    if (cond === 'no_eyes') return bot.eyes === 'none';
+    return false;
+  }
+
+  function simulateLevel(level, program) {
+    var bots = level.inputs.map(function(b) { return Object.assign({}, b); });
+    var idx = 0;
+    var trace = [];
+    var usedRepeat = false;
+    var usedIf = false;
+
+    function applyAction(step) {
+      if (!step || step.type === 'noop') return;
+      var bot = bots[Math.min(idx, bots.length - 1)];
+      if (!bot) return;
+      if (step.type === 'paint') {
+        bot.colour = step.colour || 'ember';
+        // Paint coats any bolts already on the bot!
+        bot.coatedBolts = bot.bolts;
+        trace.push({botIdx: idx, action: 'paint', val: bot.colour});
+      } else if (step.type === 'bolt') {
+        bot.bolts++;
+        trace.push({botIdx: idx, action: 'bolt', val: bot.bolts});
+      } else if (step.type === 'sticker') {
+        bot.sticker = step.sticker || 'star';
+        trace.push({botIdx: idx, action: 'sticker', val: bot.sticker});
+      } else if (step.type === 'eyes') {
+        bot.eyes = step.eyes || 'happy';
+        trace.push({botIdx: idx, action: 'eyes', val: bot.eyes});
+      } else if (step.type === 'pack') {
+        bot.box = step.box || 'standard';
+        trace.push({botIdx: idx, action: 'pack', val: bot.box});
+      } else if (step.type === 'move') {
+        if (idx < bots.length - 1) idx++;
+        trace.push({botIdx: idx, action: 'move'});
+      } else if (step.type === 'repeat') {
+        usedRepeat = true;
+        var times = Math.max(1, Math.min(8, Number(step.count) || 2));
+        for (var r = 0; r < times; r++) {
+          (step.body || []).forEach(applyAction);
+        }
+      } else if (step.type === 'if_else') {
+        usedIf = true;
+        if (evalCond(bot, step.cond)) {
+          applyAction(step.thenAct);
+        } else {
+          applyAction(step.elseAct);
+        }
+      }
+    }
+
+    (program || []).forEach(applyAction);
+
+    // Compare each bot against target, recording exact diffs
+    var diffs = [];
+    for (var i = 0; i < level.targets.length; i++) {
+      var got = bots[i] || blankBot();
+      var want = level.targets[i];
+      var d = [];
+      if (got.colour !== want.colour) d.push('colour (' + got.colour + ' → ' + want.colour + ')');
+      if (got.bolts !== want.bolts) d.push('bolts (' + got.bolts + ' → ' + want.bolts + ')');
+      if (got.coatedBolts !== want.coatedBolts) d.push('bolt order (bolt before paint!)');
+      if (got.sticker !== want.sticker) d.push('sticker (' + got.sticker + ' → ' + want.sticker + ')');
+      if (got.eyes !== want.eyes) d.push('eyes (' + got.eyes + ' → ' + want.eyes + ')');
+      if (got.box !== want.box) d.push('box (' + got.box + ' → ' + want.box + ')');
+      if (d.length) diffs.push({botIdx: i, fields: d});
+    }
+
+    var ruleMissing = '';
+    if (level.requireRepeat && !usedRepeat) ruleMissing = 'Use a Repeat block for this level.';
+    if (level.requireIf && !usedIf) ruleMissing = 'Use an If/Else sensor block for this level.';
+
+    var blocks = countBlocks(program);
+    var pass = diffs.length === 0 && !ruleMissing;
+    var stars = 0;
+    if (pass) {
+      stars = blocks <= level.par ? 3 : blocks <= level.par + 2 ? 2 : 1;
+    }
+    return {
+      pass: pass,
+      bots: bots,
+      diffs: diffs,
+      ruleMissing: ruleMissing,
+      blocks: blocks,
+      stars: stars,
+      trace: trace
+    };
+  }
+
+  function verifyAllLevels() {
+    return LEVELS.map(function(lvl) {
+      var r = simulateLevel(lvl, lvl.solution);
+      return {id: lvl.id, title: lvl.title, pass: r.pass, stars: r.stars, diffs: r.diffs, ruleMissing: r.ruleMissing};
+    });
+  }
+
+  if (!win) {
+    return {
+      LEVELS: LEVELS,
+      blankBot: blankBot,
+      simulateLevel: simulateLevel,
+      verifyAllLevels: verifyAllLevels
+    };
+  }
+
+  // =========================================================================
+  // Browser + Phaser 3 Conveyor Workshop
+  // =========================================================================
+  var COLOURS = {
+    raw: 0xE6DBC6,
+    ember: 0xFF5A1F,
+    teal: 0x14B8A6,
+    gold: 0xFFC233
+  };
+
+  var PALETTE = [
+    {label: '🎨 Paint', cls: 'paint', def: {type: 'paint', colour: 'ember'}},
+    {label: '🔩 Add Bolt', cls: 'part', def: {type: 'bolt'}},
+    {label: '⭐ Sticker', cls: 'part', def: {type: 'sticker', sticker: 'star'}},
+    {label: '👀 Eyes', cls: 'part', def: {type: 'eyes', eyes: 'happy'}},
+    {label: '📦 Pack Box', cls: 'belt', def: {type: 'pack', box: 'standard'}},
+    {label: '➡️ Move Belt', cls: 'belt', def: {type: 'move'}},
+    {label: '🔁 Repeat ×3', cls: 'ctrl', def: {type: 'repeat', count: 3, body: [{type: 'bolt'}]}},
+    {label: '🔍 If / Else', cls: 'ctrl', def: {type: 'if_else', cond: 'is_teal', thenAct: {type: 'sticker', sticker: 'star'}, elseAct: {type: 'sticker', sticker: 'circle'}}}
+  ];
+
+  var game = {
+    levelIdx: 0,
+    freeBuild: false,
+    program: [],
+    bots: [],
+    targets: [],
+    diffs: [],
+    beltOffset: 0,
+    animating: false,
+    armActive: '',
+    armTimer: 0,
+    ready: false,
+    startedAt: Date.now(),
+    progress: {}
+  };
+
+  function $(id) { return win.document.getElementById(id); }
+
+  function loadProgress() {
+    try {
+      game.progress = JSON.parse(win.localStorage.getItem('thinkaBotFactory_prog') || '{}') || {};
+    } catch (e) { game.progress = {}; }
+  }
+
+  function saveProgress(lvlId, stars, blocks, ms) {
+    var prev = game.progress[lvlId] || {stars: 0, blocks: 999, ms: 999999};
+    game.progress[lvlId] = {
+      stars: Math.max(prev.stars, stars),
+      blocks: Math.min(prev.blocks, blocks),
+      ms: Math.min(prev.ms, ms)
+    };
+    try {
+      win.localStorage.setItem('thinkaBotFactory_prog', JSON.stringify(game.progress));
+      win.localStorage.setItem('botfactory' + lvlId, JSON.stringify(game.progress[lvlId]));
+
+      // Per-grade leaderboard (levels only, never sandbox)
+      var totalStars = 0, levelsDone = 0, bestEffBlocks = 99, totalMs = 0;
+      Object.keys(game.progress).forEach(function(k) {
+        levelsDone++;
+        totalStars += game.progress[k].stars || 0;
+        totalMs += game.progress[k].ms || 0;
+        if (Number(k) === 12) bestEffBlocks = game.progress[k].blocks;
+      });
+      var grade = (win.ThinkaClass && win.ThinkaClass.session && Number(win.ThinkaClass.session.grade)) || 3;
+      var name = (win.ThinkaClass && win.ThinkaClass.session && win.ThinkaClass.session.name) || 'Student';
+      var lb = JSON.parse(win.localStorage.getItem('thinkaLeaderboard_botfactory') || '[]');
+      var entry = {grade: grade, name: name, stars: totalStars, effBlocks: bestEffBlocks, ms: totalMs};
+      var found = false;
+      for (var i = 0; i < lb.length; i++) {
+        if (lb[i].name === name && lb[i].grade === grade) { lb[i] = entry; found = true; break; }
+      }
+      if (!found) lb.push(entry);
+      lb.sort(function(a, b) {
+        return (b.stars - a.stars) || (a.effBlocks - b.effBlocks) || (a.ms - b.ms);
+      });
+      win.localStorage.setItem('thinkaLeaderboard_botfactory', JSON.stringify(lb.slice(0, 30)));
+
+      // Parent report summary
+      var learned = [];
+      if (levelsDone >= 1) learned.push('sequencing');
+      if (levelsDone >= 6) learned.push('loops');
+      if (levelsDone >= 9) learned.push('if-else');
+      win.localStorage.setItem('thinkaReport_botfactory', JSON.stringify({
+        levelsDone: levelsDone,
+        totalLevels: LEVELS.length,
+        stars: totalStars,
+        learned: learned,
+        summary: 'Bot Factory: ' + levelsDone + '/12 levels · ' + totalStars + ' stars · Learned: ' + learned.join(' / ')
+      }));
+    } catch (e) {}
+    updateStats();
+  }
+
+  function updateStats() {
+    var total = 0;
+    Object.keys(game.progress).forEach(function(k) { total += game.progress[k].stars || 0; });
+    var el = $('bfStarsStat');
+    if (el) el.textContent = 'Stars: ' + total + ' / ' + (LEVELS.length * 3);
+    var par = $('bfParStat');
+    if (par) {
+      if (game.freeBuild) par.textContent = 'Free Build';
+      else par.textContent = '3-Star Par: ≤ ' + LEVELS[game.levelIdx].par + ' blocks';
+    }
+  }
+
+  function setFeedback(text, mode) {
+    var box = $('bfFeedback');
+    var txt = $('bfFeedbackText');
+    if (txt) txt.textContent = text;
+    if (box) box.className = 'bf-feedback' + (mode ? ' ' + mode : '');
+  }
+
+  function renderDots() {
+    var nav = $('bfLevelDots');
+    if (!nav) return;
+    nav.innerHTML = '';
+    LEVELS.forEach(function(lvl, idx) {
+      var b = win.document.createElement('button');
+      b.type = 'button';
+      b.className = 'bf-dot' + (!game.freeBuild && game.levelIdx === idx ? ' active' : '') +
+        (game.progress[lvl.id] ? ' done' : '');
+      b.textContent = String(lvl.id);
+      b.title = 'Level ' + lvl.id + ': ' + lvl.title;
+      b.onclick = function() { loadLevel(idx, false); };
+      nav.appendChild(b);
+    });
+    var fb = win.document.createElement('button');
+    fb.type = 'button';
+    fb.className = 'bf-dot free' + (game.freeBuild ? ' active' : '');
+    fb.textContent = 'Free Build';
+    fb.onclick = function() { loadLevel(LEVELS.length, true); };
+    nav.appendChild(fb);
+  }
+
+  function renderPalette() {
+    var el = $('bfPalette');
+    if (!el) return;
+    el.innerHTML = '';
+    PALETTE.forEach(function(item) {
+      var b = win.document.createElement('button');
+      b.type = 'button';
+      b.className = 'bf-blk bf-blk--' + item.cls;
+      b.textContent = item.label;
+      b.onclick = function() {
+        game.program.push(JSON.parse(JSON.stringify(item.def)));
+        if (win.ThinkaSfx && win.ThinkaSfx.click) win.ThinkaSfx.click();
+        renderProgram();
+      };
+      el.appendChild(b);
+    });
+  }
+
+  function makeSelect(opts, val, onChange) {
+    var s = win.document.createElement('select');
+    opts.forEach(function(o) {
+      var opt = win.document.createElement('option');
+      opt.value = typeof o === 'string' ? o : o.v;
+      opt.textContent = typeof o === 'string' ? o : o.l;
+      if (String(opt.value) === String(val)) opt.selected = true;
+      s.appendChild(opt);
+    });
+    s.onchange = function() { onChange(s.value); };
+    return s;
+  }
+
+  function renderProgram() {
+    var el = $('bfProgram');
+    var cnt = $('bfBlockCount');
+    if (cnt) cnt.textContent = String(countBlocks(game.program));
+    if (!el) return;
+    el.innerHTML = '';
+    if (!game.program.length) {
+      var empty = win.document.createElement('div');
+      empty.style.cssText = 'color:#5B5170;font-size:13px;font-weight:700;padding:12px;text-align:center;';
+      empty.textContent = 'Tap blocks above to program the conveyor belt.';
+      el.appendChild(empty);
+      return;
+    }
+    game.program.forEach(function(step, i) {
+      var row = win.document.createElement('div');
+      row.className = 'bf-step' + ((step.type === 'repeat' || step.type === 'if_else') ? ' bf-step--ctrl' : '');
+      var lbl = win.document.createElement('span');
+      lbl.textContent = (i + 1) + '. ' + step.type.replace('_', ' ');
+      row.appendChild(lbl);
+
+      if (step.type === 'paint') {
+        row.appendChild(makeSelect(['ember', 'teal', 'gold'], step.colour, function(v) { step.colour = v; }));
+      } else if (step.type === 'sticker') {
+        row.appendChild(makeSelect(['star', 'circle', 'heart'], step.sticker, function(v) { step.sticker = v; }));
+      } else if (step.type === 'eyes') {
+        row.appendChild(makeSelect(['happy', 'star', 'sleepy'], step.eyes, function(v) { step.eyes = v; }));
+      } else if (step.type === 'pack') {
+        row.appendChild(makeSelect([{v: 'standard', l: 'standard box'}, {v: 'gold', l: 'gold box'}, {v: 'teal', l: 'teal box'}], step.box || 'standard', function(v) { step.box = v; }));
+      } else if (step.type === 'repeat') {
+        row.appendChild(makeSelect(['2', '3', '4', '5'], String(step.count || 3), function(v) { step.count = Number(v); }));
+        var innerTxt = win.document.createElement('span');
+        innerTxt.style.color = '#5B5170';
+        innerTxt.textContent = '× [' + (step.body || []).map(function(b) { return b.type; }).join(', ') + ']';
+        row.appendChild(innerTxt);
+      } else if (step.type === 'if_else') {
+        row.appendChild(makeSelect([
+          {v: 'is_teal', l: 'colour is teal'},
+          {v: 'is_ember', l: 'colour is ember'},
+          {v: 'has_sticker', l: 'has sticker'},
+          {v: 'no_eyes', l: 'has no eyes'}
+        ], step.cond, function(v) { step.cond = v; }));
+      }
+
+      var rm = win.document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'bf-step-rm';
+      rm.textContent = '×';
+      rm.onclick = function() { game.program.splice(i, 1); renderProgram(); };
+      row.appendChild(rm);
+      el.appendChild(row);
+    });
+  }
+
+  function loadLevel(idx, isFree) {
+    game.freeBuild = !!isFree;
+    game.levelIdx = isFree ? LEVELS.length - 1 : idx;
+    game.diffs = [];
+    game.startedAt = Date.now();
+    var saveBtn = $('bfSaveBotBtn');
+    if (saveBtn) saveBtn.hidden = !isFree;
+    if (isFree) {
+      game.bots = [blankBot()];
+      game.targets = [];
+      game.program = [
+        {type: 'paint', colour: 'teal'},
+        {type: 'bolt'},
+        {type: 'eyes', eyes: 'star'},
+        {type: 'sticker', sticker: 'heart'}
+      ];
+      $('bfOrderKicker').textContent = 'Free Build Sandbox';
+      $('bfOrderText').textContent = 'Design your own custom bot, run the belt, and save it to My Bots!';
+    } else {
+      var lvl = LEVELS[idx];
+      game.bots = lvl.inputs.map(function(b) { return Object.assign({}, b); });
+      game.targets = lvl.targets.map(function(b) { return Object.assign({}, b); });
+      game.program = lvl.preloaded ? JSON.parse(JSON.stringify(lvl.preloaded)) : [];
+      $('bfOrderKicker').textContent = 'Level ' + lvl.id + ' · Grades ' + lvl.grades + ' · ' + lvl.title;
+      $('bfOrderText').textContent = lvl.goal;
+    }
+    setFeedback('Check the Order Card, add blocks, and press Run Belt!', '');
+    renderDots();
+    renderPalette();
+    renderProgram();
+    updateStats();
+  }
+
+  function runBelt() {
+    game.animating = true;
+    game.armTimer = 450;
+    if (game.freeBuild) {
+      var fakeLvl = {inputs: [blankBot()], targets: [], par: 99};
+      var fres = simulateLevel(fakeLvl, game.program);
+      game.bots = fres.bots;
+      game.diffs = [];
+      setFeedback('Your custom bot rolled off the belt! Click Save to My Bots to keep it.', 'pass');
+      if (win.ThinkaSfx && win.ThinkaSfx.win) win.ThinkaSfx.win();
+      return fres;
+    }
+    var lvl = LEVELS[game.levelIdx];
+    var res = simulateLevel(lvl, game.program);
+    game.bots = res.bots;
+    game.diffs = res.diffs;
+    game.armActive = res.trace.length ? res.trace[res.trace.length - 1].action : 'paint';
+    if (res.pass) {
+      var ms = Math.max(500, Date.now() - game.startedAt);
+      saveProgress(lvl.id, res.stars, res.blocks, ms);
+      renderDots();
+      setFeedback('Order matched! ' + res.stars + ' star' + (res.stars > 1 ? 's' : '') + ' earned (' + res.blocks + ' blocks). Ready for the next order!', 'pass');
+      if (win.ThinkaSfx && win.ThinkaSfx.win) win.ThinkaSfx.win();
+    } else {
+      var reason = res.ruleMissing || (res.diffs[0] ? ('Bot ' + (res.diffs[0].botIdx + 1) + ' differs in: ' + res.diffs[0].fields.join(', ')) : 'Check the order card!');
+      setFeedback('Almost there! ' + reason + ' — highlighted in purple on the belt.', 'retry');
+      if (win.ThinkaSfx && win.ThinkaSfx.oops) win.ThinkaSfx.oops();
+    }
+    return res;
+  }
+
+  function saveFreeBot() {
+    try {
+      var list = JSON.parse(win.localStorage.getItem('thinkaMyBots') || '[]');
+      list.unshift({
+        id: 'bot_' + Date.now(),
+        savedAt: new Date().toISOString(),
+        bot: game.bots[0] || blankBot()
+      });
+      if (list.length > 12) list = list.slice(0, 12);
+      win.localStorage.setItem('thinkaMyBots', JSON.stringify(list));
+      setFeedback('Saved to My Bots on your progress shelf! (' + list.length + ' saved)', 'pass');
+      if (win.ThinkaSfx && win.ThinkaSfx.win) win.ThinkaSfx.win();
+    } catch (e) {}
+  }
+
+  // -------------------------------------------------------------------------
+  // Phaser 3 Canvas 2D Bot & Workshop Renderer
+  // -------------------------------------------------------------------------
+  function drawBot(g, cx, cy, bot, scale, highlightJac) {
+    var s = scale || 1;
+    var w = 96 * s, h = 88 * s;
+
+    // Box behind/around bot
+    if (bot.box && bot.box !== 'none') {
+      var boxCol = bot.box === 'gold' ? 0xFFC233 : bot.box === 'teal' ? 0x14B8A6 : 0xD9A066;
+      g.fillStyle(boxCol, 1);
+      g.fillRoundedRect(cx - w * 0.72, cy - h * 0.25, w * 1.44, h * 0.92, 10 * s);
+      g.lineStyle(4 * s, 0x241C35, 1);
+      g.strokeRoundedRect(cx - w * 0.72, cy - h * 0.25, w * 1.44, h * 0.92, 10 * s);
+    }
+
+    // Highlight halo in jacaranda #8B6CF6 on mismatch (NEVER red!)
+    if (highlightJac) {
+      g.fillStyle(0x8B6CF6, 0.28);
+      g.fillRoundedRect(cx - w * 0.85, cy - h * 0.85, w * 1.7, h * 1.65, 18 * s);
+      g.lineStyle(5 * s, 0x8B6CF6, 1);
+      g.strokeRoundedRect(cx - w * 0.85, cy - h * 0.85, w * 1.7, h * 1.65, 18 * s);
+    }
+
+    // Antenna
+    g.lineStyle(4 * s, 0x241C35, 1);
+    g.lineBetween(cx, cy - h * 0.5, cx, cy - h * 0.72);
+    g.fillStyle(0xFFC233, 1);
+    g.fillCircle(cx, cy - h * 0.76, 8 * s);
+    g.strokeCircle(cx, cy - h * 0.76, 8 * s);
+
+    // Body
+    var bodyCol = COLOURS[bot.colour] || COLOURS.raw;
+    g.fillStyle(bodyCol, 1);
+    g.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 16 * s);
+    g.lineStyle(4 * s, 0x241C35, 1);
+    g.strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 16 * s);
+
+    // Bolts (shiny silver if added after paint, coated body-tint if added before paint)
+    for (var b = 0; b < Math.min(3, bot.bolts || 0); b++) {
+      var bx = cx - 26 * s + b * 26 * s;
+      var by = cy - h * 0.36;
+      var coated = b < (bot.coatedBolts || 0);
+      g.fillStyle(coated ? bodyCol : 0xFBF6EC, 1);
+      g.fillCircle(bx, by, 7 * s);
+      g.lineStyle(2.5 * s, 0x241C35, 1);
+      g.strokeCircle(bx, by, 7 * s);
+    }
+
+    // Eyes
+    if (bot.eyes && bot.eyes !== 'none') {
+      var ey = cy - 6 * s;
+      if (bot.eyes === 'star') {
+        g.fillStyle(0xFFC233, 1);
+        g.fillCircle(cx - 20 * s, ey, 11 * s); g.fillCircle(cx + 20 * s, ey, 11 * s);
+        g.lineStyle(2.5 * s, 0x241C35, 1);
+        g.strokeCircle(cx - 20 * s, ey, 11 * s); g.strokeCircle(cx + 20 * s, ey, 11 * s);
+      } else if (bot.eyes === 'sleepy') {
+        g.lineStyle(4 * s, 0x241C35, 1);
+        g.lineBetween(cx - 28 * s, ey, cx - 10 * s, ey);
+        g.lineBetween(cx + 10 * s, ey, cx + 28 * s, ey);
+      } else {
+        g.fillStyle(0xFBF6EC, 1);
+        g.fillCircle(cx - 20 * s, ey, 10 * s); g.fillCircle(cx + 20 * s, ey, 10 * s);
+        g.fillStyle(0x241C35, 1);
+        g.fillCircle(cx - 20 * s, ey, 4.5 * s); g.fillCircle(cx + 20 * s, ey, 4.5 * s);
+      }
+    }
+
+    // Sticker on chest
+    if (bot.sticker && bot.sticker !== 'none') {
+      var sy = cy + 20 * s;
+      if (bot.sticker === 'star') {
+        g.fillStyle(0xFFC233, 1); g.fillCircle(cx, sy, 12 * s);
+        g.lineStyle(2.5 * s, 0x241C35, 1); g.strokeCircle(cx, sy, 12 * s);
+      } else if (bot.sticker === 'heart') {
+        g.fillStyle(0xFF6FA3, 1);
+        g.fillCircle(cx - 6 * s, sy - 3 * s, 7 * s); g.fillCircle(cx + 6 * s, sy - 3 * s, 7 * s);
+        g.fillTriangle(cx - 12 * s, sy, cx + 12 * s, sy, cx, sy + 13 * s);
+      } else {
+        g.fillStyle(0x3FA9F5, 1); g.fillCircle(cx, sy, 11 * s);
+        g.lineStyle(2.5 * s, 0x241C35, 1); g.strokeCircle(cx, sy, 11 * s);
+      }
+    }
+  }
+
+  function mountPhaser() {
+    var parent = $('botFactoryPhaserStage');
+    if (!parent || !win.ThinkaPhaser) return;
+    win.ThinkaPhaser.load(function() {
+      var scene = {
+        key: 'BotFactoryScene',
+        create: function() {
+          this.g = this.add.graphics();
+          this.orderLabel = this.add.text(56, 36, 'ORDER CARD', {
+            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+            fontSize: '26px', fontStyle: 'bold', color: '#241C35'
+          });
+          this.beltLabel = this.add.text(56, 326, 'CONVEYOR BELT · YOUR BOTS', {
+            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+            fontSize: '24px', fontStyle: 'bold', color: '#241C35'
+          });
+          this.stationLabels = ['PAINT', 'BOLTS', 'EYES', 'STICKER', 'PACK'].map(function(txt, idx) {
+            return this.add.text(210 + idx * 230, 392, txt, {
+              fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+              fontSize: '18px', fontStyle: 'bold', color: '#FBF6EC',
+              backgroundColor: '#241C35', padding: {x: 8, y: 3}
+            }).setOrigin(0.5);
+          }, this);
+          game.ready = true;
+        },
+        update: function(_, delta) {
+          if (game.animating) {
+            game.beltOffset = (game.beltOffset + delta * 0.14) % 64;
+            game.armTimer -= delta;
+            if (game.armTimer <= 0) game.animating = false;
+          } else {
+            game.beltOffset = (game.beltOffset + delta * 0.02) % 64;
+          }
+          var g = this.g;
+          g.clear();
+
+          // Workshop wall
+          g.fillStyle(0xFBF6EC, 1); g.fillRect(0, 0, STAGE_W, STAGE_H);
+          g.fillStyle(0xF2EADB, 1); g.fillRect(0, 310, STAGE_W, STAGE_H - 310);
+
+          // Order Card clipboard at top
+          g.fillStyle(0xFFFFFF, 1); g.fillRoundedRect(36, 22, STAGE_W - 72, 260, 20);
+          g.lineStyle(4, 0x241C35, 1); g.strokeRoundedRect(36, 22, STAGE_W - 72, 260, 20);
+          if (game.targets.length) {
+            var tsp = Math.min(220, (STAGE_W - 220) / Math.max(1, game.targets.length));
+            var tstart = STAGE_W / 2 - ((game.targets.length - 1) * tsp) / 2;
+            game.targets.forEach(function(tb, idx) {
+              drawBot(g, tstart + idx * tsp, 178, tb, 0.88, false);
+            });
+          } else {
+            // Free Build badge
+            g.fillStyle(0xFFF3CC, 1); g.fillRoundedRect(360, 105, 646, 110, 16);
+            g.lineStyle(3, 0x241C35, 1); g.strokeRoundedRect(360, 105, 646, 110, 16);
+          }
+
+          // Overhead robot arm gantry
+          g.fillStyle(0x241C35, 1); g.fillRect(36, 368, STAGE_W - 72, 16);
+          var stations = ['paint', 'bolt', 'eyes', 'sticker', 'pack'];
+          stations.forEach(function(st, i) {
+            var sx = 210 + i * 230;
+            var drop = (game.animating && game.armActive === st) ? 38 : 0;
+            g.lineStyle(10, 0x5B5170, 1);
+            g.lineBetween(sx, 384, sx, 442 + drop);
+            g.fillStyle(i === 0 ? 0xFF5A1F : i === 4 ? 0x1FA463 : 0x14B8A6, 1);
+            g.fillRoundedRect(sx - 28, 434 + drop, 56, 28, 8);
+            g.lineStyle(3, 0x241C35, 1);
+            g.strokeRoundedRect(sx - 28, 434 + drop, 56, 28, 8);
+          });
+
+          // Conveyor belt + scrolling treads
+          g.fillStyle(0x241C35, 1); g.fillRoundedRect(46, 636, STAGE_W - 92, 64, 32);
+          g.fillStyle(0x5B5170, 1); g.fillRect(88, 648, STAGE_W - 176, 40);
+          g.fillStyle(0xFFC233, 1);
+          for (var tx = 96 + game.beltOffset; tx < STAGE_W - 104; tx += 64) {
+            g.fillRoundedRect(tx, 656, 24, 24, 6);
+          }
+
+          // Bots on conveyor belt (side-by-side matching order positions; jacaranda halo on diff)
+          var diffSet = {};
+          game.diffs.forEach(function(d) { diffSet[d.botIdx] = true; });
+          var bsp = Math.min(220, (STAGE_W - 220) / Math.max(1, game.bots.length));
+          var bstart = STAGE_W / 2 - ((game.bots.length - 1) * bsp) / 2;
+          game.bots.forEach(function(bot, idx) {
+            drawBot(g, bstart + idx * bsp, 586, bot, 0.96, !!diffSet[idx]);
+          });
+        }
+      };
+      win.ThinkaPhaser.mount(parent, {width: STAGE_W, height: STAGE_H, scene: scene});
+    }, function() {
+      parent.innerHTML = '<div style="padding:32px;color:#241C35;font-weight:800;text-align:center;">This game needs a newer browser to show the workshop.</div>';
+    });
+  }
+
+  function boot() {
+    loadProgress();
+    $('bfRunBtn').onclick = runBelt;
+    $('bfSaveBotBtn').onclick = saveFreeBot;
+    $('bfClearBtn').onclick = function() {
+      game.program = [];
+      renderProgram();
+      setFeedback('Belt cleared! Snap new blocks to try again.', '');
+    };
+    $('bfStarterBtn').onclick = function() {
+      if (game.freeBuild) return;
+      var lvl = LEVELS[game.levelIdx];
+      game.program = JSON.parse(JSON.stringify(lvl.solution));
+      renderProgram();
+      setFeedback('Solution hint loaded! Press Run Belt to see how it works.', '');
+    };
+    $('bfHelpBtn').onclick = function() {
+      if (game.freeBuild) setFeedback('Mix any colours, eyes, bolts, and stickers, then Save to My Bots!', '');
+      else setFeedback('Hint: ' + LEVELS[game.levelIdx].hint, '');
+    };
+    $('bfResetBtn').onclick = function() {
+      loadLevel(game.levelIdx, game.freeBuild);
+    };
+    $('bfSoundBtn').onclick = function() {
+      if (win.ThinkaSfx && win.ThinkaSfx.toggleMute) {
+        var muted = win.ThinkaSfx.toggleMute();
+        $('bfSoundBtn').textContent = muted ? 'Sound: Off' : 'Sound: On';
+      }
+    };
+    loadLevel(0, false);
+    mountPhaser();
+  }
+
+  if (win.document.readyState === 'loading') {
+    win.document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  return {
+    LEVELS: LEVELS,
+    blankBot: blankBot,
+    simulateLevel: simulateLevel,
+    verifyAllLevels: verifyAllLevels,
+    loadLevel: loadLevel,
+    setProgram: function(prog) {
+      game.program = JSON.parse(JSON.stringify(prog || []));
+      renderProgram();
+    },
+    runBelt: runBelt,
+    saveFreeBot: saveFreeBot,
+    getState: function() {
+      return {
+        ready: game.ready,
+        levelId: game.freeBuild ? 0 : LEVELS[game.levelIdx].id,
+        freeBuild: game.freeBuild,
+        blockCount: countBlocks(game.program),
+        diffCount: game.diffs.length,
+        completedCount: Object.keys(game.progress).length
+      };
+    }
+  };
+}));

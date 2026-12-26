@@ -28,7 +28,7 @@
   var lastReport = null;
   var weekTouched = false;
   var openPanel = '';
-  var PANELS = ['liveRosterPanel', 'liveDashPanel', 'liveLeaderPanel', 'liveTeamsPanel',
+  var PANELS = ['liveRosterPanel', 'liveDashPanel', 'liveBotTourneyPanel', 'liveLeaderPanel', 'liveTeamsPanel',
     'liveBoardsPanel', 'liveArcadePanel', 'liveSettingsPanel',
     'liveUpdateCard'];
 
@@ -633,6 +633,12 @@
         frame.removeAttribute('src');
       }
     }
+    if (openPanel !== 'liveBotTourneyPanel') {
+      var btFrame = $('liveBotTourneyFrame');
+      if (btFrame && btFrame.getAttribute('src')) {
+        btFrame.removeAttribute('src');
+      }
+    }
     if (openPanel && $(openPanel).scrollIntoView) {
       $(openPanel).scrollIntoView({block: 'nearest'});
     }
@@ -1126,6 +1132,14 @@
       $('liveDashFrame').src = 'race.html?host=1&embed=1';
     }
   };
+
+  if ($('liveBotTourney')) {
+    $('liveBotTourney').onclick = function() {
+      if (togglePanel('liveBotTourneyPanel', $('liveBotTourney'))) {
+        $('liveBotTourneyFrame').src = 'pond-duck.html?tournament=1&embed=1';
+      }
+    };
+  }
 
   // -------------------------------------------------------------------
   // Step 3: per-grade leaderboards, inline.

@@ -160,6 +160,18 @@ BlocklyInterface.injectBlockly = function(options) {
   options['oneBasedIndex'] = false;
   BlocklyInterface.installDragDeleteFix_();
   BlocklyInterface.workspace = Blockly.inject('blockly', options);
+  window['ThinkaBlocklyBridge'] = {
+    'ready': true,
+    'getCode': function() { return BlocklyInterface.getCode(); },
+    'setCode': function(c) { BlocklyInterface.setCode(c); },
+    'resize': function() {
+      if (BlocklyInterface.workspace) Blockly.svgResize(BlocklyInterface.workspace);
+      if (BlocklyInterface.editor && BlocklyInterface.editor['resize']) BlocklyInterface.editor['resize']();
+    },
+    'onChange': function(fn) {
+      if (BlocklyInterface.workspace) BlocklyInterface.workspace.addChangeListener(fn);
+    }
+  };
 };
 
 /**

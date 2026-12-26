@@ -24,6 +24,9 @@ goog.require('BlocklyInterface');
  * @type string
  */
 BlocklyCode.executedJsCode = '';
+window['ThinkaBlocklyJs'] = function() {
+  try { return BlocklyCode.stripCode(BlocklyCode.getJsCode()); } catch (e) { return ''; }
+};
 
 /**
  * Get the user's executable code as JS from the editor (Blockly or ACE).

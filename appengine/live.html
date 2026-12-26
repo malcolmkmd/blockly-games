@@ -91,6 +91,7 @@
         <p class="live-more">
           <button type="button" class="tk-btn tk-btn--ghost" id="liveTeams" aria-expanded="false" data-panel="liveTeamsPanel">Teams</button>
           <button type="button" class="tk-btn tk-btn--ghost" id="liveBoards" aria-expanded="false" data-panel="liveBoardsPanel">Projector names</button>
+          <button type="button" class="tk-btn tk-btn--ghost" id="liveBotTourney" aria-expanded="false" data-panel="liveBotTourneyPanel">Bot Tournament</button>
           <button type="button" class="tk-btn tk-btn--ghost" id="liveCueLink">Print cue card</button>
         </p>
       </div>
@@ -182,6 +183,17 @@
         <button type="button" class="tk-btn live-close">Back to the class</button>
       </div>
       <iframe class="live-dash-frame" id="liveDashFrame" title="Market Dash race controls"></iframe>
+    </section>
+
+    <section class="live-panel tk-card live-dash" id="liveBotTourneyPanel" hidden aria-labelledby="liveBotTourneyTitle">
+      <div class="live-panel-head">
+        <div>
+          <h2 class="tk-h1" id="liveBotTourneyTitle">Bot Tournament</h2>
+          <p class="tk-small">Run a live exhibition match on the projector using submitted student bots plus Thinka AI challengers.</p>
+        </div>
+        <button type="button" class="tk-btn live-close">Back to the class</button>
+      </div>
+      <iframe class="live-dash-frame" id="liveBotTourneyFrame" title="Bot Tournament exhibition arena"></iframe>
     </section>
 
     <section class="live-panel tk-card" id="liveLeaderPanel" hidden aria-labelledby="liveLeaderTitle">

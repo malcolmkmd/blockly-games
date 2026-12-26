@@ -339,7 +339,7 @@ function staticChecks() {
   assert.match(read(files.hunt), /'Which part of the computer can see you\?'/);
   assert.match(read(files.hunt), /partsCorrectFirstTry: first \? 1 : 0, roundType: item\.type/, 'same lesson metric meta as the DOM hunt');
   assert.match(read(files.hunt), /ThinkaPlayer\.finishExercise\(\)/);
-  assert.match(read('appengine/lessons/load.js'), /computer: \[\s*'common\/thinka-phaser\.js',\s*'lessons\/computer-phaser\.js',\s*'lessons\/computer\.js'/);
+  assert.match(read('appengine/lessons/load.js'), /computer: \[\s*'common\/thinka-phaser\.js',\s*'lessons\/computer-phaser\.js',\s*'lessons\/computer-explainer-phaser\.js',\s*'lessons\/computer\.js'/);
   assert.match(read('appengine/arcade.html'), /<script src="common\/thinka-phaser\.js"><\/script>\s*<script src="arcade\/src\/pop-phaser\.js"><\/script>/);
   // Not Closure: Pop's renderer has no goog.provide (PRUNE drops it) and is not in the bundle.
   assert.doesNotMatch(read(files.pop), /goog\.(provide|require)/);
@@ -749,6 +749,129 @@ async function installUi(cdp) {
 
 // ---------------------------------------------------------------------------
 
+
+async function dismissSignInIfShown(cdp) {
+  await new Promise((r) => setTimeout(r, 400));
+  await chrome.evaluate(cdp, `(function(){
+    var btns = Array.prototype.slice.call(document.querySelectorAll("button"));
+    var student = btns.find(function(b){ return /Ayesha|Lindiwe|Pieter/.test(b.textContent || ""); });
+    if (student) student.click();
+  })()`);
+  await new Promise((r) => setTimeout(r, 300));
+  await chrome.evaluate(cdp, `(function(){
+    var btns = Array.prototype.slice.call(document.querySelectorAll("button"));
+    var yes = btns.find(function(b){ return /Yes, that/.test(b.textContent || ""); });
+    if (yes) yes.click();
+  })()`);
+  await new Promise((r) => setTimeout(r, 500));
+}
+async function canvasSurvivalAndHub(cdp, base) {
+  // 1. Traffic Boss: must survive >8.5s boot timer, non-blank canvas, progressive L1 palette, L12 unclipped
+  await chrome.go(cdp, base + '/trafficboss.html');
+  await dismissSignInIfShown(cdp);
+  await chrome.waitFor(cdp, "document.querySelector('#tbStage canvas') !== null", 8000);
+  await new Promise((r) => setTimeout(r, 8600));
+  const tb = await chrome.evaluate(cdp, `(function(){
+    var st = document.getElementById('tbStage');
+    var c = st && st.querySelector('canvas');
+    var nonBlank = false;
+    if (c && c.width > 0 && c.height > 0) {
+      var ctx = c.getContext('2d');
+      var d = ctx.getImageData(0, 0, Math.min(c.width, 400), Math.min(c.height, 300)).data;
+      var first = d[0] + ',' + d[1] + ',' + d[2];
+      for (var i = 0; i < d.length; i += 64) {
+        if (d[i] + ',' + d[i+1] + ',' + d[i+2] !== first) { nonBlank = true; break; }
+      }
+    }
+    var visibleChips = Array.prototype.slice.call(document.querySelectorAll('#tbPalette [data-add]'))
+      .filter(function(b){ return !b.hidden; }).map(function(b){ return b.getAttribute('data-add'); });
+    var lvBtns = document.querySelectorAll('#tbLevels button');
+    var lastRect = lvBtns.length ? lvBtns[lvBtns.length - 1].getBoundingClientRect() : null;
+    return {
+      phaser: st && st.getAttribute('data-phaser'),
+      w: c ? c.width : 0, h: c ? c.height : 0, nonBlank: nonBlank,
+      visibleChips: visibleChips,
+      lastRight: lastRect ? Math.round(lastRect.right) : 9999,
+      innerW: window.innerWidth
+    };
+  })()`);
+  assert.strictEqual(tb.phaser, 'ready', 'Traffic Boss stays ready past 8.5s');
+  assert.ok(tb.w > 0 && tb.h > 0 && tb.nonBlank, 'Traffic Boss canvas alive & non-blank after 8.6s');
+  assert.deepStrictEqual(tb.visibleChips, ['set_ns', 'wait'], 'Traffic Boss L1 progressive palette shows only 2 blocks');
+  assert.ok(tb.lastRight <= tb.innerW, 'Traffic Boss level 12 fits in viewport: ' + tb.lastRight + ' <= ' + tb.innerW);
+  await chrome.screenshot(cdp, path.join(SHOTS, 'v12-traffic-boss.png'));
+  ok('Traffic Boss survives >8.6s boot timer with live canvas, 2-block L1 palette, and unclipped L12');
+
+  // 2. Robo-Soccer: must survive >8.5s boot timer with live non-blank canvas
+  await chrome.go(cdp, base + '/robosoccer.html');
+  await dismissSignInIfShown(cdp);
+  await chrome.waitFor(cdp, "document.querySelector('[data-phaser] canvas') !== null", 8000);
+  await new Promise((r) => setTimeout(r, 8600));
+  const rs = await chrome.evaluate(cdp, `(function(){
+    var st = document.querySelector('[data-phaser]');
+    var c = st && st.querySelector('canvas');
+    var nonBlank = false;
+    if (c && c.width > 0 && c.height > 0) {
+      var ctx = c.getContext('2d');
+      var d = ctx.getImageData(0, 0, Math.min(c.width, 400), Math.min(c.height, 300)).data;
+      var first = d[0] + ',' + d[1] + ',' + d[2];
+      for (var i = 0; i < d.length; i += 64) {
+        if (d[i] + ',' + d[i+1] + ',' + d[i+2] !== first) { nonBlank = true; break; }
+      }
+    }
+    return { phaser: st && st.getAttribute('data-phaser'), w: c ? c.width : 0, h: c ? c.height : 0, nonBlank: nonBlank };
+  })()`);
+  assert.strictEqual(rs.phaser, 'ready', 'Robo-Soccer stays ready past 8.5s');
+  assert.ok(rs.w > 0 && rs.h > 0 && rs.nonBlank, 'Robo-Soccer canvas alive & non-blank after 8.6s');
+  await chrome.screenshot(cdp, path.join(SHOTS, 'v12-robo-soccer.png'));
+  ok('Robo-Soccer survives >8.6s boot timer with live canvas');
+
+  // 3. Index Free Play cards: zero text overlap & zero right-edge clipping (Grade 6 shows all Wave 3/4 cards)
+  await chrome.go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.getElementById('hubMore') !== null", 8000);
+  await chrome.evaluate(cdp, "localStorage.setItem('thinka_grade', '6'); for (var w=1;w<=8;w++) localStorage.setItem('thinkaHubPass_t1w'+w, '1');");
+  await chrome.go(cdp, base + '/index.html');
+  await dismissSignInIfShown(cdp);
+  await chrome.waitFor(cdp, "document.getElementById('hubMore') !== null", 8000);
+  const locked = await chrome.evaluate(cdp, "document.getElementById('hubGames').hidden");
+  if (locked) {
+    await chrome.evaluate(cdp, "document.getElementById('hubPassOpen').scrollIntoView({block: 'center'})");
+    await new Promise((r) => setTimeout(r, 150));
+    await chrome.click(cdp, '#hubPassOpen');
+    await chrome.waitFor(cdp, "!document.getElementById('hubPassForm').hidden", 4000);
+    await typeInto(cdp, '#hubPassCode', 'thinka');
+    await chrome.click(cdp, '#hubPassGo');
+    await chrome.waitFor(cdp, "!document.getElementById('hubGames').hidden", 6000);
+  }
+  await chrome.evaluate(cdp, "document.getElementById('hubGames').scrollIntoView({block: 'start'})");
+  await new Promise((r) => setTimeout(r, 300));
+  const hubCheck = await chrome.evaluate(cdp, `(function(){
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#hubGames .thinka-card')).filter(function(el){
+      return !el.hidden && el.offsetWidth > 0;
+    });
+    var overlaps = [];
+    var clipped = [];
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      var cr = c.getBoundingClientRect();
+      if (cr.right > window.innerWidth + 1) clipped.push(c.id + ':' + Math.round(cr.right));
+      var name = c.querySelector('.thinka-card-name');
+      var prog = c.querySelector('.thinka-card-progress-label');
+      if (name && prog && prog.offsetHeight > 0) {
+        var nr = name.getBoundingClientRect();
+        var pr = prog.getBoundingClientRect();
+        if (nr.bottom > pr.top + 1) overlaps.push(c.id + ':' + Math.round(nr.bottom) + '>' + Math.round(pr.top));
+      }
+    }
+    return { count: cards.length, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, overlaps: overlaps, clipped: clipped };
+  })()`);
+  assert.ok(hubCheck.count >= 10, 'Free Play cards visible: ' + hubCheck.count);
+  assert.deepStrictEqual(hubCheck.overlaps, [], 'Zero title/status overlaps on Free Play cards');
+  assert.deepStrictEqual(hubCheck.clipped, [], 'Zero right-edge clipped Free Play cards');
+  assert.ok(hubCheck.scrollW <= hubCheck.innerW + 1, 'No horizontal overflow on hub: ' + hubCheck.scrollW + ' <= ' + hubCheck.innerW);
+  await chrome.screenshot(cdp, path.join(SHOTS, 'v12-free-play.png'));
+  ok('Hub Free Play cards: ' + hubCheck.count + ' cards, zero title/status overlap, zero right-edge clipping');
+}
 async function main() {
   staticChecks();
   fs.mkdirSync(SHOTS, {recursive: true});
@@ -779,6 +902,7 @@ async function main() {
     await signedInHunt(cdp, base, port, classId);
     await pop(cdp, base, port, classId);
     await dashboard(cdp, base);
+    await canvasSurvivalAndHub(cdp, base);
     await installUi(cdp);
   } finally {
     if (browser) await browser.close();

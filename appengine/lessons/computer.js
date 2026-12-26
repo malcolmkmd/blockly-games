@@ -487,6 +487,31 @@
   }
 
   function scenes(band) {
+    var list = svgScenes(band);
+    var phaser = root.ThinkaComputerExplainerPhaser;
+    // The Week 1 explainer is drawn with Phaser 3 on the Thinka art desk.
+    // If Phaser cannot start, each scene falls back to its SVG version.
+    if (phaser && phaser.available()) {
+      return list.map(function(scene) {
+        return {
+          id: scene.id,
+          caption: scene.caption,
+          setup: function(ctx) {
+            phaser.setupScene(ctx, {
+              id: scene.id,
+              band: band,
+              fallback: function() {
+                scene.setup(ctx);
+              }
+            });
+          }
+        };
+      });
+    }
+    return list;
+  }
+
+  function svgScenes(band) {
     var list = [
       {
         id: 'wake',

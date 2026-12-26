@@ -74,17 +74,37 @@
     return html;
   }
 
-  function renderSoon(list) {
+  // Every built week is a live, clickable card (Weeks 1-8 are all built).
+  function renderSoon(list, band) {
     var html = '';
     var i;
     for (i = 0; i < list.length; i++) {
       var lesson = list[i];
-      html += '<article class="lesson-card is-soon">' +
+      if (!lesson.ready || !lesson.bands || !lesson.bands[band]) {
+        html += '<article class="lesson-card is-soon">' +
+            '<div class="lesson-week"><h2>Week ' + lesson.week + '</h2>' +
+            '<span class="lesson-badge">Coming soon</span></div>' +
+            '<p>' + lesson.concept + '</p>' +
+            partChips(lesson.parts) +
+            '</article>';
+        continue;
+      }
+      var info = lesson.bands[band];
+      var exerciseHref = exerciseLink(info.exerciseHref, lesson, band, info.levels);
+      html += '<article class="lesson-card is-ready is-week" data-week="' + lesson.week + '">' +
           '<div class="lesson-week"><h2>Week ' + lesson.week + '</h2>' +
-          '<span class="lesson-badge">Coming soon</span></div>' +
-          '<p>' + lesson.concept + '</p>' +
+          '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
+          '<p>' + esc(lesson.concept) + '</p>' +
+          '<div class="lesson-status">' +
+            '<span' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Explainer</span>' +
+            '<span' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Exercise</span>' +
+          '</div>' +
           partChips(lesson.parts) +
-          '</article>';
+          '<div class="lesson-actions">' +
+            '<a class="lesson-go" href="lesson-play.html?week=' + lesson.week + '&amp;band=' + band + '">Start</a>' +
+            '<a class="lesson-soft" href="' + esc(exerciseHref) + '">Exercise</a>' +
+          '</div>' +
+        '</article>';
     }
     $('lessonSoon').innerHTML = html;
   }
@@ -259,9 +279,11 @@
     if (chosen) {
       renderReady(chosen, resolved.band, resolved.source !== 'default');
     }
-    renderSoon(soon.concat(ready.filter(function(item) {
+    renderSoon(ready.filter(function(item) {
       return !chosen || item.week !== chosen.week;
-    })));
+    }).concat(soon).sort(function(a, b) {
+      return a.week - b.week;
+    }), resolved.band);
   }
 
   if (document.readyState === 'loading') {

@@ -473,6 +473,19 @@
     state.running = false;
   }
 
+  
+  var PALETTE_BY_LEVEL = {"1":["when"],"2":["when"],"3":["when"],"4":["when"],"5":["when"],"6":["when"],"7":["when"],"8":["when","double_hurdle"],"9":["when","double_hurdle","on_beat4"],"10":["when","double_hurdle","on_beat4"],"11":null,"12":null};
+  function updatePaletteForLevel(levelId) {
+    var pal = $('rrPalette');
+    if (!pal) return;
+    var allowed = levelId == null ? null : PALETTE_BY_LEVEL[levelId];
+    var btns = pal.querySelectorAll('[data-add]');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-add');
+      btns[i].hidden = !!(allowed && allowed.indexOf(k) === -1);
+    }
+  }
+
   function selectLevel(idx) {
     stopRun();
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
@@ -487,6 +500,7 @@
     if ($('rrLevelTitle')) $('rrLevelTitle').textContent = 'Course ' + lv.id + ' · ' + lv.title;
     if ($('rrLevelDesc')) $('rrLevelDesc').textContent = lv.desc;
     if ($('rrPar')) $('rrPar').textContent = 'Goal: <= ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
+    updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
     setFeedback('Add reactive rules above and press Run Track to sprint to the beat!', '');

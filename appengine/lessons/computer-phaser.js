@@ -275,6 +275,31 @@
       }).setOrigin(opts.ox == null ? 0.5 : opts.ox, opts.oy == null ? 0.5 : opts.oy);
     }
 
+    function freshTextCanvas(obj) {
+      try {
+        var attrs = obj.context && obj.context.getContextAttributes ?
+          obj.context.getContextAttributes() : null;
+        if (attrs && attrs.alpha !== false) {
+          return;
+        }
+        var canvas = root.document.createElement('canvas');
+        canvas.width = obj.canvas.width;
+        canvas.height = obj.canvas.height;
+        var context = canvas.getContext('2d', {alpha: true});
+        obj.canvas = canvas;
+        obj.context = context;
+        if (obj.texture && obj.texture.source && obj.texture.source[0]) {
+          obj.texture.source[0].image = canvas;
+        }
+        if (obj.frame && obj.frame.source) {
+          obj.frame.source.image = canvas;
+        }
+        obj.updateText();
+      } catch (err) {
+        // Keep the pooled canvas; the bubble still shows its words.
+      }
+    }
+
     function card(scene, x, y, w, h, opts) {
       opts = opts || {};
       var g = scene.add.graphics();
@@ -438,6 +463,11 @@
       var bubble = scene.add.container(0, 0).setDepth(32);
       var bubbleG = scene.add.graphics();
       var bubbleText = text(scene, 178, 372, '', {size: 24, wrap: 272});
+      // Phaser's CanvasPool can hand a Text object the canvas of a destroyed
+      // game, whose 2D context was created with {alpha: false}. On such a
+      // canvas clearRect() paints opaque black, so the words sat on a black
+      // box. Give the bubble text its own fresh, transparent canvas.
+      freshTextCanvas(bubbleText);
       bubble.add([bubbleG, bubbleText]);
       function say(str, tone) {
         var fill = C.paper1;
@@ -1059,6 +1089,188 @@
         buildWhichRound();
       } else {
         buildDragRound();
+      }
+
+      // ----- Tap vs drag cues (for 6-year-olds who cannot read yet) ---------
+
+      var cueLayer = [];
+      var cueTimers = [];
+
+      function cueIcon(kind, x, y, scale) {
+        var c = scene.add.container(x, y).setDepth(75);
+        var g = scene.add.graphics();
+        g.fillStyle(C.ink, 1);
+        g.fillCircle(0, 4, 34);
+        g.fillStyle(kind === 'drag' ? C.sun : C.ember, 1);
+        g.fillCircle(0, 0, 34);
+        g.lineStyle(4, C.ink, 1);
+        g.strokeCircle(0, 0, 34);
+        c.add(g);
+        if (kind === 'drag') {
+          // A hand holding, with a small arrow: "move it".
+          var h = scene.add.image(0, 2, 'hand').setScale(0.5);
+          c.add(h);
+          var a = scene.add.graphics();
+          a.lineStyle(5, C.ink, 1);
+          a.lineBetween(-24, -22, 18, -22);
+          a.fillStyle(C.ink, 1);
+          a.fillTriangle(16, -30, 16, -14, 28, -22);
+          c.add(a);
+        } else {
+          var h2 = scene.add.image(2, 4, 'hand').setScale(0.5);
+          c.add(h2);
+          var r1 = scene.add.circle(-12, -20, 6).setStrokeStyle(3, C.ink, 1);
+          c.add(r1);
+        }
+        c.setScale(scale || 1);
+        cueLayer.push(c);
+        return c;
+      }
+
+      function ripple(x, y, color) {
+        var ring = scene.add.circle(x, y, 18).setStrokeStyle(6, color || C.ember, 0.9).setDepth(74);
+        cueLayer.push(ring);
+        if (reduced) {
+          ring.setRadius(34);
+          return ring;
+        }
+        scene.tweens.add({targets: ring, radius: 52, alpha: 0, duration: ms(1100),
+          repeat: -1, ease: 'Sine.easeOut'});
+        return ring;
+      }
+
+      function pulseTargets(list) {
+        list.forEach(function(box) {
+          var g = scene.add.graphics().setDepth(23);
+          g.lineStyle(7, C.sun, 1);
+          g.strokeRoundedRect(box.x - 6, box.y - 6, box.w + 12, box.h + 12, 20);
+          cueLayer.push(g);
+          if (!reduced) {
+            g.setAlpha(0.35);
+            scene.tweens.add({targets: g, alpha: 1, duration: 800, yoyo: true, repeat: -1,
+              ease: 'Sine.easeInOut'});
+          }
+        });
+      }
+
+      function clearCues() {
+        cueTimers.forEach(function(t) { t.remove(false); });
+        cueTimers = [];
+        cueLayer.forEach(function(o) { if (o && o.destroy) { o.destroy(); } });
+        cueLayer = [];
+      }
+
+      function addTapCues() {
+        cueIcon('tap', 392, 50, 0.72);
+        var boxes = [];
+        if (item.mode === 'which') {
+          item.choices.forEach(function(id) {
+            if (targets[id]) {
+              var t = targets[id];
+              boxes.push({x: t.x - t.w / 2, y: t.y - t.h / 2, w: t.w, h: t.h});
+            }
+          });
+        } else {
+          var b = laptopBox(item.part, 4);
+          boxes.push(b);
+          var c = centre(b);
+          ripple(c.x, c.y, C.ember);
+        }
+        pulseTargets(boxes);
+        // Idle demo: a tapping hand on one choice.
+        var demo = null;
+        function tapDemo() {
+          if (state.solved || finished || !boxes.length) {
+            return;
+          }
+          var b = boxes[0];
+          var c = centre(b);
+          if (demo) {
+            demo.destroy();
+          }
+          demo = scene.add.image(c.x + 10, c.y + 10, 'hand').setOrigin(45 / 96, 6 / 96).setDepth(81).setScale(0.8);
+          cueLayer.push(demo);
+          if (reduced) {
+            cueTimers.push(scene.time.delayedCall(1800, function() {
+              if (demo) { demo.destroy(); demo = null; }
+            }));
+            return;
+          }
+          scene.tweens.add({targets: demo, y: c.y + 22, duration: ms(260), yoyo: true, repeat: 2,
+            ease: 'Sine.easeInOut', onComplete: function() {
+              if (demo) { demo.destroy(); demo = null; }
+            }});
+        }
+        cueTimers.push(scene.time.delayedCall(ms(2600), tapDemo));
+      }
+
+      function addDragCues() {
+        cueIcon('drag', 392, 50, 0.72);
+        var from = targets['tile-' + item.part];
+        var to = targets.slot;
+        if (!from || !to) {
+          return;
+        }
+        // Dotted arrow from the right tile to the drop zone.
+        var dots = scene.add.graphics().setDepth(73);
+        cueLayer.push(dots);
+        var x1 = from.x - from.w / 2 - 6;
+        var y1 = from.y;
+        var x2 = to.x + to.w / 2 + 16;
+        var y2 = to.y;
+        var steps = 14;
+        var i;
+        for (i = 0; i <= steps; i++) {
+          var t = i / steps;
+          var px = x1 + (x2 - x1) * t;
+          var py = y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * 70;
+          dots.fillStyle(C.ember, 1);
+          dots.fillCircle(px, py, 6);
+          dots.lineStyle(2, C.ink, 1);
+          dots.strokeCircle(px, py, 6);
+        }
+        dots.fillStyle(C.ember, 1);
+        dots.fillTriangle(x2 - 4, y2 - 16, x2 - 4, y2 + 16, x2 - 26, y2);
+        // Looping drag hand until the child touches a piece.
+        var loopHand = null;
+        function loop() {
+          if (state.solved || finished) {
+            return;
+          }
+          if (loopHand) {
+            loopHand.destroy();
+          }
+          loopHand = scene.add.image(from.x, from.y, 'hand').setOrigin(45 / 96, 6 / 96).setDepth(82).setAlpha(0);
+          cueLayer.push(loopHand);
+          if (reduced) {
+            loopHand.setAlpha(0.9);
+            return;
+          }
+          scene.tweens.add({targets: loopHand, alpha: 1, duration: ms(200)});
+          scene.tweens.add({targets: loopHand, x: to.x, y: to.y, duration: ms(1400), delay: ms(200),
+            ease: 'Sine.easeInOut', onComplete: function() {
+              if (!loopHand) {
+                return;
+              }
+              scene.tweens.add({targets: loopHand, alpha: 0, duration: ms(250), onComplete: function() {
+                cueTimers.push(scene.time.delayedCall(ms(500), loop));
+              }});
+            }});
+        }
+        cueTimers.push(scene.time.delayedCall(ms(700), loop));
+        scene.input.on('pointerdown', function() {
+          if (loopHand) {
+            loopHand.destroy();
+            loopHand = null;
+          }
+          dots.setVisible(false);
+        });
+      }
+
+      if (item.type === 'drag') {
+        addDragCues();
+      } else {
+        addTapCues();
       }
 
       // Keyboard access: one invisible button per target; focus draws a ring.

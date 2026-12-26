@@ -906,6 +906,19 @@
     }
   }
 
+  
+  var PALETTE_BY_LEVEL = {"1":["set_ns","wait"],"2":["set_ns","set_ew","wait"],"3":["set_ns","set_ew","crosswalk","wait"],"4":["set_ns","set_ew","crosswalk","wait","repeat","if_ns_q","if_ew_q","else"],"5":["set_ns","set_ew","crosswalk","wait","repeat","if_ns_q","if_ew_q","if_amb_ns","if_amb_ew","else"],"6":["set_ns","set_ew","crosswalk","wait","repeat","if_ns_q","if_ew_q","if_amb_ns","if_amb_ew","else"],"7":["set_ns","set_ew","crosswalk","wait","repeat","if_ns_q","if_ew_q","if_amb_ns","if_amb_ew","else"],"8":["set_ns","set_ew","crosswalk","solar","wait","repeat","if_ns_q","if_ew_q","if_amb_ns","if_amb_ew","if_power","else"],"9":["set_ns","set_ew","crosswalk","solar","wait","repeat","if_ns_q","if_ew_q","if_amb_ns","if_amb_ew","if_ped","if_power","if_and","else"],"10":["set_ns","set_ew","crosswalk","solar","wait","repeat","if_ns_q","if_ew_q","if_amb_ns","if_amb_ew","if_ped","if_power","if_and","if_or","else"],"11":null,"12":null};
+  function updatePaletteForLevel(levelId) {
+    var pal = $('tbPalette');
+    if (!pal) return;
+    var allowed = levelId == null ? null : PALETTE_BY_LEVEL[levelId];
+    var btns = pal.querySelectorAll('[data-add]');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-add');
+      btns[i].hidden = !!(allowed && allowed.indexOf(k) === -1);
+    }
+  }
+
   function selectLevel(idx) {
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
@@ -919,6 +932,7 @@
     if ($('tbParBadge')) $('tbParBadge').textContent = 'Par: ' + lv.par + ' blocks';
     if ($('tbNextBtn')) $('tbNextBtn').hidden = true;
     setFeedback('Program the smart intersection and press Run Signals!', '');
+    updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
   }

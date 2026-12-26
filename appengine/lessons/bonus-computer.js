@@ -4,15 +4,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Week 1 bonus track: harder "which part?" rounds, then make a puzzle
- * a friend can try. Registers on ThinkaBonus so later weeks copy this shape.
+ * Week 1 bonus track: harder "which part?" rounds, each one different. Registers on ThinkaBonus so later weeks copy this shape.
  */
 (function(root) {
   var PARTS = {
     foundation: [
       {prompt: 'Which part shows the picture?', answer: 'Screen', choices: ['Screen', 'Keys', 'Trackpad']},
-      {prompt: 'Which part do you press?', answer: 'Keyboard', choices: ['Keyboard', 'Screen', 'Speaker']},
-      {prompt: 'Which part moves the pointer?', answer: 'Trackpad', choices: ['Trackpad', 'Lid', 'Charger']}
+      {prompt: 'Which part do you press to type?', answer: 'Keyboard', choices: ['Keyboard', 'Screen', 'Speaker']},
+      {prompt: 'Which part moves the pointer?', answer: 'Trackpad', choices: ['Trackpad', 'Screen', 'Charger']},
+      {prompt: 'Which part can hear you?', answer: 'Mic', choices: ['Mic', 'Speaker', 'Screen']},
+      {prompt: 'Which part plays sounds?', answer: 'Speaker', choices: ['Speaker', 'Mic', 'Camera']},
+      {prompt: 'Which part can see you?', answer: 'Camera', choices: ['Camera', 'Mic', 'Keys']},
+      {prompt: 'Which button turns the laptop on?', answer: 'Power', choices: ['Power', 'Trackpad', 'Speaker']},
+      {prompt: 'Which part do you click with?', answer: 'Mouse', choices: ['Mouse', 'Screen', 'Camera']},
+      {prompt: 'Which part do you close to put the laptop to sleep?', answer: 'Lid', choices: ['Lid', 'Keys', 'Mouse']},
+      {prompt: 'Which part do you slide a finger on?', answer: 'Trackpad', choices: ['Trackpad', 'Speaker', 'Camera']}
     ],
     intermediate: [
       {prompt: 'A key press is which step?', answer: 'Input', choices: ['Input', 'Output', 'Storage']},
@@ -26,27 +32,43 @@
     ]
   };
 
+  function stableOrder(n, seed) {
+    var rand = root.ThinkaBonus && ThinkaBonus.rng ? ThinkaBonus.rng(Number(seed) || 1) : Math.random;
+    var order = [];
+    var i;
+    var j;
+    var tmp;
+    for (i = 0; i < n; i++) {
+      order.push(i);
+    }
+    for (i = n - 1; i > 0; i--) {
+      j = Math.floor(rand() * (i + 1));
+      tmp = order[i];
+      order[i] = order[j];
+      order[j] = tmp;
+    }
+    return order;
+  }
+
   function harder(ctx) {
     var pool = PARTS[ctx.band] || PARTS.foundation;
-    var item = pool[(ctx.round - 1) % pool.length];
-    var extra = ctx.band === 'foundation' ? [] :
-        (ctx.band === 'senior' ? ['Cable', 'Battery'] : ['Speaker']);
-    var choices = ctx.shuffle(item.choices.concat(extra).filter(function(name, index, all) {
-      return all.indexOf(name) === index;
-    }));
-    if (ctx.round > pool.length) {
-      return {
-        prompt: 'Harder: ' + item.prompt,
-        answer: item.answer,
-        choices: choices,
-        hint: 'Think about what that part does.'
-      };
+    // Step through the pool in a seeded order, one new question per round,
+    // and never wrap around: after the last unique question the track ends.
+    // Seeded by the session only (not the round), so the order is stable.
+    var order = stableOrder(pool.length, ctx.seed);
+    var at = (Number(ctx.round) || 1) - 1;
+    if (at >= order.length) {
+      return {done: true, total: order.length};
     }
+    var item = pool[order[at]];
     return {
+      id: ctx.band + '-' + order[at],
       prompt: item.prompt,
       answer: item.answer,
       choices: ctx.shuffle(item.choices.slice()),
-      hint: 'Look at the job, then pick the part.'
+      hint: 'Look at the job, then pick the part.',
+      step: at + 1,
+      total: order.length
     };
   }
 

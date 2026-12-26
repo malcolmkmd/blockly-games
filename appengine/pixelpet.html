@@ -147,6 +147,11 @@
     #ppStage { width: 100%; height: 100%; }
     #ppStage canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
     .pp-fallback { color: #FBF6EC; font-weight: 700; padding: 24px; text-align: center; }
+  
+    .pp-header { min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
+    .pp-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
+    .pp-lvl-btn, .pp-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
+    @media (max-width: 1120px) { .pp-badge { display: none; } }
   </style>
 </head>
 <body>

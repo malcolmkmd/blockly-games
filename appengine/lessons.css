@@ -7,8 +7,8 @@
 .lesson-page {
   margin: 0;
   min-height: 100vh;
-  background: #030A03;
-  color: #F8FAFC;
+  background: #FBF6EC;
+  color: #241C35;
   font-family: "Thinka Nunito", "Nunito", sans-serif;
 }
 
@@ -24,14 +24,15 @@
 .lesson-logo {
   font-family: "Thinka Fredoka", "Fredoka", sans-serif;
   font-size: 1.6rem;
-  color: #fff;
+  color: #241C35;
   text-decoration: none;
 }
 
 .lesson-logo span { color: #FF4500; }
 
 .lesson-back {
-  color: #FACC15;
+  color: #241C35;
+  text-decoration: underline;
   font-weight: 700;
   text-decoration: none;
   min-height: 48px;
@@ -46,7 +47,7 @@
 
 .lesson-kicker {
   margin: 0;
-  color: #FACC15;
+  color: #5B5170;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -55,19 +56,20 @@
 .lesson-wrap h1 {
   margin: 4px 0 12px;
   font-size: 2.4rem;
-  color: #fff;
+  color: #241C35;
 }
 
 .lesson-card {
-  background: #121F12;
+  background: #FFFFFF;
+  color: #241C35;
+  border: 3px solid #241C35;
   border-radius: 28px;
+  box-shadow: 0 5px 0 #241C35;
   padding: 18px;
   margin-bottom: 18px;
 }
 
-.lesson-card.is-soon {
-  opacity: 0.72;
-}
+
 
 .lesson-week {
   display: flex;
@@ -80,18 +82,21 @@
   margin: 0;
   font-family: "Thinka Fredoka", "Fredoka", sans-serif;
   font-size: 1.8rem;
+  color: #241C35;
 }
 
 .lesson-badge {
-  background: #334155;
-  color: #F8FAFC;
+  background: #FFF3CC;
+  color: #241C35;
+  border: 2px solid #241C35;
   border-radius: 999px;
   padding: 6px 12px;
   font-weight: 700;
 }
 
 .lesson-card.is-ready .lesson-badge {
-  background: #FF4500;
+  background: #FF5A1F;
+  color: #FFFFFF;
 }
 
 .lesson-parts {
@@ -104,7 +109,9 @@
 }
 
 .lesson-parts li {
-  background: #0A140A;
+  background: #F2EADB;
+  color: #241C35;
+  border: 2px solid #241C35;
   border-radius: 999px;
   padding: 6px 12px;
   font-weight: 700;
@@ -115,7 +122,7 @@
   align-items: center;
   gap: 8px;
   margin: 4px 0 12px;
-  color: #94A3B8;
+  color: #241C35;
   font-weight: 700;
 }
 
@@ -124,9 +131,9 @@
   font-size: 1rem;
   min-height: 40px;
   border-radius: 999px;
-  border: 0;
-  background: #0A140A;
-  color: #fff;
+  border: 2px solid #241C35;
+  background: #FFFFFF;
+  color: #241C35;
   padding: 0 12px;
 }
 
@@ -141,22 +148,23 @@
   min-height: 64px;
   min-width: 140px;
   border-radius: 18px;
-  border: 3px solid transparent;
-  background: #0A140A;
-  color: #fff;
+  border: 3px solid #241C35;
+  background: #FFFFFF;
+  color: #241C35;
   font-family: "Thinka Fredoka", "Fredoka", sans-serif;
   font-size: 1.05rem;
   cursor: pointer;
 }
 
 .lesson-bands button.is-on {
-  border-color: #FACC15;
-  background: #1f2937;
+  border-color: #241C35;
+  background: #FFF3CC;
+  box-shadow: 0 4px 0 #241C35;
 }
 
 .lesson-bands small {
   display: block;
-  color: #94A3B8;
+  color: #5B5170;
   font-family: "Thinka Nunito", "Nunito", sans-serif;
 }
 
@@ -182,18 +190,22 @@
 }
 
 .lesson-go {
-  background: #FF4500;
-  color: #fff;
+  background: #FF5A1F;
+  color: #FFFFFF;
+  border: 3px solid #241C35 !important;
+  box-shadow: 0 4px 0 #241C35;
 }
 
 .lesson-soft {
-  background: #FACC15;
-  color: #111827;
+  background: #FFC233;
+  color: #241C35;
+  border: 3px solid #241C35 !important;
+  box-shadow: 0 4px 0 #241C35;
 }
 
 .lesson-note {
   margin: 8px 0 0;
-  color: #94A3B8;
+  color: #5B5170;
 }
 
 .lesson-status {
@@ -205,14 +217,16 @@
 .lesson-status span {
   border-radius: 999px;
   padding: 4px 10px;
-  background: #0A140A;
-  color: #94A3B8;
+  background: #F2EADB;
+  color: #241C35;
+  border: 2px solid #241C35;
   font-weight: 700;
 }
 
 .lesson-status span.is-on {
-  background: #166534;
-  color: #bbf7d0;
+  background: #DAF5E6;
+  color: #11663D;
+  border-color: #1FA463;
 }
 
 .lesson-soon-grid {
@@ -230,13 +244,15 @@
 .lesson-notes input {
   min-height: 48px;
   border-radius: 12px;
-  border: 0;
+  border: 2px solid #241C35;
+  color: #241C35;
+  background: #FFFFFF;
   padding: 0 12px;
   font-size: 1.1rem;
 }
 
 .lesson-notes .lesson-error {
-  color: #F87171;
+  color: #6E4FE0;
   min-height: 1.2em;
 }
 
@@ -245,3 +261,140 @@
 }
 
 .lesson-notes li { margin: 0.4em 0; }
+
+/* Signal & Paper lessons list: every week is a live, readable card. */
+body.lesson-page {
+  background: #FBF6EC;
+  color: #241C35;
+}
+
+.lesson-soon-grid .lesson-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.lesson-soon-grid .lesson-week h2 {
+  font-size: 1.45rem;
+}
+
+.lesson-card p {
+  color: #241C35;
+}
+
+.lesson-card .lesson-actions {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.lesson-card .lesson-actions .lesson-go {
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+
+/* Fit the featured week and all the other weeks on one 1366x768 screen. */
+.lesson-wrap {
+  margin-bottom: 20px;
+}
+
+.lesson-wrap h1 {
+  font-size: 2rem;
+  margin: 2px 0 8px;
+}
+
+#lessonReady .lesson-card {
+  padding: 12px 18px;
+  margin-bottom: 12px;
+}
+
+.lesson-soon-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.lesson-soon-grid .lesson-card {
+  padding: 10px 12px;
+  margin-bottom: 0;
+  border-radius: 20px;
+}
+
+.lesson-soon-grid .lesson-parts {
+  margin: 6px 0;
+  gap: 4px;
+}
+
+.lesson-soon-grid .lesson-parts li {
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
+.lesson-soon-grid .lesson-status {
+  margin-bottom: 2px;
+}
+
+.lesson-soon-grid .lesson-card p {
+  margin: 4px 0;
+}
+
+.lesson-soon-grid .lesson-card .lesson-actions .lesson-go,
+.lesson-soon-grid .lesson-card .lesson-actions .lesson-soft {
+  min-height: 44px;
+}
+
+.lesson-soon-grid .lesson-parts {
+  display: none;
+}
+
+#lessonReady .lesson-actions a,
+#lessonReady .lesson-actions button {
+  min-height: 52px;
+}
+
+.lesson-bar {
+  padding: 8px 20px;
+}
+
+/* All eight weeks on one 1366x768 screen: weeks 2-8 share one row. */
+@media (min-width: 1100px) and (min-height: 680px) {
+  .lesson-soon-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .lesson-soon-grid .lesson-status {
+    display: none;
+  }
+  .lesson-soon-grid .lesson-week h2 {
+    font-size: 1.15rem;
+  }
+  .lesson-soon-grid .lesson-badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+  }
+  .lesson-soon-grid .lesson-card p {
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
+  .lesson-soon-grid .lesson-card .lesson-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .lesson-soon-grid .lesson-card .lesson-actions .lesson-go,
+  .lesson-soon-grid .lesson-card .lesson-actions .lesson-soft {
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 0.95rem;
+  }
+  #lessonReady .lesson-parts {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 680px) {
+  .lesson-soon-grid .lesson-week {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .lesson-soon-grid .lesson-week h2 {
+    white-space: nowrap;
+  }
+}

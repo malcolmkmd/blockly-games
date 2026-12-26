@@ -10,7 +10,7 @@
  *
  * Flow after the week's exercise:
  *   ThinkaBonus.offerKeepGoing(...)  -> Keep going | I'm done
- *   Keep going -> endless generated challenges, then Make your own
+ *   Keep going -> generated challenges, each one different, then a finish card
  *   I'm done   -> the caller signs the child out
  */
 (function(root) {
@@ -504,7 +504,7 @@
     cards =
         '<button type="button" class="bonus-choice tk-card" id="bonusKeep">' +
           '<strong>Keep going</strong>' +
-          '<span>Harder puzzles, then make one for a friend.</span>' +
+          '<span>Harder puzzles about this week.</span>' +
         '</button>';
     if (extra) {
       cards +=
@@ -539,6 +539,31 @@
     };
   }
 
+  function paintBonusDone() {
+    var el = host();
+    if (!el || !session) {
+      return;
+    }
+    var count = (session.asked || []).length;
+    liveBonus(session.week, 'bonus finished');
+    el.hidden = false;
+    el.innerHTML = '<div class="bonus-card tk-card" id="bonusFinished">' +
+        '<div class="bonus-bot">' + botHtml('proud') + '</div>' +
+        '<h2 class="tk-h1">Bonus finished!</h2>' +
+        '<p>You tried every bonus question' + (count ? ' (' + count + ')' : '') + '. Great work!</p>' +
+        '<div class="bonus-actions">' +
+          '<button type="button" class="tk-btn tk-btn--go" id="bonusDone">I\'m done</button>' +
+        '</div></div>';
+    root.document.getElementById('bonusDone').onclick = function() {
+      var done = session && session.onDone;
+      hide();
+      liveDone(sessionWeek());
+      if (typeof done === 'function') {
+        done();
+      }
+    };
+  }
+
   function paintChallenge() {
     var el = host();
     var challenge;
@@ -548,12 +573,33 @@
       return;
     }
     session.round += 1;
+    session.asked = session.asked || [];
     challenge = generate(session.id, session.band, session.grade, session.round, session.seed);
+    // Never show a question this child already had in this bonus run. Tracks
+    // that cycle a small pool are skipped ahead to the next unseen question;
+    // when every question has been asked, show the finish card.
+    var guard = 0;
+    while (challenge && !challenge.done && challenge.prompt &&
+        session.asked.indexOf(String(challenge.prompt)) !== -1 && guard < 60) {
+      session.round += 1;
+      guard += 1;
+      challenge = generate(session.id, session.band, session.grade, session.round, session.seed);
+    }
+    if (!challenge || challenge.done || (challenge.prompt &&
+        session.asked.indexOf(String(challenge.prompt)) !== -1)) {
+      paintBonusDone();
+      return;
+    }
+    if (challenge.prompt) {
+      session.asked.push(String(challenge.prompt));
+    }
     session.challenge = challenge;
     liveBonus(session.week, 'challenge ' + session.round);
     html = '<div class="bonus-card tk-card">' +
         '<div class="bonus-bot">' + botHtml('point') + '</div>' +
-        '<p class="tk-small">Bonus · round ' + session.round + '</p>' +
+        '<p class="tk-small">Bonus · ' + (challenge.total ?
+          'question ' + session.asked.length + ' of ' + challenge.total :
+          'round ' + session.asked.length) + '</p>' +
         '<h2 class="tk-h1">' + escapeHtml(challenge.prompt || 'Try this') + '</h2>' +
         '<div class="bonus-choices">';
     for (i = 0; i < (challenge.choices || []).length; i++) {
@@ -563,7 +609,6 @@
     }
     html += '</div><p class="bonus-hint tk-mistake" id="bonusHint"></p>' +
         '<div class="bonus-actions">' +
-          '<button type="button" class="tk-btn" id="bonusMake">Make your own</button>' +
           '<button type="button" class="tk-btn" id="bonusDone">I\'m done</button>' +
         '</div></div>';
     el.hidden = false;
@@ -573,7 +618,6 @@
         answer(button.getAttribute('data-choice'));
       };
     });
-    root.document.getElementById('bonusMake').onclick = paintMake;
     root.document.getElementById('bonusDone').onclick = function() {
       var done = session && session.onDone;
       hide();
@@ -603,139 +647,6 @@
     if (root.ThinkaBot) {
       ThinkaBot.setPose('bonusBot', 'bump');
     }
-  }
-
-  function paintMake() {
-    var el = host();
-    var track = trackFor(session.id);
-    var fields = (track && track.makeFields) || [
-      {id: 'prompt', label: 'Your puzzle'},
-      {id: 'answer', label: 'The answer'}
-    ];
-    var html = '<div class="bonus-card tk-card">' +
-        '<div class="bonus-bot">' + botHtml('think') + '</div>' +
-        '<h2 class="tk-h1">Make your own</h2>' +
-        '<p>Write a puzzle a friend can try.</p>';
-    var i;
-    liveBonus(session.week, 'make');
-    for (i = 0; i < fields.length; i++) {
-      html += '<label class="bonus-field">' + escapeHtml(fields[i].label) +
-          '<input id="bonusMake_' + fields[i].id + '" maxlength="48"></label>';
-    }
-    html += '<div class="bonus-actions">' +
-        '<button type="button" class="tk-btn tk-btn--go" id="bonusSaveMake">Save puzzle</button>' +
-        '<button type="button" class="tk-btn" id="bonusTry">Try a friend\'s</button>' +
-        '<button type="button" class="tk-btn" id="bonusDone">I\'m done</button>' +
-      '</div></div>';
-    el.innerHTML = html;
-    root.document.getElementById('bonusSaveMake').onclick = function() {
-      var creation = {band: session.band, at: nowSec()};
-      var j;
-      for (j = 0; j < fields.length; j++) {
-        var input = root.document.getElementById('bonusMake_' + fields[j].id);
-        creation[fields[j].id] = input ? String(input.value || '').trim() : '';
-      }
-      if (!creation.prompt && !creation.answer) {
-        return;
-      }
-      recordCreation(session.id, creation);
-      paintChallenge();
-    };
-    root.document.getElementById('bonusTry').onclick = paintTry;
-    root.document.getElementById('bonusDone').onclick = function() {
-      var done = session && session.onDone;
-      hide();
-      liveDone(sessionWeek());
-      if (typeof done === 'function') {
-        done();
-      }
-    };
-  }
-
-  function showTry(item) {
-    var el = host();
-    if (!item) {
-      el.innerHTML = '<div class="bonus-card tk-card"><h2 class="tk-h1">No puzzles yet</h2>' +
-          '<p>Make one first, then a friend can try it.</p>' +
-          '<button type="button" class="tk-btn tk-btn--go" id="bonusBackMake">Make your own</button></div>';
-      root.document.getElementById('bonusBackMake').onclick = paintMake;
-      return;
-    }
-    el.innerHTML = '<div class="bonus-card tk-card">' +
-        '<p class="tk-small">' + escapeHtml(item.from ? (item.from + '\'s puzzle') : 'A friend\'s puzzle') + '</p>' +
-        '<h2 class="tk-h1">' + escapeHtml(item.prompt || 'A friend\'s puzzle') + '</h2>' +
-        '<label class="bonus-field">Your answer<input id="bonusTryAnswer" maxlength="48"></label>' +
-        '<p class="bonus-hint tk-mistake" id="bonusHint"></p>' +
-        '<div class="bonus-actions">' +
-          '<button type="button" class="tk-btn tk-btn--go" id="bonusCheckTry">Check</button>' +
-          '<button type="button" class="tk-btn" id="bonusDone">I\'m done</button>' +
-        '</div></div>';
-    root.document.getElementById('bonusCheckTry').onclick = function() {
-      var typed = String((root.document.getElementById('bonusTryAnswer') || {}).value || '').trim();
-      var ok = typed.toLowerCase() === String(item.answer || '').trim().toLowerCase();
-      recordPlay(session.id);
-      if (ok) {
-        paintChallenge();
-        return;
-      }
-      root.document.getElementById('bonusHint').textContent = 'Try again';
-    };
-    root.document.getElementById('bonusDone').onclick = function() {
-      var done = session && session.onDone;
-      hide();
-      liveDone(sessionWeek());
-      if (typeof done === 'function') {
-        done();
-      }
-    };
-  }
-
-  function paintTry() {
-    var list = readCreations(session.id);
-    var localItem = list.length ? list[list.length - 1] : null;
-    var token = '';
-    liveBonus(session.week, 'try');
-    try {
-      var sessionRaw = root.localStorage && root.localStorage.getItem('thinkaStudentSession');
-      var parsed = sessionRaw ? JSON.parse(sessionRaw) : null;
-      token = parsed && parsed.token ? parsed.token : '';
-    } catch (err) {
-      token = '';
-    }
-    if (!token || !root.XMLHttpRequest) {
-      showTry(localItem);
-      return;
-    }
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/class/api/puzzles?token=' + encodeURIComponent(token) +
-        '&lesson=' + encodeURIComponent(session.id), true);
-    xhr.onreadystatechange = function() {
-      var data;
-      var puzzles;
-      var pick = localItem;
-      var i;
-      if (xhr.readyState !== 4) {
-        return;
-      }
-      try {
-        data = JSON.parse(xhr.responseText);
-      } catch (err2) {
-        data = null;
-      }
-      puzzles = (data && data.puzzles) || [];
-      for (i = puzzles.length - 1; i >= 0; i--) {
-        if (!puzzles[i].mine) {
-          pick = puzzles[i];
-          break;
-        }
-      }
-      if (!pick && puzzles.length) {
-        pick = puzzles[puzzles.length - 1];
-      }
-      showTry(pick);
-    };
-    xhr.onerror = function() { showTry(localItem); };
-    xhr.send();
   }
 
   function escapeHtml(text) {

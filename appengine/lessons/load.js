@@ -116,6 +116,7 @@
     computer: [
       'common/thinka-phaser.js',
       'lessons/computer-phaser.js',
+      'lessons/computer-explainer-phaser.js',
       'lessons/computer.js'
     ],
     pointer: [

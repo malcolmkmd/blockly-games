@@ -145,6 +145,11 @@
     #fbStage { width: 100%; height: 100%; }
     #fbStage canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
     .fb-fallback { color: #FBF6EC; font-weight: 700; padding: 24px; text-align: center; }
+  
+    .fb-header { min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
+    .fb-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
+    .fb-lvl-btn, .fb-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
+    @media (max-width: 1120px) { .fb-badge { display: none; } }
   </style>
 </head>
 <body>

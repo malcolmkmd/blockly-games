@@ -112,8 +112,8 @@ test('the kinder ending and the workbench are in the game', () => {
   assert.doesNotMatch(engine, /LET US TRY AGAIN/);
   assert.doesNotMatch(engine, /HEALTH/);
   assert.match(engine, /hint ladder|Hint |function hint/);
-  assert.match(read('appengine/reboot/workbench.js'), /Make a job for a friend/);
-  assert.match(read('appengine/reboot/workbench.js'), /Try a friend/);
+  assert.doesNotMatch(read("appengine/reboot/workbench.js"), /friend/i);
+  assert.doesNotMatch(read("appengine/reboot/workbench.js"), /Make a job/);
   const bonus = read('appengine/reboot/bonus-jobs.js');
   assert.match(bonus, /Depot Bonus/);
   assert.match(bonus, /week1/);

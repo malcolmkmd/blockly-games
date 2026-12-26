@@ -59,8 +59,17 @@ test('week 1 registers a bonus track', () => {
   assert.ok(first.prompt);
   assert.ok(first.choices.indexOf(first.answer) !== -1);
   assert.deepStrictEqual(first.choices, again.choices);
-  const harder = world.ThinkaBonus.generate('t1w1', 'senior', 8, 6, 7);
-  assert.match(harder.prompt, /Harder|RAM|hub|progress|memory|Client|Server/i);
+  const senior = world.ThinkaBonus.generate('t1w1', 'senior', 8, 3, 7);
+  assert.match(senior.prompt, /RAM|hub|progress|memory|Client|Server/i);
+  // Bonus questions never repeat: each round is a new question, and once
+  // every question has been asked the track reports done.
+  const seen = [];
+  for (let round = 1; round <= 10; round++) {
+    seen.push(world.ThinkaBonus.generate('t1w1', 'foundation', 1, round, 7).prompt);
+  }
+  assert.strictEqual(new Set(seen).size, 10, 'ten different foundation bonus questions');
+  assert.strictEqual(world.ThinkaBonus.generate('t1w1', 'foundation', 1, 11, 7).done, true);
+  assert.strictEqual(world.ThinkaBonus.generate('t1w1', 'senior', 8, 4, 7).done, true);
 });
 
 test('bonus metrics stay off lesson stars', () => {
@@ -99,9 +108,11 @@ test('framework files stay offline and documented for later weeks', () => {
   const js = read('appengine/common/thinka_bonus.js');
   assert.match(js, /offerKeepGoing/);
   assert.match(js, /Keep going/);
-  assert.match(js, /Make your own/);
+  assert.doesNotMatch(js, /Make your own|for a friend/);
+  assert.doesNotMatch(js, /bonusMake/);
   assert.match(js, /thinkaBonus_/);
-  assert.match(js, /\/class\/api\/puzzles/);
+  assert.doesNotMatch(js, /\/class\/api\/puzzles/);
+  assert.match(js, /Bonus finished!/);
   assert.doesNotMatch(js, /https?:\/\//);
   const week2Hint = read('appengine/lessons/bonus-computer.js');
   assert.match(week2Hint, /ThinkaBonus.register\('t1w1'/);

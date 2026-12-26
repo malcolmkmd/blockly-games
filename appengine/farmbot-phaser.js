@@ -608,6 +608,19 @@
     renderWorkspace();
   }
 
+  
+  var PALETTE_BY_LEVEL = {"1":["drive","plant"],"2":["drive","plant","water"],"3":["drive","plant","water","repeat"],"4":["drive","plant","water","harvest","repeat"],"5":["drive","plant","water","harvest","repeat","if_dry"],"6":["drive","plant","water","harvest","repeat","if_dry","if_ripe"],"7":["drive","plant","water","harvest","repeat","if_dry","if_ripe"],"8":["drive","left","right","next_row","plant","water","harvest","repeat","if_dry","if_ripe"],"9":["drive","left","right","next_row","plant","water","harvest","repeat","if_dry","if_ripe"],"10":["drive","left","right","next_row","plant","water","harvest","recharge","repeat","if_dry","if_ripe","if_low"],"11":null,"12":null};
+  function updatePaletteForLevel(levelId) {
+    var pal = $('fbPalette');
+    if (!pal) return;
+    var allowed = levelId == null ? null : PALETTE_BY_LEVEL[levelId];
+    var btns = pal.querySelectorAll('[data-add]');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-add');
+      btns[i].hidden = !!(allowed && allowed.indexOf(k) === -1);
+    }
+  }
+
   function selectLevel(idx) {
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
     var lv = LEVELS[state.levelIdx];
@@ -620,6 +633,7 @@
     if ($('fbLevelTitle')) $('fbLevelTitle').textContent = 'Level ' + lv.id + ' · ' + lv.title;
     if ($('fbLevelDesc')) $('fbLevelDesc').textContent = lv.desc;
     if ($('fbPar')) $('fbPar').textContent = 'Goal: <= ' + lv.par + ' blocks';
+    updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
     setFeedback('Build your Karoo Farm Rover program and press Run Rover!', '');

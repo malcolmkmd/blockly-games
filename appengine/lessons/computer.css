@@ -561,3 +561,35 @@ body.is-phaser-stage .xp-root {
   border: 0;
   white-space: nowrap;
 }
+
+/* Invisible DOM hooks over the Phaser Week 1 explainer targets. They keep
+   the old selectors (#xpWake, .ws-chip, .ws-hot, .ws-slot, #wsCareGood,
+   #wsLid) for keyboard, screen readers and tests. Pointer events pass
+   through to the canvas so dragging works; keyboard focus still works. */
+.cp-explainer .cp-proxy {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 5;
+}
+
+.cp-explainer .cp-proxy:focus-visible {
+  opacity: 1;
+  outline: 4px solid #3FA9F5;
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+
+/* Test hooks copied from the SVG build scene stay invisible on the Phaser desk. */
+.cp-explainer .ws-guide,
+.cp-explainer .ws-placed,
+.cp-explainer .ws-chip-ghost {
+  opacity: 0;
+  pointer-events: none;
+}

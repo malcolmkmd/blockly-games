@@ -299,17 +299,33 @@
         scene: config.scene
       });
       parentEl.setAttribute('data-phaser', 'booting');
+      if (handle.game.isBooted) {
+        handle.markReady();
+      } else {
+        handle.game.events.once('ready', function() {
+          if (!handle.dead && !handle.ready) {
+            handle.markReady();
+          }
+        });
+        handle.game.events.once('step', function() {
+          if (!handle.dead && !handle.ready) {
+            handle.markReady();
+          }
+        });
+      }
     } catch (err) {
       root.setTimeout(function() {
         fail('boot');
       }, 0);
       return handle;
     }
-    bootTimer = root.setTimeout(function() {
-      if (!handle.ready) {
-        fail('timeout');
-      }
-    }, config.bootMs || 8000);
+    if (!handle.ready) {
+      bootTimer = root.setTimeout(function() {
+        if (!handle.ready) {
+          fail('timeout');
+        }
+      }, config.bootMs || 8000);
+    }
     return handle;
   }
 

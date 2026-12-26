@@ -517,6 +517,19 @@
     }
   }
 
+  
+  var PALETTE_BY_LEVEL = {"1":["set_bit","decode_bin"],"2":["set_bit","decode_bin"],"3":["set_bit","decode_bin"],"4":["set_bit","flip_bit","decode_bin"],"5":["set_bit","flip_bit","decode_bin","ascii_letter","for_each"],"6":["set_bit","flip_bit","decode_bin","ascii_letter","for_each","define_decodeByte","call_decodeByte"],"7":["set_bit","flip_bit","decode_bin","ascii_letter","shift_letter","for_each"],"8":["set_bit","flip_bit","decode_bin","ascii_letter","shift_letter","uncaesar","for_each"],"9":["set_bit","flip_bit","decode_bin","ascii_letter","shift_letter","uncaesar","for_each"],"10":["set_bit","flip_bit","decode_bin","ascii_letter","shift_letter","uncaesar","check_parity","for_each","if_cond"],"11":["set_bit","flip_bit","decode_bin","ascii_letter","shift_letter","uncaesar","xor_byte","check_parity","for_each","if_cond"],"12":null};
+  function updatePaletteForLevel(levelId) {
+    var pal = $('cbPalette');
+    if (!pal) return;
+    var allowed = levelId == null ? null : PALETTE_BY_LEVEL[levelId];
+    var btns = pal.querySelectorAll('[data-add]');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-add');
+      btns[i].hidden = !!(allowed && allowed.indexOf(k) === -1);
+    }
+  }
+
   function selectLevel(idx) {
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
@@ -530,6 +543,7 @@
     if ($('cbParBadge')) $('cbParBadge').textContent = 'Par: ' + lv.par + ' blocks';
     if ($('cbNextBtn')) $('cbNextBtn').hidden = true;
     setFeedback('Build your binary or cipher decoder and press Run Decoder!', '');
+    updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
   }

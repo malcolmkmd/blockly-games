@@ -574,6 +574,19 @@
     }
   }
 
+  
+  var PALETTE_BY_LEVEL = {"1":["feed","play","wash"],"2":["feed","play","wash","recharge"],"3":["feed","play","wash","recharge","dance","repeat"],"4":["feed","play","wash","recharge","dance","repeat","if"],"5":["feed","play","wash","recharge","dance","repeat","if"],"6":["feed","play","wash","recharge","dance","repeat","if"],"7":["feed","play","wash","recharge","dance","repeat","if","every"],"8":["feed","play","wash","recharge","dance","repeat","if","every"],"9":null,"10":null,"11":null,"12":null};
+  function updatePaletteForLevel(levelId) {
+    var pal = $('ppPalette');
+    if (!pal) return;
+    var allowed = levelId == null ? null : PALETTE_BY_LEVEL[levelId];
+    var btns = pal.querySelectorAll('[data-add]');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-add');
+      btns[i].hidden = !!(allowed && allowed.indexOf(k) === -1);
+    }
+  }
+
   function selectLevel(idx) {
     stopAnim();
     state.mode = 'level';
@@ -590,6 +603,7 @@
     if ($('ppLevelTitle')) $('ppLevelTitle').textContent = 'Level ' + lv.id + ' · ' + lv.title;
     if ($('ppLevelDesc')) $('ppLevelDesc').textContent = lv.desc;
     if ($('ppPar')) $('ppPar').textContent = 'Goal: <= ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
+    updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
     setFeedback('Add blocks above and press Run Rules to care for your Pixel Pet.', '');
@@ -603,6 +617,7 @@
       return;
     }
     state.mode = 'sandbox';
+      updatePaletteForLevel(null);
     state.stats = { hunger: 30, energy: 80, happy: 80, clean: 85 };
     state.tick = 0;
     state.maxTicks = 99;

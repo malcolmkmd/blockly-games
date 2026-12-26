@@ -197,7 +197,7 @@
           exerciseLabel: 'Firefly Pop 1–2',
           exerciseNote: 'Relax is on',
           earlyHref: 'arcade.html?zone=drag&level=1',
-          earlyLabel: 'Fill Jars',
+          earlyLabel: 'Bug Squash',
           levels: 2
         },
         intermediate: {

@@ -71,7 +71,54 @@ function init() {
 /**
  * Three-mode chooser.
  */
+function initMeteorType_() {
+  const lib = window['ThinkaMeteorTypePhaser'];
+  const phaserOff = BlocklyGames.getStringParamFromUrl('phaser', '') === '0';
+  const wantPicker = BlocklyGames.getStringParamFromUrl('picker', '') === '1';
+  if (!lib || !lib['mount'] || phaserOff || wantPicker) {
+    return false;
+  }
+  BlocklyGames.storageName = 'keys';
+  const session = window['ThinkaClass'] && window['ThinkaClass']['session'];
+  const playerChip = session && session['name']
+    ? '<span style="background:#2A2147;color:#FFE066;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px;">' + BlocklyGames.esc(session['name']) + '</span>'
+    : '';
+  document.documentElement.style.cssText = 'height:100%;overflow:hidden;';
+  document.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#1B1530;display:flex;flex-direction:column;font-family:"Bricolage Grotesque","Andika",system-ui,sans-serif;';
+  document.body.innerHTML =
+    '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#241C35;border-bottom:2px solid #3A2F5E;color:#FBF6EC;box-sizing:border-box;">' +
+      '<div style="display:flex;align-items:center;gap:12px;">' +
+        '<strong style="font-size:20px;letter-spacing:0.01em;color:#FFC233;">☄️ Meteor Type</strong>' +
+        '<span style="font-size:13px;color:#E6DBC6;opacity:0.85;">Key Lab</span>' +
+        playerChip +
+      '</div>' +
+      '<nav style="display:flex;align-items:center;gap:8px;">' +
+        '<a href="' + modeUrl('lessons', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Lessons</a>' +
+        '<a href="' + modeUrl('race', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Race</a>' +
+        '<a href="' + modeUrl('code', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Code</a>' +
+        '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 14px;border-radius:10px;background:#FFC233;">Hub</a>' +
+      '</nav>' +
+    '</header>' +
+    '<main id="meteorStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
+  const host = document.getElementById('meteorStage');
+  lib['mount'](host, {
+    'onFail': function() {
+      document.documentElement.style.cssText = '';
+      document.body.style.cssText = '';
+      initClassicPicker_();
+    },
+  });
+  return true;
+}
+
 function initPicker() {
+  if (initMeteorType_()) {
+    return;
+  }
+  initClassicPicker_();
+}
+
+function initClassicPicker_() {
   BlocklyGames.storageName = 'keys';
   document.body.innerHTML = Keys.html.picker(
       {lang: BlocklyGames.LANG, html: BlocklyGames.IS_HTML},

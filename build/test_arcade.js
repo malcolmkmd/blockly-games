@@ -400,14 +400,17 @@ test('keyboard zones only ever ask for a single character', () => {
   }
 });
 
-test('drag never needs more shapes than the game can draw', () => {
-  // main.js draws from a fixed list of seven shape classes.
-  const shapes = read('appengine/arcade/src/main.js')
-      .match(/const SHAPES = \[([^\]]+)\]/)[1]
-      .split(',').filter((s) => s.trim()).length;
-  for (const level of Levels.getZone('drag').levels) {
-    assert.ok(level.rounds <= shapes,
-        'drag wants ' + level.rounds + ' shapes but only ' + shapes + ' exist');
+test('drag (Bug Squash) has enough puzzles per grade tier for every level', () => {
+  const bugBox = {window: {}};
+  bugBox.window = bugBox;
+  vm.createContext(bugBox);
+  vm.runInContext(read('appengine/arcade/src/bugsquash-phaser.js'), bugBox);
+  const puzzles = bugBox.ThinkaBugSquashPhaser.PUZZLES;
+  for (const tier of ['junior', 'middle', 'senior']) {
+    for (const level of Levels.getZone('drag').levels) {
+      assert.ok(level.rounds <= puzzles[tier].length,
+          'Bug Squash ' + tier + ' wants ' + level.rounds + ' rounds but only ' + puzzles[tier].length + ' exist');
+    }
   }
 });
 

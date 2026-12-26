@@ -436,6 +436,59 @@
     };
   }
 
+  var repairHandle = null;
+
+  function repairShop() {
+    if (play && play.stop) play.stop();
+    if (repairHandle && repairHandle.destroy) {
+      repairHandle.destroy();
+      repairHandle = null;
+    }
+    var lib = root.ThinkaRepairShopPhaser;
+    if (!lib || !lib.mount || query('phaser') === '0') {
+      map();
+      return;
+    }
+    document.documentElement.style.cssText = 'height:100%;overflow:hidden;';
+    document.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#FBF6EC;display:flex;flex-direction:column;';
+    var session = root.ThinkaClass && root.ThinkaClass.session;
+    var playerChip = session && session.name
+      ? '<span style="background:#FFF3CC;color:#241C35;padding:4px 12px;border-radius:999px;font-weight:800;font-size:14px;">' + session.name + '</span>'
+      : '';
+    var rootEl = $('rebootRoot');
+    rootEl.style.cssText = 'display:flex;flex-direction:column;height:100vh;width:100%;overflow:hidden;';
+    rootEl.innerHTML =
+      '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#FFFFFF;border-bottom:2px solid #E6DBC6;color:#241C35;box-sizing:border-box;">' +
+        '<div style="display:flex;align-items:center;gap:12px;">' +
+          '<strong style="font-size:19px;">🔧 Thinka Repair Shop</strong>' +
+          playerChip +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<button type="button" id="repairToMap" class="tk-btn" style="padding:6px 12px;font-size:14px;">Job map</button>' +
+          '<a class="tk-btn" href="index.html" style="padding:6px 12px;font-size:14px;">Hub</a>' +
+        '</div>' +
+      '</header>' +
+      '<main id="repairStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
+    $('repairToMap').onclick = function() {
+      if (repairHandle && repairHandle.destroy) {
+        repairHandle.destroy();
+        repairHandle = null;
+      }
+      document.documentElement.style.cssText = '';
+      document.body.style.cssText = '';
+      rootEl.style.cssText = '';
+      map();
+    };
+    repairHandle = lib.mount($('repairStage'), {
+      onFail: function() {
+        document.documentElement.style.cssText = '';
+        document.body.style.cssText = '';
+        rootEl.style.cssText = '';
+        map();
+      }
+    });
+  }
+
   function start() {
     var ending = '';
     try {
@@ -456,15 +509,20 @@
       bootBonus(Number(String(bonus).replace(/^t\d+w/, '')) || 1);
       return;
     }
-    if (!track) {
-      whoCard();
-      return;
-    }
     if (job) {
+      if (!track) track = "standard";
       startJob(job);
       return;
     }
-    map();
+    if (query("chapter") || query("view") === "map" || query("phaser") === "0") {
+      if (!track) {
+        whoCard();
+        return;
+      }
+      map();
+      return;
+    }
+    repairShop();
   }
 
   root.RebootMain = {map: map, startJob: startJob, start: start};

@@ -37,6 +37,7 @@ cp appengine/src/thinka.config.js "$GAMES/src/thinka.config.js"
 # Pop's Phaser renderer is a plain script (not Closure) that lives in src/.
 mkdir -p "$GAMES/arcade/src"
 cp appengine/arcade/src/pop-phaser.js "$GAMES/arcade/src/pop-phaser.js"
+cp appengine/arcade/src/bugsquash-phaser.js "$GAMES/arcade/src/bugsquash-phaser.js"
 find "$GAMES" -name 'uncompressed.js' -delete
 find "$GAMES" -name '.DS_Store' -delete
 rm -f "$GAMES/index/title.png" "$GAMES/index/title-beta.png"

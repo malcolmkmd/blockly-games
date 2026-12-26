@@ -2690,173 +2690,96 @@ function catchController() {
 function dragController() {
   const level = Arcade.level;
   const engine = Arcade.engine;
-  const SHAPES = ['circle', 'square', 'triangle', 'star', 'diamond', 'heart',
-                  'hexagon'];
-  const TONES = ['sun', 'pro', 'sky', 'jac', 'fyn', 'ember', 'tide'];
-  const picks = SHAPES.slice(0, level.rounds);
-  const slots = [];
-  let dragging = null;
-  let pointerId = 0;
-  let grabDx = 0;
-  let grabDy = 0;
+  let fx = null;
+  let fallbackRoot = null;
 
-  function fraction(e) {
-    const rect = stage().getBoundingClientRect();
-    return {
-      x: rect.width ? (e.clientX - rect.left) / rect.width : 0,
-      y: rect.height ? (e.clientY - rect.top) / rect.height : 0,
-    };
-  }
+  function mountFallback() {
+    const lib = window['ThinkaBugSquashPhaser'];
+    const bank = (lib && lib['PUZZLES']) ? lib['PUZZLES'] : null;
+    const grade = (window['ThinkaClass'] && window['ThinkaClass']['session'] &&
+        Number(window['ThinkaClass']['session']['grade'])) || 4;
+    const tier = grade <= 3 ? 'junior' : (grade <= 6 ? 'middle' : 'senior');
+    const puzzles = (bank && bank[tier]) ? bank[tier] : [
+      {
+        goal: 'Tap the broken step!',
+        fix: 'Good fix!',
+        rows: [
+          {label: 'Start', bug: false},
+          {label: 'Move Forward', bug: false},
+          {label: 'Turn Wrong Way!', bug: true},
+        ],
+      },
+    ];
+    let round = 0;
+    fallbackRoot = addToStage('arcade-bugsquash-fallback');
+    fallbackRoot.style.cssText = 'position:absolute;inset:16px;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;background:#FBF6EC;border-radius:18px;padding:20px;color:#241C35;';
 
-  function onMove(e) {
-    if (!dragging || e.pointerId !== pointerId) {
-      return;
+    function paintRound() {
+      const p = puzzles[round % puzzles.length];
+      fallbackRoot.innerHTML = '';
+      const heading = document.createElement('h3');
+      heading.textContent = 'Bug Squash (' + (round + 1) + '/' + level.rounds + '): ' + p.goal;
+      heading.style.margin = '0 0 8px 0';
+      fallbackRoot.appendChild(heading);
+      p.rows.forEach(function(row) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'arcade-bug-row' + (row.bug ? ' is-bug' : '');
+        btn.textContent = row.label;
+        btn.style.cssText = 'width:min(640px,90%);padding:14px 18px;font-size:18px;font-weight:700;text-align:left;border-radius:12px;border:3px solid ' + (row.bug ? '#8B6CF6' : '#E6DBC6') + ';background:#FFFFFF;color:#241C35;cursor:pointer;';
+        btn.addEventListener('click', function() {
+          const now = Date.now();
+          if (row.bug) {
+            engine.hit(now);
+            round++;
+            if (round < level.rounds) {
+              paintRound();
+            }
+          } else {
+            engine.penalty(now);
+            btn.style.background = '#ECE6FF';
+            btn.style.borderColor = '#8B6CF6';
+          }
+        });
+        fallbackRoot.appendChild(btn);
+      });
     }
-    e.preventDefault();
-    const at = fraction(e);
-    dragging.fx = at.x - grabDx;
-    dragging.fy = at.y - grabDy;
-    placeAt(dragging.el, dragging.fx, dragging.fy);
-    // The matching jar glows as the firefly comes close: "drop it here".
-    const rect = stage().getBoundingClientRect();
-    const slot = slots[dragging.index];
-    const ddx = (dragging.fx - slot.fx) * rect.width;
-    const ddy = (dragging.fy - slot.fy) * rect.height;
-    slot.el.classList.toggle('is-near',
-        Math.sqrt(ddx * ddx + ddy * ddy) <= level.slack * 1.6);
-  }
-
-  /**
-   * Fill a jar: the firefly pours in as a stream of light, the jar fills
-   * from the bottom with bubbles and sparkles, then bounces and glows.
-   * @param {!Object} slot Jar record.
-   * @param {!Object} shape Firefly record.
-   */
-  function fillJar(slot, shape) {
-    slot.el.classList.remove('is-near');
-    slot.el.classList.add('is-filling');
-    shape.el.classList.add('is-poured');
-    if (window['ThinkaSfx']) {
-      window['ThinkaSfx']['play']('whoosh');
-    }
-    setTimeout(function() {
-      slot.el.classList.remove('is-filling');
-      slot.el.classList.add('is-full');
-      if (window['ThinkaSfx']) {
-        window['ThinkaSfx']['play']('star');
-      }
-    }, 1100);
-  }
-
-  function onUp(e) {
-    if (!dragging || e.pointerId !== pointerId) {
-      return;
-    }
-    e.preventDefault();
-    const shape = dragging;
-    dragging = null;
-    shape.el.classList.remove('is-dragging');
-    const rect = stage().getBoundingClientRect();
-    const slot = slots[shape.index];
-    const dx = (shape.fx - slot.fx) * rect.width;
-    const dy = (shape.fy - slot.fy) * rect.height;
-    const now = Date.now();
-    if (Math.sqrt(dx * dx + dy * dy) <= level.slack) {
-      shape.placed = true;
-      shape.fx = slot.fx;
-      shape.fy = slot.fy;
-      placeAt(shape.el, shape.fx, shape.fy);
-      shape.el.classList.add('is-placed');
-      slot.el.classList.add('is-filled');
-      fillJar(slot, shape);
-      const points = engine.hit(now);
-      floatLabel(slot.fx, slot.fy, '+' + points, true);
-    } else {
-      slot.el.classList.remove('is-near');
-      engine.penalty(now);
-      flashMiss();
-      shape.fx = shape.homeX;
-      shape.fy = shape.homeY;
-      placeAt(shape.el, shape.fx, shape.fy);
-    }
+    paintRound();
   }
 
   return {
     setup: function() {
-      const count = picks.length;
-      const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-      const rng = Arcade.Beatmap.rng(seed);
-      Arcade.lastSeed_ = seed;
-      paintVeldScene_();
-      paintVeldBot_('point');
-      function rowSpot(index, total, y) {
-        const span = 0.68;
-        const fx = 0.16 + ((index + 0.5) / total) * span + (rng() - 0.5) * 0.03;
-        const fy = y + (rng() - 0.5) * 0.04;
-        return {fx: fx, fy: fy};
-      }
-      // Jars and fireflies land in fresh places each run, never overlapping.
-      const slotOrder = shuffle(picks.slice(0));
-      for (let i = 0; i < count; i++) {
-        const tone = TONES[picks.indexOf(slotOrder[i])];
-        const el = addToStage('arcade-slot arcade-jar arcade-slot--' + tone);
-        el.style.width = level.size + 'px';
-        el.style.height = Math.round(level.size * 1.15) + 'px';
-        el.setAttribute('aria-label', 'Jar for the ' + tone + ' firefly');
-        // Glass jar: the lid shows the colour; the light fills from below.
-        el.innerHTML = '<span class="arcade-jar-lid"></span>' +
-            '<span class="arcade-jar-glass">' +
-              '<span class="arcade-jar-fill"></span>' +
-              '<span class="arcade-jar-bubbles"><i></i><i></i><i></i><i></i></span>' +
-              '<span class="arcade-jar-bug"></span>' +
-            '</span>' +
-            '<span class="arcade-jar-pour"></span>' +
-            '<span class="arcade-jar-sparks"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
-        const spot = rowSpot(i, count, 0.24);
-        placeAt(el, spot.fx, spot.fy);
-        slots[picks.indexOf(slotOrder[i])] = {el: el, fx: spot.fx, fy: spot.fy};
-      }
-      const shapeOrder = shuffle(picks.slice(0));
-      for (let i = 0; i < count; i++) {
-        const name = shapeOrder[i];
-        const index = picks.indexOf(name);
-        const tone = TONES[index];
-        const el = addToStage('arcade-shape arcade-firefly arcade-shape--' + tone);
-        el.style.width = level.size + 'px';
-        el.style.height = level.size + 'px';
-        el.setAttribute('aria-label', tone + ' firefly');
-        el.innerHTML = '<span class="arcade-firefly-glow"></span>';
-        const spot = rowSpot(i, count, 0.74);
-        const fx = spot.fx;
-        const fy = spot.fy;
-        placeAt(el, fx, fy);
-        const shape = {el: el, index: index, fx: fx, fy: fy,
-                       homeX: fx, homeY: fy, placed: false};
-        el.addEventListener('pointerdown', function(e) {
-          if (shape.placed || dragging) {
-            return;
-          }
-          e.preventDefault();
-          dragging = shape;
-          pointerId = e.pointerId;
-          const at = fraction(e);
-          grabDx = at.x - shape.fx;
-          grabDy = at.y - shape.fy;
-          el.classList.add('is-dragging');
-          if (el.setPointerCapture) {
-            el.setPointerCapture(e.pointerId);
-          }
+      const lib = window['ThinkaBugSquashPhaser'];
+      if (lib && lib['attach']) {
+        fx = lib['attach'](stage(), {
+          'rounds': level.rounds,
+          'onHit': function() {
+            engine.hit(Date.now());
+          },
+          'onMiss': function() {
+            engine.penalty(Date.now());
+          },
+          'onFail': function() {
+            fx = null;
+            mountFallback();
+          },
         });
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerup', onUp);
-        el.addEventListener('pointercancel', onUp);
+      } else {
+        mountFallback();
       }
     },
     update: function() {
-      // Drag is entirely pointer driven; the clock is handled by the engine.
+      // Phaser handles the Bug Squash loop; Arcade.engine handles the clock.
     },
     teardown: function() {
-      dragging = null;
+      if (fx && fx['destroy']) {
+        fx['destroy']();
+      }
+      fx = null;
+      if (fallbackRoot && fallbackRoot.parentNode) {
+        fallbackRoot.parentNode.removeChild(fallbackRoot);
+      }
+      fallbackRoot = null;
     },
   };
 }

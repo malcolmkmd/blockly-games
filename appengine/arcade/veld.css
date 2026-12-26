@@ -762,3 +762,20 @@ body.arcade-app.arcade-app--combo {
   max-height: min(calc(100vh - 300px), 620px);
   width: min(100%, calc(min(calc(100vh - 300px), 620px) * 4 / 3));
 }
+
+/* Bug Squash Phaser stage fits 1366x768 classroom laptops with zero scrolling */
+.arcade-page--drag .arcade-stage.is-bugsquash {
+  aspect-ratio: auto;
+  height: min(470px, calc(100vh - 290px));
+  min-height: 360px;
+  max-height: calc(100vh - 290px);
+  overflow: hidden;
+}
+.bugsquash-phaser-layer canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.arcade-stage.is-bugsquash .veld-bot, .arcade-stage.is-bugsquash .arcade-veld-bot, .arcade-stage.is-bugsquash .arcade-bot { display: none !important; }
+.arcade-page--drag .arcade-stage.is-bugsquash { width: min(1160px, 100%); margin-inline: auto; }

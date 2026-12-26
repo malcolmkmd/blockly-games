@@ -978,83 +978,51 @@ async function playSwapGate(cdp, base, port) {
 // Arcade: no "Who is playing?" for a signed-in child; Fill Jars fills.
 
 async function arcadeFlow(cdp, base) {
-  await signIn(cdp, base, CLASS, 'Sipho');
-  await go(cdp, base + '/arcade.html');
+  await signIn(cdp, base, CLASS, "Sipho");
+  await go(cdp, base + "/arcade.html");
   await chrome.waitFor(cdp, "document.getElementById('arcadePlayerName') && document.getElementById('arcadePlayerName').textContent", 8000);
-  const chip = await chrome.evaluate(cdp, `({text: document.getElementById('arcadePlayerName').textContent,
-    disabled: document.getElementById('arcadePlayerName').disabled, ask: /Who is playing/.test(document.body.innerText)})`);
-  assert.deepStrictEqual(chip, {text: 'Sipho', disabled: true, ask: false}, 'Arcade knows who is playing');
-  await go(cdp, base + '/arcade.html?zone=drag&level=1');
+  const chip = await chrome.evaluate(cdp, "({text: document.getElementById('arcadePlayerName').textContent, disabled: document.getElementById('arcadePlayerName').disabled, ask: /Who is playing/.test(document.body.innerText)})");
+  assert.deepStrictEqual(chip, {text: "Sipho", disabled: true, ask: false}, "Arcade knows who is playing");
+  await go(cdp, base + "/arcade.html?zone=drag&level=1");
   await chrome.waitFor(cdp, "document.getElementById('arcadeStartButton')", 8000);
   await chrome.sleep(400);
   const unlockShown = "!!document.getElementById('teacherUnlockPassword') && document.getElementById('teacherUnlockPassword').offsetParent !== null && getComputedStyle(document.getElementById('teacherUnlockPassword')).visibility === 'visible'";
   if (await chrome.evaluate(cdp, unlockShown)) {
-    // The shared "This level is locked" dialog: a masked text box, no form.
-    await codeBoxOk(cdp, '#teacherUnlockPassword', 'locked level dialog');
-    await typeInto(cdp, '#teacherUnlockPassword', 'nope');
-    await realClick(cdp, '#teacherUnlockOk');
+    await codeBoxOk(cdp, "#teacherUnlockPassword", "locked level dialog");
+    await typeInto(cdp, "#teacherUnlockPassword", "nope");
+    await realClick(cdp, "#teacherUnlockOk");
     assert.match(await chrome.evaluate(cdp, "document.getElementById('teacherUnlockError').textContent"), /Try again/);
-    await typeInto(cdp, '#teacherUnlockPassword', 'thinka');
-    await realClick(cdp, '#teacherUnlockOk');
-    await chrome.waitFor(cdp, '!(' + unlockShown + ')', 4000);
+    await typeInto(cdp, "#teacherUnlockPassword", "thinka");
+    await realClick(cdp, "#teacherUnlockOk");
+    await chrome.waitFor(cdp, "!(" + unlockShown + ")", 4000);
   }
-  assert.match(await chrome.evaluate(cdp, "document.body.innerText"), /Fill Jars/i);
+  assert.match(await chrome.evaluate(cdp, "document.body.innerText"), /Bug Squash/i);
   await chrome.sleep(300);
-  // First visit: the how-to card ("Fill every jar with its firefly").
   if (await chrome.evaluate(cdp, "!!document.getElementById('arcadeExplainGo') && document.getElementById('arcadeExplainGo').offsetParent !== null")) {
-    assert.match(await chrome.evaluate(cdp, "document.body.innerText"), /same colour lid/);
-    await realClick(cdp, '#arcadeExplainGo');
+    await realClick(cdp, "#arcadeExplainGo");
     await chrome.sleep(300);
   }
-  if (!(await chrome.evaluate(cdp, "document.querySelectorAll('.arcade-firefly').length"))) {
-    await chrome.waitFor(cdp, "document.getElementById('arcadeStartButton').offsetParent !== null", 4000);
-    await realClick(cdp, '#arcadeStartButton');
+  if (await chrome.evaluate(cdp, "!!document.getElementById('arcadeStartButton') && document.getElementById('arcadeStartButton').offsetParent !== null")) {
+    await realClick(cdp, "#arcadeStartButton");
   }
-  await chrome.waitFor(cdp, "document.querySelectorAll('.arcade-firefly').length === 4", 6000);
-  await chrome.sleep(200);
-  async function dropOne(index, midCheck) {
-    const spot = await chrome.evaluate(cdp, `(function(){
-      var f = document.querySelectorAll('.arcade-firefly:not(.is-placed)')[0];
-      var tone = f.className.match(/arcade-shape--(\\w+)/)[1];
-      var j = document.querySelector('.arcade-jar.arcade-slot--' + tone);
-      var a = f.getBoundingClientRect(), b = j.getBoundingClientRect();
-      return {tone: tone, from: {x: Math.round(a.left + a.width / 2), y: Math.round(a.top + a.height / 2)},
-        to: {x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2)}};
-    })()`);
-    await realDrag(cdp, spot.from, spot.to, midCheck ? async () => {
-      assert.strictEqual(await chrome.evaluate(cdp, `document.querySelector('.arcade-jar.arcade-slot--${spot.tone}').classList.contains('is-near')`), true,
-          'the matching jar glows as the firefly comes close');
-    } : null);
-    return spot;
+  await chrome.waitFor(cdp, "window.ThinkaBugSquashPhaser && ThinkaBugSquashPhaser.current && ThinkaBugSquashPhaser.current.debug().active", 8000);
+  await chrome.sleep(300);
+  for (let i = 0; i < 4; i++) {
+    await chrome.waitFor(cdp, "ThinkaBugSquashPhaser.current.debug().round === " + (i + 1), 5000);
+    await chrome.sleep(100);
+    const bugRow = await chrome.evaluate(cdp, "ThinkaBugSquashPhaser.current.debug().rows.find(function(r){ return r.isBug; })");
+    assert.ok(bugRow, "Bug Squash round " + (i + 1) + " has a bug row");
+    await cdp.send("Input.dispatchMouseEvent", {type: "mouseMoved", x: bugRow.x, y: bugRow.y});
+    await cdp.send("Input.dispatchMouseEvent", {type: "mousePressed", x: bugRow.x, y: bugRow.y, button: "left", clickCount: 1});
+    await cdp.send("Input.dispatchMouseEvent", {type: "mouseReleased", x: bugRow.x, y: bugRow.y, button: "left", clickCount: 1});
+    await chrome.waitFor(cdp, "ThinkaBugSquashPhaser.current.debug().hits >= " + (i + 1), 5000);
   }
-  const first = await dropOne(0, true);
-  await chrome.sleep(380);
-  const mid = await chrome.evaluate(cdp, `(function(){
-    var j = document.querySelector('.arcade-jar.arcade-slot--${first.tone}');
-    var fill = j.querySelector('.arcade-jar-fill'), glass = j.querySelector('.arcade-jar-glass');
-    return {filling: j.classList.contains('is-filling'), pct: Math.round(fill.getBoundingClientRect().height / glass.getBoundingClientRect().height * 100),
-      pour: Number(getComputedStyle(j.querySelector('.arcade-jar-pour')).opacity), bubbles: getComputedStyle(j.querySelector('.arcade-jar-bubbles i')).animationName,
-      poured: document.querySelector('.arcade-firefly.is-poured') !== null};
-  })()`);
-  assert.strictEqual(mid.filling, true);
-  assert.ok(mid.pct > 3 && mid.pct < 78, 'the light is part way up the jar: ' + mid.pct + '%');
-  assert.ok(mid.pour > 0, 'a stream of light pours in');
-  assert.strictEqual(mid.bubbles, 'jar-bubble', 'bubbles rise');
-  assert.strictEqual(mid.poured, true, 'the firefly shrinks into the stream');
-  await shot(cdp, 'v2-fill-jars.png');
-  await chrome.waitFor(cdp, `document.querySelector('.arcade-jar.arcade-slot--${first.tone}').classList.contains('is-full')`, 3000);
-  assert.strictEqual(await chrome.evaluate(cdp, `getComputedStyle(document.querySelector('.arcade-jar.arcade-slot--${first.tone}')).animationName`), 'jar-bounce');
-  for (let i = 1; i < 4; i++) {
-    await dropOne(i, false);
-    await chrome.sleep(120);
-  }
-  await chrome.waitFor(cdp, "document.querySelectorAll('.arcade-jar.is-filled').length === 4", 4000);
-  await chrome.sleep(1200);
+  await chrome.waitFor(cdp, "/Sipho/.test(localStorage.getItem(\"arcade_scores\") || \"\")", 5000);
   const end = await chrome.evaluate(cdp, "({text: document.body.innerText, scores: localStorage.getItem('arcade_scores') || ''})");
-  assert.doesNotMatch(end.text, /Who is playing/, 'no name prompt at the end of the round');
-  assert.match(end.scores, /Sipho/, 'the score is filed under the signed-in name');
-  await noErrors(cdp, 'arcade');
-  ok('Arcade: signed-in Sipho is never asked "Who is playing?"; Fill Jars glows the matching jar, pours light in, fills it with bubbles, bounces when full, and files the score as Sipho');
+  assert.doesNotMatch(end.text, /Who is playing/, "no name prompt at the end of the round");
+  assert.match(end.scores, /Sipho/, "the score is filed under the signed-in name");
+  await noErrors(cdp, "arcade");
+  ok("Arcade: signed-in Sipho is never asked Who is playing; Bug Squash runs in Phaser 3, squashes all 4 bugs, and files the score as Sipho");
   await signOut(cdp);
 }
 

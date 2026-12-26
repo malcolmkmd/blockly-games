@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <rect x="4" y="4" width="64" height="64" rx="16" fill="#FBF6EC" stroke="#241C35" stroke-width="3"/>
+  <!-- Sun & Karoo soil -->
+  <circle cx="54" cy="18" r="7" fill="#FFC233" stroke="#241C35" stroke-width="2.4"/>
+  <path d="M6 50 L66 50 L66 54 C66 61 61 66 54 66 L18 66 C11 66 6 61 6 54 Z" fill="#D98A4E"/>
+  <line x1="6" y1="50" x2="66" y2="50" stroke="#241C35" stroke-width="2.4"/>
+  <!-- Sunflower -->
+  <line x1="17" y1="50" x2="17" y2="33" stroke="#1FA463" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="17" cy="30" r="6" fill="#FFC233" stroke="#241C35" stroke-width="2.2"/>
+  <circle cx="17" cy="30" r="2.4" fill="#241C35"/>
+  <!-- Solar panel -->
+  <rect x="27" y="19" width="24" height="9" rx="3" fill="#14B8A6" stroke="#241C35" stroke-width="2.5"/>
+  <line x1="35" y1="19" x2="35" y2="28" stroke="#241C35" stroke-width="1.8"/>
+  <line x1="43" y1="19" x2="43" y2="28" stroke="#241C35" stroke-width="1.8"/>
+  <line x1="39" y1="28" x2="39" y2="33" stroke="#241C35" stroke-width="3"/>
+  <!-- Rover body -->
+  <rect x="25" y="33" width="28" height="16" rx="6" fill="#1FA463" stroke="#241C35" stroke-width="2.8"/>
+  <rect x="42" y="37" width="8" height="7" rx="2.5" fill="#FBF6EC" stroke="#241C35" stroke-width="2"/>
+  <!-- Wheels -->
+  <circle cx="31" cy="51" r="6.5" fill="#241C35"/>
+  <circle cx="31" cy="51" r="2.5" fill="#FFC233"/>
+  <circle cx="48" cy="51" r="6.5" fill="#241C35"/>
+  <circle cx="48" cy="51" r="2.5" fill="#FFC233"/>
+</svg>

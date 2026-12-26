@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Farm Bot — South African solar Farm Rover coding game for Grades 2–6.">
+  <title>Thinka Games : Farm Bot</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka-sfx.js?v=signal-paper"></script>
+  <script src="common/thinka_synth.js?v=wave4"></script>
+  <script src="common/thinka-bot.js?v=signal-paper"></script>
+  <script src="common/thinka-phaser.js?v=phaser-390"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #FBF6EC; color: #241C35;
+      font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+    }
+    .fb-shell {
+      display: flex; flex-direction: column; width: 100vw; height: 100vh;
+      max-width: 100vw; max-height: 100vh; overflow: hidden;
+    }
+    .fb-header {
+      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      background: #FFFFFF; border-bottom: 3px solid #241C35;
+      height: 54px; flex: 0 0 54px;
+    }
+    .fb-back {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+      background: #FBF6EC; color: #241C35; border: 2px solid #241C35;
+      border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 13px;
+      box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+    }
+    .fb-title {
+      font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
+      font-size: 19px; font-weight: 800; margin: 0; white-space: nowrap;
+    }
+    .fb-badge {
+      padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: #DAF5E6; border: 2px solid #241C35; color: #241C35; white-space: nowrap;
+    }
+    .fb-levels {
+      display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center;
+      overflow: hidden;
+    }
+    .fb-dot {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid #241C35;
+      background: #FBF6EC; color: #241C35; font-size: 12px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .fb-dot.active { background: #FF5A1F; color: #FFFFFF; transform: scale(1.08); }
+    .fb-dot.done { background: #1FA463; color: #FFFFFF; }
+    .fb-tools { display: flex; align-items: center; gap: 6px; }
+    .fb-btn {
+      padding: 6px 11px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-weight: 700; font-size: 13px;
+      cursor: pointer; box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+    }
+    .fb-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #241C35; }
+    .fb-btn--go { background: #1FA463; color: #FFFFFF; }
+    .fb-btn--ember { background: #FF5A1F; color: #FFFFFF; }
+    .fb-btn--sun { background: #FFC233; color: #241C35; }
+    .fb-main {
+      display: grid; grid-template-columns: 440px 1fr; gap: 12px;
+      padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
+    }
+    .fb-panel {
+      display: flex; flex-direction: column; gap: 8px; background: #FFFFFF;
+      border: 3px solid #241C35; border-radius: 16px; padding: 10px;
+      box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden;
+    }
+    .fb-goal {
+      background: #FFF9E6; border: 2px solid #241C35; border-radius: 12px;
+      padding: 8px 10px; font-size: 13px; line-height: 1.35; flex: 0 0 auto;
+    }
+    .fb-goal-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .fb-goal strong { font-size: 14px; }
+    .fb-par { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #FFC233; border: 1.5px solid #241C35; }
+    .fb-palette {
+      display: flex; flex-wrap: wrap; gap: 5px; flex: 0 0 auto;
+      padding: 6px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 12px;
+    }
+    .fb-chip {
+      padding: 4px 8px; border-radius: 8px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .fb-chip--move { background: #E0F7F4; }
+    .fb-chip--farm { background: #DAF5E6; }
+    .fb-chip--ctrl { background: #FFF3CC; }
+    .fb-chip--fn { background: #EFE9FF; }
+    .fb-workspace {
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      padding: 6px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 12px;
+    }
+    .fb-empty { color: #6B617A; font-size: 13px; text-align: center; padding: 18px 8px; font-weight: 700; }
+    .fb-block {
+      display: flex; flex-direction: column; gap: 4px;
+      padding: 6px 8px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; font-size: 12px; font-weight: 800;
+    }
+    .fb-block--move { background: #E6F8F5; }
+    .fb-block--farm { background: #E5F8ED; }
+    .fb-block--ctrl { background: #FFF6D6; }
+    .fb-block--fn { background: #F2ECFF; }
+    .fb-block-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .fb-block select, .fb-block input[type="number"] {
+      border: 1.5px solid #241C35; border-radius: 6px; padding: 2px 4px;
+      font-size: 12px; font-weight: 700; background: #FFFFFF; color: #241C35;
+    }
+    .fb-block input[type="number"] { width: 48px; }
+    .fb-nested {
+      margin-left: 14px; padding-left: 8px; border-left: 3px solid #241C35;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .fb-target-btn {
+      padding: 2px 6px; border-radius: 6px; border: 1.5px solid #241C35;
+      background: #FBF6EC; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .fb-target-btn.is-active { background: #FF5A1F; color: #FFFFFF; }
+    .fb-rm {
+      margin-left: auto; width: 22px; height: 22px; border-radius: 6px;
+      border: 1.5px solid #241C35; background: #FBF6EC; color: #241C35;
+      font-weight: 900; cursor: pointer; line-height: 1; padding: 0;
+    }
+    .fb-actions { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
+    .fb-feedback {
+      padding: 8px 10px; border-radius: 10px; border: 2px solid #241C35;
+      font-size: 13px; font-weight: 800; line-height: 1.3; flex: 0 0 auto;
+      background: #FBF6EC; color: #241C35;
+    }
+    .fb-feedback.pass { background: #DAF5E6; border-color: #1FA463; color: #164E32; }
+    .fb-feedback.retry { background: #EFE9FF; border-color: #8B6CF6; color: #3D2870; }
+    .fb-stage-wrap {
+      position: relative; background: #241C35; border: 3px solid #241C35;
+      border-radius: 16px; overflow: hidden; box-shadow: 0 4px 0 #241C35;
+      display: flex; align-items: center; justify-content: center; min-height: 0;
+    }
+    #fbStage { width: 100%; height: 100%; }
+    #fbStage canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
+    .fb-fallback { color: #FBF6EC; font-weight: 700; padding: 24px; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="fb-shell">
+  <header class="fb-header">
+    <a class="fb-back" href="index.html">← Hub</a>
+    <h1 class="fb-title">Farm Bot</h1>
+    <span class="fb-badge">Grades 2–6</span>
+    <div class="fb-levels" id="fbLevels" role="navigation" aria-label="Farm Bot levels"></div>
+    <div class="fb-tools">
+      <button type="button" class="fb-btn pp-btn--sun fb-btn--sun" id="fbHintBtn">Hint</button>
+    </div>
+  </header>
+
+  <main class="fb-main">
+    <section class="fb-panel" aria-label="Farm Rover coding workspace">
+      <div class="fb-goal">
+        <div class="fb-goal-head">
+          <strong id="fbLevelTitle">Level 1 · Plant Your First Plot</strong>
+          <span class="fb-par" id="fbPar">Goal: <= 2 blocks</span>
+        </div>
+        <div id="fbLevelDesc">Drive your solar Farm Rover onto the tilled plot and plant a sunflower seed!</div>
+      </div>
+
+      <div class="fb-palette" id="fbPalette" aria-label="Block palette">
+        <button type="button" class="fb-chip fb-chip--move" data-add="drive">drive forward</button>
+        <button type="button" class="fb-chip fb-chip--move" data-add="left">turn left</button>
+        <button type="button" class="fb-chip fb-chip--move" data-add="right">turn right</button>
+        <button type="button" class="fb-chip fb-chip--move" data-add="next_row">next row</button>
+        <button type="button" class="fb-chip fb-chip--farm" data-add="plant">plant seed</button>
+        <button type="button" class="fb-chip fb-chip--farm" data-add="water">water soil</button>
+        <button type="button" class="fb-chip fb-chip--farm" data-add="harvest">harvest crop</button>
+        <button type="button" class="fb-chip fb-chip--farm" data-add="recharge">recharge solar</button>
+        <button type="button" class="fb-chip fb-chip--ctrl" data-add="repeat">repeat N</button>
+        <button type="button" class="fb-chip fb-chip--ctrl" data-add="if_dry">if soil is dry</button>
+        <button type="button" class="fb-chip fb-chip--ctrl" data-add="if_ripe">if crop is ripe</button>
+        <button type="button" class="fb-chip fb-chip--ctrl" data-add="if_low">if battery low</button>
+        <button type="button" class="fb-chip fb-chip--fn" data-add="define_tendRow">define tendRow</button>
+        <button type="button" class="fb-chip fb-chip--fn" data-add="call_tendRow">call tendRow</button>
+      </div>
+
+      <div class="fb-workspace" id="fbWorkspace" aria-label="Program blocks"></div>
+
+      <div class="fb-actions">
+        <button type="button" class="fb-btn fb-btn--go" id="fbRunBtn">▶ Run Rover</button>
+        <button type="button" class="fb-btn" id="fbResetBtn">Reset</button>
+        <button type="button" class="fb-btn" id="fbClearBtn">Clear</button>
+        <button type="button" class="fb-btn fb-btn--ember" id="fbNextBtn" hidden>Next Level →</button>
+      </div>
+
+      <div class="fb-feedback" id="fbFeedback" role="status" aria-live="polite">
+        Build your Karoo Farm Rover program and press Run Rover!
+      </div>
+    </section>
+
+    <section class="fb-stage-wrap" aria-label="Karoo Farm Grid stage">
+      <div id="fbStage"></div>
+    </section>
+  </main>
+</div>
+<script src="farmbot-phaser.js?v=wave4"></script>
+</body>
+</html>

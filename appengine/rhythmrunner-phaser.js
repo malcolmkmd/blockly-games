@@ -1,0 +1,789 @@
+/**
+ * @license
+ * Copyright 2026 Thinka
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * Rhythm Runner — deterministic beat-synced reactive auto-runner (Grades 1–5).
+ * Teaches event rules (when ahead -> action), pattern combos, beat timing, and speed control.
+ * 100% offline Phaser 3 Canvas 2D + ThinkaSynth beat engine.
+ */
+(function(root) {
+  'use strict';
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  var HAZARDS = [
+    { v: 'hurdle', l: 'tall hurdle' },
+    { v: 'drone', l: 'low drone' },
+    { v: 'gap', l: 'gap' },
+    { v: 'coin', l: 'gold coin' },
+    { v: 'turbo', l: 'turbo pad' }
+  ];
+
+  var ACTIONS = [
+    { v: 'jump', l: 'jump' },
+    { v: 'duck', l: 'duck' },
+    { v: 'super_hop', l: 'super-hop' },
+    { v: 'dash', l: 'dash' }
+  ];
+
+  var SPEEDS = [
+    { v: 'chill', l: 'chill' },
+    { v: 'groove', l: 'groove' },
+    { v: 'turbo', l: 'turbo' }
+  ];
+
+  // Track items: { beat: number, kind: 'hurdle' | 'drone' | 'gap' | 'coin' | 'turbo' | 'double_hurdle' }
+  var LEVELS = [
+    {
+      id: 1,
+      title: 'Hurdle Hop',
+      desc: 'Jump over all 3 tall hurdles! Add "when tall hurdle ahead → jump" and press Run Track.',
+      hint: 'Click "when ahead → action" (it starts as tall hurdle → jump!).',
+      par: 1, beats: 12, reqSpeed: null, reqSparkles: 0,
+      track: [{ beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'hurdle' }, { beat: 9, kind: 'hurdle' }],
+      solution: [{ type: 'when', hazard: 'hurdle', action: 'jump' }]
+    },
+    {
+      id: 2,
+      title: 'Drone Duck',
+      desc: 'Three buzzing low drones hover ahead! Code "when low drone ahead → duck" to slide under them.',
+      hint: 'Add a "when ahead" block and pick "low drone" → "duck".',
+      par: 1, beats: 12, reqSpeed: null, reqSparkles: 0,
+      track: [{ beat: 3, kind: 'drone' }, { beat: 7, kind: 'drone' }, { beat: 10, kind: 'drone' }],
+      solution: [{ type: 'when', hazard: 'drone', action: 'duck' }]
+    },
+    {
+      id: 3,
+      title: 'Jump and Duck Groove',
+      desc: 'Both tall hurdles and low drones are on the Joburg track! Add two rules: jump hurdles and duck drones.',
+      hint: 'Add "when tall hurdle → jump" and "when low drone → duck".',
+      par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
+      track: [
+        { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
+        { beat: 9, kind: 'hurdle' }, { beat: 12, kind: 'drone' }
+      ],
+      solution: [
+        { type: 'when', hazard: 'hurdle', action: 'jump' },
+        { type: 'when', hazard: 'drone', action: 'duck' }
+      ]
+    },
+    {
+      id: 4,
+      title: 'Gold Coin Super-Hop',
+      desc: 'High gold coins float above the sunset track! Use "when gold coin ahead → super-hop" alongside your hurdle jump.',
+      hint: 'Add "when gold coin → super-hop" and "when tall hurdle → jump".',
+      par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
+      track: [
+        { beat: 3, kind: 'coin' }, { beat: 6, kind: 'hurdle' },
+        { beat: 9, kind: 'coin' }, { beat: 12, kind: 'coin' }
+      ],
+      solution: [
+        { type: 'when', hazard: 'coin', action: 'super_hop' },
+        { type: 'when', hazard: 'hurdle', action: 'jump' }
+      ]
+    },
+    {
+      id: 5,
+      title: 'Turbo Pad Streak',
+      desc: 'Hit every glowing turbo pad with "dash" for a speed streak, and jump the hurdles!',
+      hint: 'Add "when turbo pad → dash" and "when tall hurdle → jump".',
+      par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
+      track: [
+        { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'hurdle' },
+        { beat: 9, kind: 'turbo' }, { beat: 12, kind: 'turbo' }
+      ],
+      solution: [
+        { type: 'when', hazard: 'turbo', action: 'dash' },
+        { type: 'when', hazard: 'hurdle', action: 'jump' }
+      ]
+    },
+    {
+      id: 6,
+      title: 'Bridge Gaps & Hurdles',
+      desc: 'Wide road gaps need a "super-hop" to clear! Combine gap super-hops with hurdle jumps.',
+      hint: 'Add "when gap → super-hop" and "when tall hurdle → jump".',
+      par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
+      track: [
+        { beat: 3, kind: 'gap' }, { beat: 7, kind: 'hurdle' },
+        { beat: 10, kind: 'gap' }, { beat: 14, kind: 'hurdle' }
+      ],
+      solution: [
+        { type: 'when', hazard: 'gap', action: 'super_hop' },
+        { type: 'when', hazard: 'hurdle', action: 'jump' }
+      ]
+    },
+    {
+      id: 7,
+      title: 'Fix-It: Swapped Rules',
+      desc: 'Uh-oh! Thinka Runner is ducking into hurdles and jumping into drones! Swap the two actions to fix the bug.',
+      hint: 'Change tall hurdle to "jump" and low drone to "duck".',
+      par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
+      starter: [
+        { type: 'when', hazard: 'hurdle', action: 'duck' },
+        { type: 'when', hazard: 'drone', action: 'jump' }
+      ],
+      track: [
+        { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
+        { beat: 9, kind: 'hurdle' }, { beat: 12, kind: 'drone' }
+      ],
+      solution: [
+        { type: 'when', hazard: 'hurdle', action: 'jump' },
+        { type: 'when', hazard: 'drone', action: 'duck' }
+      ]
+    },
+    {
+      id: 8,
+      title: 'Double-Hurdle Combo',
+      desc: 'Watch out for 2 hurdles in a row! Add "if 2 hurdles → double jump" plus your regular hurdle jump.',
+      hint: 'Click "if 2 hurdles → double jump" and add "when tall hurdle → jump".',
+      par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
+      track: [
+        { beat: 3, kind: 'hurdle' }, { beat: 7, kind: 'double_hurdle' },
+        { beat: 11, kind: 'hurdle' }, { beat: 14, kind: 'double_hurdle' }
+      ],
+      solution: [
+        { type: 'double_hurdle' },
+        { type: 'when', hazard: 'hurdle', action: 'jump' }
+      ]
+    },
+    {
+      id: 9,
+      title: 'Beat-4 Sparkle Boost',
+      desc: 'Fire a sparkle boost on every 4th beat! Add "on beat 4 → sparkle boost" and handle hurdles + gold coins.',
+      hint: 'Add "on beat 4 → sparkle boost", "when tall hurdle → jump", and "when gold coin → super-hop".',
+      par: 3, beats: 16, reqSpeed: null, reqSparkles: 4,
+      track: [
+        { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'coin' },
+        { beat: 10, kind: 'hurdle' }, { beat: 14, kind: 'coin' }
+      ],
+      solution: [
+        { type: 'on_beat4' },
+        { type: 'when', hazard: 'hurdle', action: 'jump' },
+        { type: 'when', hazard: 'coin', action: 'super_hop' }
+      ]
+    },
+    {
+      id: 10,
+      title: 'City Mix Track',
+      desc: 'Four obstacle types on one Table Mountain sunset course: hurdles, drones, gaps, and gold coins!',
+      hint: 'Code rules for hurdle (jump), drone (duck), gap (super-hop), and gold coin (super-hop).',
+      par: 4, beats: 16, reqSpeed: null, reqSparkles: 0,
+      track: [
+        { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
+        { beat: 9, kind: 'gap' }, { beat: 12, kind: 'coin' }, { beat: 14, kind: 'hurdle' }
+      ],
+      solution: [
+        { type: 'when', hazard: 'hurdle', action: 'jump' },
+        { type: 'when', hazard: 'drone', action: 'duck' },
+        { type: 'when', hazard: 'gap', action: 'super_hop' },
+        { type: 'when', hazard: 'coin', action: 'super_hop' }
+      ]
+    },
+    {
+      id: 11,
+      title: 'Groove-Speed Precision',
+      desc: 'Switch to "groove" speed and clear hurdles, low drones, turbo pads, and double hurdles!',
+      hint: 'Add "set speed groove", "if 2 hurdles → double jump", plus rules for hurdle, drone, and turbo pad.',
+      par: 5, beats: 16, reqSpeed: 'groove', reqSparkles: 0,
+      track: [
+        { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'drone' },
+        { beat: 9, kind: 'double_hurdle' }, { beat: 12, kind: 'hurdle' }, { beat: 15, kind: 'turbo' }
+      ],
+      solution: [
+        { type: 'speed', speed: 'groove' },
+        { type: 'double_hurdle' },
+        { type: 'when', hazard: 'hurdle', action: 'jump' },
+        { type: 'when', hazard: 'drone', action: 'duck' },
+        { type: 'when', hazard: 'turbo', action: 'dash' }
+      ]
+    },
+    {
+      id: 12,
+      title: 'Championship Sunset Sprint',
+      desc: 'Turbo speed + Beat-4 sparkle boost + full sunset track! Clear every hazard in <= 8 blocks for the bonus star!',
+      hint: 'Set speed turbo, add on beat 4 sparkle boost, double jump, and rules for hurdle, drone, gap, coin, and turbo pad.',
+      par: 8, beats: 16, reqSpeed: 'turbo', reqSparkles: 4,
+      track: [
+        { beat: 2, kind: 'turbo' }, { beat: 5, kind: 'hurdle' }, { beat: 7, kind: 'drone' },
+        { beat: 10, kind: 'gap' }, { beat: 12, kind: 'coin' }, { beat: 15, kind: 'double_hurdle' }
+      ],
+      solution: [
+        { type: 'speed', speed: 'turbo' },
+        { type: 'on_beat4' },
+        { type: 'double_hurdle' },
+        { type: 'when', hazard: 'hurdle', action: 'jump' },
+        { type: 'when', hazard: 'drone', action: 'duck' },
+        { type: 'when', hazard: 'gap', action: 'super_hop' },
+        { type: 'when', hazard: 'coin', action: 'super_hop' },
+        { type: 'when', hazard: 'turbo', action: 'dash' }
+      ]
+    }
+  ];
+
+  var EXPECTED_ACTION = {
+    hurdle: 'jump',
+    drone: 'duck',
+    gap: 'super_hop',
+    coin: 'super_hop',
+    turbo: 'dash',
+    double_hurdle: 'double_jump'
+  };
+
+  function simulateCourse(level, blocks) {
+    var rules = {};
+    var hasDouble = false;
+    var hasBeat4 = false;
+    var speed = 'chill';
+    var repeatBonus = 0;
+
+    for (var i = 0; i < (blocks || []).length; i++) {
+      var b = blocks[i];
+      if (!b) continue;
+      if (b.type === 'when') rules[b.hazard] = b.action;
+      else if (b.type === 'double_hurdle') hasDouble = true;
+      else if (b.type === 'on_beat4') hasBeat4 = true;
+      else if (b.type === 'speed') speed = b.speed || 'chill';
+      else if (b.type === 'repeat') repeatBonus += clamp(Number(b.count) || 1, 1, 8);
+    }
+
+    var events = [];
+    var bumps = 0;
+    var cleared = 0;
+    var sparkles = 0;
+    var firstBumpReason = '';
+
+    for (var beat = 1; beat <= level.beats; beat++) {
+      var spark = hasBeat4 && (beat % 4 === 0);
+      if (spark) sparkles++;
+      var item = null;
+      for (var t = 0; t < level.track.length; t++) {
+        if (level.track[t].beat === beat) { item = level.track[t]; break; }
+      }
+      var act = 'run';
+      var ok = true;
+      if (item) {
+        if (item.kind === 'double_hurdle') {
+          act = hasDouble ? 'double_jump' : (rules.hurdle || 'run');
+          ok = (act === 'double_jump');
+          if (!ok && !firstBumpReason) firstBumpReason = 'Bumped the double hurdle! Add "if 2 hurdles → double jump".';
+        } else {
+          act = rules[item.kind] || 'run';
+          ok = (act === EXPECTED_ACTION[item.kind]);
+          if (!ok && !firstBumpReason) {
+            firstBumpReason = 'Missed a ' + item.kind.replace('_', ' ') + '! Pair it with "' + EXPECTED_ACTION[item.kind].replace('_', '-') + '".';
+          }
+        }
+        if (ok) cleared++;
+        else bumps++;
+      }
+      events.push({ beat: beat, item: item ? item.kind : null, action: act, ok: ok, sparkle: spark });
+    }
+
+    var speedOk = !level.reqSpeed || speed === level.reqSpeed;
+    var sparkOk = sparkles >= (level.reqSparkles || 0);
+    var pass = (blocks && blocks.length > 0 && bumps === 0 && speedOk && sparkOk);
+    var bonusStar = pass && blocks.length <= level.par;
+    var reason = '';
+    if (!pass) {
+      if (!blocks || !blocks.length) reason = 'Add reactive rules above and press Run Track!';
+      else if (bumps > 0) reason = firstBumpReason;
+      else if (!speedOk) reason = 'Set your track speed to "' + level.reqSpeed + '" using "set speed"!';
+      else if (!sparkOk) reason = 'Add "on beat 4 → sparkle boost" to light up every 4th beat!';
+    }
+    return {
+      pass: pass, bonusStar: bonusStar, speed: speed, cleared: cleared,
+      bumps: bumps, sparkles: sparkles, repeatBonus: repeatBonus,
+      reason: reason, events: events
+    };
+  }
+
+  function verifyAllLevels() {
+    return LEVELS.map(function(lv) {
+      var res = simulateCourse(lv, lv.solution);
+      return { id: lv.id, title: lv.title, pass: res.pass, bonusStar: res.bonusStar, reason: res.reason };
+    });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      LEVELS: LEVELS,
+      simulateCourse: simulateCourse,
+      verifyAllLevels: verifyAllLevels
+    };
+    if (typeof window === 'undefined') return;
+  }
+
+  // --- Browser / Phaser 3 Studio ---
+  var LB_KEY = 'thinkaLeaderboard_rhythmrunner';
+  var REPORT_KEY = 'thinkaReport_rhythmrunner';
+
+  var state = {
+    levelIdx: 0,
+    blocks: [],
+    beatPos: 0,
+    running: false,
+    runnerPose: 'run', // 'run' | 'jump' | 'duck' | 'super_hop' | 'dash' | 'double_jump'
+    wobble: 0,
+    speed: 'chill',
+    sparkles: [],
+    lastResult: null,
+    playTimer: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function setFeedback(msg, cls) {
+    var el = $('rrFeedback');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'rr-feedback' + (cls ? ' ' + cls : '');
+  }
+
+  function countDone() {
+    var n = 0;
+    try {
+      for (var i = 1; i <= LEVELS.length; i++) {
+        if (localStorage.getItem('rhythmrunner' + i)) n++;
+      }
+    } catch (e) {}
+    return n;
+  }
+
+  function saveProgress(id, bonus) {
+    try {
+      localStorage.setItem('rhythmrunner' + id, bonus ? '2' : '1');
+      var done = countDone();
+      var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ? ('Grade ' + ThinkaClass.session.grade) : 'Grade 3';
+      var name = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.name) ? ThinkaClass.session.name : 'Beat Runner';
+      var lb = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+      if (!Array.isArray(lb)) lb = [];
+      var existing = lb.find(function(e) { return e.name === name && e.grade === grade; });
+      if (existing) {
+        existing.stars = Math.max(existing.stars || 0, done);
+        existing.updatedAt = new Date().toISOString();
+      } else {
+        lb.push({ name: name, grade: grade, stars: done, updatedAt: new Date().toISOString() });
+      }
+      lb.sort(function(a, b) { return (b.stars || 0) - (a.stars || 0); });
+      localStorage.setItem(LB_KEY, JSON.stringify(lb.slice(0, 20)));
+
+      localStorage.setItem(REPORT_KEY, JSON.stringify({
+        app: 'Rhythm Runner',
+        levelsDone: done,
+        totalLevels: LEVELS.length,
+        updatedAt: new Date().toISOString(),
+        summary: 'Rhythm Runner: ' + done + '/' + LEVELS.length + ' reactive beat-runner courses completed.'
+      }));
+    } catch (e) {}
+  }
+
+  function renderLevels() {
+    var box = $('rrLevels');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < LEVELS.length; i++) {
+      (function(idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        var done = false;
+        try { done = !!localStorage.getItem('rhythmrunner' + LEVELS[idx].id); } catch (e) {}
+        btn.className = 'rr-dot' + (state.levelIdx === idx ? ' active' : '') + (done ? ' done' : '');
+        btn.textContent = String(LEVELS[idx].id);
+        btn.title = 'Course ' + LEVELS[idx].id + ': ' + LEVELS[idx].title;
+        btn.addEventListener('click', function() { selectLevel(idx); });
+        box.appendChild(btn);
+      })(i);
+    }
+  }
+
+  function makeSelect(opts, val, onChange) {
+    var sel = document.createElement('select');
+    opts.forEach(function(o) {
+      var opt = document.createElement('option');
+      opt.value = o.v; opt.textContent = o.l;
+      if (o.v === val) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', function() { onChange(sel.value); });
+    return sel;
+  }
+
+  function renderWorkspace() {
+    var ws = $('rrWorkspace');
+    if (!ws) return;
+    ws.innerHTML = '';
+    if (!state.blocks.length) {
+      var emp = document.createElement('div');
+      emp.className = 'rr-empty';
+      emp.textContent = 'Click rule blocks above to program Thinka Runner.';
+      ws.appendChild(emp);
+      return;
+    }
+    state.blocks.forEach(function(b, idx) {
+      var row = document.createElement('div');
+      var cls = b.type === 'when' ? 'when' : (b.type === 'double_hurdle' ? 'combo' : (b.type === 'speed' ? 'speed' : 'beat'));
+      row.className = 'rr-block rr-block--' + cls;
+
+      if (b.type === 'when') {
+        row.appendChild(document.createTextNode('when'));
+        row.appendChild(makeSelect(HAZARDS, b.hazard, function(v) { b.hazard = v; }));
+        row.appendChild(document.createTextNode('ahead →'));
+        row.appendChild(makeSelect(ACTIONS, b.action, function(v) { b.action = v; }));
+      } else if (b.type === 'double_hurdle') {
+        row.appendChild(document.createTextNode('if 2 hurdles in a row → double jump'));
+      } else if (b.type === 'on_beat4') {
+        row.appendChild(document.createTextNode('on beat 4 → sparkle boost'));
+      } else if (b.type === 'speed') {
+        row.appendChild(document.createTextNode('set speed'));
+        row.appendChild(makeSelect(SPEEDS, b.speed, function(v) { b.speed = v; }));
+      } else if (b.type === 'repeat') {
+        row.appendChild(document.createTextNode('repeat'));
+        var inp = document.createElement('input');
+        inp.type = 'number'; inp.min = '1'; inp.max = '8'; inp.value = String(b.count || 2);
+        inp.addEventListener('change', function() { b.count = clamp(Number(inp.value) || 1, 1, 8); });
+        row.appendChild(inp);
+        row.appendChild(makeSelect(ACTIONS, b.action || 'jump', function(v) { b.action = v; }));
+      }
+
+      var rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'rr-rm'; rm.textContent = '×';
+      rm.addEventListener('click', function() {
+        state.blocks.splice(idx, 1);
+        renderWorkspace();
+      });
+      row.appendChild(rm);
+      ws.appendChild(row);
+    });
+  }
+
+  function addBlock(kind) {
+    if (kind === 'when') state.blocks.push({ type: 'when', hazard: 'hurdle', action: 'jump' });
+    else if (kind === 'double_hurdle') state.blocks.push({ type: 'double_hurdle' });
+    else if (kind === 'on_beat4') state.blocks.push({ type: 'on_beat4' });
+    else if (kind === 'speed') state.blocks.push({ type: 'speed', speed: 'groove' });
+    else if (kind === 'repeat') state.blocks.push({ type: 'repeat', count: 2, action: 'jump' });
+    renderWorkspace();
+  }
+
+  function stopRun() {
+    if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+    state.running = false;
+  }
+
+  function selectLevel(idx) {
+    stopRun();
+    state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
+    var lv = LEVELS[state.levelIdx];
+    state.blocks = deepClone(lv.starter || []);
+    state.beatPos = 0;
+    state.runnerPose = 'run';
+    state.wobble = 0;
+    state.speed = lv.reqSpeed || 'chill';
+    state.lastResult = null;
+    if ($('rrNextBtn')) $('rrNextBtn').hidden = true;
+    if ($('rrLevelTitle')) $('rrLevelTitle').textContent = 'Course ' + lv.id + ' · ' + lv.title;
+    if ($('rrLevelDesc')) $('rrLevelDesc').textContent = lv.desc;
+    if ($('rrPar')) $('rrPar').textContent = 'Goal: <= ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
+    renderLevels();
+    renderWorkspace();
+    setFeedback('Add reactive rules above and press Run Track to sprint to the beat!', '');
+  }
+
+  function runProgram() {
+    stopRun();
+    var lv = LEVELS[state.levelIdx];
+    var res = simulateCourse(lv, state.blocks);
+    state.lastResult = res;
+    state.speed = res.speed;
+    state.beatPos = 0;
+    state.running = true;
+
+    // Play a quick beat-synced visual sprint & immediately commit deterministic result
+    if (res.pass) {
+      saveProgress(lv.id, res.bonusStar);
+      renderLevels();
+      if (root.ThinkaSynth) {
+        root.ThinkaSynth.kick(null, 0.5);
+        root.ThinkaSynth.marimba(null, 'G5', 0.35);
+      }
+      var bonusTxt = res.bonusStar ? ' ★ Efficiency bonus star!' : '';
+      setFeedback('Sharp! Course ' + lv.id + ' cleared on the beat!' + bonusTxt, 'pass');
+      if ($('rrNextBtn') && state.levelIdx < LEVELS.length - 1) $('rrNextBtn').hidden = false;
+    } else {
+      state.wobble = 26;
+      if (root.ThinkaSynth) root.ThinkaSynth.soccerBounce();
+      setFeedback(res.reason, 'retry');
+    }
+
+    var idx = 0;
+    var stepMs = res.speed === 'turbo' ? 140 : (res.speed === 'groove' ? 175 : 210);
+    state.playTimer = setInterval(function() {
+      if (idx >= res.events.length) {
+        stopRun();
+        state.runnerPose = 'run';
+        return;
+      }
+      var ev = res.events[idx++];
+      state.beatPos = ev.beat;
+      state.runnerPose = ev.action || 'run';
+      if (root.ThinkaSynth) {
+        if (ev.beat % 2 === 1) root.ThinkaSynth.kick(null, 0.35);
+        else root.ThinkaSynth.hihat(null, 0.18, false);
+        if (ev.sparkle) root.ThinkaSynth.clap(null, 0.28);
+      }
+      if (ev.sparkle) {
+        for (var s = 0; s < 6; s++) {
+          state.sparkles.push({ x: 310 + Math.random() * 60, y: 460 + (Math.random() - 0.5) * 60, vx: -2 - Math.random() * 3, vy: -1 - Math.random() * 2, life: 1, col: [0xFFC233, 0xFF5A1F, 0x14B8A6][s % 3] });
+        }
+      }
+      if (ev.item && !ev.ok) state.wobble = 20;
+    }, stepMs);
+
+    return res;
+  }
+
+  function mountStage() {
+    var container = $('rrStage');
+    if (!container || !root.ThinkaPhaser) return;
+    root.ThinkaPhaser.load(function(Phaser) {
+      if (!Phaser) {
+        container.innerHTML = '<div class="rr-fallback">This game needs a newer browser.</div>';
+        return;
+      }
+      var scene = {
+        key: 'RhythmRunnerScene',
+        create: function() {
+          this.g = this.add.graphics();
+          this.t = 0;
+          this.titleTxt = this.add.text(36, 20, 'THINKA SUNSET TRACK · RHYTHM RUNNER', {
+            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+            fontSize: '24px', fontStyle: 'bold', color: '#FBF6EC'
+          });
+          this.beatTxt = this.add.text(1330, 22, 'Beat 0 / 12 · CHILL', {
+            fontFamily: '"Andika", system-ui, sans-serif',
+            fontSize: '20px', fontStyle: 'bold', color: '#FFC233'
+          }).setOrigin(1, 0);
+        },
+        update: function() {
+          this.t += 0.08;
+          var g = this.g;
+          var lv = LEVELS[state.levelIdx];
+          g.clear();
+
+          // Vibrant South African sunset sky
+          g.fillStyle(0x241C35, 1);
+          g.fillRect(0, 0, 1366, 768);
+          g.fillStyle(0x3D2652, 1);
+          g.fillRect(0, 120, 1366, 260);
+          g.fillStyle(0xFF5A1F, 0.28);
+          g.fillRect(0, 320, 1366, 220);
+
+          // Glowing sunset sun
+          g.fillStyle(0xFFC233, 1);
+          g.fillCircle(1040, 290, 92);
+          g.fillStyle(0xFF5A1F, 0.45);
+          g.fillCircle(1040, 290, 118);
+
+          // Table Mountain + Jozi skyline silhouette
+          g.fillStyle(0x2F2247, 1);
+          g.fillTriangle(40, 520, 180, 360, 480, 360);
+          g.fillRect(180, 360, 300, 160);
+          g.fillTriangle(480, 360, 620, 520, 480, 520);
+          // City towers
+          var bldgs = [
+            { x: 660, w: 60, h: 150 }, { x: 740, w: 80, h: 210 },
+            { x: 840, w: 55, h: 130 }, { x: 920, w: 70, h: 185 },
+            { x: 1150, w: 65, h: 165 }, { x: 1235, w: 80, h: 195 }
+          ];
+          for (var bi = 0; bi < bldgs.length; bi++) {
+            var b = bldgs[bi];
+            g.fillStyle(0x1E1630, 1);
+            g.fillRect(b.x, 520 - b.h, b.w, b.h);
+            g.fillStyle(0xFFC233, 0.65);
+            for (var wy = 520 - b.h + 18; wy < 500; wy += 26) {
+              g.fillRect(b.x + 12, wy, 10, 12);
+              g.fillRect(b.x + b.w - 22, wy, 10, 12);
+            }
+          }
+
+          // Pulsing soundwave equalizer bars in sky
+          for (var eq = 0; eq < 24; eq++) {
+            var eqH = 18 + Math.abs(Math.sin(this.t * 1.4 + eq * 0.55)) * 54;
+            g.fillStyle(eq % 3 === 0 ? 0x14B8A6 : (eq % 3 === 1 ? 0xFFC233 : 0x8B6CF6), 0.35);
+            g.fillRoundedRect(40 + eq * 54, 150 - eqH / 2, 26, eqH, 6);
+          }
+
+          // Track deck & beat lane
+          g.fillStyle(0xFBF6EC, 1);
+          g.fillRect(0, 520, 1366, 248);
+          g.fillStyle(0x241C35, 1);
+          g.fillRect(0, 520, 1366, 10);
+
+          // Beat markers along track
+          var pxPerBeat = 150;
+          var runnerX = 280;
+          var scrollX = state.beatPos * pxPerBeat;
+
+          for (var bt = 1; bt <= lv.beats; bt++) {
+            var bx = runnerX + (bt - state.beatPos) * pxPerBeat;
+            if (bx < -80 || bx > 1440) continue;
+            var is4 = (bt % 4 === 0);
+            g.fillStyle(is4 ? 0xFFC233 : 0x14B8A6, is4 ? 0.9 : 0.45);
+            g.fillRoundedRect(bx - 16, 548, 32, 14, 6);
+          }
+
+          // Track items (hurdles, drones, gaps, coins, turbo pads, double hurdles)
+          for (var ti = 0; ti < lv.track.length; ti++) {
+            var it = lv.track[ti];
+            var ix = runnerX + (it.beat - state.beatPos) * pxPerBeat;
+            if (ix < -100 || ix > 1460) continue;
+            if (it.kind === 'hurdle') {
+              g.fillStyle(0xFF5A1F, 1);
+              g.fillRoundedRect(ix - 14, 444, 28, 76, 6);
+              g.lineStyle(3, 0x241C35, 1);
+              g.strokeRoundedRect(ix - 14, 444, 28, 76, 6);
+              g.fillStyle(0xFBF6EC, 1);
+              g.fillRect(ix - 14, 456, 28, 12);
+            } else if (it.kind === 'double_hurdle') {
+              for (var dh = -22; dh <= 18; dh += 40) {
+                g.fillStyle(0xFF5A1F, 1);
+                g.fillRoundedRect(ix + dh - 12, 438, 24, 82, 6);
+                g.lineStyle(3, 0x241C35, 1);
+                g.strokeRoundedRect(ix + dh - 12, 438, 24, 82, 6);
+              }
+            } else if (it.kind === 'drone') {
+              g.fillStyle(0x8B6CF6, 1);
+              g.fillRoundedRect(ix - 28, 398, 56, 32, 12);
+              g.lineStyle(3, 0x241C35, 1);
+              g.strokeRoundedRect(ix - 28, 398, 56, 32, 12);
+              g.fillStyle(0xFFC233, 1);
+              g.fillCircle(ix - 10, 414, 6);
+              g.fillCircle(ix + 10, 414, 6);
+            } else if (it.kind === 'gap') {
+              g.fillStyle(0x241C35, 1);
+              g.fillRect(ix - 38, 520, 76, 248);
+              g.fillStyle(0x8B6CF6, 0.5);
+              g.fillRect(ix - 38, 520, 76, 14);
+            } else if (it.kind === 'coin') {
+              var cy = 365 + Math.sin(this.t * 2 + ti) * 8;
+              g.fillStyle(0xFFC233, 1);
+              g.fillCircle(ix, cy, 22);
+              g.lineStyle(3, 0x241C35, 1);
+              g.strokeCircle(ix, cy, 22);
+              g.fillStyle(0xFF5A1F, 1);
+              g.fillCircle(ix, cy, 8);
+            } else if (it.kind === 'turbo') {
+              g.fillStyle(0x14B8A6, 1);
+              g.fillRoundedRect(ix - 36, 510, 72, 18, 6);
+              g.lineStyle(2.5, 0x241C35, 1);
+              g.strokeRoundedRect(ix - 36, 510, 72, 18, 6);
+              g.fillStyle(0xFFC233, 1);
+              g.fillTriangle(ix - 10, 514, ix + 16, 519, ix - 10, 524);
+            }
+          }
+
+          // Animated Thinka Runner Bot
+          if (state.wobble > 0) state.wobble--;
+          var wobX = state.wobble > 0 ? Math.sin(state.wobble * 1.3) * 12 : 0;
+          var rx = runnerX + wobX;
+          var pose = state.runnerPose;
+          var ry = pose === 'super_hop' || pose === 'double_jump' ? 372 :
+                   pose === 'jump' ? 408 :
+                   pose === 'duck' ? 486 : 458 + Math.abs(Math.sin(this.t * 3.5)) * -8;
+          var bodyH = pose === 'duck' ? 34 : 52;
+
+          // Speed lines
+          g.lineStyle(4, 0xFFC233, 0.7);
+          g.lineBetween(rx - 70, ry + 8, rx - 34, ry + 8);
+          g.lineStyle(4, 0xFF5A1F, 0.7);
+          g.lineBetween(rx - 86, ry + 24, rx - 40, ry + 24);
+
+          // Runner legs
+          var legSwing = Math.sin(this.t * 5) * 18;
+          g.lineStyle(8, 0x241C35, 1);
+          g.lineBetween(rx - 6, ry + bodyH / 2, rx - 14 - legSwing, ry + bodyH / 2 + 26);
+          g.lineBetween(rx + 6, ry + bodyH / 2, rx + 14 + legSwing, ry + bodyH / 2 + 26);
+
+          // Runner body (jacaranda tint when wobbling)
+          g.fillStyle(state.wobble > 0 ? 0x8B6CF6 : 0xFF5A1F, 1);
+          g.fillRoundedRect(rx - 28, ry - bodyH / 2, 56, bodyH, 16);
+          g.lineStyle(4, 0x241C35, 1);
+          g.strokeRoundedRect(rx - 28, ry - bodyH / 2, 56, bodyH, 16);
+
+          // Headphones & glowing visor
+          g.fillStyle(0x14B8A6, 1);
+          g.fillCircle(rx - 24, ry - 4, 10);
+          g.strokeCircle(rx - 24, ry - 4, 10);
+          g.fillStyle(0xFBF6EC, 1);
+          g.fillRoundedRect(rx - 2, ry - 14, 24, 16, 6);
+          g.fillStyle(0x241C35, 1);
+          g.fillCircle(rx + 14, ry - 6, 4.5);
+
+          // Sparkles
+          for (var sp = state.sparkles.length - 1; sp >= 0; sp--) {
+            var s = state.sparkles[sp];
+            s.x += s.vx; s.y += s.vy; s.life -= 0.03;
+            if (s.life <= 0) state.sparkles.splice(sp, 1);
+            else {
+              g.fillStyle(s.col, s.life);
+              g.fillCircle(s.x, s.y, 8 * s.life);
+            }
+          }
+
+          this.beatTxt.setText('Beat ' + state.beatPos + ' / ' + lv.beats + ' · ' + state.speed.toUpperCase());
+        }
+      };
+
+      root.ThinkaPhaser.mount(container, {
+        width: 1366,
+        height: 768,
+        backgroundColor: '#241C35',
+        scene: scene
+      });
+    });
+  }
+
+  function wireUI() {
+    var pal = $('rrPalette');
+    if (pal) {
+      pal.addEventListener('click', function(ev) {
+        var btn = ev.target.closest('[data-add]');
+        if (!btn) return;
+        addBlock(btn.getAttribute('data-add'));
+      });
+    }
+    if ($('rrRunBtn')) $('rrRunBtn').addEventListener('click', runProgram);
+    if ($('rrResetBtn')) $('rrResetBtn').addEventListener('click', function() { selectLevel(state.levelIdx); });
+    if ($('rrClearBtn')) $('rrClearBtn').addEventListener('click', function() {
+      state.blocks = [];
+      renderWorkspace();
+    });
+    if ($('rrNextBtn')) $('rrNextBtn').addEventListener('click', function() { selectLevel(state.levelIdx + 1); });
+    if ($('rrHintBtn')) $('rrHintBtn').addEventListener('click', function() {
+      setFeedback('Hint: ' + LEVELS[state.levelIdx].hint, '');
+    });
+  }
+
+  root.ThinkaRhythmRunner = {
+    LEVELS: LEVELS,
+    selectLevel: selectLevel,
+    loadSolution: function() {
+      state.blocks = deepClone(LEVELS[state.levelIdx].solution);
+      renderWorkspace();
+    },
+    runProgram: runProgram,
+    stopRun: stopRun,
+    getState: function() { return state; }
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', function() {
+      wireUI();
+      selectLevel(0);
+      mountStage();
+    });
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

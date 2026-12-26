@@ -7,7 +7,7 @@
 
 (function() {
   var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'maze', 'bird', 'turtle',
-              'botfactory', 'movie', 'music', 'robosoccer', 'laservault', 'pond-tutor', 'pond-duck'];
+              'botfactory', 'movie', 'music', 'robosoccer', 'laservault', 'pixelpet', 'farmbot', 'rhythmrunner', 'pond-tutor', 'pond-duck'];
   var START_ORDER = ['maze', 'arcade', 'keys', 'reboot', 'puzzle', 'bird',
                      'turtle', 'movie', 'music', 'pond-tutor', 'pond-duck'];
   var MAX_LEVEL = 10;
@@ -88,7 +88,7 @@
     if (app === 'botfactory') {
       return [{name: 'botfactory', levels: 12}];
     }
-    if (app === 'robosoccer' || app === 'laservault') {
+    if (app === 'robosoccer' || app === 'laservault' || app === 'pixelpet' || app === 'farmbot' || app === 'rhythmrunner') {
       return [{name: app, levels: 12}];
     }
     if (app === 'reboot') {

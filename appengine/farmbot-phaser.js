@@ -1,0 +1,878 @@
+/**
+ * @license
+ * Copyright 2026 Thinka
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * Farm Bot — South African solar Farm Rover coding game (Grades 2–6).
+ * Deterministic Karoo/Free State grid simulation with loops, sensors, solar battery, and functions.
+ * 100% offline Phaser 3 Canvas 2D + ThinkaSynth audio.
+ */
+(function(root) {
+  'use strict';
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  // Tile kinds:
+  // 'track' (headland), 'empty' (needs plant), 'dry' (needs water),
+  // 'wet' (already watered), 'ripe' (ready to harvest), 'young' (not ripe yet),
+  // 'empty_dry' (needs plant + water), 'solar' (solar charging pad), 'solar_ripe' (solar pad + ripe crop)
+  function makeGrid(rows, cols, fillFn) {
+    var g = [];
+    for (var y = 0; y < rows; y++) {
+      var row = [];
+      for (var x = 0; x < cols; x++) {
+        row.push(fillFn(x, y));
+      }
+      g.push(row);
+    }
+    return g;
+  }
+
+  function cloneGrid(grid) {
+    return grid.map(function(row) {
+      return row.map(function(cell) { return Object.assign({}, cell); });
+    });
+  }
+
+  function tile(opts) {
+    return Object.assign({
+      kind: 'track', crop: 'sunflower',
+      needsPlant: false, planted: false,
+      dry: false, watered: false,
+      ripe: false, harvested: false,
+      solar: false
+    }, opts || {});
+  }
+
+  var LEVELS = [
+    {
+      id: 1,
+      title: 'Plant Your First Plot',
+      desc: 'Drive forward onto the Karoo soil plot and plant a sunflower seed.',
+      hint: 'Add "drive forward" then "plant seed".',
+      par: 2, rows: 1, cols: 3, startBat: 100,
+      buildGrid: function() {
+        return makeGrid(1, 3, function(x) {
+          if (x === 1) return tile({ kind: 'plot', crop: 'sunflower', needsPlant: true });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [{ type: 'drive' }, { type: 'plant' }]
+    },
+    {
+      id: 2,
+      title: 'Plant and Water',
+      desc: 'This Free State plot is dry! Drive forward, plant a sunflower seed, and water the soil.',
+      hint: 'Use "drive forward", "plant seed", and "water soil".',
+      par: 3, rows: 1, cols: 3, startBat: 100,
+      buildGrid: function() {
+        return makeGrid(1, 3, function(x) {
+          if (x === 1) return tile({ kind: 'plot', crop: 'sunflower', needsPlant: true, dry: true });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [{ type: 'drive' }, { type: 'plant' }, { type: 'water' }]
+    },
+    {
+      id: 3,
+      title: 'Repeat 4: Sunflower Row',
+      desc: 'Plant all 4 plots in this row using a repeat 4 loop!',
+      hint: 'Add "repeat 4" and put "drive forward" + "plant seed" inside it.',
+      par: 3, rows: 1, cols: 5, startBat: 100,
+      buildGrid: function() {
+        return makeGrid(1, 5, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'sunflower', needsPlant: true });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [{ type: 'repeat', count: 4, body: [{ type: 'drive' }, { type: 'plant' }] }]
+    },
+    {
+      id: 4,
+      title: 'Repeat 5: Ripe Mealies',
+      desc: 'All 5 golden mealies are ripe! Harvest the whole row with a repeat 5 loop.',
+      hint: 'Use "repeat 5" with "drive forward" and "harvest crop" inside.',
+      par: 3, rows: 1, cols: 6, startBat: 100,
+      buildGrid: function() {
+        return makeGrid(1, 6, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'mealie', ripe: true });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [{ type: 'repeat', count: 5, body: [{ type: 'drive' }, { type: 'harvest' }] }]
+    },
+    {
+      id: 5,
+      title: 'Smart Irrigation Sensor',
+      desc: 'Save Karoo water! Only water the dry patches using "if soil is dry -> water soil".',
+      hint: 'Inside "repeat 5", put "drive forward" and "if soil is dry -> water soil".',
+      par: 3, rows: 1, cols: 6, startBat: 100,
+      buildGrid: function() {
+        var dryCols = [1, 3, 5];
+        return makeGrid(1, 6, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'rooibos', dry: dryCols.indexOf(x) !== -1 });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [{ type: 'repeat', count: 5, body: [{ type: 'drive' }, { type: 'if_dry', action: 'water' }] }]
+    },
+    {
+      id: 6,
+      title: 'Harvest Only Ripe Crops',
+      desc: 'Some rooibos & mealies are still young. Use "if crop is ripe -> harvest crop" across all 5 plots.',
+      hint: 'Inside "repeat 5", put "drive forward" and "if crop is ripe -> harvest crop".',
+      par: 3, rows: 1, cols: 6, startBat: 100,
+      buildGrid: function() {
+        var ripeCols = [1, 2, 4];
+        return makeGrid(1, 6, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'mealie', ripe: ripeCols.indexOf(x) !== -1 });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [{ type: 'repeat', count: 5, body: [{ type: 'drive' }, { type: 'if_ripe', action: 'harvest' }] }]
+    },
+    {
+      id: 7,
+      title: 'Fix-It: Short Row Loop',
+      desc: 'This loop stops after 3 plots and leaves 2 sunflowers unplanted! Fix the repeat count to 5.',
+      hint: 'Change "repeat 3" to "repeat 5" and press Run Rover.',
+      par: 3, rows: 1, cols: 6, startBat: 100,
+      starter: [{ type: 'repeat', count: 3, body: [{ type: 'drive' }, { type: 'plant' }] }],
+      buildGrid: function() {
+        return makeGrid(1, 6, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'sunflower', needsPlant: true });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [{ type: 'repeat', count: 5, body: [{ type: 'drive' }, { type: 'plant' }] }]
+    },
+    {
+      id: 8,
+      title: 'Nested Loop: 2 × 4 Field',
+      desc: 'Plant 2 rows of 4 plots! Put a "repeat 4" loop and "next row" inside a "repeat 2" loop.',
+      hint: 'Outer "repeat 2": [ inner "repeat 4": [drive forward, plant seed], next row ].',
+      par: 5, rows: 2, cols: 5, startBat: 100,
+      buildGrid: function() {
+        return makeGrid(2, 5, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'sunflower', needsPlant: true });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [
+        { type: 'repeat', count: 2, body: [
+          { type: 'repeat', count: 4, body: [{ type: 'drive' }, { type: 'plant' }] },
+          { type: 'next_row' }
+        ]}
+      ]
+    },
+    {
+      id: 9,
+      title: 'Nested Loop: 3 × 4 Harvest',
+      desc: 'Three full rows of ripe mealies! Use a nested loop (3 × 4) to harvest all 12 plots.',
+      hint: 'Outer "repeat 3": [ inner "repeat 4": [drive forward, harvest crop], next row ].',
+      par: 5, rows: 3, cols: 5, startBat: 100,
+      buildGrid: function() {
+        return makeGrid(3, 5, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'mealie', ripe: true });
+          return tile({ kind: 'track' });
+        });
+      },
+      solution: [
+        { type: 'repeat', count: 3, body: [
+          { type: 'repeat', count: 4, body: [{ type: 'drive' }, { type: 'harvest' }] },
+          { type: 'next_row' }
+        ]}
+      ]
+    },
+    {
+      id: 10,
+      title: 'Solar Battery Guard',
+      desc: 'Battery starts at 35%! Add "if battery low -> recharge solar" inside your repeat 6 loop so the rover finishes harvesting.',
+      hint: 'Inside "repeat 6": drive forward, if battery low -> recharge solar, if crop is ripe -> harvest crop.',
+      par: 4, rows: 1, cols: 7, startBat: 35,
+      buildGrid: function() {
+        return makeGrid(1, 7, function(x) {
+          if (x >= 1) return tile({ kind: 'plot', crop: 'rooibos', ripe: true, solar: x === 2 || x === 5 });
+          return tile({ kind: 'track', solar: true });
+        });
+      },
+      solution: [
+        { type: 'repeat', count: 6, body: [
+          { type: 'drive' },
+          { type: 'if_low', action: 'recharge' },
+          { type: 'if_ripe', action: 'harvest' }
+        ]}
+      ]
+    },
+    {
+      id: 11,
+      title: 'Define tendRow Function',
+      desc: 'Define a "tendRow" function that waters dry soil and harvests ripe crops across 4 plots, then call it 3 times!',
+      hint: 'Define tendRow with repeat 4 -> [drive, if_dry water, if_ripe harvest]. Then repeat 3 -> [call tendRow, next row].',
+      par: 8, rows: 3, cols: 5, startBat: 100,
+      buildGrid: function() {
+        return makeGrid(3, 5, function(x, y) {
+          if (x === 0) return tile({ kind: 'track', solar: true });
+          var isDry = (x + y) % 2 === 0;
+          var isRipe = (x + y) % 2 === 1;
+          return tile({ kind: 'plot', crop: isRipe ? 'mealie' : 'rooibos', dry: isDry, ripe: isRipe });
+        });
+      },
+      solution: [
+        { type: 'define_tendRow', body: [
+          { type: 'repeat', count: 4, body: [
+            { type: 'drive' },
+            { type: 'if_dry', action: 'water' },
+            { type: 'if_ripe', action: 'harvest' }
+          ]}
+        ]},
+        { type: 'repeat', count: 3, body: [
+          { type: 'call_tendRow' },
+          { type: 'next_row' }
+        ]}
+      ]
+    },
+    {
+      id: 12,
+      title: 'Master Karoo Harvest (4 × 4)',
+      desc: 'Full 4×4 mixed dry/ripe Karoo field with solar battery! Use tendRow + sensors in <= 9 blocks for the efficiency bonus star!',
+      hint: 'Define tendRow with repeat 4 -> [drive, if battery low -> recharge, if dry -> water, if ripe -> harvest], then repeat 4 -> [call tendRow, next row].',
+      par: 9, rows: 4, cols: 5, startBat: 50,
+      buildGrid: function() {
+        return makeGrid(4, 5, function(x, y) {
+          if (x === 0) return tile({ kind: 'track', solar: true });
+          var isDry = (x + y * 2) % 2 === 1;
+          var isRipe = (x + y) % 2 === 0;
+          var isSolar = (x === 2 && (y === 1 || y === 3));
+          return tile({ kind: 'plot', crop: isRipe ? 'sunflower' : 'rooibos', dry: isDry, ripe: isRipe, solar: isSolar });
+        });
+      },
+      solution: [
+        { type: 'define_tendRow', body: [
+          { type: 'repeat', count: 4, body: [
+            { type: 'drive' },
+            { type: 'if_low', action: 'recharge' },
+            { type: 'if_dry', action: 'water' },
+            { type: 'if_ripe', action: 'harvest' }
+          ]}
+        ]},
+        { type: 'repeat', count: 4, body: [
+          { type: 'call_tendRow' },
+          { type: 'next_row' }
+        ]}
+      ]
+    }
+  ];
+
+  function countBlocks(list) {
+    var total = 0;
+    for (var i = 0; i < (list || []).length; i++) {
+      total++;
+      if (list[i] && list[i].body) total += countBlocks(list[i].body);
+    }
+    return total;
+  }
+
+  function simulateLevel(level, blocks) {
+    var grid = level.buildGrid();
+    var rover = { x: 0, y: 0, dir: 0, battery: level.startBat }; // dir: 0=E, 1=S, 2=W, 3=N
+    var trace = [{ x: 0, y: 0, dir: 0, battery: rover.battery, act: 'start' }];
+    var tendRowBody = null;
+    var mistakes = [];
+    var steps = 0;
+    var MAX_STEPS = 260;
+
+    for (var d = 0; d < (blocks || []).length; d++) {
+      if (blocks[d] && blocks[d].type === 'define_tendRow') {
+        tendRowBody = blocks[d].body || [];
+      }
+    }
+
+    function spend(cost) {
+      if (rover.battery <= 0) {
+        if (mistakes.indexOf('Battery ran flat! Add "if battery low -> recharge solar".') === -1) {
+          mistakes.push('Battery ran flat! Add "if battery low -> recharge solar".');
+        }
+        return false;
+      }
+      rover.battery = clamp(rover.battery - cost, 0, 100);
+      return true;
+    }
+
+    function doAct(act) {
+      if (steps >= MAX_STEPS) return;
+      steps++;
+      var cell = grid[rover.y][rover.x];
+      if (act === 'drive') {
+        if (!spend(4)) return;
+        var dx = rover.dir === 0 ? 1 : (rover.dir === 2 ? -1 : 0);
+        var dy = rover.dir === 1 ? 1 : (rover.dir === 3 ? -1 : 0);
+        var nx = rover.x + dx;
+        var ny = rover.y + dy;
+        if (nx >= 0 && nx < level.cols && ny >= 0 && ny < level.rows) {
+          rover.x = nx; rover.y = ny;
+        }
+      } else if (act === 'left') {
+        rover.dir = (rover.dir + 3) % 4;
+      } else if (act === 'right') {
+        rover.dir = (rover.dir + 1) % 4;
+      } else if (act === 'next_row') {
+        if (rover.y + 1 < level.rows) {
+          if (!spend(4)) return;
+          rover.y++;
+          rover.x = 0;
+          rover.dir = 0;
+        }
+      } else if (act === 'plant') {
+        if (!spend(3)) return;
+        if (cell.needsPlant) cell.planted = true;
+      } else if (act === 'water') {
+        if (!spend(3)) return;
+        if (cell.dry) cell.watered = true;
+        else if (cell.kind === 'plot') mistakes.push('Watered soil that was already damp! Use "if soil is dry".');
+      } else if (act === 'harvest') {
+        if (!spend(3)) return;
+        if (cell.ripe) cell.harvested = true;
+        else if (cell.kind === 'plot') mistakes.push('Harvested an unripe crop! Use "if crop is ripe".');
+      } else if (act === 'recharge') {
+        rover.battery = clamp(rover.battery + (cell.solar ? 80 : 55), 0, 100);
+      }
+      trace.push({ x: rover.x, y: rover.y, dir: rover.dir, battery: rover.battery, act: act });
+    }
+
+    function runList(list, depth) {
+      if (depth > 8 || steps >= MAX_STEPS) return;
+      for (var i = 0; i < (list || []).length; i++) {
+        var b = list[i];
+        if (!b || b.type === 'define_tendRow') continue;
+        if (b.type === 'repeat') {
+          var c = clamp(Number(b.count) || 1, 1, 12);
+          for (var r = 0; r < c; r++) runList(b.body || [], depth + 1);
+        } else if (b.type === 'call_tendRow') {
+          if (tendRowBody) runList(tendRowBody, depth + 1);
+        } else if (b.type === 'if_dry') {
+          if (grid[rover.y][rover.x].dry && !grid[rover.y][rover.x].watered) doAct(b.action || 'water');
+        } else if (b.type === 'if_ripe') {
+          if (grid[rover.y][rover.x].ripe && !grid[rover.y][rover.x].harvested) doAct(b.action || 'harvest');
+        } else if (b.type === 'if_low') {
+          if (rover.battery <= 35) doAct(b.action || 'recharge');
+        } else {
+          doAct(b.type);
+        }
+      }
+    }
+
+    runList(blocks || [], 0);
+
+    var missed = 0;
+    for (var y = 0; y < level.rows; y++) {
+      for (var x = 0; x < level.cols; x++) {
+        var t = grid[y][x];
+        if (t.needsPlant && !t.planted) missed++;
+        if (t.dry && !t.watered) missed++;
+        if (t.ripe && !t.harvested) missed++;
+      }
+    }
+
+    var pass = (blocks && blocks.length > 0 && missed === 0 && mistakes.length === 0);
+    var blkCount = countBlocks(blocks);
+    var bonusStar = pass && blkCount <= level.par;
+    var reason = '';
+    if (!pass) {
+      if (mistakes.length) reason = mistakes[0];
+      else if (missed > 0) reason = missed + (missed === 1 ? ' plot still needs care!' : ' plots still need care!') + ' Check your loops or sensors.';
+      else reason = 'Add blocks and press Run Rover to tend the Karoo farm!';
+    }
+    return { pass: pass, bonusStar: bonusStar, missed: missed, mistakes: mistakes, reason: reason, grid: grid, rover: rover, trace: trace };
+  }
+
+  function verifyAllLevels() {
+    return LEVELS.map(function(lv) {
+      var res = simulateLevel(lv, lv.solution);
+      return { id: lv.id, title: lv.title, pass: res.pass, bonusStar: res.bonusStar, reason: res.reason };
+    });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      LEVELS: LEVELS,
+      simulateLevel: simulateLevel,
+      verifyAllLevels: verifyAllLevels
+    };
+    if (typeof window === 'undefined') return;
+  }
+
+  // --- Browser / Phaser 3 Studio ---
+  var LB_KEY = 'thinkaLeaderboard_farmbot';
+  var REPORT_KEY = 'thinkaReport_farmbot';
+
+  var state = {
+    levelIdx: 0,
+    blocks: [],
+    targetContainer: null, // null = root, or array reference of a repeat/define_tendRow body
+    grid: [],
+    rover: { x: 0, y: 0, dir: 0, battery: 100 },
+    wobble: 0,
+    droplets: [],
+    confetti: []
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  function setFeedback(msg, cls) {
+    var el = $('fbFeedback');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'fb-feedback' + (cls ? ' ' + cls : '');
+  }
+
+  function countDone() {
+    var n = 0;
+    try {
+      for (var i = 1; i <= LEVELS.length; i++) {
+        if (localStorage.getItem('farmbot' + i)) n++;
+      }
+    } catch (e) {}
+    return n;
+  }
+
+  function saveProgress(id, bonus) {
+    try {
+      localStorage.setItem('farmbot' + id, bonus ? '2' : '1');
+      var done = countDone();
+      var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ? ('Grade ' + ThinkaClass.session.grade) : 'Grade 4';
+      var name = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.name) ? ThinkaClass.session.name : 'Farm Coder';
+      var lb = JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+      if (!Array.isArray(lb)) lb = [];
+      var existing = lb.find(function(e) { return e.name === name && e.grade === grade; });
+      if (existing) {
+        existing.stars = Math.max(existing.stars || 0, done);
+        existing.updatedAt = new Date().toISOString();
+      } else {
+        lb.push({ name: name, grade: grade, stars: done, updatedAt: new Date().toISOString() });
+      }
+      lb.sort(function(a, b) { return (b.stars || 0) - (a.stars || 0); });
+      localStorage.setItem(LB_KEY, JSON.stringify(lb.slice(0, 20)));
+
+      localStorage.setItem(REPORT_KEY, JSON.stringify({
+        app: 'Farm Bot',
+        levelsDone: done,
+        totalLevels: LEVELS.length,
+        updatedAt: new Date().toISOString(),
+        summary: 'Farm Bot: ' + done + '/' + LEVELS.length + ' Karoo solar farm missions completed.'
+      }));
+    } catch (e) {}
+  }
+
+  function renderLevels() {
+    var box = $('fbLevels');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < LEVELS.length; i++) {
+      (function(idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        var done = false;
+        try { done = !!localStorage.getItem('farmbot' + LEVELS[idx].id); } catch (e) {}
+        btn.className = 'fb-dot' + (state.levelIdx === idx ? ' active' : '') + (done ? ' done' : '');
+        btn.textContent = String(LEVELS[idx].id);
+        btn.title = 'Level ' + LEVELS[idx].id + ': ' + LEVELS[idx].title;
+        btn.addEventListener('click', function() { selectLevel(idx); });
+        box.appendChild(btn);
+      })(i);
+    }
+  }
+
+  var BLOCK_LABELS = {
+    drive: 'drive forward', left: 'turn left', right: 'turn right', next_row: 'next row',
+    plant: 'plant seed', water: 'water soil', harvest: 'harvest crop', recharge: 'recharge solar',
+    call_tendRow: 'call tendRow'
+  };
+
+  function renderList(list, parentEl) {
+    list.forEach(function(b, idx) {
+      var wrap = document.createElement('div');
+      var cls = (b.type === 'drive' || b.type === 'left' || b.type === 'right' || b.type === 'next_row') ? 'move' :
+                (b.type === 'plant' || b.type === 'water' || b.type === 'harvest' || b.type === 'recharge') ? 'farm' :
+                (b.type === 'define_tendRow' || b.type === 'call_tendRow') ? 'fn' : 'ctrl';
+      wrap.className = 'fb-block fb-block--' + cls;
+
+      var row = document.createElement('div');
+      row.className = 'fb-block-row';
+
+      if (b.type === 'repeat') {
+        row.appendChild(document.createTextNode('repeat'));
+        var inp = document.createElement('input');
+        inp.type = 'number'; inp.min = '1'; inp.max = '12'; inp.value = String(b.count || 2);
+        inp.addEventListener('change', function() { b.count = clamp(Number(inp.value) || 1, 1, 12); });
+        row.appendChild(inp);
+        var tgt = document.createElement('button');
+        tgt.type = 'button';
+        tgt.className = 'fb-target-btn' + (state.targetContainer === b.body ? ' is-active' : '');
+        tgt.textContent = state.targetContainer === b.body ? 'Adding inside ✓' : '+ Add inside';
+        tgt.addEventListener('click', function() {
+          state.targetContainer = (state.targetContainer === b.body) ? null : b.body;
+          renderWorkspace();
+        });
+        row.appendChild(tgt);
+      } else if (b.type === 'define_tendRow') {
+        row.appendChild(document.createTextNode('define tendRow'));
+        var ftgt = document.createElement('button');
+        ftgt.type = 'button';
+        ftgt.className = 'fb-target-btn' + (state.targetContainer === b.body ? ' is-active' : '');
+        ftgt.textContent = state.targetContainer === b.body ? 'Adding inside ✓' : '+ Add inside';
+        ftgt.addEventListener('click', function() {
+          state.targetContainer = (state.targetContainer === b.body) ? null : b.body;
+          renderWorkspace();
+        });
+        row.appendChild(ftgt);
+      } else if (b.type === 'if_dry' || b.type === 'if_ripe' || b.type === 'if_low') {
+        var lbl = b.type === 'if_dry' ? 'if soil is dry →' : (b.type === 'if_ripe' ? 'if crop is ripe →' : 'if battery low →');
+        row.appendChild(document.createTextNode(lbl));
+        var sel = document.createElement('select');
+        ['water', 'harvest', 'plant', 'recharge'].forEach(function(optVal) {
+          var o = document.createElement('option');
+          o.value = optVal; o.textContent = BLOCK_LABELS[optVal];
+          if ((b.action || 'water') === optVal) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.addEventListener('change', function() { b.action = sel.value; });
+        row.appendChild(sel);
+      } else {
+        row.appendChild(document.createTextNode(BLOCK_LABELS[b.type] || b.type));
+      }
+
+      var rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'fb-rm'; rm.textContent = '×';
+      rm.addEventListener('click', function() {
+        if (b.body && state.targetContainer === b.body) state.targetContainer = null;
+        list.splice(idx, 1);
+        renderWorkspace();
+      });
+      row.appendChild(rm);
+      wrap.appendChild(row);
+
+      if (b.body) {
+        var nested = document.createElement('div');
+        nested.className = 'fb-nested';
+        if (!b.body.length) {
+          var hint = document.createElement('span');
+          hint.style.color = '#6B617A'; hint.style.fontSize = '11px';
+          hint.textContent = '(click "+ Add inside" then pick blocks)';
+          nested.appendChild(hint);
+        } else {
+          renderList(b.body, nested);
+        }
+        wrap.appendChild(nested);
+      }
+      parentEl.appendChild(wrap);
+    });
+  }
+
+  function renderWorkspace() {
+    var ws = $('fbWorkspace');
+    if (!ws) return;
+    ws.innerHTML = '';
+    if (!state.blocks.length) {
+      var emp = document.createElement('div');
+      emp.className = 'fb-empty';
+      emp.textContent = 'Click blocks above to code your Farm Rover.';
+      ws.appendChild(emp);
+      return;
+    }
+    renderList(state.blocks, ws);
+  }
+
+  function addBlock(kind) {
+    var dest = state.targetContainer || state.blocks;
+    if (kind === 'repeat') {
+      var nb = { type: 'repeat', count: 4, body: [] };
+      dest.push(nb);
+      state.targetContainer = nb.body;
+    } else if (kind === 'define_tendRow') {
+      var fn = { type: 'define_tendRow', body: [] };
+      state.blocks.push(fn);
+      state.targetContainer = fn.body;
+    } else if (kind === 'if_dry') {
+      dest.push({ type: 'if_dry', action: 'water' });
+    } else if (kind === 'if_ripe') {
+      dest.push({ type: 'if_ripe', action: 'harvest' });
+    } else if (kind === 'if_low') {
+      dest.push({ type: 'if_low', action: 'recharge' });
+    } else {
+      dest.push({ type: kind });
+    }
+    renderWorkspace();
+  }
+
+  function selectLevel(idx) {
+    state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
+    var lv = LEVELS[state.levelIdx];
+    state.blocks = deepClone(lv.starter || []);
+    state.targetContainer = null;
+    state.grid = lv.buildGrid();
+    state.rover = { x: 0, y: 0, dir: 0, battery: lv.startBat };
+    state.wobble = 0;
+    if ($('fbNextBtn')) $('fbNextBtn').hidden = true;
+    if ($('fbLevelTitle')) $('fbLevelTitle').textContent = 'Level ' + lv.id + ' · ' + lv.title;
+    if ($('fbLevelDesc')) $('fbLevelDesc').textContent = lv.desc;
+    if ($('fbPar')) $('fbPar').textContent = 'Goal: <= ' + lv.par + ' blocks';
+    renderLevels();
+    renderWorkspace();
+    setFeedback('Build your Karoo Farm Rover program and press Run Rover!', '');
+  }
+
+  function runProgram() {
+    var lv = LEVELS[state.levelIdx];
+    var res = simulateLevel(lv, state.blocks);
+    state.grid = res.grid;
+    state.rover = res.rover;
+    if (res.pass) {
+      saveProgress(lv.id, res.bonusStar);
+      renderLevels();
+      for (var i = 0; i < 18; i++) {
+        state.confetti.push({ x: 300 + Math.random() * 760, y: 200 + Math.random() * 140, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 3, life: 1, col: [0xFFC233, 0x1FA463, 0xFF5A1F, 0x14B8A6][i % 4] });
+      }
+      if (root.ThinkaSynth) root.ThinkaSynth.soccerCheer();
+      var bonusTxt = res.bonusStar ? ' ★ Efficiency bonus star!' : '';
+      setFeedback('Lekker! Level ' + lv.id + ' harvest complete!' + bonusTxt, 'pass');
+      if ($('fbNextBtn') && state.levelIdx < LEVELS.length - 1) $('fbNextBtn').hidden = false;
+    } else {
+      state.wobble = 24;
+      if (root.ThinkaSynth) root.ThinkaSynth.soccerBounce();
+      setFeedback(res.reason, 'retry');
+    }
+    return res;
+  }
+
+  function mountStage() {
+    var container = $('fbStage');
+    if (!container || !root.ThinkaPhaser) return;
+    root.ThinkaPhaser.load(function(Phaser) {
+      if (!Phaser) {
+        container.innerHTML = '<div class="fb-fallback">This game needs a newer browser.</div>';
+        return;
+      }
+      var scene = {
+        key: 'FarmBotScene',
+        create: function() {
+          this.g = this.add.graphics();
+          this.t = 0;
+          this.titleTxt = this.add.text(36, 18, 'KAROO SOLAR FARM · FARM BOT', {
+            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+            fontSize: '24px', fontStyle: 'bold', color: '#241C35'
+          });
+          this.batTxt = this.add.text(1330, 20, 'Solar Battery: 100%', {
+            fontFamily: '"Andika", system-ui, sans-serif',
+            fontSize: '20px', fontStyle: 'bold', color: '#241C35'
+          }).setOrigin(1, 0);
+        },
+        update: function() {
+          this.t += 0.05;
+          var g = this.g;
+          var lv = LEVELS[state.levelIdx];
+          g.clear();
+
+          // Warm Karoo sky & koppie horizon
+          g.fillStyle(0xFBF6EC, 1);
+          g.fillRect(0, 0, 1366, 768);
+          g.fillStyle(0xFFE7B8, 1);
+          g.fillRect(0, 0, 1366, 195);
+          // Karoo koppie silhouettes
+          g.fillStyle(0xE0A86F, 1);
+          g.fillTriangle(120, 195, 290, 118, 460, 195);
+          g.fillTriangle(860, 195, 1080, 110, 1310, 195);
+          // Sun
+          g.fillStyle(0xFFC233, 1);
+          g.fillCircle(780, 106, 36);
+          g.lineStyle(3, 0x241C35, 1);
+          g.strokeCircle(780, 106, 36);
+          // Farm ground
+          g.fillStyle(0xF3E6CE, 1);
+          g.fillRect(0, 195, 1366, 573);
+          g.lineStyle(4, 0x241C35, 1);
+          g.lineBetween(0, 195, 1366, 195);
+
+          // Battery bar
+          var bat = clamp(state.rover.battery, 0, 100);
+          g.fillStyle(0xFFFFFF, 1);
+          g.fillRoundedRect(1020, 52, 310, 22, 8);
+          g.fillStyle(bat <= 35 ? 0x8B6CF6 : 0x1FA463, 1);
+          g.fillRoundedRect(1024, 56, Math.max(8, Math.round(302 * bat / 100)), 14, 5);
+          g.lineStyle(2.5, 0x241C35, 1);
+          g.strokeRoundedRect(1020, 52, 310, 22, 8);
+          this.batTxt.setText('Solar Battery: ' + bat + '%');
+
+          // Compute centered grid layout
+          var maxW = 1140, maxH = 480;
+          var cellSize = Math.min(Math.floor(maxW / lv.cols), Math.floor(maxH / lv.rows), 140);
+          var gridW = cellSize * lv.cols;
+          var gridH = cellSize * lv.rows;
+          var ox = Math.floor((1366 - gridW) / 2);
+          var oy = Math.floor(225 + (510 - gridH) / 2);
+
+          for (var y = 0; y < lv.rows; y++) {
+            for (var x = 0; x < lv.cols; x++) {
+              var cell = state.grid[y][x];
+              var cx = ox + x * cellSize;
+              var cy = oy + y * cellSize;
+              var bg = cell.kind === 'track' ? 0xE6D8C3 :
+                       (cell.dry && !cell.watered) ? 0xD99A5B :
+                       cell.watered ? 0x8B6B4A : 0xB87D4B;
+              g.fillStyle(bg, 1);
+              g.fillRoundedRect(cx + 5, cy + 5, cellSize - 10, cellSize - 10, 14);
+              g.lineStyle(3, 0x241C35, 1);
+              g.strokeRoundedRect(cx + 5, cy + 5, cellSize - 10, cellSize - 10, 14);
+
+              // Solar pad
+              if (cell.solar) {
+                g.fillStyle(0x14B8A6, 0.9);
+                g.fillRoundedRect(cx + 14, cy + 14, cellSize - 28, 22, 6);
+                g.lineStyle(2, 0x241C35, 1);
+                g.strokeRoundedRect(cx + 14, cy + 14, cellSize - 28, 22, 6);
+              }
+
+              // Dry soil crack lines
+              if (cell.dry && !cell.watered) {
+                g.lineStyle(2, 0x8B5A2B, 0.8);
+                g.lineBetween(cx + 22, cy + cellSize - 22, cx + 44, cy + cellSize - 34);
+                g.lineBetween(cx + 44, cy + cellSize - 34, cx + 66, cy + cellSize - 20);
+              }
+
+              // Sprinkler water glint
+              if (cell.watered) {
+                g.fillStyle(0x14B8A6, 0.85);
+                g.fillCircle(cx + cellSize - 24, cy + 24, 7);
+                g.fillCircle(cx + cellSize - 38, cy + 32, 5);
+              }
+
+              // Crops (sunflower / mealie / rooibos)
+              var mx = cx + cellSize / 2;
+              var my = cy + cellSize / 2 + 6;
+              if (cell.planted) {
+                g.lineStyle(5, 0x1FA463, 1);
+                g.lineBetween(mx, my + 24, mx, my - 10);
+                g.fillStyle(0xFFC233, 1);
+                g.fillCircle(mx, my - 14, 15);
+                g.lineStyle(2.5, 0x241C35, 1);
+                g.strokeCircle(mx, my - 14, 15);
+                g.fillStyle(0x241C35, 1);
+                g.fillCircle(mx, my - 14, 6);
+              } else if (cell.needsPlant) {
+                g.fillStyle(0x6B4A2B, 0.55);
+                g.fillCircle(mx, my + 6, 9);
+              } else if (cell.ripe && !cell.harvested) {
+                // Ripe golden mealie / sunflower
+                g.lineStyle(5, 0x1FA463, 1);
+                g.lineBetween(mx, my + 24, mx, my - 8);
+                g.fillStyle(0xFFC233, 1);
+                g.fillRoundedRect(mx - 12, my - 26, 24, 34, 10);
+                g.lineStyle(2.5, 0x241C35, 1);
+                g.strokeRoundedRect(mx - 12, my - 26, 24, 34, 10);
+              } else if (cell.harvested) {
+                // Harvested golden basket star
+                g.fillStyle(0x1FA463, 0.85);
+                g.fillCircle(mx, my + 8, 12);
+                g.lineStyle(2.5, 0x241C35, 1);
+                g.strokeCircle(mx, my + 8, 12);
+              } else if (cell.kind === 'plot') {
+                // Young green sprout
+                g.lineStyle(4, 0x1FA463, 1);
+                g.lineBetween(mx, my + 20, mx, my);
+                g.fillStyle(0x1FA463, 1);
+                g.fillEllipse(mx - 10, my + 2, 16, 8);
+                g.fillEllipse(mx + 10, my + 2, 16, 8);
+              }
+            }
+          }
+
+          // Draw Solar Farm Rover
+          if (state.wobble > 0) state.wobble--;
+          var wob = state.wobble > 0 ? Math.sin(state.wobble * 1.1) * 9 : 0;
+          var rx = ox + state.rover.x * cellSize + cellSize / 2 + wob;
+          var ry = oy + state.rover.y * cellSize + cellSize / 2;
+          var rScale = Math.min(1, cellSize / 120);
+
+          g.fillStyle(0x241C35, 1);
+          g.fillCircle(rx - 22 * rScale, ry + 20 * rScale, 12 * rScale);
+          g.fillCircle(rx + 22 * rScale, ry + 20 * rScale, 12 * rScale);
+          g.fillStyle(0x1FA463, 1);
+          g.fillRoundedRect(rx - 32 * rScale, ry - 14 * rScale, 64 * rScale, 34 * rScale, 10 * rScale);
+          g.lineStyle(3, 0x241C35, 1);
+          g.strokeRoundedRect(rx - 32 * rScale, ry - 14 * rScale, 64 * rScale, 34 * rScale, 10 * rScale);
+          // Roof solar panel
+          g.fillStyle(0x14B8A6, 1);
+          g.fillRoundedRect(rx - 26 * rScale, ry - 30 * rScale, 52 * rScale, 14 * rScale, 5 * rScale);
+          g.strokeRoundedRect(rx - 26 * rScale, ry - 30 * rScale, 52 * rScale, 14 * rScale, 5 * rScale);
+          // Headlight / visor
+          g.fillStyle(0xFFC233, 1);
+          g.fillCircle(rx + 20 * rScale, ry + 1 * rScale, 7 * rScale);
+          g.strokeCircle(rx + 20 * rScale, ry + 1 * rScale, 7 * rScale);
+
+          // Confetti
+          for (var c = state.confetti.length - 1; c >= 0; c--) {
+            var p = state.confetti[c];
+            p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= 0.018;
+            if (p.life <= 0) state.confetti.splice(c, 1);
+            else {
+              g.fillStyle(p.col, p.life);
+              g.fillRect(p.x, p.y, 10, 10);
+            }
+          }
+        }
+      };
+
+      root.ThinkaPhaser.mount(container, {
+        width: 1366,
+        height: 768,
+        backgroundColor: '#FBF6EC',
+        scene: scene
+      });
+    });
+  }
+
+  function wireUI() {
+    var pal = $('fbPalette');
+    if (pal) {
+      pal.addEventListener('click', function(ev) {
+        var btn = ev.target.closest('[data-add]');
+        if (!btn) return;
+        addBlock(btn.getAttribute('data-add'));
+      });
+    }
+    if ($('fbRunBtn')) $('fbRunBtn').addEventListener('click', runProgram);
+    if ($('fbResetBtn')) $('fbResetBtn').addEventListener('click', function() { selectLevel(state.levelIdx); });
+    if ($('fbClearBtn')) $('fbClearBtn').addEventListener('click', function() {
+      state.blocks = [];
+      state.targetContainer = null;
+      renderWorkspace();
+    });
+    if ($('fbNextBtn')) $('fbNextBtn').addEventListener('click', function() { selectLevel(state.levelIdx + 1); });
+    if ($('fbHintBtn')) $('fbHintBtn').addEventListener('click', function() {
+      setFeedback('Hint: ' + LEVELS[state.levelIdx].hint, '');
+    });
+  }
+
+  root.ThinkaFarmBot = {
+    LEVELS: LEVELS,
+    selectLevel: selectLevel,
+    loadSolution: function() {
+      state.blocks = deepClone(LEVELS[state.levelIdx].solution);
+      state.targetContainer = null;
+      renderWorkspace();
+    },
+    runProgram: runProgram,
+    getState: function() { return state; }
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', function() {
+      wireUI();
+      selectLevel(0);
+      mountStage();
+    });
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -192,6 +192,43 @@ for (const r of lvResults) {
 }
 summary.push(lvRow);
 
+// Wave 4 Slice 1: Pixel Pet Lab (12), Farm Bot (12), Rhythm Runner (12).
+const PixelPet = require('../appengine/pixelpet-phaser.js');
+const ppResults = PixelPet.verifyAllLevels();
+const ppRow = {label: 'Pixel Pet Lab (appengine/pixelpet-phaser.js)', tracks: 1, levels: ppResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of ppResults) {
+  total++;
+  if (!r.pass) {
+    ppRow.unsolvable++;
+    failures.push({source: 'pixelpet', track: 'levels', level: 'L' + r.id, kind: 'unsolvable', reason: 'Pixel Pet solution did not pass'});
+  }
+}
+summary.push(ppRow);
+
+const FarmBot = require('../appengine/farmbot-phaser.js');
+const fbResults = FarmBot.verifyAllLevels();
+const fbRow = {label: 'Farm Bot (appengine/farmbot-phaser.js)', tracks: 1, levels: fbResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of fbResults) {
+  total++;
+  if (!r.pass) {
+    fbRow.unsolvable++;
+    failures.push({source: 'farmbot', track: 'levels', level: 'L' + r.id, kind: 'unsolvable', reason: r.reason || 'Farm Bot solution did not pass'});
+  }
+}
+summary.push(fbRow);
+
+const RhythmRunner = require('../appengine/rhythmrunner-phaser.js');
+const rrResults = RhythmRunner.verifyAllLevels();
+const rrRow = {label: 'Rhythm Runner (appengine/rhythmrunner-phaser.js)', tracks: 1, levels: rrResults.length, unsolvable: 0, capped: 0, repeats: 0, allowed: 0};
+for (const r of rrResults) {
+  total++;
+  if (!r.pass) {
+    rrRow.unsolvable++;
+    failures.push({source: 'rhythmrunner', track: 'courses', level: 'L' + r.id, kind: 'unsolvable', reason: r.reason || 'Rhythm Runner solution did not pass'});
+  }
+}
+summary.push(rrRow);
+
 // The Blockly Maze's own structural, toolbox and solution checks.
 const maze = spawnSync(process.execPath, [path.join(__dirname, 'test_maze_levels.js')], {encoding: 'utf8'});
 const mazeLine = ((maze.stdout || '').trim().split('\n').pop() || '').trim();

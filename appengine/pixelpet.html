@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Pixel Pet Lab — virtual robot pet coding game with variables and state rules for Grades 3–7.">
+  <title>Thinka Games : Pixel Pet Lab</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka-sfx.js?v=signal-paper"></script>
+  <script src="common/thinka_synth.js?v=wave4"></script>
+  <script src="common/thinka-bot.js?v=signal-paper"></script>
+  <script src="common/thinka-phaser.js?v=phaser-390"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #FBF6EC; color: #241C35;
+      font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+    }
+    .pp-shell {
+      display: flex; flex-direction: column; width: 100vw; height: 100vh;
+      max-width: 100vw; max-height: 100vh; overflow: hidden;
+    }
+    .pp-header {
+      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      background: #FFFFFF; border-bottom: 3px solid #241C35;
+      height: 54px; flex: 0 0 54px;
+    }
+    .pp-back {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+      background: #FBF6EC; color: #241C35; border: 2px solid #241C35;
+      border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 13px;
+      box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+    }
+    .pp-title {
+      font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
+      font-size: 19px; font-weight: 800; margin: 0; white-space: nowrap;
+    }
+    .pp-badge {
+      padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: #E0F7F4; border: 2px solid #241C35; color: #241C35; white-space: nowrap;
+    }
+    .pp-levels {
+      display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center;
+      overflow: hidden;
+    }
+    .pp-dot {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid #241C35;
+      background: #FBF6EC; color: #241C35; font-size: 12px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .pp-dot.active { background: #FF5A1F; color: #FFFFFF; transform: scale(1.08); }
+    .pp-dot.done { background: #1FA463; color: #FFFFFF; }
+    .pp-tools { display: flex; align-items: center; gap: 6px; }
+    .pp-btn {
+      padding: 6px 11px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-weight: 700; font-size: 13px;
+      cursor: pointer; box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+    }
+    .pp-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #241C35; }
+    .pp-btn--go { background: #1FA463; color: #FFFFFF; }
+    .pp-btn--ember { background: #FF5A1F; color: #FFFFFF; }
+    .pp-btn--sun { background: #FFC233; color: #241C35; }
+    .pp-btn--teal { background: #14B8A6; color: #FFFFFF; }
+    .pp-btn.is-on { background: #241C35; color: #FFC233; }
+    .pp-main {
+      display: grid; grid-template-columns: 440px 1fr; gap: 12px;
+      padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
+    }
+    .pp-panel {
+      display: flex; flex-direction: column; gap: 8px; background: #FFFFFF;
+      border: 3px solid #241C35; border-radius: 16px; padding: 10px;
+      box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden;
+    }
+    .pp-goal {
+      background: #FFF9E6; border: 2px solid #241C35; border-radius: 12px;
+      padding: 8px 10px; font-size: 13px; line-height: 1.35; flex: 0 0 auto;
+    }
+    .pp-goal-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .pp-goal strong { font-size: 14px; }
+    .pp-par { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #FFC233; border: 1.5px solid #241C35; }
+    .pp-palette {
+      display: flex; flex-wrap: wrap; gap: 5px; flex: 0 0 auto;
+      padding: 6px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 12px;
+    }
+    .pp-chip {
+      padding: 5px 8px; border-radius: 8px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .pp-chip--act { background: #E0F7F4; }
+    .pp-chip--var { background: #FFF3CC; }
+    .pp-chip--rule { background: #EFE9FF; }
+    .pp-workspace {
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      padding: 6px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 12px;
+    }
+    .pp-empty {
+      color: #6B617A; font-size: 13px; text-align: center; padding: 18px 8px; font-weight: 700;
+    }
+    .pp-block {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+      padding: 6px 8px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; font-size: 12px; font-weight: 800;
+    }
+    .pp-block--act { background: #E6F8F5; }
+    .pp-block--var { background: #FFF6D6; }
+    .pp-block--rule { background: #F2ECFF; }
+    .pp-block select, .pp-block input[type="number"] {
+      border: 1.5px solid #241C35; border-radius: 6px; padding: 2px 4px;
+      font-size: 12px; font-weight: 700; background: #FFFFFF; color: #241C35;
+    }
+    .pp-block input[type="number"] { width: 52px; }
+    .pp-rm {
+      margin-left: auto; width: 22px; height: 22px; border-radius: 6px;
+      border: 1.5px solid #241C35; background: #FBF6EC; color: #241C35;
+      font-weight: 900; cursor: pointer; line-height: 1; padding: 0;
+    }
+    .pp-sandbox {
+      display: flex; flex-direction: column; gap: 6px; padding: 8px;
+      background: #F4FBF9; border: 2px solid #241C35; border-radius: 12px; flex: 0 0 auto;
+    }
+    .pp-sandbox-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; }
+    .pp-sandbox-row input[type="text"], .pp-sandbox-row select {
+      border: 2px solid #241C35; border-radius: 8px; padding: 4px 6px; font-size: 12px; font-weight: 700; background: #FFFFFF;
+    }
+    .pp-actions {
+      display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto;
+    }
+    .pp-feedback {
+      padding: 8px 10px; border-radius: 10px; border: 2px solid #241C35;
+      font-size: 13px; font-weight: 800; line-height: 1.3; flex: 0 0 auto;
+      background: #FBF6EC; color: #241C35;
+    }
+    .pp-feedback.pass { background: #DAF5E6; border-color: #1FA463; color: #164E32; }
+    .pp-feedback.retry { background: #EFE9FF; border-color: #8B6CF6; color: #3D2870; }
+    .pp-stage-wrap {
+      position: relative; background: #241C35; border: 3px solid #241C35;
+      border-radius: 16px; overflow: hidden; box-shadow: 0 4px 0 #241C35;
+      display: flex; align-items: center; justify-content: center; min-height: 0;
+    }
+    #ppStage { width: 100%; height: 100%; }
+    #ppStage canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
+    .pp-fallback { color: #FBF6EC; font-weight: 700; padding: 24px; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="pp-shell">
+  <header class="pp-header">
+    <a class="pp-back" href="index.html">← Hub</a>
+    <h1 class="pp-title">Pixel Pet Lab</h1>
+    <span class="pp-badge">Grades 3–7</span>
+    <div class="pp-levels" id="ppLevels" role="navigation" aria-label="Pixel Pet levels"></div>
+    <div class="pp-tools">
+      <button type="button" class="pp-btn pp-btn--teal" id="ppSandboxBtn">Free Pet</button>
+      <button type="button" class="pp-btn pp-btn--sun" id="ppHintBtn">Hint</button>
+    </div>
+  </header>
+
+  <main class="pp-main">
+    <section class="pp-panel" aria-label="Pet coding workspace">
+      <div class="pp-goal" id="ppGoal">
+        <div class="pp-goal-head">
+          <strong id="ppLevelTitle">Level 1 · Feed Your Pixel Pet</strong>
+          <span class="pp-par" id="ppPar">Goal: 1 block</span>
+        </div>
+        <div id="ppLevelDesc">Your Pixel Pet is hungry! Add a feed pet block and run your rules.</div>
+      </div>
+
+      <div class="pp-sandbox" id="ppSandboxPanel" hidden>
+        <div class="pp-sandbox-row">
+          <label>Name <input type="text" id="ppPetName" value="Pixel" maxlength="16" style="width:92px"></label>
+          <label>Colour
+            <select id="ppPetColour">
+              <option value="tidepool">Tidepool</option>
+              <option value="ember">Ember</option>
+              <option value="sun">Sun</option>
+              <option value="jacaranda">Jacaranda</option>
+              <option value="fynbos">Fynbos</option>
+            </select>
+          </label>
+          <label>Ears
+            <select id="ppPetEars">
+              <option value="antenna">Antenna</option>
+              <option value="bunny">Bunny</option>
+              <option value="cat">Cat</option>
+              <option value="crown">Crown</option>
+            </select>
+          </label>
+          <label>Gear
+            <select id="ppPetAcc">
+              <option value="bowtie">Bowtie</option>
+              <option value="shades">Shades</option>
+              <option value="scarf">Scarf</option>
+              <option value="star">Star Badge</option>
+            </select>
+          </label>
+        </div>
+        <div class="pp-sandbox-row">
+          <button type="button" class="pp-btn pp-btn--sun" id="ppPetActionBtn">Pet!</button>
+          <button type="button" class="pp-btn" id="ppSavePetBtn">Save to My Pets</button>
+          <button type="button" class="pp-btn pp-btn--ember" id="ppShowcaseBtn">Save to Showcase</button>
+        </div>
+      </div>
+
+      <div class="pp-palette" id="ppPalette" aria-label="Block palette">
+        <button type="button" class="pp-chip pp-chip--act" data-add="feed">feed pet</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="recharge">recharge pet</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="play">play ball</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="wash">bubble wash</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="dance">dance</button>
+        <button type="button" class="pp-chip pp-chip--var" data-add="set">set stat</button>
+        <button type="button" class="pp-chip pp-chip--var" data-add="change">change stat</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="if">if / else</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="every">every N ticks</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="when">when event</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="repeat">repeat N</button>
+      </div>
+
+      <div class="pp-workspace" id="ppWorkspace" aria-label="Program blocks"></div>
+
+      <div class="pp-actions">
+        <button type="button" class="pp-btn pp-btn--go" id="ppRunBtn">▶ Run Rules</button>
+        <button type="button" class="pp-btn" id="ppStepBtn">Step</button>
+        <button type="button" class="pp-btn" id="ppResetBtn">Reset</button>
+        <button type="button" class="pp-btn" id="ppClearBtn">Clear</button>
+        <button type="button" class="pp-btn pp-btn--ember" id="ppNextBtn" hidden>Next Level →</button>
+      </div>
+
+      <div class="pp-feedback" id="ppFeedback" role="status" aria-live="polite">
+        Add blocks above and press Run Rules to care for your Pixel Pet.
+      </div>
+    </section>
+
+    <section class="pp-stage-wrap" aria-label="Pixel Pet Lab stage">
+      <div id="ppStage"></div>
+    </section>
+  </main>
+</div>
+<script src="pixelpet-phaser.js?v=wave4"></script>
+</body>
+</html>

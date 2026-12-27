@@ -521,6 +521,11 @@ async function main() {
     const c5 = await api(port, 'POST', '/class/api/classes', {name: 'Grade 5 Firefly', grade: 5, pinRequired: false});
     const c8 = await api(port, 'POST', '/class/api/classes', {name: 'Grade 8 Studio', grade: 8, pinRequired: false});
     assert.ok(c5.ok && c8.ok);
+    // This test plays Week 2: the Teacher opens the weeks for both classes
+    // (Teacher Dashboard → Lessons open to students; test_lesson_gating.js).
+    for (const made of [c5, c8]) {
+      await api(port, 'POST', '/class/api/classes/' + made['class'].id + '/weeks', {openWeeks: [1, 2, 3, 4, 5, 6, 7, 8]});
+    }
     await api(port, 'POST', '/class/api/classes/' + c5['class'].id + '/students', {firstName: 'Sipho', surnameInitial: 'N'});
     await api(port, 'POST', '/class/api/classes/' + c8['class'].id + '/students', {firstName: 'Lerato', surnameInitial: 'M'});
     ok('hub is up with a Grade 5 and a Grade 8 test child');
@@ -530,7 +535,7 @@ async function main() {
     await chrome.setViewport(cdp, W, H);
     await cdp.send('Page.navigate', {url: base + '/index.html'});
     await chrome.sleep(300);
-    await chrome.evaluate(cdp, "localStorage.setItem('thinkaTeacherPassword', 'off')");
+    await chrome.evaluate(cdp, "localStorage.setItem('thinkaTeacherPassword', 'off'); localStorage.setItem('thinkaOpenWeeks', '[1,2,3,4,5,6,7,8]')");
 
     await signIn(cdp, base, 'Grade 5 Firefly', 'Sipho');
     await playGrade5(cdp, base, dataDir);

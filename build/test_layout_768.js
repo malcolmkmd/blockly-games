@@ -10,6 +10,7 @@ const http = require('http');
 const path = require('path');
 const {spawn} = require('child_process');
 const cdp = require('./chrome_cdp');
+const basics = require('./basics_walk');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -56,6 +57,11 @@ async function main() {
     const browser = chrome.cdp;
     await cdp.setViewport(browser, 1366, 768);
     await cdp.go(browser, 'http://127.0.0.1:' + port + '/lesson-play.html?week=1&grade=5&fast=1&stay=1');
+    // Week 1 opens on Knowing Your Computer, with no page scroll either.
+    await cdp.waitFor(browser, `document.querySelector('.kc-app') && document.querySelector('.kc-care')`);
+    const edu = await cdp.evaluate(browser, `({h: document.documentElement.scrollHeight, w: document.documentElement.scrollWidth})`);
+    assert.deepStrictEqual(edu, {h: 768, w: 1366}, 'Knowing Your Computer fits 1366x768');
+    await basics.pass(cdp, browser);
     await cdp.waitFor(browser, `document.querySelector('.bn-app') && document.querySelector('[data-screw]')`);
     const layout = await cdp.evaluate(browser, `(function(){
       var nodes = document.querySelectorAll('[data-critical]');

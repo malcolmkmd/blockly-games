@@ -156,10 +156,13 @@
       concept: 'Knowing Your Computer',
       world: 'workshop',
       ready: true,
-      player: 'computer',
+      // Education first, then the game, for every grade (lessons/basics.js):
+      // Look after it → Meet the parts → Quick check → Fix-it Bench. Grades
+      // 1–3 then practise with the Workshop Hunt, Grades 4–9 with bench jobs.
+      player: 'basics',
       tracks: {
-        early: {grades: [1, 3], player: 'computer'},
-        studio: {grades: [4, 9], player: 'bench', label: 'Fix-it Bench'}
+        early: {grades: [1, 3], player: 'basics', label: 'Knowing Your Computer · Fix-it Bench · Workshop Hunt'},
+        studio: {grades: [4, 9], player: 'basics', label: 'Knowing Your Computer · Fix-it Bench'}
       },
       minutes: 20,
       parts: PARTS,
@@ -170,9 +173,10 @@
           'Which part did you use to tell the computer something? Which part showed you the answer?'
       ),
       teacherNotes: [
-        'Hook (2 min): Ask what is inside a laptop.',
-        'Explainer (5 min): Wake Thinka Bot, then meet the screen, keys and trackpad.',
-        'Exercise (10 min): Foundation hunts for parts. Intermediate sorts input and output. Senior reads a spec sheet.',
+        'Hook (2 min): Ask what is inside a laptop. Many children are using one for the first time.',
+        'Explainer (5 min): Knowing Your Computer. Look after it (clean dry hands, no food or drinks, two hands to carry, gentle keys), tap each part of the laptop, then a quick check. Grades 4–6 add input, brain and memory, output; Grades 7–9 add CPU, RAM and storage.',
+        'Fix-it Bench (part of the explainer): open the laptop, follow a keypress, seat the memory and cool the fan, then a first guided job.',
+        'Exercise (10 min): Grades 1–3 play the Workshop Hunt. Grades 4–9 fix six bench jobs, then spec a machine on a budget.',
         'Share (3 min): Which part tells the computer something? Which part shows the answer?'
       ]
     },

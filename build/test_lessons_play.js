@@ -12,6 +12,7 @@ const path = require('path');
 const {spawn} = require('child_process');
 const cdp = require('./chrome_cdp');
 const hunt = require('./phaser_hunt');
+const basics = require('./basics_walk');
 
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.THINKA_SHOTS || '/opt/cursor/artifacts/screenshots';
@@ -62,11 +63,13 @@ async function tap(browser, selector) {
   }
 }
 
+// The older Workshop explainer (lessons/computer.js) is no longer the Week 1
+// opening (Knowing Your Computer is), but it still plays by module.
 async function playComputer(browser, band) {
   const base = browser._origin;
-  await cdp.go(browser, base + '/lesson-play.html?week=1&band=' + band + '&fast=1&stay=1');
+  await cdp.go(browser, base + '/lesson-play.html?week=1&module=computer&band=' + band + '&fast=1&stay=1');
   await cdp.evaluate(browser, `localStorage.removeItem('thinkaLesson_t1w1_explainer'); localStorage.removeItem('thinkaLesson_t1w1_exercise');`);
-  await cdp.go(browser, base + '/lesson-play.html?week=1&band=' + band + '&fast=1&stay=1');
+  await cdp.go(browser, base + '/lesson-play.html?week=1&module=computer&band=' + band + '&fast=1&stay=1');
   await cdp.waitFor(browser,
       `document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')==='wake' && document.getElementById('xpHelp')`);
   await cdp.click(browser, '#xpWake');
@@ -138,10 +141,15 @@ async function main() {
     assert.match(hub, /Start|Keep going/);
     await cdp.go(browser, origin + '/lessons.html');
     await cdp.waitFor(browser, `document.body.innerText.indexOf('Knowing Your Computer')!==-1`);
+    // This test plays every week, so the Teacher has opened them all on
+    // this laptop (common/lesson_gate.js; test_lesson_gating.js covers the gate).
+    await cdp.evaluate(browser, `localStorage.setItem('thinkaOpenWeeks', '[1,2,3,4,5,6,7,8]');1`);
     await playComputer(browser, 'foundation');
+    // Week 1 opens on Knowing Your Computer for every grade, then the bench.
     await cdp.go(browser, origin + '/lesson-play.html?week=1&grade=5&fast=1&stay=1');
     await cdp.evaluate(browser, `localStorage.removeItem('thinkaLesson_t1w1_explainer'); localStorage.removeItem('thinkaLesson_t1w1_exercise');`);
     await cdp.go(browser, origin + '/lesson-play.html?week=1&grade=5&fast=1&stay=1');
+    await basics.pass(cdp, browser);
     await cdp.waitFor(browser, `document.querySelector('.bn-app') && document.querySelector('[data-screw]')`);
     await cdp.go(browser, origin + '/lesson-play.html?week=1&grade=8&fast=1&stay=1&part=exercise');
     await cdp.waitFor(browser, `document.querySelector('.bn-app') && document.body.innerText.indexOf('Fix-it Bench')!==-1`);

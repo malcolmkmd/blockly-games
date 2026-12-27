@@ -322,7 +322,13 @@
 
   function teacherHubOpen() {
     try {
-      return sessionStorage.getItem('thinkaTeacherHub') === '1';
+      if (sessionStorage.getItem('thinkaTeacherHub') === '1') {
+        return true;
+      }
+      // Teacher view on the lessons list (teacher code) previews lessons
+      // without a child signing in. Lesson pages only.
+      return sessionStorage.getItem('thinkaTeacherPreview') === '1' &&
+          /(^|\/)(lessons|lesson-play)\.html$/.test(location.pathname || '');
     } catch (e) {
       return false;
     }

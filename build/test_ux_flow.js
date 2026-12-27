@@ -1244,11 +1244,14 @@ async function report(cdp, base, dataDir, ids) {
 
 // ---------------------------------------------------------------------------
 // 7. Grade 1 Week 1 "Build it" (straight from a lesson URL, nobody signed in).
+// Week 1 now opens on Knowing Your Computer (test_lesson_gating.js); the
+// Workshop "Build it" explainer still plays by module.
 
 async function buildIt(cdp, base) {
   await go(cdp, base + '/lesson-play.html?week=1&grade=1&fast=1&stay=1');
   await chrome.evaluate(cdp, "localStorage.removeItem('thinkaLesson_t1w1_explainer');localStorage.removeItem('thinkaLesson_t1w1_exercise');1");
-  await go(cdp, base + '/lesson-play.html?week=1&grade=1&fast=1&stay=1');
+  await chrome.waitFor(cdp, "document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene') === 'care' && document.querySelector('.kc-care')", 8000);
+  await go(cdp, base + '/lesson-play.html?week=1&grade=1&module=computer&fast=1&stay=1');
   await chrome.waitFor(cdp, "document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene') === 'wake'", 8000);
   const gate = await chrome.evaluate(cdp, `({
     maybe: document.documentElement.classList.contains('thinka-maybe-gate'),
@@ -1354,7 +1357,7 @@ async function buildIt(cdp, base) {
   await noErrors(cdp, 'build it');
 
   // Wrong slot: a gentle try-again, nothing placed.
-  await go(cdp, base + '/lesson-play.html?week=1&grade=1&fast=1&stay=1');
+  await go(cdp, base + '/lesson-play.html?week=1&grade=1&module=computer&fast=1&stay=1');
   await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-scene') === 'wake'", 8000);
   await chrome.click(cdp, '#xpWake');
   await chrome.waitFor(cdp, "!document.getElementById('xpNext').hidden");
@@ -1378,6 +1381,7 @@ function copyAudit() {
     'appengine/playswap.js', 'appengine/bonus.html', 'appengine/arcade/src/levels.js', 'appengine/arcade/src/main.js', 'appengine/race/client.js',
     'appengine/reboot/main.js', 'appengine/common/class_sync.js', 'appengine/common/class_signin.js', 'appengine/lessons/launch-bank.js',
     'appengine/lessons/rush.js', 'appengine/lessons/bench.js', 'appengine/lessons/computer-phaser.js',
+    'appengine/lessons/basics.js', 'appengine/lessons/lessons.js', 'appengine/lessons.html', 'appengine/common/lesson_gate.js',
     'appengine/arcade/src/pop-phaser.js', 'appengine/common/thinka-phaser.js'];
   const hits = [];
   studentFiles.forEach((rel) => {

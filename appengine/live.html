@@ -99,6 +99,20 @@
     </li>
   </ol>
 
+  <!-- Lessons open to students: only the Teacher opens weeks. Saved on this
+       laptop and, with Start Class running, for the picked class. -->
+  <section class="live-weeks tk-card" id="liveWeeks" aria-labelledby="liveWeeksTitle">
+    <div class="live-weeks-head">
+      <h2 id="liveWeeksTitle">Lessons open to students</h2>
+      <p class="live-weeks-note" id="liveWeeksNote" role="status">Students only see open weeks.</p>
+    </div>
+    <div class="live-weeks-pills" id="liveWeekPills" role="group" aria-label="Lessons open to students"></div>
+    <div class="live-weeks-actions">
+      <button type="button" class="tk-btn" id="liveOpenNext">Open next week</button>
+      <button type="button" class="tk-btn tk-btn--ghost" id="livePreviewLessons">Preview lessons</button>
+    </div>
+  </section>
+
   <div class="live-work" id="liveWork">
     <!-- Panels open here, one at a time, in place of the class view. -->
     <!-- One-click updates (build/updater.py). Opens in the work area, in place of the class view,
@@ -360,6 +374,7 @@
   <script src="common/thinka_rewards.js"></script>
   <script src="common/class_wizard.js"></script>
   <script src="lessons/outline.js"></script>
+  <script src="common/lesson_gate.js?v=thinka-gate"></script>
   <script src="common/term-calendar.js"></script>
   <script src="live.js"></script>
 </body>

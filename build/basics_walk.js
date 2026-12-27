@@ -1,0 +1,53 @@
+/**
+ * Walk the Week 1 "Knowing Your Computer" education steps (lessons/basics.js)
+ * the way a child does, so tests can reach the Fix-it Bench behind them:
+ * tap the four care pictures, Next, tap every part (and, for Grades 4–9,
+ * every input / brain / output card), Ready, answer the quick check, then
+ * Go to the Fix-it Bench.
+ *
+ *   const basics = require('./basics_walk');
+ *   await basics.pass(chrome, cdp);            // ends on the bench 'open' scene
+ *   await basics.pass(chrome, cdp, {until: 'check'});
+ */
+'use strict';
+
+const SCENE = "document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')";
+
+async function scene(chrome, cdp, id, timeout) {
+  await chrome.waitFor(cdp, SCENE + " === " + JSON.stringify(id), timeout || 10000);
+}
+
+async function pass(chrome, cdp, opts) {
+  const options = opts || {};
+  const ev = (x) => chrome.evaluate(cdp, x);
+  await chrome.waitFor(cdp, SCENE + " === 'care' && document.querySelector('.kc-care')", options.timeout || 10000);
+  await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
+  await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
+  if (options.until === 'care') return;
+  await ev("document.getElementById('kcNextParts').click();1");
+  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-pill')", 8000);
+  await ev("document.querySelectorAll('.kc-pill').forEach(function(b){b.click();});1");
+  await chrome.waitFor(cdp, "!document.getElementById('kcReady').disabled");
+  await ev("document.getElementById('kcReady').click();1");
+  if (await ev("!!document.querySelector('.kc-flow-card')")) {
+    await ev("document.querySelectorAll('.kc-flow-card').forEach(function(b){b.click();});1");
+    await chrome.waitFor(cdp, "!document.getElementById('kcReady').disabled");
+    await ev("document.getElementById('kcReady').click();1");
+  }
+  if (options.until === 'parts') return;
+  await chrome.waitFor(cdp, SCENE + " === 'check' && document.querySelector('.kc-option')", 8000);
+  if (options.until === 'check') return;
+  const total = await ev("ThinkaBasics.checksFor(document.body.getAttribute('data-band')).length");
+  for (let i = 1; i <= total; i++) {
+    await chrome.waitFor(cdp, "document.getElementById('kcCheck').getAttribute('data-question') === '" + i +
+        "' && document.querySelector('.kc-option') && !document.querySelector('.kc-option.is-right')", 8000);
+    await ev("(function(){var q=ThinkaBasics.checksFor(document.body.getAttribute('data-band'))[" + (i - 1) + "];" +
+        "document.querySelector('.kc-option[data-answer=\"'+q.answer+'\"]').click();return 1;})()");
+  }
+  await chrome.waitFor(cdp, "!document.getElementById('kcDone').hidden", 8000);
+  if (options.until === 'done') return;
+  await ev("document.getElementById('kcGoBench').click();1");
+  await scene(chrome, cdp, 'open', 10000);
+}
+
+module.exports = {pass, scene};

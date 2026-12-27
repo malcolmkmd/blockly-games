@@ -149,6 +149,21 @@
       'lessons/w7-phaser.js',
       'lessons/loops.js'
     ],
+    // Week 1 for every grade: Knowing Your Computer first, then the Fix-it
+    // Bench; Grades 1–3 practise with the Workshop Hunt afterwards.
+    basics: [
+      'common/thinka-phaser.js',
+      'lessons/computer-phaser.js',
+      'lessons/computer-explainer-phaser.js',
+      'lessons/computer.js',
+      'common/thinka_cart.js',
+      'lessons/kit.js',
+      'lessons/bench-names.js',
+      'lessons/bench-faults.js',
+      'lessons/art/bench-art.js',
+      'lessons/bench.js',
+      'lessons/basics.js'
+    ],
     bench: [
       'common/thinka_cart.js',
       'lessons/kit.js',
@@ -288,7 +303,8 @@
     route: ['kit-os', 'precision', 'keyline'], planner: ['kit-os', 'precision', 'keyline', 'route'],
     tides: ['kit-os', 'precision', 'keyline', 'route', 'planner'],
     launch: ['kit-os', 'precision', 'keyline', 'route', 'planner', 'tides'],
-    debug: ['showcase']};
+    debug: ['showcase'],
+    basics: ['computer', 'bench']};
 
   function loadFiles(list, done) {
     var i = 0;
@@ -374,7 +390,7 @@
       root.ThinkaPlayer.startExercise();
     }
     var overtime = (mod && mod.overtime) ||
-        (slug === 'bench' && root.ThinkaBench && ThinkaBench.setupOvertime);
+        ((slug === 'bench' || slug === 'basics') && root.ThinkaBench && ThinkaBench.setupOvertime);
     if (query('overtime') === '1' && grade >= 4 && overtime) {
       root.ThinkaPlayer.start({
         scenes: [{id: 'overtime', caption: '', setup: overtime}],
@@ -388,12 +404,48 @@
     }
   }
 
+  /**
+   * Teacher preview of a week students cannot see yet: a small badge in the
+   * lesson bar, or pinned at the bottom when a full-screen lesson hides it.
+   */
+  function paintPreview(week) {
+    var gate = root.ThinkaLessonGate;
+    var doc = root.document;
+    var badge;
+    if (!gate || !doc || gate.isOpen(week) || !gate.teacherPreview()) {
+      return;
+    }
+    badge = doc.createElement('p');
+    badge.id = 'xpPreview';
+    badge.className = 'xp-preview';
+    badge.setAttribute('role', 'status');
+    badge.innerHTML = '<b>Teacher preview</b><span>Students cannot see Week ' + week + ' yet</span>';
+    function place() {
+      var bar = doc.querySelector('.xp-bar');
+      var shown = bar && root.getComputedStyle && root.getComputedStyle(bar).display !== 'none' &&
+          bar.getBoundingClientRect().height > 0;
+      if (shown && badge.parentNode !== bar) {
+        bar.insertBefore(badge, bar.children[1] || null);
+      } else if (!shown && badge.parentNode !== doc.body) {
+        doc.body.appendChild(badge);
+      }
+      badge.classList.toggle('is-pinned', !shown);
+    }
+    place();
+    root.setInterval(place, 800);
+  }
+
   function boot() {
     var info;
     if (!root.document || !root.document.getElementById('xpRoot')) {
       return;
     }
+    // A closed week is already on its way back to lessons.html.
+    if (root.ThinkaLessonGate && ThinkaLessonGate.redirecting) {
+      return;
+    }
     info = resolveSlug();
+    paintPreview(info.week);
     (MODULE_CSS[info.slug] || []).forEach(addCss);
     addCss(info.slug);
     if (MODULE_FILES[info.slug]) {

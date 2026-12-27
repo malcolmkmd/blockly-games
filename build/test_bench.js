@@ -155,6 +155,7 @@ test('stars still use the mastery rule', () => {
 // The redesign in a real browser at 1366×768.
 
 const chrome = require('./chrome_cdp');
+const basics = require('./basics_walk');
 const SHOTS = process.env.THINKA_SHOTS || '/opt/cursor/artifacts/screenshots';
 
 function freePort() {
@@ -253,10 +254,12 @@ async function browserChecks() {
       assert.ok(text && text.split(/\s+/).length <= 14, name + ': one short action: ' + text);
     }
 
-    // ---- Explainer, Grade 5.
+    // ---- Explainer, Grade 5. Week 1 opens on Knowing Your Computer
+    // (lessons/basics.js); a child walks it, then reaches the bench.
     await chrome.go(cdp, base + '/lesson-play.html?week=1&grade=5&stay=1');
     await ev('localStorage.clear();1');
     await chrome.go(cdp, base + '/lesson-play.html?week=1&grade=5&stay=1');
+    await basics.pass(chrome, cdp);
     await chrome.waitFor(cdp, "document.querySelector('.bn-mission') && document.querySelector('[data-screw]') && document.getElementById('bnGuide')", 8000);
     assert.strictEqual(await prompt(), 'Drag the 2 screws into the tray to open the laptop!');
     const open = await ev(`({glow: document.querySelectorAll('.bn-screw.bn-target').length, tray: document.querySelector('.bn-tray').classList.contains('bn-target'),

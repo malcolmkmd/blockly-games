@@ -1205,6 +1205,9 @@ async function main() {
       const c = await api(port, 'POST', '/class/api/classes', {name: name, grade: grade, pinRequired: false});
       assert.ok(c.ok);
       classes[name] = c['class'].id;
+      // This test plays Week 8: the Teacher opens the weeks for every class
+      // (Teacher Dashboard → Lessons open to students; test_lesson_gating.js).
+      await api(port, 'POST', '/class/api/classes/' + c['class'].id + '/weeks', {openWeeks: [1, 2, 3, 4, 5, 6, 7, 8]});
       for (const [kid, g] of kids) {
         await api(port, 'POST', '/class/api/classes/' + c['class'].id + '/students', {firstName: kid, surnameInitial: 'T', grade: g});
       }
@@ -1219,7 +1222,7 @@ async function main() {
       'window.addEventListener("unhandledrejection",function(e){window.__errs.push("rejection: "+String(e.reason));});'});
     await cdp.send('Page.navigate', {url: base + '/index.html'});
     await chrome.sleep(300);
-    await chrome.evaluate(cdp, "localStorage.setItem('thinkaTeacherPassword', 'off')");
+    await chrome.evaluate(cdp, "localStorage.setItem('thinkaTeacherPassword', 'off'); localStorage.setItem('thinkaOpenWeeks', '[1,2,3,4,5,6,7,8]')");
 
     if (want('routing')) {
       // Routing by ?grade=: Grades 1–3 keep debug (Fix-it Depot + Signal Tower + showcase), 4–9 get launch.

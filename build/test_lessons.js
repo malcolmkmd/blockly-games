@@ -29,6 +29,7 @@ function loadLessons() {
   vm.runInContext(read('appengine/lessons/outline.js'), sandbox);
   vm.runInContext(read('appengine/lessons/sequence.js'), sandbox);
   vm.runInContext(read('appengine/lessons/computer.js'), sandbox);
+  vm.runInContext(read('appengine/lessons/basics.js'), sandbox);
   vm.runInContext(read('appengine/lessons/pointer.js'), sandbox);
   vm.runInContext(read('appengine/lessons/keyboard.js'), sandbox);
   vm.runInContext(read('appengine/lessons/typing.js'), sandbox);
@@ -61,7 +62,10 @@ test('term has eight weeks and week 1 is Knowing Your Computer', () => {
     'Debugging',
   ]);
   assert.strictEqual(lessons[0].ready, true);
-  assert.strictEqual(lessons[0].player, 'computer');
+  // Education first, then the game, for every grade (lessons/basics.js).
+  assert.strictEqual(lessons[0].player, 'basics');
+  assert.strictEqual(lessons[0].tracks.early.player, 'basics');
+  assert.strictEqual(lessons[0].tracks.studio.player, 'basics');
   assert.strictEqual(lessons[0].id, 't1w1');
   assert.strictEqual(lessons[1].ready, true);
   assert.strictEqual(lessons[1].player, 'pointer');
@@ -123,10 +127,15 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.match(play, /id="xpHelp"/);
   assert.match(play, /Need help/);
   world.location = {search: '?week=1'};
-  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'computer');
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'basics');
   world.location = {search: '?week=1&grade=5'};
-  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'bench');
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'basics');
   world.location = {search: '?week=1&grade=2'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'basics');
+  world.location = {search: '?week=1&grade=8'};
+  assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'basics');
+  // The older Workshop explainer is still reachable by module for Teachers.
+  world.location = {search: '?week=1&module=computer'};
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'computer');
   world.location = {search: '?week=5'};
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'sequence');
@@ -142,6 +151,73 @@ test('computer and sequence register on ThinkaModules', () => {
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'keyboard');
   world.location = {search: '?week=4'};
   assert.strictEqual(world.ThinkaLessonLoader.resolveSlug().slug, 'typing');
+});
+
+test('week 1 starts with Knowing Your Computer for every band, then the Fix-it Bench', () => {
+  const basics = world.ThinkaModules.basics;
+  assert.strictEqual(basics.id, 'basics');
+  ['foundation', 'intermediate', 'senior'].forEach((band) => {
+    const ids = local(basics.scenes(band, band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2)).map((s) => s.id));
+    assert.deepStrictEqual(ids.slice(0, 3), ['care', 'parts', 'check'], band + ' opens on the education steps');
+  });
+  // With the bench loaded, the bench explainer follows the quick check.
+  const sandbox = {console};
+  vm.createContext(sandbox);
+  ['appengine/lessons/outline.js', 'appengine/lessons/computer.js', 'appengine/lessons/bench.js',
+    'appengine/lessons/basics.js'].forEach((rel) => vm.runInContext(read(rel), sandbox));
+  const full = local(sandbox.ThinkaModules.basics.scenes('intermediate', 5).map((s) => s.id));
+  assert.deepStrictEqual(full, ['care', 'parts', 'check', 'open', 'keypress', 'pull', 'ticket0']);
+  // Grades 1–3 practise with the Workshop Hunt; Grades 4–9 with bench jobs.
+  assert.strictEqual(sandbox.ThinkaModules.basics.exercise('foundation', 2)[0].id, 'hunt1');
+  assert.deepStrictEqual(local(sandbox.ThinkaModules.basics.exercise('intermediate', 5).map((s) => s.id)), ['tickets', 'machine']);
+  // Grades 1–3 meet the five physical parts; 4–6 add input, brain, memory,
+  // output; 7–9 add CPU, RAM and storage, in plain words.
+  assert.deepStrictEqual(local(world.ThinkaBasics.partsFor('foundation')), ['screen', 'keyboard', 'trackpad', 'power', 'speakers']);
+  assert.deepStrictEqual(local(world.ThinkaBasics.partsFor('intermediate')), ['screen', 'keyboard', 'trackpad', 'power', 'speakers']);
+  assert.deepStrictEqual(local(world.ThinkaBasics.partsFor('senior')), ['screen', 'keyboard', 'trackpad', 'ports']);
+  assert.deepStrictEqual(local(world.ThinkaBasics.flowFor('intermediate')), ['input', 'brain', 'memory', 'output']);
+  assert.deepStrictEqual(local(world.ThinkaBasics.flowFor('senior')), ['input', 'cpu', 'ram', 'storage', 'output']);
+  ['foundation', 'intermediate', 'senior'].forEach((band) => {
+    const checks = world.ThinkaBasics.checksFor(band);
+    assert.ok(checks.length >= 2 && checks.length <= 3, band + ' has 2-3 checks');
+    assert.strictEqual(checks[0].answer, 'trackpad');
+    checks.forEach((q) => assert.ok(q.options.indexOf(q.answer) !== -1));
+  });
+  const src = read('appengine/lessons/basics.js') + read('appengine/lessons/basics.css');
+  assert.doesNotMatch(src, /https?:\/\//, 'offline: no external URLs');
+  assert.doesNotMatch(src, /facilitator/i);
+});
+
+test('lesson gate: Week 1 only by default, Week 1 always open, Teacher preview per tab', () => {
+  function memory(initial) {
+    const data = Object.assign({}, initial || {});
+    return {getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); },
+      removeItem: (k) => { delete data[k]; }, data};
+  }
+  const sandbox = {localStorage: memory(), sessionStorage: memory(), location: {search: '?week=3', pathname: '/lessons.html'}};
+  vm.createContext(sandbox);
+  vm.runInContext(read('appengine/common/lesson_gate.js'), sandbox);
+  const gate = sandbox.ThinkaLessonGate;
+  assert.deepStrictEqual(local(gate.openWeeks()), [1]);
+  assert.strictEqual(gate.canSee(3), false);
+  gate.setWeek(3, true);
+  gate.setWeek(2, true);
+  assert.deepStrictEqual(local(gate.openWeeks()), [1, 2, 3]);
+  assert.strictEqual(sandbox.localStorage.data.thinkaOpenWeeks, '[1,2,3]');
+  gate.setWeek(1, false);
+  gate.setWeek(3, false);
+  assert.deepStrictEqual(local(gate.openWeeks()), [1, 2], 'Week 1 never closes');
+  assert.deepStrictEqual(local(gate.normalize([9, 0, '4', 4, 'x'])), [1, 4]);
+  assert.strictEqual(gate.latestOpen(8), 2);
+  assert.strictEqual(gate.teacherPreview(), false);
+  gate.setTeacherPreview(true);
+  assert.strictEqual(gate.canSee(7), true);
+  // A signed-in child never inherits a Teacher's preview, and follows the class list.
+  sandbox.ThinkaClass = {session: {studentId: 's1'}, openWeeks: [1, 5]};
+  assert.strictEqual(gate.teacherPreview(), false);
+  assert.deepStrictEqual(local(gate.openWeeks()), [1, 5]);
+  assert.strictEqual(gate.canSee(2), false);
+  assert.strictEqual(gate.lessonsUrl(), 'lessons.html');
 });
 
 test('week 2 pointer scenes cover each band and hand off to Pop', () => {
@@ -190,6 +266,8 @@ test('explainer has no narration and the hub links it', () => {
     'appengine/lessons/player.js',
     'appengine/lessons/sequence.js',
     'appengine/lessons/computer.js',
+    'appengine/lessons/basics.js',
+    'appengine/common/lesson_gate.js',
     'appengine/lessons/keyboard.js',
     'appengine/lessons/typing.js',
     'appengine/common/thinka-sfx.js',

@@ -1,0 +1,1145 @@
+/**
+ * @license
+ * Copyright 2026 Thinka
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/* Week 1 — Knowing Your Computer (lessons/basics.js). A full-screen,
+   no-scroll 1366x768 app like the Fix-it Bench: HUD, one mission line,
+   then the stage. Mistakes are jacaranda, success is fynbos. Never red. */
+
+body.is-basics .xp-bar,
+body.is-basics .xp-caption,
+body.is-basics .xp-hint,
+body.is-basics .xp-next,
+body.is-basics .xp-term,
+body.is-basics .xp-maze,
+body.is-basics .who-bar {
+  display: none !important;
+}
+
+body.is-basics .xp-root {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  overflow: hidden;
+  align-items: stretch;
+  width: 100%;
+}
+
+.kc-app {
+  width: 100%;
+  max-width: 1366px;
+  height: 100vh;
+  max-height: 768px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-0) var(--dots);
+  color: var(--ink);
+  font-family: var(--f-text);
+}
+
+.kc-app button {
+  margin: 0;
+  font: inherit;
+}
+
+/* ---- HUD ---------------------------------------------------------- */
+.kc-hud {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--paper-1);
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.kc-back,
+.kc-help {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-0);
+  color: var(--ink-2);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kc-help.is-on {
+  background: var(--ember);
+  color: var(--paper-1);
+}
+
+.kc-title {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.kc-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.kc-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 4px;
+  border: 2px solid var(--ink-3);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  background: var(--paper-1);
+}
+
+.kc-step i {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-3);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.kc-step.is-now {
+  border-color: var(--ink);
+  background: var(--sun-tint);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--sun);
+}
+
+.kc-step.is-now i {
+  border-color: var(--ink);
+  background: var(--sun);
+}
+
+.kc-step.is-done {
+  border-color: var(--fyn);
+  background: var(--fyn-tint);
+  color: #11663D;
+}
+
+.kc-step.is-done i {
+  border-color: var(--fyn);
+  background: var(--fyn);
+  color: var(--paper-1);
+}
+
+.kc-step--game {
+  border-style: dashed;
+}
+
+/* ---- Mission line ------------------------------------------------- */
+.kc-mission {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 18px 0;
+  padding: 6px 14px;
+  min-height: 58px;
+  background: var(--sun-tint);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.kc-mission-icon svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+}
+
+.kc-mission-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#kcPrompt {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1.15;
+}
+
+.kc-sub {
+  min-height: 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.kc-sub:empty {
+  display: none;
+}
+
+.kc-sub--ok { color: #11663D; }
+.kc-sub--oops { color: var(--jac-deep); }
+
+.kc-count {
+  flex: none;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-1);
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.kc-count[hidden],
+.kc-count:empty {
+  display: none;
+}
+
+/* ---- Stage and panels --------------------------------------------- */
+.kc-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 18px 16px;
+}
+
+.kc-app[data-basics="2"] .kc-stage,
+.kc-app[data-basics="3"] .kc-stage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kc-panel {
+  min-height: 0;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--paper-1);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.kc-panel[hidden] {
+  display: none !important;
+}
+
+.kc-h2 {
+  margin: 0 0 10px;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.kc-bot {
+  width: 120px;
+  height: 120px;
+  flex: none;
+}
+
+.kc-bot .tb {
+  width: 100%;
+  height: 100%;
+}
+
+.kc-bot--small {
+  width: 84px;
+  height: 84px;
+}
+
+.kc-bot--big {
+  width: 170px;
+  height: 170px;
+}
+
+.kc-bubble {
+  position: relative;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--sky-tint);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.kc-bubble.is-new {
+  animation: kc-pop var(--t-move) var(--ease-snap);
+}
+
+.kc-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: var(--ember);
+  color: var(--paper-1);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 20px;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kc-cta:disabled {
+  background: var(--paper-2);
+  color: var(--ink-3);
+  border-color: var(--ink-3);
+  box-shadow: none;
+  cursor: default;
+}
+
+.kc-progress {
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.kc-target:not(:disabled) {
+  animation: kc-glow 1.2s ease-in-out infinite;
+}
+
+/* ---- Step 1: welcome and care ------------------------------------- */
+.kc-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kc-hello {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kc-what {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+}
+
+.kc-what-art {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  max-height: 200px;
+}
+
+.kc-what .kc-h2 {
+  margin: 8px 0 4px;
+  font-size: 28px;
+}
+
+.kc-lead {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.kc-care-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.kc-care-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kc-care {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper-0);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform var(--t-tap) var(--ease-out);
+}
+
+.kc-care:active {
+  transform: translateY(2px);
+}
+
+.kc-care-art {
+  width: 100%;
+  max-width: 150px;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.kc-care b {
+  font-family: var(--f-display);
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.kc-care-say {
+  font-size: 15px;
+  color: var(--ink-2);
+  font-weight: 700;
+  visibility: hidden;
+}
+
+.kc-care-num {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--sun);
+  font-weight: 800;
+}
+
+.kc-care-tick {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--fyn);
+  color: var(--paper-1);
+  font-weight: 800;
+}
+
+.kc-care.is-seen {
+  background: var(--fyn-tint);
+  border-color: var(--fyn);
+  box-shadow: 0 4px 0 #11663D;
+}
+
+.kc-care.is-seen .kc-care-say { visibility: visible; }
+.kc-care.is-seen .kc-care-tick { display: grid; }
+
+.kc-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+/* ---- Step 2: parts ------------------------------------------------ */
+.kc-parts {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 16px;
+}
+
+.kc-parts[data-view="flow"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kc-desk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background:
+    radial-gradient(circle at 20% 15%, var(--sun-tint), transparent 45%),
+    var(--paper-2);
+}
+
+.kc-laptop {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+.kc-hot {
+  cursor: pointer;
+  outline: none;
+}
+
+.kc-hot .kc-hit {
+  fill: transparent;
+  stroke: var(--sun);
+  stroke-width: 5;
+  stroke-dasharray: 12 8;
+  animation: kc-march 1s linear infinite, kc-breathe 1.6s ease-in-out infinite;
+}
+
+.kc-hot:hover .kc-hit,
+.kc-hot:focus-visible .kc-hit {
+  fill: rgba(255, 194, 51, 0.22);
+}
+
+.kc-hot.is-found .kc-hit {
+  stroke: var(--fyn);
+  stroke-dasharray: none;
+  animation: none;
+  opacity: .9;
+}
+
+.kc-hot.is-picked .kc-hit {
+  fill: rgba(31, 164, 99, 0.14);
+  stroke-width: 6;
+}
+
+.kc-tick {
+  display: none;
+}
+
+.kc-hot.is-found .kc-tick {
+  display: inline;
+}
+
+.kc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kc-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 132px;
+  padding: 8px 10px;
+  background: var(--sky-tint);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+}
+
+.kc-info.is-new {
+  animation: kc-pop var(--t-move) var(--ease-snap);
+}
+
+.kc-bot--info {
+  width: 82px;
+  height: 96px;
+}
+
+.kc-info-art {
+  flex: none;
+}
+
+.kc-info-icon {
+  width: 72px;
+  height: 60px;
+  display: block;
+}
+
+.kc-info[data-part=""] .kc-info-art {
+  display: none;
+}
+
+.kc-info-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kc-info-name {
+  font-family: var(--f-display);
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.kc-info-job {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+.kc-pills {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kc-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  max-height: 62px;
+  min-height: 46px;
+  padding: 4px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper-0);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 18px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.kc-pill-art {
+  width: 42px;
+  height: 35px;
+  flex: none;
+}
+
+.kc-pill-tick {
+  display: none;
+  margin-left: auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--fyn);
+  color: var(--paper-1);
+  font-style: normal;
+  border: 2px solid var(--ink);
+}
+
+.kc-pill.is-found,
+.kc-flow-card.is-found {
+  border-color: var(--fyn);
+  background: var(--fyn-tint);
+  box-shadow: 0 3px 0 #11663D;
+}
+
+.kc-pill.is-found .kc-pill-tick,
+.kc-flow-card.is-found .kc-pill-tick {
+  display: grid;
+}
+
+.kc-pill.is-picked {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.kc-side-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kc-side-foot .kc-cta {
+  font-size: 18px;
+  padding: 0 16px;
+}
+
+/* Input → brain → output (Grades 4–9). */
+.kc-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kc-flow .kc-h2 {
+  margin: 0;
+}
+
+.kc-flow-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr) 60px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 6px;
+}
+
+.kc-flow-mem {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.kc-flow-mem .kc-flow-card {
+  width: min(380px, 40%);
+  flex-direction: row;
+  text-align: left;
+  min-height: 110px;
+}
+
+.kc-flow-mem .kc-flow-card b {
+  min-width: 0;
+}
+
+.kc-flow-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 190px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper-0);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.kc-flow-art {
+  width: 76px;
+  height: 64px;
+  flex: none;
+}
+
+.kc-flow-card b {
+  font-family: var(--f-display);
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.kc-flow-words {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-2);
+  visibility: hidden;
+}
+
+.kc-flow-card.is-found .kc-flow-words {
+  visibility: visible;
+}
+
+.kc-flow-card.is-picked {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.kc-flow-card .kc-pill-tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.kc-arrow {
+  position: relative;
+  align-self: center;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--paper-3);
+  overflow: visible;
+}
+
+.kc-arrow::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  top: -9px;
+  border: 16px solid transparent;
+  border-left: 18px solid var(--paper-3);
+  border-right: 0;
+}
+
+.kc-arrow i {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ember);
+  opacity: 0;
+}
+
+.kc-flow.is-flowing .kc-arrow {
+  background: var(--fyn);
+}
+
+.kc-flow.is-flowing .kc-arrow::after {
+  border-left-color: var(--fyn);
+}
+
+.kc-flow.is-flowing .kc-arrow i {
+  opacity: 1;
+  animation: kc-signal 1.1s linear infinite;
+}
+
+.kc-flow-foot {
+  margin-top: auto;
+}
+
+.kc-flow-foot .kc-bubble {
+  flex: 1;
+  font-size: 16px;
+}
+
+/* ---- Step 3: quick check ------------------------------------------ */
+.kc-check {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kc-check-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kc-options {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.kc-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--paper-0);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--ink);
+  transition: transform var(--t-tap) var(--ease-out), opacity var(--t-quick);
+}
+
+.kc-option:active {
+  transform: translateY(3px);
+}
+
+.kc-option-art {
+  width: min(200px, 70%);
+  height: auto;
+  max-height: 170px;
+}
+
+.kc-option b {
+  font-family: var(--f-display);
+  font-size: 26px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* A wrong tap: gentle jacaranda, never red. */
+.kc-option.is-wrong {
+  border-color: var(--jac);
+  background: var(--jac-tint);
+  box-shadow: 0 5px 0 var(--jac);
+}
+
+.kc-option.is-right {
+  border-color: var(--fyn);
+  background: var(--fyn-tint);
+  box-shadow: 0 5px 0 var(--fyn);
+}
+
+.kc-option.is-dim {
+  opacity: .45;
+}
+
+.kc-retry {
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 20px;
+  text-align: center;
+}
+
+.kc-retry:empty {
+  visibility: hidden;
+}
+
+.kc-retry--oops {
+  border-color: var(--jac);
+  background: var(--jac-tint);
+  color: var(--jac-deep);
+}
+
+.kc-retry--ok {
+  border-color: var(--fyn);
+  background: var(--fyn-tint);
+  color: #11663D;
+}
+
+.kc-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 30%, var(--fyn-tint), transparent 60%),
+    var(--paper-1);
+}
+
+.kc-done-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 44px;
+  color: #11663D;
+}
+
+.kc-done-text {
+  margin: 0;
+  max-width: 760px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.kc-auto {
+  display: block;
+  width: 260px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.kc-auto i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--fyn);
+  transition-property: width;
+  transition-timing-function: linear;
+}
+
+.kc-auto i.is-running {
+  width: 100%;
+}
+
+/* ---- Review from the Fix-it Bench --------------------------------- */
+.kc-review {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  background: rgba(36, 28, 53, 0.45);
+}
+
+.kc-review-card {
+  width: min(1240px, 96vw);
+  height: min(660px, 90vh);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  background: var(--paper-0);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--ink);
+  font-family: var(--f-text);
+  color: var(--ink);
+}
+
+.kc-review-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kc-review-head b {
+  font-family: var(--f-display);
+  font-size: 24px;
+}
+
+.kc-review-head span {
+  flex: 1;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.kc-review-head .kc-cta {
+  min-height: 46px;
+  font-size: 17px;
+}
+
+.kc-parts--review {
+  flex: 1;
+}
+
+/* ---- Feedback ------------------------------------------------------ */
+.kc-spark {
+  position: fixed;
+  z-index: 130;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: kc-spark .8s var(--ease-out) forwards;
+}
+
+.kc-app .is-oops {
+  animation: kc-wobble .5s ease-in-out;
+}
+
+@keyframes kc-spark {
+  from { transform: translate(0, 0) scale(1); opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; }
+}
+
+@keyframes kc-wobble {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  50% { transform: translateX(7px); }
+  75% { transform: translateX(-4px); }
+}
+
+@keyframes kc-pop {
+  from { transform: scale(.94); }
+  to { transform: scale(1); }
+}
+
+@keyframes kc-glow {
+  0%, 100% { box-shadow: 0 4px 0 var(--ink), 0 0 0 0 rgba(255, 194, 51, 0.0); }
+  50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 7px rgba(255, 194, 51, 0.75); }
+}
+
+@keyframes kc-march {
+  to { stroke-dashoffset: -40; }
+}
+
+@keyframes kc-breathe {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: .45; }
+}
+
+@keyframes kc-signal {
+  from { left: 0; }
+  to { left: calc(100% - 12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-hot .kc-hit,
+  .kc-target:not(:disabled),
+  .kc-flow.is-flowing .kc-arrow i {
+    animation: none;
+  }
+}
+
+/* The Fix-it Bench HUD's "Computer parts" review button. */
+.bn-review {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Fit tweaks at 1366x768. */
+.kc-side .kc-side-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.kc-side .kc-side-foot .kc-progress {
+  text-align: center;
+}
+
+.kc-flow-row {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.kc-flow-row .kc-flow-card {
+  min-height: 0;
+}
+
+.kc-flow-art {
+  width: 104px;
+  height: 86px;
+}
+
+.kc-flow-card b {
+  font-size: 24px;
+}
+
+.kc-flow-words {
+  font-size: 18px;
+}
+
+.kc-flow-mem .kc-flow-card {
+  min-height: 132px;
+  gap: 12px;
+}
+
+.kc-flow-mem .kc-flow-art {
+  width: 84px;
+  height: 70px;
+}
+
+.kc-flow-mem .kc-flow-card > b,
+.kc-flow-mem .kc-flow-card > .kc-flow-words {
+  display: block;
+}
+
+.kc-flow-mem .kc-flow-card {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-content: center;
+}
+
+.kc-flow-mem .kc-flow-art {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.kc-flow-mem .kc-flow-words {
+  font-size: 16px;
+}

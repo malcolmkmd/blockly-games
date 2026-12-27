@@ -500,7 +500,7 @@ test('t1w2 routes Gr 4–9 to precision and keeps Gr 1–3 on the pointer lesson
   world2.location = {search: '?week=2'};
   assert.strictEqual(world2.ThinkaLessonLoader.resolveSlug().slug, 'pointer');
   world2.location = {search: '?week=1&grade=5'};
-  assert.strictEqual(world2.ThinkaLessonLoader.resolveSlug().slug, 'bench');
+  assert.strictEqual(world2.ThinkaLessonLoader.resolveSlug().slug, 'basics');
   world2.ThinkaLessonLoader.MODULE_FILES.precision.forEach((rel) => {
     assert.ok(fs.existsSync(path.join(ROOT, 'appengine', rel)), rel);
   });

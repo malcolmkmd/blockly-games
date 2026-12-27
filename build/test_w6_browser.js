@@ -804,6 +804,9 @@ async function main() {
       const c = await api(port, 'POST', '/class/api/classes', {name: name, grade: grade, pinRequired: false});
       assert.ok(c.ok);
       classes[name] = c['class'].id;
+      // This test plays Week 6: the Teacher opens the weeks for every class
+      // (Teacher Dashboard → Lessons open to students; test_lesson_gating.js).
+      await api(port, 'POST', '/class/api/classes/' + c['class'].id + '/weeks', {openWeeks: [1, 2, 3, 4, 5, 6, 7, 8]});
       for (const kid of kids) {
         await api(port, 'POST', '/class/api/classes/' + c['class'].id + '/students', {firstName: kid, surnameInitial: 'T'});
       }
@@ -815,7 +818,7 @@ async function main() {
     await chrome.setViewport(cdp, W, H);
     await cdp.send('Page.navigate', {url: base + '/index.html'});
     await chrome.sleep(300);
-    await chrome.evaluate(cdp, "localStorage.setItem('thinkaTeacherPassword', 'off')");
+    await chrome.evaluate(cdp, "localStorage.setItem('thinkaTeacherPassword', 'off'); localStorage.setItem('thinkaOpenWeeks', '[1,2,3,4,5,6,7,8]')");
 
     // Routing by ?grade=: Grades 1–3 keep algorithm, 4–9 get planner.
     for (const [grade, slug] of [[1, 'algorithm'], [3, 'algorithm'], [4, 'planner'], [6, 'planner'], [7, 'planner'], [9, 'planner']]) {

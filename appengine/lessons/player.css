@@ -516,3 +516,36 @@
     width: min(100%, 92vw);
   }
 }
+
+/* Teacher preview of a week students cannot see yet (lessons/load.js). */
+.xp-preview {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  min-height: 40px;
+  padding: 2px 12px;
+  border: 2px dashed #6E4FE0;
+  border-radius: 12px;
+  background: #ECE6FF;
+  color: #241C35;
+  font-family: var(--f-text);
+  font-size: 12px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.xp-preview b {
+  color: #4B33B5;
+  font-size: 14px;
+}
+
+.xp-preview.is-pinned {
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 95;
+  pointer-events: none;
+  box-shadow: 0 3px 0 rgba(36, 28, 53, 0.25);
+}

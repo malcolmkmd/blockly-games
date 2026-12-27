@@ -175,6 +175,7 @@
       }
     });
     paintSwapButton();
+    paintWeeks();
     $('liveMonitor').hidden = !hasClass || !!openPanel;
   }
 
@@ -238,6 +239,162 @@
     }
     pick.value = String(week);
   }
+
+  // -------------------------------------------------------------------
+  // Lessons open to students. One click per week. Week 1 is always open.
+  // Saved in this browser (thinkaOpenWeeks, read by lessons.html, the hub
+  // and lesson-play.html on a single laptop) and, with Start Class running,
+  // on the picked class so every child's laptop follows within a poll.
+
+  var pendingWeeks = null;
+
+  function gateApi() {
+    return window.ThinkaLessonGate || null;
+  }
+
+  function cleanWeeks(list) {
+    return gateApi() ? gateApi().normalize(list) : [1];
+  }
+
+  function shownWeeks() {
+    var record = currentClass();
+    var reportClass = lastReport && lastReport['class'];
+    if (pendingWeeks) {
+      return pendingWeeks.slice();
+    }
+    if (online && record) {
+      if (reportClass && reportClass.id === record.id && reportClass.openWeeks) {
+        return cleanWeeks(reportClass.openWeeks);
+      }
+      return cleanWeeks(record.openWeeks || [1]);
+    }
+    return gateApi() ? gateApi().openWeeks() : [1];
+  }
+
+  function weeksNote(text) {
+    var el = $('liveWeeksNote');
+    if (el && text != null) {
+      el.textContent = text;
+    }
+  }
+
+  function paintWeeks() {
+    var host = $('liveWeekPills');
+    var list = shownWeeks();
+    var html = '';
+    var week;
+    var open;
+    if (!host) {
+      return;
+    }
+    for (week = 1; week <= 8; week++) {
+      open = list.indexOf(week) !== -1;
+      html += '<button type="button" class="live-week-pill' + (open ? ' is-open' : '') + '" data-week="' + week +
+          '" aria-pressed="' + (open ? 'true' : 'false') + '"' +
+          (week === 1 ? ' aria-disabled="true" title="Week 1 is always open"' :
+            ' title="' + (open ? 'Close' : 'Open') + ' Week ' + week + ' for students"') + '>' +
+          '<b>Week ' + week + '</b><small>' + (open ? 'Open' : 'Closed') + '</small></button>';
+    }
+    if (host.innerHTML !== html) {
+      host.innerHTML = html;
+    }
+    var next = $('liveOpenNext');
+    if (next) {
+      var closed = 0;
+      for (week = 2; week <= 8 && !closed; week++) {
+        if (list.indexOf(week) === -1) {
+          closed = week;
+        }
+      }
+      next.textContent = closed ? 'Open Week ' + closed : 'All weeks open';
+      next.setAttribute('data-week', String(closed || ''));
+      next.disabled = !closed;
+    }
+    var record = currentClass();
+    document.body.setAttribute('data-open-weeks', list.join(','));
+    if (!$('liveWeeksNote').getAttribute('data-busy')) {
+      weeksNote(online && record ? 'Students in ' + record.name + ' see ' + weekWords(list) + '.' :
+          'Students on this laptop see ' + weekWords(list) + '.');
+    }
+  }
+
+  function weekWords(list) {
+    return list.length === 1 ? 'Week 1 only' : 'Weeks ' + list.join(', ');
+  }
+
+  function saveWeeks(list) {
+    var clean = cleanWeeks(list);
+    var record = currentClass();
+    var note = $('liveWeeksNote');
+    if (gateApi()) {
+      gateApi().save(clean);
+    }
+    if (!(online && record)) {
+      pendingWeeks = null;
+      paintWeeks();
+      weeksNote('Saved on this laptop. Students see ' + weekWords(clean) + '.');
+      return;
+    }
+    pendingWeeks = clean;
+    record.openWeeks = clean;
+    if (lastReport && lastReport['class'] && lastReport['class'].id === record.id) {
+      lastReport['class'].openWeeks = clean;
+    }
+    note.setAttribute('data-busy', '1');
+    paintWeeks();
+    weeksNote('Saving…');
+    var sentFor = record.id;
+    request('POST', classUrl('/weeks'), {openWeeks: clean}, function(status, data) {
+      if (pendingWeeks === clean) {
+        pendingWeeks = null;
+      }
+      note.removeAttribute('data-busy');
+      if (!data || !data.ok) {
+        weeksNote('Could not save. Is Start Class still open?');
+        return;
+      }
+      if (record.id === sentFor) {
+        record.openWeeks = data.openWeeks;
+      }
+      paintWeeks();
+      weeksNote('Saved. ' + record.name + ' sees ' + weekWords(data.openWeeks) + ' in a few seconds.');
+    });
+  }
+
+  $('liveWeekPills').addEventListener('click', function(event) {
+    var pill = event.target && event.target.closest && event.target.closest('.live-week-pill');
+    var week;
+    var list;
+    if (!pill) {
+      return;
+    }
+    week = Number(pill.getAttribute('data-week'));
+    if (week === 1) {
+      weeksNote('Week 1 is always open.');
+      return;
+    }
+    list = shownWeeks();
+    if (list.indexOf(week) === -1) {
+      list.push(week);
+    } else {
+      list = list.filter(function(n) { return n !== week; });
+    }
+    saveWeeks(list);
+  });
+  $('liveOpenNext').onclick = function() {
+    var week = Number(this.getAttribute('data-week'));
+    if (week) {
+      saveWeeks(shownWeeks().concat([week]));
+    }
+  };
+  $('livePreviewLessons').onclick = function() {
+    // The Teacher already typed the code for this dashboard: the new tab
+    // starts in Teacher view (sessionStorage is copied to it).
+    if (gateApi()) {
+      gateApi().setTeacherPreview(true);
+    }
+    window.open('lessons.html?preview=1', '_blank');
+  };
 
   // -------------------------------------------------------------------
   // Monitoring (Step 3).

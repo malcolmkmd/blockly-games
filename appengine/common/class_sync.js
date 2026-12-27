@@ -12,6 +12,7 @@
   var core = window.ThinkaSyncCore;
   var SESSION_KEY = 'thinkaStudentSession';
   var QUEUE_KEY = 'thinkaSyncQueue';
+  var WEEKS_KEY = 'thinkaOpenWeeks';
   var suppressing = false;
   var originals = null;
   var session = null;
@@ -23,6 +24,7 @@
     mode: 'file',
     session: null,
     animals: [],
+    openWeeks: null,
     signOut: function() {},
     flushNow: function(done) { if (done) done(false); }
   };
@@ -150,6 +152,61 @@
       }
     }
     suppressing = false;
+  }
+
+  /**
+   * Lessons open to students come from the class record on the Teacher
+   * laptop. Copied into ThinkaClass.openWeeks and the private localStorage
+   * key thinkaOpenWeeks (never queued), then announced as thinka:weeks so
+   * lessons.html and the hub repaint.
+   */
+  function applyWeeks(list, quiet) {
+    var clean = [1];
+    var text;
+    var before = null;
+    var i;
+    var n;
+    if (!list || typeof list.length !== 'number') {
+      return;
+    }
+    for (i = 0; i < list.length; i++) {
+      n = Math.floor(Number(list[i]));
+      if (n >= 2 && n <= 8 && clean.indexOf(n) === -1) {
+        clean.push(n);
+      }
+    }
+    clean.sort(function(a, b) {
+      return a - b;
+    });
+    window.ThinkaClass.openWeeks = clean;
+    text = JSON.stringify(clean);
+    try {
+      before = store.getItem(WEEKS_KEY);
+    } catch (e) {
+      before = null;
+    }
+    if (before === text) {
+      return;
+    }
+    suppressing = true;
+    try {
+      store.setItem(WEEKS_KEY, text);
+    } catch (e2) {
+      // ThinkaClass.openWeeks still holds the list for this page.
+    }
+    suppressing = false;
+    if (!quiet) {
+      try {
+        window.dispatchEvent(new CustomEvent('thinka:weeks', {detail: {openWeeks: clean}}));
+      } catch (e3) {
+        // Old browsers: pages repaint on their own timers.
+      }
+    }
+  }
+
+  function weekOpen(week) {
+    var list = window.ThinkaClass.openWeeks;
+    return !list || list.indexOf(Number(week)) !== -1;
   }
 
   function readQueue() {
@@ -414,6 +471,7 @@
       } catch (e) {
         return;
       }
+      applyWeeks(data && data.openWeeks, false);
       applyToday(data && data.today);
       window.ThinkaClass.hubPass = !!(data && data.hubPass);
       try {
@@ -451,7 +509,11 @@
         } catch (e3) {
           prevDone = true;
         }
-        var prevLesson = !prevDone && window.ThinkaLessons && ThinkaLessons.lessonByWeek(prev);
+        // Only a week the Teacher opened. A closed week is never a catch-up.
+        if (!weekOpen(week)) {
+          return;
+        }
+        var prevLesson = !prevDone && weekOpen(prev) && window.ThinkaLessons && ThinkaLessons.lessonByWeek(prev);
         if (prevLesson && prevLesson.ready !== false) {
           location.href = 'lesson-play.html?week=' + prev + (band ? '&band=' + band : '') + '&then=' + week;
           return;
@@ -471,6 +533,7 @@
     } else if (remote.data && remote.data.ok) {
       var merged = core.overlay(remote.data.progress || {}, readQueue());
       applyMap(merged);
+      applyWeeks(remote.data.openWeeks, true);
     }
   }
 

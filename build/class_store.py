@@ -27,7 +27,10 @@ PRIVATE_KEYS = (
     'thinkaSyncQueue',
     'thinkaDeviceId',
     'thinkaMigrated_t1',
+    'thinkaOpenWeeks',
 )
+
+LESSON_WEEKS = 8
 
 _KEY_RE = re.compile(r'^[A-Za-z0-9_.:-]{1,80}$')
 _MAX_VALUE = 200000
@@ -142,6 +145,27 @@ def clean_grade(value):
   if grade < 1 or grade > 9:
     return None
   return grade
+
+
+def clean_open_weeks(value):
+  """Lessons open to students: sorted unique weeks 1-8, Week 1 always open."""
+  if not isinstance(value, (list, tuple)):
+    return None
+  weeks = {1}
+  for item in value:
+    if isinstance(item, bool):
+      continue
+    try:
+      week = int(item)
+    except (TypeError, ValueError):
+      continue
+    if 1 <= week <= LESSON_WEEKS:
+      weeks.add(week)
+  return sorted(weeks)
+
+
+def open_weeks_of(record):
+  return clean_open_weeks((record or {}).get('openWeeks')) or [1]
 
 
 def clean_day(value):
@@ -932,6 +956,7 @@ class ClassStore(object):
             'signIn': record.get('signIn') or 'tap',
             'secretKind': required_kind(record),
             'today': record.get('today'),
+            'openWeeks': open_weeks_of(record),
             'studentCount': len(members),
             'code': class_code(record['id']),
             'launchedGames': sum(
@@ -964,6 +989,7 @@ class ClassStore(object):
           'pinRequired': pin_required,
           'signIn': 'tap',
           'today': None,
+          'openWeeks': [1],
           'taught': {'t1': []},
           'created': int(time.time()),
       }
@@ -1042,6 +1068,7 @@ class ClassStore(object):
         'signIn': record.get('signIn') or 'tap',
         'secretKind': required_kind(record),
         'today': record.get('today'),
+        'openWeeks': open_weeks_of(record),
         'taught': record.get('taught') or {'t1': []},
         'studentCount': count,
         'code': class_code(record['id']),
@@ -1598,6 +1625,7 @@ class ClassStore(object):
           'classId': record.get('id'),
           'grade': int(student.get('grade') or record.get('grade') or 1),
           'today': record.get('today'),
+          'openWeeks': open_weeks_of(record),
           'hubPass': hub_pass_on(record, student, week_now),
           'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0),
                        'ready': self._launched_count(data, record.get('id')) >= PLAYSWAP_MIN},
@@ -1624,8 +1652,39 @@ class ClassStore(object):
       week = int(today.get('week') or 1)
       if week not in weeks:
         weeks.append(week)
+      # Starting a week's lesson opens that week to the class.
+      record['openWeeks'] = clean_open_weeks(open_weeks_of(record) + [week]) or [1]
       return today, None
     return self._mutate(change)
+
+  def get_open_weeks(self, class_id):
+    def read(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None
+      return open_weeks_of(record)
+    return self._view(read)
+
+  def set_open_weeks(self, class_id, weeks):
+    cleaned = clean_open_weeks(weeks)
+    if cleaned is None:
+      return None, 'Send the open weeks as a list, like [1, 2].'
+
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      record['openWeeks'] = cleaned
+      return list(cleaned), None
+    return self._mutate(change)
+
+  def open_weeks_for_token(self, token):
+    def read(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None
+      return open_weeks_of(data['classes'].get(student.get('classId')))
+    return self._view(read)
 
   def control(self, class_id, action, extra=None):
     extra = extra or {}

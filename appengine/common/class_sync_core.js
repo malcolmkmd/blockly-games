@@ -12,7 +12,10 @@
     'thinkaStudentSession': 1,
     'thinkaSyncQueue': 1,
     'thinkaDeviceId': 1,
-    'thinkaMigrated_t1': 1
+    'thinkaMigrated_t1': 1,
+    // Lessons open to students: a class setting from the Teacher laptop,
+    // never a child's own progress.
+    'thinkaOpenWeeks': 1
   };
 
   exp.PRIVATE_KEYS = PRIVATE;

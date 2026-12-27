@@ -1156,3 +1156,113 @@ body.is-gated .live-drawer {
 .live-update-safe {
   color: var(--ink-2);
 }
+
+/* ------------------------------------------------------------------
+   Lessons open to students: one compact strip under the three steps.
+   W1 is always open; every other week is one click. */
+.live-page > .live-weeks {
+  flex: none;
+}
+
+.live-weeks {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 24px 8px;
+  padding: 6px 12px;
+  min-width: 0;
+}
+
+.live-weeks-head {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 1 270px;
+}
+
+.live-weeks-head h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.live-weeks-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.live-weeks-pills {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.live-week-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 92px;
+  min-height: 44px;
+  margin: 0;
+  padding: 2px 4px;
+  border: 2px dashed var(--ink-3, #8E86A0);
+  border-radius: 12px;
+  background: var(--paper-1, #fff);
+  color: var(--ink-2, #5B5170);
+  font-family: var(--f-text);
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.live-week-pill b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.live-week-pill small {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.live-week-pill.is-open {
+  border: 2px solid #11663D;
+  background: #DAF5E6;
+  color: #11663D;
+  box-shadow: 0 3px 0 #11663D;
+}
+
+.live-week-pill[aria-disabled="true"] {
+  cursor: default;
+}
+
+.live-week-pill:focus-visible {
+  outline: 3px solid var(--sky, #3FA9F5);
+  outline-offset: 2px;
+}
+
+.live-weeks-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.live-weeks-actions .tk-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.live-weeks-actions .tk-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

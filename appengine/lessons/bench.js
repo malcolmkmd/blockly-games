@@ -73,14 +73,18 @@
   }
 
   function ensureShift(ctx) {
-    var grade = gradeOf(ctx);
+    // Grades 1–3 meet the bench in Week 1 too: they get the Grade 4 parts
+    // (Keys, Pad, Chip, Screen, Sound, Power) and jobs.
+    var shown = gradeOf(ctx);
+    var grade = Math.max(4, shown);
     var student = (root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.studentId) || 'solo';
     var seed = ctx.seed || (root.ThinkaKit ? ThinkaKit.hashSeed(student + ':t1w1:1') : 1);
-    if (shift && shift.seed === seed && shift.grade === grade) {
+    if (shift && shift.seed === seed && shift.grade === grade && shift.shown === shown) {
       return shift;
     }
     shift = {
       grade: grade,
+      shown: shown,
       seed: seed,
       tickets: root.BenchFaults.shift(grade, seed),
       index: 0,
@@ -106,6 +110,7 @@
 
   function hud(state, ticketNo, total) {
     var grade = state.grade;
+    var shown = state.shown || grade;
     var pips = '';
     var i;
     for (i = 0; i < total; i++) {
@@ -114,10 +119,13 @@
     return '<header class="bn-hud">' +
       '<a class="bn-back" href="lessons.html">← Lessons</a>' +
       '<span class="bn-title">Fix-it Bench</span>' +
-      '<span class="bn-chip">Grade ' + grade + ' · ' + crew(grade) + '</span>' +
+      '<span class="bn-chip">Grade ' + shown + (shown >= 4 ? ' · ' + crew(grade) : '') + '</span>' +
       (grade >= 8 ? '<span class="bn-chip bn-chip--cat">CAT Desk · Systems</span>' : '') +
       '<div class="bn-pips" aria-label="Job ' + Math.min(total, ticketNo + 1) + ' of ' + total + '">' + pips + '</div>' +
       '<div class="bn-stat"><small>Score</small><b id="bnScore">' + state.score + '</b></div>' +
+      // Week 1 starts with Knowing Your Computer (lessons/basics.js): one
+      // small button looks at the parts again without leaving the bench.
+      (root.ThinkaBasics ? '<button type="button" class="bn-back bn-review" id="bnReview" title="Look at the computer parts again">Computer parts</button>' : '') +
       '<button type="button" class="bn-back" id="bnHelp">Need help</button>' +
       '</header>';
   }
@@ -1533,6 +1541,15 @@
       {id: 'tickets', caption: '', setup: setupTickets},
       {id: 'machine', caption: '', setup: setupMachine}
     ];
+  }
+
+  if (root.document && root.document.addEventListener) {
+    root.document.addEventListener('click', function(event) {
+      var btn = event.target && event.target.closest && event.target.closest('#bnReview');
+      if (btn && root.ThinkaBasics) {
+        ThinkaBasics.openReview(document.body.getAttribute('data-band') || 'foundation');
+      }
+    });
   }
 
   root.ThinkaModules = root.ThinkaModules || {};

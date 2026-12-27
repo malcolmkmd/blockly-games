@@ -10,11 +10,19 @@
 <body class="lesson-page">
   <header class="lesson-bar">
     <a class="lesson-logo" href="index.html">thinka<span>.</span></a>
-    <a class="lesson-back" href="index.html">← Home</a>
+    <span class="lesson-bar-tools thinka-bar-tools">
+      <button type="button" class="lesson-teacher-btn" id="lessonTeacherBtn" aria-pressed="false">Teacher view</button>
+      <a class="lesson-back" href="index.html">← Home</a>
+    </span>
   </header>
   <main class="lesson-wrap">
     <p class="lesson-kicker">Coding club</p>
     <h1>Lessons</h1>
+    <div class="lesson-teacher-bar" id="lessonTeacherBar" role="status" hidden>
+      <strong>Teacher view</strong>
+      <span id="lessonTeacherText"></span>
+      <a class="lesson-flag-link" href="live.html">Teacher Dashboard</a>
+    </div>
     <div id="lessonReady"></div>
     <div id="lessonSoon" class="lesson-soon-grid"></div>
     <section id="teacherNotesPanel" class="lesson-card lesson-notes" hidden>
@@ -45,6 +53,7 @@
   <script src="common/teacher_code.js?v=no-autofill"></script>
   <script src="common/class_sync_core.js?v=thinka-class"></script>
   <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/lesson_gate.js?v=thinka-gate"></script>
   <script src="lessons/outline.js?v=thinka-lessons"></script>
   <script src="lessons/lessons.js?v=thinka-lessons"></script>
 </body>

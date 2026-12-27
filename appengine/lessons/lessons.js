@@ -3,8 +3,21 @@
  * Copyright 2026 Thinka
  * SPDX-License-Identifier: Apache-2.0
  */
+/**
+ * The lessons list. Students only ever see the weeks their Teacher opened
+ * (common/lesson_gate.js): no locked cards, no "coming soon", no padlocks.
+ * Every open week has ONE primary button, Start lesson, which always starts
+ * at the beginning of the lesson (Week 1: Knowing Your Computer, then the
+ * Fix-it Bench), so nobody skips the learning part.
+ *
+ * Teacher view (teacher code, a masked text box, never type="password")
+ * shows all eight weeks: "Open to students" or "Teacher preview" on each
+ * card, a one-click Open / Close on a single laptop, and a link to the
+ * Teacher Dashboard on the class hub.
+ */
 (function() {
   var BANDS = ['foundation', 'intermediate', 'senior'];
+  var WEEKS = 8;
 
   function $(id) {
     return document.getElementById(id);
@@ -15,6 +28,22 @@
 
   function gradeLabel(id, info) {
     return GRADE_LABELS[id] || (info && info.label) || id;
+  }
+
+  function gate() {
+    return window.ThinkaLessonGate || null;
+  }
+
+  function openWeeks() {
+    return gate() ? gate().openWeeks() : [1];
+  }
+
+  function isOpen(week) {
+    return openWeeks().indexOf(Number(week)) !== -1;
+  }
+
+  function teacherView() {
+    return !!(gate() && gate().teacherPreview());
   }
 
   function resolvedBand() {
@@ -81,54 +110,65 @@
     return html;
   }
 
-  // Every built week is a live, clickable card (Weeks 1-8 are all built).
-  function renderSoon(list, band) {
+  function lessonHref(week, band) {
+    return 'lesson-play.html?week=' + week + '&amp;band=' + band;
+  }
+
+  function statusChips(week, ids) {
+    return '<div class="lesson-status">' +
+        '<span' + (ids ? ' id="statusExplainer"' : '') + (flag(progressKey(week, 'explainer')) ? ' class="is-on"' : '') + '>Learn</span>' +
+        '<span' + (ids ? ' id="statusExercise"' : '') + (flag(progressKey(week, 'exercise')) ? ' class="is-on"' : '') + '>Practise</span>' +
+      '</div>';
+  }
+
+  /** Teacher view only: who can see this week, and a one-click change. */
+  function teacherRow(week) {
+    var open = isOpen(week);
+    var hub = !!(window.ThinkaClass && ThinkaClass.server);
+    var html = '<div class="lesson-teacher-row" data-teacher-week="' + week + '">' +
+        (open ? '<span class="lesson-flag is-open">Open to students</span>' :
+          '<span class="lesson-flag is-preview">Teacher preview</span>');
+    if (week === 1) {
+      html += '<span class="lesson-flag-note">Always open</span>';
+    } else if (hub) {
+      html += '<a class="lesson-flag-link" href="live.html">Change on Teacher Dashboard</a>';
+    } else {
+      html += '<button type="button" class="lesson-toggle" data-toggle-week="' + week + '" aria-pressed="' +
+          (open ? 'true' : 'false') + '">' + (open ? 'Close' : 'Open to students') + '</button>';
+    }
+    return html + '</div>';
+  }
+
+  // The other weeks this child (or Teacher) can see, as small cards.
+  function renderOthers(list, band, teacher) {
     var html = '';
     var i;
     for (i = 0; i < list.length; i++) {
       var lesson = list[i];
       if (!lesson.ready || !lesson.bands || !lesson.bands[band]) {
-        html += '<article class="lesson-card is-soon">' +
-            '<div class="lesson-week"><h2>Week ' + lesson.week + '</h2>' +
-            '<span class="lesson-badge">Coming soon</span></div>' +
-            '<p>' + esc(lesson.title || lesson.concept) + '</p>' +
-            partChips(lesson.parts) +
-            '</article>';
         continue;
       }
-      var info = lesson.bands[band];
-      var exerciseHref = exerciseLink(info.exerciseHref, lesson, band, info.levels);
-      html += '<article class="lesson-card is-ready is-week" data-week="' + lesson.week + '">' +
+      html += '<article class="lesson-card is-ready is-week' + (teacher && !isOpen(lesson.week) ? ' is-preview' : '') +
+          '" data-week="' + lesson.week + '">' +
           '<div class="lesson-week"><h2>Week ' + lesson.week + '</h2>' +
           '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
           '<p>' + esc(lesson.title || lesson.concept) + '</p>' +
-          '<div class="lesson-status">' +
-            '<span' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Learn</span>' +
-            '<span' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Practise</span>' +
-          '</div>' +
+          statusChips(lesson.week, false) +
           partChips(lesson.parts) +
+          (teacher ? teacherRow(lesson.week) : '') +
           '<div class="lesson-actions">' +
-            '<a class="lesson-go" href="lesson-play.html?week=' + lesson.week + '&amp;band=' + band + '">Start</a>' +
-            '<a class="lesson-soft" href="' + esc(exerciseHref) + '">Practise</a>' +
+            '<a class="lesson-go" data-start-week="' + lesson.week + '" href="' + lessonHref(lesson.week, band) + '">Start lesson</a>' +
           '</div>' +
         '</article>';
     }
     $('lessonSoon').innerHTML = html;
+    $('lessonSoon').setAttribute('data-count', String(list.length));
   }
 
-  function exerciseLink(href, lesson, band, levels) {
-    if (window.ThinkaLessons) {
-      return ThinkaLessons.exerciseUrl(href, lesson.week, band, levels);
-    }
-    return href;
-  }
-
-  function renderReady(lesson, band, compact) {
+  function renderReady(lesson, band, compact, teacher) {
     var info = lesson.bands[band];
     var bandControl = '';
     var name;
-    var exerciseHref = exerciseLink(info.exerciseHref, lesson, band, info.levels);
-    var earlyHref = exerciseLink(info.earlyHref, lesson, band, info.levels);
     if (compact) {
       bandControl = '<label class="lesson-band-chip">My grade <select id="bandSelect" aria-label="My grade">';
       for (name = 0; name < BANDS.length; name++) {
@@ -142,7 +182,7 @@
       }
       bandControl += '</select></label>';
     } else {
-      bandControl = '<div class="lesson-bands" id="bandPicker">';
+      bandControl = '<div class="lesson-bands" id="bandPicker" role="group" aria-label="My grade">';
       for (name = 0; name < BANDS.length; name++) {
         var pick = BANDS[name];
         var choice = lesson.bands[pick];
@@ -150,29 +190,27 @@
           continue;
         }
         bandControl += '<button type="button" class="band-pick' + (pick === band ? ' is-on' : '') +
-            '" data-band="' + pick + '">' + gradeLabel(pick, choice) + '<small>' + choice.label + '</small></button>';
+            '" data-band="' + pick + '" aria-pressed="' + (pick === band ? 'true' : 'false') + '">' +
+            gradeLabel(pick, choice) + '<small>' + choice.label + '</small></button>';
       }
       bandControl += '</div>';
     }
-    var note = info.exerciseNote ? '<p class="lesson-note" id="exerciseNote">' + info.exerciseNote + '</p>' : '<p class="lesson-note" id="exerciseNote"></p>';
     $('lessonReady').innerHTML =
-        '<article class="lesson-card is-ready" id="week1">' +
+        '<article class="lesson-card is-ready is-featured' + (teacher && !isOpen(lesson.week) ? ' is-preview' : '') +
+          '" id="week1" data-week="' + lesson.week + '">' +
           '<div class="lesson-week"><h2>Week ' + lesson.week + ' · ' + esc(lesson.title || lesson.concept) + '</h2>' +
           '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
-          '<div class="lesson-status">' +
-            '<span id="statusExplainer"' + (flag(progressKey(lesson.week, 'explainer')) ? ' class="is-on"' : '') + '>Learn</span>' +
-            '<span id="statusExercise"' + (flag(progressKey(lesson.week, 'exercise')) ? ' class="is-on"' : '') + '>Practise</span>' +
-          '</div>' +
+          statusChips(lesson.week, true) +
           partChips(lesson.parts) +
+          (teacher ? teacherRow(lesson.week) : '') +
           bandControl +
           '<div class="lesson-actions">' +
-            '<a class="lesson-go" id="startExplainer" href="lesson-play.html?week=' + lesson.week + '&amp;band=' + band + '">Start</a>' +
-            '<a class="lesson-go" id="startExercise" href="' + esc(exerciseHref) + '">Start practice</a>' +
-            '<a class="lesson-soft" id="startEarly" href="' + esc(earlyHref) + '">Finished early?</a>' +
-            '<button type="button" class="lesson-soft" id="teacherNotes">Teacher notes</button>' +
+            '<a class="lesson-go" id="startExplainer" data-start-week="' + lesson.week + '" href="' +
+              lessonHref(lesson.week, band) + '">Start lesson</a>' +
+            (teacher ? '<button type="button" class="lesson-soft lesson-notes-btn" id="teacherNotes">Teacher notes</button>' : '') +
           '</div>' +
-          '<p class="lesson-note" id="exerciseLabel">' + info.exerciseLabel + '</p>' +
-          note +
+          (lesson.week === 1 ? '<p class="lesson-note" id="exerciseLabel">Knowing Your Computer, then the Fix-it Bench</p>' :
+            '<p class="lesson-note" id="exerciseLabel">' + esc(info.exerciseLabel || '') + '</p>') +
         '</article>';
     if (compact) {
       $('bandSelect').addEventListener('change', function() {
@@ -180,7 +218,7 @@
         if (window.ThinkaLessons) {
           ThinkaLessons.rememberBand(next);
         }
-        renderReady(lesson, next, true);
+        render(next);
       });
     } else {
       var picks = document.querySelectorAll('.band-pick');
@@ -191,13 +229,15 @@
           if (window.ThinkaLessons) {
             ThinkaLessons.rememberBand(next);
           }
-          renderReady(lesson, next, true);
+          render(next);
         });
       }
     }
-    $('teacherNotes').addEventListener('click', function() {
-      openNotes(lesson.teacherNotes || []);
-    });
+    if ($('teacherNotes')) {
+      $('teacherNotes').addEventListener('click', function() {
+        openNotes(lesson.teacherNotes || []);
+      });
+    }
   }
 
   function showNotes(notes) {
@@ -216,7 +256,7 @@
   function openNotes(notes) {
     var panel = $('teacherNotesPanel');
     panel.hidden = false;
-    if (!window.ThinkaConfig || !ThinkaConfig.isTeacherPasswordOn()) {
+    if (teacherView() || !window.ThinkaConfig || !ThinkaConfig.isTeacherPasswordOn()) {
       showNotes(notes);
       return;
     }
@@ -253,49 +293,173 @@
     };
   }
 
-  function render() {
-    var lessons = window.THINKA_LESSONS || [];
-    var ready = [];
-    var soon = [];
-    var i;
-    var weekPick = 1;
-    try {
-      weekPick = Number(new URLSearchParams(location.search).get('week')) ||
-          Number(window.localStorage.getItem('thinkaLessonWeek')) || 1;
-    } catch (err) {
-      weekPick = 1;
+  /** Teacher view banner: what students see right now. */
+  function paintTeacherBar(teacher) {
+    var bar = $('lessonTeacherBar');
+    var btn = $('lessonTeacherBtn');
+    var list = openWeeks();
+    document.body.classList.toggle('is-teacher-view', teacher);
+    if (btn) {
+      // A signed-in child never gets Teacher view on their own laptop.
+      btn.hidden = !!(window.ThinkaClass && ThinkaClass.session);
+      btn.textContent = teacher ? 'Leave Teacher view' : 'Teacher view';
+      btn.setAttribute('aria-pressed', teacher ? 'true' : 'false');
     }
+    if (!bar) {
+      return;
+    }
+    bar.hidden = !teacher;
+    if (teacher) {
+      $('lessonTeacherText').textContent = 'Students see ' +
+          (list.length === 1 ? 'Week 1 only' : 'Weeks ' + list.join(', ')) +
+          '. Cards marked Teacher preview are hidden from students.';
+    }
+  }
+
+  // Which week is the big card: the URL's week, then the first open week
+  // this child has not finished, then the newest open week.
+  function pickWeek(visible) {
+    var weeks = visible.map(function(lesson) { return lesson.week; });
+    var wanted = 0;
+    var i;
+    try {
+      wanted = Number(new URLSearchParams(location.search).get('week')) ||
+          Number(window.localStorage.getItem('thinkaLessonWeek')) || 0;
+    } catch (err) {
+      wanted = 0;
+    }
+    if (wanted && weeks.indexOf(wanted) !== -1) {
+      return wanted;
+    }
+    for (i = 0; i < visible.length; i++) {
+      if (isOpen(visible[i].week) && !flag(progressKey(visible[i].week, 'exercise'))) {
+        return visible[i].week;
+      }
+    }
+    for (i = visible.length - 1; i >= 0; i--) {
+      if (isOpen(visible[i].week)) {
+        return visible[i].week;
+      }
+    }
+    return weeks[0] || 1;
+  }
+
+  var lastSig = '';
+
+  function render(bandPick) {
+    var lessons = window.THINKA_LESSONS || [];
+    var teacher = teacherView();
+    var visible = [];
+    var i;
     for (i = 0; i < lessons.length; i++) {
-      if (lessons[i].ready) {
-        ready.push(lessons[i]);
-      } else {
-        soon.push(lessons[i]);
+      // Students only see ready weeks their Teacher opened. Nothing else.
+      if (lessons[i].ready && (teacher || isOpen(lessons[i].week))) {
+        visible.push(lessons[i]);
       }
     }
     var resolved = resolvedBand();
-    markExercise(resolved.band);
+    var band = bandPick || resolved.band;
+    markExercise(band);
+    var week = pickWeek(visible);
     var chosen = null;
-    for (i = 0; i < ready.length; i++) {
-      if (ready[i].week === weekPick) {
-        chosen = ready[i];
+    for (i = 0; i < visible.length; i++) {
+      if (visible[i].week === week) {
+        chosen = visible[i];
       }
     }
-    if (!chosen) {
-      chosen = ready[0];
-    }
+    document.body.setAttribute('data-open-weeks', openWeeks().join(','));
+    document.body.setAttribute('data-visible-weeks', visible.map(function(l) { return l.week; }).join(','));
     if (chosen) {
-      renderReady(chosen, resolved.band, resolved.source !== 'default');
+      renderReady(chosen, band, !!bandPick || resolved.source !== 'default', teacher);
+    } else {
+      $('lessonReady').innerHTML = '';
     }
-    renderSoon(ready.filter(function(item) {
+    renderOthers(visible.filter(function(item) {
       return !chosen || item.week !== chosen.week;
-    }).concat(soon).sort(function(a, b) {
-      return a.week - b.week;
-    }), resolved.band);
+    }), band, teacher);
+    paintTeacherBar(teacher);
+    lastSig = sig();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', render);
-  } else {
+  function sig() {
+    return openWeeks().join(',') + '|' + (teacherView() ? 't' : 's');
+  }
+
+  function enterTeacherView() {
+    var TC = window.ThinkaTeacherCode;
+    function ok() {
+      if (gate()) {
+        gate().setTeacherPreview(true);
+      }
+      render();
+    }
+    if (!TC) {
+      return;
+    }
+    TC.ask({
+      title: 'Teacher view',
+      copy: 'Type the teacher code to see every week and choose which ones students can open.',
+      action: 'Open Teacher view',
+      always: true,
+      onOk: ok
+    });
+  }
+
+  function bind() {
+    var btn = $('lessonTeacherBtn');
+    if (btn) {
+      btn.addEventListener('click', function() {
+        if (teacherView()) {
+          if (gate()) {
+            gate().setTeacherPreview(false);
+          }
+          $('teacherNotesPanel').hidden = true;
+          render();
+          return;
+        }
+        enterTeacherView();
+      });
+    }
+    document.addEventListener('click', function(ev) {
+      var toggle = ev.target && ev.target.closest && ev.target.closest('[data-toggle-week]');
+      if (!toggle || !teacherView() || !gate()) {
+        return;
+      }
+      var week = Number(toggle.getAttribute('data-toggle-week'));
+      gate().setWeek(week, !isOpen(week));
+      render();
+    });
+    // The Teacher Dashboard (another tab), class sync or a Teacher here
+    // changed the open weeks: show the new list straight away.
+    window.addEventListener('thinka:weeks', function() {
+      render();
+    });
+    window.addEventListener('storage', function(ev) {
+      if (!ev || ev.key === null || ev.key === 'thinkaOpenWeeks') {
+        render();
+      }
+    });
+    setInterval(function() {
+      if (sig() !== lastSig) {
+        render();
+      }
+    }, 1500);
+  }
+
+  function boot() {
     render();
+    bind();
+    // live.html "Preview lessons" opens lessons.html?preview=1.
+    if (/[?&]preview=1(&|$)/.test(location.search) && !teacherView()) {
+      enterTeacherView();
+    }
+  }
+
+  window.ThinkaLessonsPage = {render: render, openWeeks: openWeeks};
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
   }
 })();

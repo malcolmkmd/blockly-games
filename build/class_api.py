@@ -16,6 +16,7 @@ _STUDENTS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/students$')
 _IMPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/students/import$')
 _REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/report$')
 _TODAY = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/today$')
+_WEEKS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/weeks$')
 _CONTROL = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/control$')
 _TEAMS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/teams$')
 _BOARDS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/boards$')
@@ -189,6 +190,19 @@ def handle(method, path, query, raw, store=None):
       if err:
         return _error(404, err)
       return _json(200, {'ok': True, 'today': today})
+    matched = _WEEKS.match(path or '')
+    if matched and method == 'GET':
+      weeks = store.get_open_weeks(matched.group(1))
+      if weeks is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'openWeeks': weeks})
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      weeks, err = store.set_open_weeks(matched.group(1), body.get('openWeeks'))
+      if err:
+        status = 404 if 'not on this laptop' in err else 400
+        return _error(status, err)
+      return _json(200, {'ok': True, 'openWeeks': weeks})
     matched = _CONTROL.match(path or '')
     if matched and method == 'POST':
       body = _read_json(raw)
@@ -305,6 +319,7 @@ def handle(method, path, query, raw, store=None):
       if info is None:
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade'),
+                         'openWeeks': info.get('openWeeks') or [1],
                          'playswap': info.get('playswap'), 'hubPass': bool(info.get('hubPass'))})
     if path == '/class/api/puzzles' and method == 'GET':
       token = ''
@@ -363,7 +378,8 @@ def handle(method, path, query, raw, store=None):
       progress = store.get_progress(token)
       if progress is None:
         return _error(401, 'sign-in')
-      return _json(200, {'ok': True, 'progress': progress})
+      return _json(200, {'ok': True, 'progress': progress,
+                         'openWeeks': store.open_weeks_for_token(token) or [1]})
     if path == '/class/api/progress' and method == 'PUT':
       body = _read_json(raw)
       result, err = store.put_progress(body.get('token') or '', body.get('changes') or {})

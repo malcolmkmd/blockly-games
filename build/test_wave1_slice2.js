@@ -128,7 +128,8 @@ async function runWeek2Phaser(cdp, base, errors) {
   ];
 
   for (const tc of cases) {
-    await chrome.evaluate(cdp, 'try{localStorage.clear();}catch(e){}');
+    // Weeks 2-8 open only once the Teacher opens them (common/lesson_gate.js).
+    await chrome.evaluate(cdp, "try{localStorage.clear();localStorage.setItem('thinkaOpenWeeks','[1,2,3,4,5,6,7,8]');}catch(e){}");
     console.log('  -> testing', tc.url);
     await chrome.go(cdp, base + tc.url);
     await chrome.waitFor(cdp, 'window.ThinkaW2Phaser && ThinkaW2Phaser.current && ThinkaW2Phaser.current.debug().ready', 12000);
@@ -165,7 +166,8 @@ async function runWeek34Phaser(cdp, base, errors) {
   ];
 
   for (const tc of cases) {
-    await chrome.evaluate(cdp, 'try{localStorage.clear();}catch(e){}');
+    // Weeks 2-8 open only once the Teacher opens them (common/lesson_gate.js).
+    await chrome.evaluate(cdp, "try{localStorage.clear();localStorage.setItem('thinkaOpenWeeks','[1,2,3,4,5,6,7,8]');}catch(e){}");
     console.log('  -> testing', tc.url);
     await chrome.go(cdp, base + tc.url);
     await chrome.waitFor(cdp, 'window.ThinkaW34Phaser && ThinkaW34Phaser.current && ThinkaW34Phaser.current.debug().ready', 12000);

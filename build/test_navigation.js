@@ -181,12 +181,14 @@ function stripArrow(text) {
 
 const LESSON_PAGES = [];
 for (let week = 1; week <= 8; week++) {
+  // Weeks 2-8 only open once the Teacher opens them (common/lesson_gate.js).
+  const setupKind = week === 1 ? 'locked' : 'weeksOpen';
   LESSON_PAGES.push({name: 'Lesson Play W' + week + ' explainer (Grade 2)',
-    url: '/lesson-play.html?week=' + week + '&band=foundation&grade=2&fast=1', setup: 'locked',
+    url: '/lesson-play.html?week=' + week + '&band=foundation&grade=2&fast=1', setup: setupKind,
     ready: "document.querySelector('.xp-back') && document.getElementById('xpRoot').children.length > 0",
     lessons: true});
   LESSON_PAGES.push({name: 'Lesson Play W' + week + ' exercise (Grade 7)',
-    url: '/lesson-play.html?week=' + week + '&band=senior&grade=7&part=exercise&fast=1', setup: 'locked',
+    url: '/lesson-play.html?week=' + week + '&band=senior&grade=7&part=exercise&fast=1', setup: setupKind,
     ready: "document.getElementById('xpRoot') && document.getElementById('xpRoot').children.length > 0 && !!document.querySelector('a[href^=\"lessons.html\"]')",
     lessons: true});
 }
@@ -252,6 +254,7 @@ async function setup(cdp, base, kind) {
   await chrome.go(cdp, base + '/robots.txt');
   const js = {
     locked: "localStorage.clear(); sessionStorage.clear();",
+    weeksOpen: "localStorage.clear(); sessionStorage.clear(); localStorage.setItem('thinkaOpenWeeks','[1,2,3,4,5,6,7,8]');",
     unlocked: "localStorage.clear(); sessionStorage.clear(); localStorage.setItem('thinkaLesson_t1w1_explainer','1'); localStorage.setItem('thinkaLesson_t1w1_exercise','1');",
     teacherOut: "sessionStorage.clear();",
     teacherIn: "sessionStorage.clear();",

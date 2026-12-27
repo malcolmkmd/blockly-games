@@ -87,8 +87,10 @@ async function runWeeks56Phaser(cdp, base) {
     {week: 6, grade: 8, url: '/lesson-play.html?week=6&grade=8&mode=phaser&fast=1&stay=1', tier: 'senior', compact: false},
   ];
 
+  await chrome.go(cdp, base + '/lessons.html');
   for (const tc of cases) {
-    await chrome.evaluate(cdp, 'try{localStorage.clear();}catch(e){}');
+    // Weeks 2-8 open only once the Teacher opens them (common/lesson_gate.js).
+    await chrome.evaluate(cdp, "try{localStorage.clear();localStorage.setItem('thinkaOpenWeeks','[1,2,3,4,5,6,7,8]');}catch(e){}");
     console.log('  -> testing', tc.url);
     await chrome.go(cdp, base + tc.url);
     await chrome.waitFor(cdp, 'window.ThinkaW56Phaser && ThinkaW56Phaser.current && ThinkaW56Phaser.current.debug().ready', 12000);
@@ -126,7 +128,8 @@ async function runWeek7Phaser(cdp, base) {
   ];
 
   for (const tc of cases) {
-    await chrome.evaluate(cdp, 'try{localStorage.clear();}catch(e){}');
+    // Weeks 2-8 open only once the Teacher opens them (common/lesson_gate.js).
+    await chrome.evaluate(cdp, "try{localStorage.clear();localStorage.setItem('thinkaOpenWeeks','[1,2,3,4,5,6,7,8]');}catch(e){}");
     console.log('  -> testing', tc.url);
     await chrome.go(cdp, base + tc.url);
     await chrome.waitFor(cdp, 'window.ThinkaW7Phaser && ThinkaW7Phaser.current && ThinkaW7Phaser.current.debug().ready', 12000);
@@ -159,7 +162,8 @@ async function runWeek8Phaser(cdp, base) {
   ];
 
   for (const tc of cases) {
-    await chrome.evaluate(cdp, 'try{localStorage.clear();}catch(e){}');
+    // Weeks 2-8 open only once the Teacher opens them (common/lesson_gate.js).
+    await chrome.evaluate(cdp, "try{localStorage.clear();localStorage.setItem('thinkaOpenWeeks','[1,2,3,4,5,6,7,8]');}catch(e){}");
     console.log('  -> testing', tc.url);
     await chrome.go(cdp, base + tc.url);
     await chrome.waitFor(cdp, 'window.ThinkaW8Phaser && ThinkaW8Phaser.current && ThinkaW8Phaser.current.debug().ready', 12000);

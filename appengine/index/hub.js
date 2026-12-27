@@ -344,12 +344,22 @@
     return 'foundation';
   }
 
+  /**
+   * This week's lesson. Only weeks the Teacher opened ever show here
+   * (common/lesson_gate.js): the class week if it is open, else the newest
+   * open week before it. On a single laptop, the newest open week.
+   */
   function currentWeek() {
     var today = window.ThinkaClass && ThinkaClass.today;
-    if (today && today.week) {
-      return Number(today.week) || 1;
+    var gate = window.ThinkaLessonGate;
+    var week = (today && today.week) ? (Number(today.week) || 1) : 0;
+    if (!gate) {
+      return week || 1;
     }
-    return 1;
+    if (week) {
+      return gate.isOpen(week) ? week : gate.latestOpen(week);
+    }
+    return gate.latestOpen(8);
   }
 
   /**
@@ -365,6 +375,10 @@
     }
     lesson = window.ThinkaLessons && ThinkaLessons.lessonByWeek(prev);
     if (!lesson || lesson.ready === false) {
+      return 0;
+    }
+    // A week the Teacher has not opened is never a catch-up.
+    if (window.ThinkaLessonGate && !ThinkaLessonGate.isOpen(prev)) {
       return 0;
     }
     return lessonPartDone(prev, 'exercise') ? 0 : prev;
@@ -633,7 +647,7 @@
 
   // One plain line about what the child does this week.
   var WEEK_BLURBS = {
-    1: 'Meet the screen, keys and trackpad.',
+    1: 'Look after a laptop, meet its parts, then fix one.',
     2: 'Point, click and drag.',
     3: 'Find the keys and feel the bumps.',
     4: 'Type words and capital letters.',
@@ -1103,6 +1117,11 @@
     window.addEventListener('thinka:today', function() {
       paintLock();
       paintMyProgress();
+    });
+    // The Teacher opened or closed a week: repaint this week's lesson.
+    window.addEventListener('thinka:weeks', function() {
+      paintToday();
+      paintLock(true);
     });
   }
 

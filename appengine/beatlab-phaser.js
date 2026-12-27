@@ -112,13 +112,16 @@
       }
     }
 
+    // Live highlight: each sound remembers the program row that played it.
+    var topBlock = null;
+
     function emitGridBar(g, stepCount, barIdx) {
       var n = stepCount || 4;
       for (var s = 0; s < n; s++) {
         for (var t = 0; t < TRACKS.length; t++) {
           var tid = TRACKS[t].id;
           if (g && g[tid] && g[tid][s]) {
-            events.push({ step: stepCursor + s, bar: barIdx, inst: tid, bpm: bpm });
+            events.push({ step: stepCursor + s, bar: barIdx, inst: tid, bpm: bpm, blk: topBlock });
           }
         }
       }
@@ -130,17 +133,18 @@
       for (var i = 0; i < list.length; i++) {
         var b = list[i];
         if (!b || !b.type) continue;
+        if (depth === 0) topBlock = b;
         usedTypes[b.type] = true;
         if (b.type === 'define') {
           continue; // already collected
         } else if (b.type === 'play') {
           var inst = b.inst || 'kick';
-          events.push({ step: stepCursor, bar: Math.floor(stepCursor / 4) + 1, inst: inst, bpm: bpm });
+          events.push({ step: stepCursor, bar: Math.floor(stepCursor / 4) + 1, inst: inst, bpm: bpm, blk: topBlock });
           stepCursor += 1;
         } else if (b.type === 'play_chord') {
           var insts = b.insts || ['kick', 'bass'];
           for (var c = 0; c < insts.length; c++) {
-            events.push({ step: stepCursor, bar: Math.floor(stepCursor / 4) + 1, inst: insts[c], bpm: bpm });
+            events.push({ step: stepCursor, bar: Math.floor(stepCursor / 4) + 1, inst: insts[c], bpm: bpm, blk: topBlock });
           }
           stepCursor += 1;
         } else if (b.type === 'rest') {
@@ -654,6 +658,7 @@
     state.blocks.forEach(function(b, idx) {
       var row = document.createElement('div');
       row.className = 'bl-block';
+      if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
       row.style.setProperty('--tt-accent', accentFor(b));
       var num = document.createElement('span');
       num.className = 'tt-step-num';
@@ -706,6 +711,118 @@
   }
 
   // Level 1 guided tutorial: tap the 4 Kick drum pads, then Play Beat.
+  // "New block!" / "New rule!" explainers (match each level's palette above).
+  function chip(k) { return '#blPalette [data-add="' + k + '"]'; }
+  function blk(k, words) {
+    var d = PALETTE_DEFS[k];
+    return {b: words || (d ? d.label : k), c: d ? d.color : '#241C35'};
+  }
+  var MECHANICS = {
+    2: {badge: 'New rule!', icon: 'drum', title: 'Clap on beats 2 and 4',
+        diagram: ['Kick', '·', {b: 'Clap', c: '#FFC233'}, '·', 'Kick', '·', {b: 'Clap', c: '#FFC233'}, '= boom, clap, boom, clap!'],
+        target: null},
+    3: {badge: 'New block!', icon: 'note', title: 'Code a beat with blocks',
+        diagram: [blk('play_kick'), blk('rest'), blk('play_snare'), blk('rest'), '= a beat!'],
+        target: chip('play_kick') + ', ' + chip('rest') + ', ' + chip('play_snare'), tip: 'Start with “Kick drum”!'},
+    4: {badge: 'New block!', icon: 'repeat', title: 'Repeat 4 times',
+        diagram: [blk('repeat_4_grid', 'Repeat 4 times: play my pattern'), '=', '4 bars from 1 block!'],
+        target: chip('repeat_4_grid'), tip: 'Tap the Repeat block!'},
+    5: {badge: 'New rule!', icon: 'note', title: 'Listen, then copy',
+        diagram: [{b: '♪ Hear Groove', c: '#FFC233'}, '→', 'tap the same pads', '= copy Thinka Bot!'],
+        target: '#blHearBtn', tip: 'Tap Hear Groove first!'},
+    6: {badge: 'New rule!', icon: 'drum', title: 'A new track: Log drum',
+        diagram: [{b: 'Log drum', c: '#8B6CF6'}, 'on beats 1 and 3', '= the bass drops!'],
+        target: null},
+    7: {badge: 'New block!', icon: 'repeat', title: 'An 8-step pattern',
+        diagram: [blk('repeat_4_grid8', 'Repeat 4 times: 8-step pattern'), '=', '2 bars, 4 times!'],
+        target: chip('repeat_4_grid8'), tip: 'Tap the 8-step Repeat block!'},
+    8: {badge: 'New block!', icon: 'repeat', title: 'A repeat inside a repeat',
+        diagram: [{b: 'Repeat 2', c: '#8B6CF6'}, '[', {b: 'Repeat 2: Kick, Clap', c: '#8B6CF6'}, ']', '= 2 × 2 = 4 times!'],
+        target: chip('nested_repeat_2x2'), tip: 'Tap the double Repeat block!'},
+    9: {badge: 'New block!', icon: 'fn', title: 'Make a chorus block',
+        diagram: [blk('define_chorus', 'Make “chorus”'), '→', blk('call_chorus'), '× 2', '= 2 choruses!'],
+        target: chip('define_chorus') + ', ' + chip('call_chorus'), tip: 'Make “chorus” first!'},
+    10: {badge: 'New block!', icon: 'note', title: 'Song parts',
+        diagram: [blk('call_intro', 'intro'), '→', blk('call_verse', 'verse'), '→', blk('call_chorus', 'chorus'), '→', blk('call_chorus', 'chorus'), '= a song!'],
+        target: chip('call_intro') + ', ' + chip('call_verse'), tip: 'Start with “Play intro”!'},
+    11: {badge: 'New block!', icon: 'speed', title: 'Change the speed',
+        diagram: [blk('set_tempo_105', 'Speed 105'), blk('call_verse', 'verse'), '→', blk('set_tempo_126', 'Speed 126'), blk('call_chorus', 'chorus')],
+        target: chip('set_tempo_105') + ', ' + chip('set_tempo_126'), tip: 'Set the speed before each part'},
+    12: {badge: 'New block!', icon: 'check', title: 'If bar is 4: drum fill',
+        diagram: [{b: 'Repeat 4', c: '#8B6CF6'}, '[', 'pattern', '+', {b: 'if bar is 4: fill', c: '#8B6CF6'}, ']', '= a fill at the end!'],
+        target: chip('repeat_4_with_bar4_fill'), tip: 'Tap the Repeat + If block!'}
+  };
+
+  var BLOCK_NUDGE = {
+    3: {message: 'The 4 sounds are not in the right order yet.', tip: 'Kick drum, Quiet beat, Clap, Quiet beat (top to bottom).'},
+    4: {message: 'Your pattern did not play 4 times.', tip: 'Add “Repeat 4 times: play my pattern”.'},
+    7: {message: 'The 8-step pattern did not loop 4 times.', tip: 'Use “Repeat 4 times: play my 8-step pattern”.'},
+    8: {message: 'There is no repeat inside a repeat yet.', tip: 'Add the “Repeat 2 times: [Repeat 2 times …]” block.'},
+    9: {message: 'The chorus did not play 2 times.', tip: 'Add “Make chorus”, then “Play chorus” 2 times.'},
+    10: {message: 'The song parts are not all in order yet.', tip: 'Intro → Verse → Chorus → Chorus, top to bottom.'},
+    11: {message: 'The chorus did not speed up.', tip: 'Speed 105, Play verse, then Speed 126, Play chorus.'},
+    12: {message: 'No drum fill on bar 4 yet.', tip: 'Use “Repeat 4 times: my pattern + if bar is 4: fill”.'}
+  };
+
+  function trackLabel(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i].label;
+    return id;
+  }
+
+  function beatsList(arr) {
+    var n = arr.map(function(b) { return b + 1; });
+    return n.length === 1 ? 'beat ' + n[0] : 'beats ' + n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+  }
+
+  /** Grid levels: which pads are missing or extra? Block levels: what is missing. */
+  function nudgeFor(lv) {
+    var want = lv.targetGrid || null;
+    if (want && !BLOCK_NUDGE[lv.id]) {
+      var ids = TRACKS.map(function(t) { return t.id; });
+      for (var t = 0; t < ids.length; t++) {
+        var id = ids[t];
+        var w = want[id] || [];
+        var g = (state.grid && state.grid[id]) || [];
+        var miss = [], extra = [];
+        for (var k = 0; k < lv.steps; k++) {
+          if (w[k] && !g[k]) miss.push(k);
+          if (!w[k] && g[k]) extra.push(k);
+        }
+        if (miss.length) {
+          return {message: 'The ' + trackLabel(id) + ' row is missing a pad.', tip: 'Tap the ' + trackLabel(id) + ' pad on ' + beatsList(miss) + '.'};
+        }
+        if (extra.length) {
+          return {message: 'There is an extra ' + trackLabel(id) + ' pad.', tip: 'Tap the ' + trackLabel(id) + ' pad on ' + beatsList(extra) + ' to switch it off.'};
+        }
+      }
+    }
+    if (!state.blocks.length && BLOCK_NUDGE[lv.id]) {
+      return {message: 'There are no code blocks yet.', tip: BLOCK_NUDGE[lv.id].tip};
+    }
+    return BLOCK_NUDGE[lv.id] || {message: 'Almost! Check the goal.', tip: lv.goal};
+  }
+
+  /** When the beat has finished playing: nudge on a miss, or the win card. */
+  function finishPlay(idx, comp) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.showWinAutoAdvance || state.mode !== 'level' || state.levelIdx !== idx) return;
+    var lv = LEVELS[idx];
+    T.setRunningStep(null);
+    if (!lv.check(comp)) {
+      var nd = nudgeFor(lv);
+      var rows = document.querySelectorAll('#blProgram > .bl-block');
+      T.showFailureNudge({container: '#blProgram', stepEl: rows.length ? rows[rows.length - 1] : null,
+        message: nd.message, tip: nd.tip});
+      return;
+    }
+    var last = idx >= LEVELS.length - 1;
+    T.showWinAutoAdvance({
+      level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: 3,
+      cheer: last ? 'You beat every level! What a groove!' : 'Great groove! You solved Level ' + lv.id + '!',
+      onNext: function() { selectLevel(idx + 1); }
+    });
+  }
+
   function mountTutorial() {
     var T = root.ThinkaTutorial;
     if (!T) return;
@@ -726,6 +843,14 @@
       panel: '#blPanel',
       active: function() { return state.mode === 'level' && state.levelIdx === 0; },
       signature: function() { return JSON.stringify([state.grid, state.blocks]); },
+      level: function() { return state.mode === 'level' ? LEVELS[state.levelIdx].id : null; },
+      goalPreview: {icon: 'drum', text: 'Goal: Tap all 4 Kick drum pads'},
+      mechanics: MECHANICS,
+      program: '#blProgram',
+      stage: '.bl-stage-wrap',
+      levelNav: '#blLevels',
+      resetButtons: '#blClearBtn',
+      runButton: '#blPlayBtn',
       steps: [
         {say: function() {
            var n = kicksOn();
@@ -781,6 +906,7 @@
   function stopPlayback() {
     state.playing = false;
     state.playStep = -1;
+    if (root.ThinkaTutorial && root.ThinkaTutorial.setRunningStep) root.ThinkaTutorial.setRunningStep(null);
     if (state.playTimer) {
       clearTimeout(state.playTimer);
       state.playTimer = 0;
@@ -789,6 +915,10 @@
 
   function selectLevel(idx) {
     stopPlayback();
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.mode = 'level';
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
@@ -802,6 +932,10 @@
 
   function selectFreeStudio(kitKey) {
     stopPlayback();
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.mode = 'free';
     state.kitKey = STARTER_KITS[kitKey] ? kitKey : 'amapiano';
     var kit = STARTER_KITS[state.kitKey];
@@ -840,6 +974,10 @@
       state.playStep = stepIdx % state.steps;
       var hits = byStep[stepIdx] || [];
       var curBpm = state.bpm;
+      // Light up the program row that plays this beat.
+      if (hits.length && hits[0].blk && root.ThinkaTutorial && root.ThinkaTutorial.setRunningStep) {
+        root.ThinkaTutorial.setRunningStep(hits[0].blk, '#blProgram');
+      }
       if (hits.length) {
         curBpm = hits[0].bpm || state.bpm;
         state.botBob = 1.0;
@@ -879,7 +1017,10 @@
 
   function playAndCheck() {
     var comp = compileProgram(state.blocks, state.grid, state.bpm);
-    playEvents(comp);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.clearRunHighlights) root.ThinkaTutorial.clearRunHighlights();
+    var playMode = state.mode;
+    var playIdx = state.levelIdx;
+    playEvents(comp, function() { if (playMode === 'level') finishPlay(playIdx, comp); });
     if (state.mode === 'free') {
       setFeedback('Playing your groove at ' + state.bpm + ' beats a minute! Save to My Beats or Showcase any time.', 'pass');
       return true;

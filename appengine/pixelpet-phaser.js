@@ -253,6 +253,14 @@
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
       if (!b) continue;
+      var before = tickActs.length;
+      evalRule(b);
+      // Live highlight: the rules that did something, in order.
+      if (meta && meta.ran && tickActs.length > before) meta.ran.push(b);
+    }
+    return tickActs;
+
+    function evalRule(b) {
       if (b.type === 'action') {
         applyAction(stats, b.action, tickActs);
       } else if (b.type === 'set') {
@@ -287,7 +295,6 @@
         }
       }
     }
-    return tickActs;
   }
 
   function simulateLevel(level, blocks) {
@@ -297,7 +304,7 @@
       happy: level.init.happy,
       clean: level.init.clean
     };
-    var meta = { actions: [], eventHits: 0, minEnergy: st.energy };
+    var meta = { actions: [], eventHits: 0, minEnergy: st.energy, ran: [] };
     var history = [{ tick: 0, stats: Object.assign({}, st), acts: [], petted: false }];
     for (var t = 1; t <= level.ticks; t++) {
       st.hunger = clamp(st.hunger + level.drift.hunger, 0, 100);
@@ -313,7 +320,7 @@
     }
     var pass = !!(blocks && blocks.length > 0 && level.check(st, meta));
     var bonusStar = pass && blocks.length <= level.par;
-    return { pass: pass, bonusStar: bonusStar, finalStats: st, meta: meta, history: history };
+    return { pass: pass, bonusStar: bonusStar, finalStats: st, meta: meta, history: history, ran: meta.ran };
   }
 
   function verifyAllLevels() {
@@ -476,6 +483,7 @@
       var row = document.createElement('div');
       var cls = b.type === 'action' ? 'act' : (b.type === 'set' || b.type === 'change' ? 'var' : 'rule');
       row.className = 'pp-block pp-block--' + cls;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
 
       if (b.type === 'action') {
         row.appendChild(document.createTextNode(ACTION_LABELS[b.action] || b.action));
@@ -534,6 +542,103 @@
   }
 
   // Level 1 guided tutorial: Feed pet, Run.
+  // "New block!" / "New rule!" explainers (matches PALETTE_BY_LEVEL below).
+  var ACT = '#FF5A1F', RULE = '#8B6CF6', CTRL = '#FFC233';
+  function chip(k) { return '#ppPalette [data-add="' + k + '"]'; }
+  var MECHANICS = {
+    2: {badge: 'New rule!', icon: 'heart', title: 'Two bars to fix',
+        diagram: [{b: 'Feed pet', c: ACT}, '= hunger down', '+', {b: 'Give a bath', c: ACT}, '= clean up!'],
+        target: chip('wash'), tip: 'Pixel is muddy: tap “Give a bath”!'},
+    3: {badge: 'New block!', icon: 'repeat', title: 'Repeat times',
+        diagram: [{b: 'Repeat 2 times → Play with pet', c: CTRL}, '=', 'happy up twice!'],
+        target: chip('repeat'), tip: 'Tap “Repeat times”!'},
+    4: {badge: 'New block!', icon: 'check', title: 'If… checks every hour',
+        diagram: [{b: 'If hunger is more than 60 → Feed pet', c: RULE}, '=', 'hungry? feed!'],
+        target: chip('if'), tip: 'Tap “If… otherwise…”!'},
+    5: {badge: 'New rule!', icon: 'battery', title: 'Charge when energy is low',
+        diagram: [{b: 'If energy is less than 35 → Charge', c: RULE}, '=', 'never reaches 0!'],
+        target: chip('if'), tip: 'Use “If…” with “Charge battery”'},
+    6: {badge: 'New rule!', icon: 'check', title: 'Otherwise: one rule, two jobs',
+        diagram: [{b: 'If hunger > 50 → Feed', c: RULE}, {b: 'otherwise → Play', c: RULE}, '= food first, then fun!'],
+        target: chip('if'), tip: 'Pick an action for “otherwise” too!'},
+    7: {badge: 'New block!', icon: 'clock', title: 'Every few hours',
+        diagram: [{b: 'Every 2 hours → Feed pet', c: CTRL}, '=', 'hour 2, 4, 6, 8', '→', 'a routine!'],
+        target: chip('every'), tip: 'Tap “Every few hours…”!'},
+    8: {badge: 'New rule!', icon: 'battery', title: 'Fix It: back to front',
+        diagram: [{b: 'more than 80', c: RULE}, '→', {b: 'less than 50', c: RULE}, '= charge when it is LOW!'],
+        target: '#ppWorkspace > .pp-block:first-child select:nth-of-type(2)', tip: 'Change this to “is less than”!'},
+    9: {badge: 'New block!', icon: 'hand', title: 'When petted',
+        diagram: [{b: 'When petted → Dance', c: RULE}, '=', 'you pet Pixel', '→', 'Pixel dances!'],
+        target: chip('when'), tip: 'Tap “When petted / hungry…”!'}
+  };
+
+  // What each level needs from each bar (the same numbers as the level checks).
+  var BARS = {
+    1: {hunger: -45}, 2: {hunger: -45, clean: 60}, 3: {happy: 80}, 4: {hunger: -60}, 5: {energy: 40},
+    6: {hunger: -55, happy: 55}, 7: {hunger: -45, clean: 55}, 8: {energy: 50, hunger: -55}, 9: {happy: 85},
+    10: {hunger: -45, clean: 60, energy: 60}, 11: {hunger: -50, energy: 50, happy: 50, clean: 50},
+    12: {hunger: -45, energy: 55, happy: 55, clean: 55}
+  };
+  var BAR_FIX = {hunger: 'feed', energy: 'recharge', happy: 'play', clean: 'wash'};
+
+  /** The "do this" part of a level's fail message ("Pixel is hungry! Add …" → "Add …"). */
+  function tipOf(msg) {
+    var rest = String(msg || '').replace(/^[^!.]*[!.]\s+(?=["“A-Z])/, '');
+    return rest.length > 15 ? rest : msg;
+  }
+
+  function nudgeFor(lv, res) {
+    var st = res.finalStats;
+    var need = BARS[lv.id] || {};
+    var bad = null;
+    Object.keys(need).forEach(function(k) {
+      var n = need[k];
+      var miss = n < 0 ? st[k] - (-n) : n - st[k];
+      if (miss > 0 && (!bad || miss > bad.miss)) bad = {stat: k, miss: miss, max: n < 0, limit: Math.abs(n)};
+    });
+    if (lv.id === 5 && res.meta.minEnergy <= 0 && !bad) bad = {stat: 'energy', miss: 1, max: false, limit: 1};
+    // The rule for that bar, so we can point at it.
+    var fix = bad ? BAR_FIX[bad.stat] : null;
+    var at = false;
+    if (bad) {
+      state.blocks.forEach(function(b) {
+        if (at) return;
+        if ((b.type === 'if' && b.stat === bad.stat) || b.action === fix || b.thenAction === fix) at = b;
+      });
+    }
+    if (!bad) {
+      return {message: 'Nearly! Pixel needs the special rule for this level.', tip: tipOf(lv.failMsg), failAt: false};
+    }
+    var word = bad.stat === 'happy' ? 'Happy' : bad.stat.charAt(0).toUpperCase() + bad.stat.slice(1);
+    return {
+      message: word + ' ended at ' + Math.round(st[bad.stat]) + ', but it needs to be ' +
+          (bad.max ? bad.limit + ' or less.' : bad.limit + ' or more.'),
+      tip: tipOf(lv.failMsg),
+      failAt: at
+    };
+  }
+
+  function afterRun(lv, res) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.playRun) return;
+    var idx = state.levelIdx;
+    var last = idx >= LEVELS.length - 1;
+    var nd = res.pass ? null : nudgeFor(lv, res);
+    T.playRun({
+      container: '#ppWorkspace', steps: res.ran, pass: res.pass,
+      failAt: nd ? nd.failAt : null,
+      nudge: nd,
+      onDone: function() {
+        if (!res.pass || state.mode !== 'level' || state.levelIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonusStar ? 3 : 2,
+          cheer: last ? 'You beat every level! You are a Master Pet Keeper.' : 'Awesome! You solved Level ' + lv.id + '!',
+          onNext: function() { selectLevel(idx + 1); }
+        });
+      }
+    });
+  }
+
   function mountTutorial() {
     var T = root.ThinkaTutorial;
     if (!T) return;
@@ -543,6 +648,14 @@
       panel: '#ppPanel',
       active: function() { return state.mode === 'level' && state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
+      level: function() { return state.mode === 'level' ? LEVELS[state.levelIdx].id : null; },
+      goalPreview: {icon: 'pet', text: 'Goal: Feed Pixel so hunger drops to 45'},
+      mechanics: MECHANICS,
+      program: '#ppWorkspace',
+      stage: '.pp-stage-wrap',
+      levelNav: '#ppLevels',
+      resetButtons: '#ppResetBtn, #ppClearBtn',
+      runButton: '#ppRunBtn',
       steps: [
         {say: 'Pixel is hungry! Tap “Feed pet” to add it to your rules.',
          target: '#ppPalette [data-add="feed"]',
@@ -623,6 +736,10 @@
 
   function selectLevel(idx) {
     stopAnim();
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.mode = 'level';
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
     var lv = LEVELS[state.levelIdx];
@@ -702,6 +819,7 @@
       state.wobble = 24;
       setFeedback(lv.failMsg, 'retry');
     }
+    afterRun(lv, res);
     return res;
   }
 

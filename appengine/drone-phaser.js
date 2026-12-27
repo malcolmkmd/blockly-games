@@ -417,14 +417,21 @@
    * Evaluate the student's Blockly program for a single tick at (x, y, hasCrate).
    * Returns heading angle in degrees (0=East, 90=North, 180=West, 270=South).
    */
-  function evalWorkspaceStep(_ws, x, y, hasCrate, fallbackAngle) {
+  function evalWorkspaceStep(_ws, x, y, hasCrate, fallbackAngle, info) {
     try {
-      var code = root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '';
+      // The code keeps its 'block_id_…' arguments, so we learn which
+      // "fly at angle" block steered this tick (live run highlight).
+      var code = info && info.code != null ? info.code :
+          (root.ThinkaBlocklyJsIds ? root.ThinkaBlocklyJsIds() : (root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : ''));
       if (!code || !code.trim()) return fallbackAngle;
       var chosen = fallbackAngle;
-      var fn = new Function('heading', 'noWorm', 'getX', 'getY', code);
+      var fn = info && info.fn ? info.fn : new Function('heading', 'noWorm', 'getX', 'getY', code);
+      if (info) info.fn = fn;
       fn(
-        function(a) { chosen = Number(a); },
+        function(a, id) {
+          chosen = Number(a);
+          if (info) info.id = id ? String(id).replace(/^block_id_/, '') : null;
+        },
         function() { return !hasCrate; },
         function() { return x; },
         function() { return y; }
@@ -444,9 +451,13 @@
     var outcome = 'timeout';
     var STEP = 1.6;
     var MAX_STEPS = 140;
+    var info = {code: root.ThinkaBlocklyJsIds ? root.ThinkaBlocklyJsIds() : null, fn: null, id: null};
+    var edge = false;
 
     for (var s = 0; s < MAX_STEPS; s++) {
-      ang = evalWorkspaceStep(ws, x, y, hasCrate, ang);
+      info.id = null;
+      ang = evalWorkspaceStep(ws, x, y, hasCrate, ang, info);
+      var stepId = info.id;
       var rad = ang * Math.PI / 180;
       x += Math.cos(rad) * STEP;
       y += Math.sin(rad) * STEP;
@@ -456,8 +467,9 @@
       if (x < 3 || x > 97 || y < 3 || y > 97) {
         x = Math.max(3, Math.min(97, x));
         y = Math.max(3, Math.min(97, y));
-        frames.push({x: x, y: y, angle: ang, hasCrate: hasCrate, event: 'bump'});
+        frames.push({x: x, y: y, angle: ang, hasCrate: hasCrate, event: 'bump', id: stepId});
         outcome = 'bump';
+        edge = true;
         break;
       }
 
@@ -470,7 +482,7 @@
         }
       }
       if (hitWall) {
-        frames.push({x: x, y: y, angle: ang, hasCrate: hasCrate, event: 'bump'});
+        frames.push({x: x, y: y, angle: ang, hasCrate: hasCrate, event: 'bump', id: stepId});
         outcome = 'bump';
         break;
       }
@@ -488,16 +500,21 @@
       if (hasCrate) {
         var dp = Math.hypot(x - levelDef.pad.x, y - levelDef.pad.y);
         if (dp < 8.5) {
-          frames.push({x: levelDef.pad.x, y: levelDef.pad.y, angle: ang, hasCrate: true, event: 'win'});
+          frames.push({x: levelDef.pad.x, y: levelDef.pad.y, angle: ang, hasCrate: true, event: 'win', id: stepId});
           outcome = 'win';
           break;
         }
       }
 
-      frames.push({x: x, y: y, angle: ang, hasCrate: hasCrate, event: ev});
+      frames.push({x: x, y: y, angle: ang, hasCrate: hasCrate, event: ev, id: stepId});
     }
 
-    return {frames: frames, outcome: outcome};
+    var last = frames[frames.length - 1];
+    return {frames: frames, outcome: outcome, edge: edge, hasCrate: !!(last && last.hasCrate),
+      lastId: (function() {
+        for (var i = frames.length - 1; i >= 0; i--) if (frames[i].id) return frames[i].id;
+        return null;
+      })()};
   }
 
   function mountSkyDrone() {
@@ -549,7 +566,7 @@
         l.badge + '</button>';
     }).join('');
 
-    shell.innerHTML = '<style>#dronePhaserShell button:not(.tt-run) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#dronePhaserShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#dronePhaserShell #blockly, #dronePhaserShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
+    shell.innerHTML = '<style>#dronePhaserShell button:not(.tt-run):not([data-tt-action]) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#dronePhaserShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#dronePhaserShell #blockly, #dronePhaserShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
       '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
           '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Home</a>' +
@@ -973,14 +990,81 @@
       refreshRadarZones();
     }
 
+    var lastSim = null;
+    var lastStepId = null;
+
     function launchDrone() {
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.cancelAutoAdvance) {
+        TT.cancelAutoAdvance();
+        TT.clearRunHighlights();
+      }
       resetDrone();
       var ws = root.BlocklyInterface && root.BlocklyInterface.workspace;
       var sim = simulateFlight(ws, activeLevel);
+      lastSim = sim;
+      lastStepId = null;
+      if (TT && TT.blockly && TT.blockly.tagProgram) TT.blockly.tagProgram();
       flightFrames = sim.frames;
       flightIdx = 0;
       running = true;
       TP.sfx('click');
+    }
+
+    /** Light up the "fly at angle" block that is steering the drone now. */
+    function showStep(id) {
+      var TT = root.ThinkaTutorial;
+      if (!id || id === lastStepId || !TT || !TT.blockly) return;
+      lastStepId = id;
+      TT.blockly.runStep(id, '#drBlocklySlot');
+    }
+
+    /** Plain words: why the flight missed and what to try next. */
+    function nudgeFor(sim) {
+      var angles = 'Check the angle on the purple block: 0° is right →, 90° is up ↑, 180° is left ←, 270° is down ↓.';
+      if (sim.outcome === 'bump') {
+        return {message: sim.edge ? 'Bump! The drone flew into the edge of the map.' : 'Bump! The drone flew into a storm cloud.',
+          tip: angles};
+      }
+      if (activeLevel.crate && !sim.hasCrate) {
+        return {message: 'The drone missed the supply crate.',
+          tip: 'Point the drone at the crate first, then fly to the green pad.'};
+      }
+      return {message: 'The drone has the crate, but it missed the green pad.',
+        tip: 'After the crate, change the angle so the drone points at the pad.'};
+    }
+
+    /** Next level keeps ?lang= and every other setting; only the level changes. */
+    function nextLevelUrl(n) {
+      try {
+        var params = new URLSearchParams(location.search);
+        params.set('level', String(n));
+        return location.pathname.split('/').pop() + '?' + params.toString();
+      } catch (e) {
+        return levelHref(n);
+      }
+    }
+
+    function endFlight(outcome) {
+      var TT = root.ThinkaTutorial;
+      if (!TT || !TT.showWinAutoAdvance) return;
+      if (outcome === 'win') {
+        TT.clearRunHighlights();
+        var last = levelNum >= LEVELS.length;
+        TT.showWinAutoAdvance({
+          level: levelNum, nextLevel: last ? null : levelNum + 1, isFinal: last,
+          stars: 3,
+          cheer: last ? 'You mastered all 10 Sky Drone rescues!' : 'Rescue complete! You solved Level ' + levelNum + '!',
+          onNext: last ? null : function() { location.href = nextLevelUrl(levelNum + 1); }
+        });
+        return;
+      }
+      var sim = lastSim || {outcome: outcome};
+      if (TT.blockly) TT.blockly.highlight(null);
+      TT.setRunningStep(null);
+      var nd = nudgeFor(sim);
+      TT.showFailureNudge({stepEl: TT.blockly ? TT.blockly.svg(sim.lastId) : null,
+        container: '#drBlocklySlot', message: nd.message, tip: nd.tip});
     }
 
     function setLandscape(id) {
@@ -999,7 +1083,10 @@
     });
     document.getElementById('drRunBtn').addEventListener('click', launchDrone);
     mountLevelOneCoach(levelNum);
-    document.getElementById('drResetBtn').addEventListener('click', resetDrone);
+    document.getElementById('drResetBtn').addEventListener('click', function() {
+      if (root.ThinkaTutorial && root.ThinkaTutorial.clearRunHighlights) root.ThinkaTutorial.clearRunHighlights();
+      resetDrone();
+    });
     document.getElementById('drHintBtn').addEventListener('click', function() {
       document.getElementById('drPrompt').textContent = '💡 Tip: ' + activeLevel.hint;
     });
@@ -1067,6 +1154,7 @@
             if (running && flightFrames.length > 0) {
               flightIdx = Math.min(flightFrames.length - 1, flightIdx + 1);
               var f = flightFrames[flightIdx];
+              showStep(f.id);
               droneState.x = f.x;
               droneState.y = f.y;
               droneState.angle = f.angle;
@@ -1085,6 +1173,7 @@
                 TP.sfx('miss');
                 document.getElementById('drPrompt').textContent =
                   'Bump! The drone hit a storm or the edge. Change an angle or a number, then try again.';
+                endFlight('bump');
               } else if (f.event === 'win') {
                 running = false;
                 droneState.won = true;
@@ -1094,13 +1183,15 @@
                 var nextLv = levelNum < 10 ? levelNum + 1 : 1;
                 document.getElementById('drPrompt').textContent =
                   '🎉 Rescue complete! Level ' + levelNum + ' cleared! ' +
-                  (levelNum < 10 ? 'Click Level ' + nextLv + ' above for the next mission.' : 'You mastered all 10 Sky Drone Rescue missions!');
+                  (levelNum < 10 ? 'Level ' + nextLv + ' is next.' : 'You mastered all 10 Sky Drone Rescue missions!');
                 var pill = document.querySelector('[data-dr-level="' + levelNum + '"]');
                 if (pill) { pill.style.background = '#1FA463'; pill.style.color = '#FFFFFF'; }
+                endFlight('win');
               } else if (flightIdx >= flightFrames.length - 1) {
                 running = false;
                 document.getElementById('drPrompt').textContent =
                   'The drone ran out of battery before the pad. Change your blocks and try again!';
+                endFlight('timeout');
               }
             }
 
@@ -1140,9 +1231,62 @@
    * Level 1 coach: tap the angle on "fly at angle", type 45, Launch Drone.
    * 45° is halfway between right and up, straight through the crate.
    */
+  // "New block!" / "New rule!" cards for the levels that bring in something
+  // new (matches the toolbox in bird/src/html.js).
+  var C_FLY = '#14B8A6', C_IF = '#3FA9F5', C_CHECK = '#FFC233';
+  function flyout(type, value) {
+    var fn = function() {
+      var TT = root.ThinkaTutorial;
+      var s = TT && TT.blockly ? TT.blockly.flyoutSvg(type, value) : null;
+      return s ? [s] : [];
+    };
+    fn.fly = [type, value];
+    return fn;
+  }
+  function onCanvas(type) {
+    return function() {
+      var TT = root.ThinkaTutorial;
+      if (!TT || !TT.blockly) return [];
+      var list = TT.blockly.ofType(type);
+      var s = list.length ? TT.blockly.svg(list[0].node.id) : null;
+      return s ? [s] : [];
+    };
+  }
+  var DRONE_MECHANICS = {
+    2: {badge: 'New block!', icon: 'box', title: 'If the drone has no crate yet',
+        diagram: [{b: 'has no crate yet', c: C_CHECK}, '→', {b: 'fly at 0°', c: C_FLY}, {b: 'else', c: C_IF}, '→', {b: 'fly at 90°', c: C_FLY}],
+        target: flyout('bird_noWorm'), tip: 'Drag it into the “if” gap!'},
+    3: {badge: 'New rule!', icon: 'dial', title: 'In-between angles',
+        diagram: [{b: 'fly at 300°', c: C_FLY}, '= down and right ↘', '+', {b: 'fly at 60°', c: C_FLY}, '= up and right ↗'],
+        target: onCanvas('bird_ifElse'), tip: 'Change the angles inside “if”!'},
+    4: {badge: 'New block!', icon: 'ruler', title: 'x: how far across',
+        diagram: [{b: 'x < 80', c: C_CHECK}, '→', 'fly right →', {b: 'else', c: C_IF}, '→', 'dive down ↓'],
+        target: flyout('bird_compare', 'X'), tip: 'Drag the x check into “if”!'},
+    5: {badge: 'New block!', icon: 'ruler', title: 'y: how far up',
+        diagram: [{b: 'y > 20', c: C_CHECK}, '→', 'fly down ↓', '+', 'tap ⚙ on “if” to add else'],
+        target: flyout('bird_compare', 'Y'), tip: 'Drag the y check into “if”!'},
+    6: {badge: 'New rule!', icon: 'check', title: 'Else if: three choices',
+        diagram: [{b: 'if no crate', c: C_IF}, '→', '345°', {b: 'else if y < 80', c: C_IF}, '→', '90°', {b: 'else', c: C_IF}, '→', '180°'],
+        target: onCanvas('controls_if'), tip: 'Tap ⚙ on “if” to add “else if”!'},
+    8: {badge: 'New block!', icon: 'check', title: 'And: both must be true',
+        diagram: [{b: 'x > 50', c: C_CHECK}, 'and', {b: 'y < 50', c: C_CHECK}, '= only flies that way when both are true'],
+        target: flyout('bird_and'), tip: 'Put two checks inside “and”!'}
+  };
+
+  // Scroll the flyout so the new block is in view when its card shows.
+  Object.keys(DRONE_MECHANICS).forEach(function(k) {
+    var spec = DRONE_MECHANICS[k];
+    var fly = spec.target && spec.target.fly;
+    if (!fly) return;
+    spec.reveal = function() {
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.blockly && TT.blockly.revealFlyout) TT.blockly.revealFlyout(fly[0], fly[1]);
+    };
+  });
+
   function mountLevelOneCoach(levelNum) {
     var TT = root.ThinkaTutorial;
-    if (!TT || !TT.blockly || !TT.blockly.ready() || levelNum !== 1) return null;
+    if (!TT || !TT.blockly || !TT.blockly.ready()) return null;
     var B = TT.blockly;
     function heading() {
       var list = B.ofType('bird_heading');
@@ -1165,7 +1309,16 @@
       panel: '#drCodePanel',
       before: '#drBlocklySlot',
       stripClass: 'tt-coach--inset',
-      active: function() { return true; },
+      active: function() { return levelNum === 1; },
+      // Guided flow: goal line, "New block!" cards, run highlights, win card.
+      level: function() { return levelNum; },
+      goalPreview: {icon: 'box', text: 'Goal: Fly through the crate to the green pad'},
+      mechanics: DRONE_MECHANICS,
+      program: '#drBlocklySlot',
+      stage: '#dronePhaserStage',
+      levelNav: '#drLevelPills',
+      resetButtons: '#drResetBtn',
+      runButton: '#drRunBtn',
       steps: [
         {
           say: function() {

@@ -337,7 +337,9 @@
       ruleMissing: ruleMissing,
       blocks: blocks,
       stars: stars,
-      trace: trace
+      trace: trace,
+      // Live highlight: one program row per step (repeat / if run inside their row).
+      ran: (program || []).filter(function(p) { return !!p && p.type !== 'noop'; })
     };
   }
 
@@ -546,6 +548,7 @@
     game.program.forEach(function(step, i) {
       var row = win.document.createElement('div');
       row.className = 'bf-step' + ((step.type === 'repeat' || step.type === 'if_else') ? ' bf-step--ctrl' : '');
+      if (win.ThinkaTutorial && win.ThinkaTutorial.tagRow) win.ThinkaTutorial.tagRow(row, step);
       row.style.setProperty('--tt-accent', STEP_ACCENT[paletteKind(step.type)] || '#241C35');
       var num = win.document.createElement('span');
       num.className = 'tt-step-num';
@@ -595,6 +598,89 @@
     return '';
   }
 
+  // "New block!" / "New rule!" explainers: the block (or idea) each order brings in.
+  function chip(k) { return '#bfPalette [data-add="' + k + '"]'; }
+  var PAINT = '#FF5A1F', PART = '#14B8A6', BELT = '#1FA463', CTRL = '#8B6CF6';
+  var MECHANICS = {
+    2: {badge: 'New block!', icon: 'box', title: 'Pack in box',
+        diagram: [{b: 'Paint: teal', c: PAINT}, '→', {b: 'Pack in box', c: BELT}, '=', 'the order is ready to ship!'],
+        target: chip('pack'), tip: 'Tap “Pack in box”!'},
+    3: {badge: 'New block!', icon: 'eye', title: 'Eyes',
+        diagram: [{b: 'Paint: gold', c: PAINT}, {b: 'Eyes: star', c: PART}, {b: 'Pack in box', c: BELT}, '= a star-eyed bot!'],
+        target: chip('eyes'), tip: 'Tap “Eyes”, then pick star'},
+    4: {badge: 'New rule!', icon: 'bolt', title: 'Order matters!',
+        diagram: [{b: 'Add bolt', c: PART}, '→', {b: 'Paint', c: PAINT}, '=', 'the bolt gets painted too!'],
+        target: chip('bolt'), tip: 'Add the bolt FIRST!'},
+    6: {badge: 'New block!', icon: 'repeat', title: 'Repeat',
+        diagram: [{b: 'Repeat 3 times: Add bolt', c: CTRL}, '=', 'bolt, bolt, bolt!'],
+        target: chip('repeat'), tip: 'Tap “Repeat”!'},
+    7: {badge: 'New block!', icon: 'run', title: 'Move belt',
+        diagram: [{b: 'Repeat 3', c: CTRL}, '[', {b: 'Paint', c: PAINT}, {b: 'Sticker', c: PART}, {b: 'Move belt', c: BELT}, ']', '= 3 bots!'],
+        target: chip('move'), tip: '“Move belt” brings the next bot'},
+    8: {badge: 'New rule!', icon: 'paint', title: 'Fix It: one step is wrong',
+        diagram: [{b: 'Paint: orange', c: PAINT}, '→', {b: 'Paint: teal', c: PAINT}, '= matches the Order Card!'],
+        target: '#bfProgram > .bf-step:first-child select', tip: 'Change this paint to teal!'},
+    9: {badge: 'New block!', icon: 'check', title: 'If… otherwise…',
+        diagram: [{b: 'If teal → star', c: CTRL}, {b: 'otherwise → circle', c: CTRL}, '= each bot checked!'],
+        target: chip('if_else'), tip: 'Tap “If… otherwise…”!'},
+    11: {badge: 'New rule!', icon: 'eye', title: 'An If inside a Repeat',
+        diagram: [{b: 'Repeat 3', c: CTRL}, {b: 'If no eyes → star eyes', c: CTRL}, {b: 'Move belt', c: BELT}, '= all 3!'],
+        target: chip('repeat') + ', ' + chip('if_else'), tip: 'Repeat, then If inside it'}
+  };
+
+  // Which step type fixes which Order Card difference.
+  function stepFor(field) {
+    if (/BEFORE you paint/.test(field)) return 'paint';
+    if (/^paint it/.test(field)) return 'paint';
+    if (/bolt/.test(field)) return 'bolt';
+    if (/sticker/.test(field)) return 'sticker';
+    if (/eyes/.test(field)) return 'eyes';
+    if (/box|packed/.test(field)) return 'pack';
+    return '';
+  }
+
+  function nudgeFor(lvl, res) {
+    if (res.ruleMissing) {
+      return {message: 'The bots match, but this order wants a special block.', tip: res.ruleMissing, failAt: false};
+    }
+    var d = res.diffs[0];
+    if (!d) return {message: 'Check the Order Card!', tip: lvl.hint, failAt: false};
+    var field = d.fields[0];
+    var type = stepFor(field);
+    var at = false;
+    game.program.forEach(function(st) {
+      if (at) return;
+      if (st.type === type || ((type === 'sticker' || type === 'eyes' || type === 'pack') && st.type === 'if_else') ||
+          (type === 'bolt' && st.type === 'repeat')) at = st;
+    });
+    var many = res.bots.length > 1;
+    return {
+      message: (many ? 'Bot ' + (d.botIdx + 1) : 'The bot') + ' does not match the Order Card yet.',
+      tip: field.charAt(0).toUpperCase() + field.slice(1) + (d.fields.length > 1 ? ' (and ' + (d.fields.length - 1) + ' more fix).' : '.'),
+      failAt: at
+    };
+  }
+
+  function afterRun(lvl, res) {
+    var T = win.ThinkaTutorial;
+    if (!T || !T.playRun) return;
+    var idx = game.levelIdx;
+    var last = idx >= LEVELS.length - 1;
+    var nd = res.pass ? null : nudgeFor(lvl, res);
+    T.playRun({
+      container: '#bfProgram', steps: res.ran, pass: res.pass, stepMs: 300,
+      failAt: nd ? nd.failAt : null, nudge: nd,
+      onDone: function() {
+        if (!res.pass || game.freeBuild || game.levelIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: lvl.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.stars,
+          cheer: last ? 'You beat every order! Top factory boss!' : 'Order matched! You solved Level ' + lvl.id + '!',
+          onNext: function() { loadLevel(idx + 1, false); }
+        });
+      }
+    });
+  }
+
   // Level 1 guided tutorial: Paint (orange), Run Belt.
   function mountTutorial() {
     var T = win.ThinkaTutorial;
@@ -605,6 +691,14 @@
       panel: '#bfPanel',
       active: function() { return !game.freeBuild && game.levelIdx === 0; },
       signature: function() { return JSON.stringify(game.program); },
+      level: function() { return game.freeBuild ? null : LEVELS[game.levelIdx].id; },
+      goalPreview: {icon: 'paint', text: 'Goal: Paint one bot orange'},
+      mechanics: MECHANICS,
+      program: '#bfProgram',
+      stage: '.bf-stage-wrap',
+      levelNav: '#bfLevelDots',
+      resetButtons: '#bfResetBtn, #bfClearBtn',
+      runButton: '#bfRunBtn',
       steps: [
         {say: 'The Order Card wants an orange bot. Tap “🎨 Paint”.',
          target: '#bfPalette [data-add="paint"]',
@@ -631,6 +725,10 @@
   }
 
   function loadLevel(idx, isFree) {
+    if (win.ThinkaTutorial && win.ThinkaTutorial.cancelAutoAdvance) {
+      win.ThinkaTutorial.cancelAutoAdvance();
+      win.ThinkaTutorial.clearRunHighlights();
+    }
     game.freeBuild = !!isFree;
     game.levelIdx = isFree ? LEVELS.length - 1 : idx;
     game.diffs = [];
@@ -692,6 +790,7 @@
       setFeedback('Almost there! ' + reason + ' Look for the purple bot on the belt.', 'retry');
       if (win.ThinkaSfx && win.ThinkaSfx.oops) win.ThinkaSfx.oops();
     }
+    afterRun(lvl, res);
     return res;
   }
 

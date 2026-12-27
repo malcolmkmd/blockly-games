@@ -491,6 +491,25 @@
       burstStars(scene, W / 2, H / 2 - 20, C.fyn);
       notifyHeader();
 
+      // Guided flow: the shared win card (stars, cheer, 2.8 s countdown to
+      // the next round) replaces the old in-canvas banner, so the two never stack.
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.showWinAutoAdvance) {
+        var idx = roundIdx;
+        var last = idx >= ROUNDS.length - 1;
+        TT.clearRunHighlights();
+        cheerBot(round.shortTitle + ' complete! ' + (extraMsg || 'Awesome matching!'));
+        TT.showWinAutoAdvance({
+          level: round.num, nextLevel: last ? null : ROUNDS[idx + 1].num, isFinal: last, unit: 'Round',
+          stars: earnedStars,
+          cheer: last ? 'You finished every warm-up round! ' + (extraMsg || '') :
+            'Awesome! You finished Round ' + round.num + '!',
+          finalNote: last ? 'Every round done. Tap a round to play it again.' : null,
+          onNext: last ? null : function() { buildRound(idx + 1); }
+        });
+        return;
+      }
+
       var overlay = scene.add.container(W / 2, H / 2 + 20).setDepth(90);
       roundLayer.add(overlay);
       var shade = scene.add.rectangle(0, 0, 560, 250, C.paper1, 0.98).setStrokeStyle(5, C.fyn);
@@ -521,6 +540,13 @@
         overlay.setScale(0.82);
         scene.tweens.add({targets: overlay, scale: 1, duration: 220, ease: 'Back.easeOut'});
       }
+    }
+
+    /** Jacaranda "why + what to try" strip above the board (never red). */
+    function wrongNudge(message, tip) {
+      var TT = root.ThinkaTutorial;
+      if (!TT || !TT.showFailureNudge) return;
+      TT.showFailureNudge({panel: 'body', before: '#puzzlePhaserStage', message: message, tip: tip});
     }
 
     function clearRound() {
@@ -584,6 +610,8 @@
         cardObj.bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
         slotObj.bg.setStrokeStyle(4, C.jac);
         cheerBot('Try again! ' + cardObj.item.hint);
+        wrongNudge('The ' + cardObj.item.label + ' piece is in the wrong spot. ' + cardObj.item.hint,
+            'Tap the piece again, then tap the clue that matches it.');
         if (!TP.reduced()) {
           scene.tweens.add({
             targets: cardObj.container,
@@ -649,6 +677,8 @@
         cardObj.bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
         binObj.bg.setStrokeStyle(5, C.jac);
         cheerBot('Almost! ' + cardObj.item.hint);
+        wrongNudge(cardObj.item.label + ' went in the wrong box. ' + cardObj.item.hint,
+            'Tap the card again, then tap the other box.');
         if (!TP.reduced()) {
           scene.tweens.add({targets: cardObj.container, x: cardObj.homeX, y: cardObj.homeY, duration: 240, ease: 'Back.easeOut'});
         } else {
@@ -975,6 +1005,7 @@
                 TP.sfx('miss');
                 bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
                 cheerBot('Try again! ' + item.hint);
+                wrongNudge('Not that one! ' + item.hint, 'Tap another answer before the clock runs out.');
                 notifyHeader();
               }
             }
@@ -1004,6 +1035,10 @@
 
     function buildRound(idx) {
       if (!sceneRef) return;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+        root.ThinkaTutorial.cancelAutoAdvance();
+        root.ThinkaTutorial.clearRunHighlights();
+      }
       roundIdx = Math.max(0, Math.min(ROUNDS.length - 1, idx));
       var round = ROUNDS[roundIdx];
       clearRound();
@@ -1277,6 +1312,39 @@
       var c = v.cards.filter(function(x) { return !x.matched; })[0];
       return c ? c.rect : null;
     }
+    // A see-through box over the two sort boxes, so the "New rule!" card
+    // can spotlight them (they are drawn on the canvas).
+    var spot = document.getElementById('pzSpot');
+    if (!spot) {
+      spot = document.createElement('div');
+      spot.id = 'pzSpot';
+      spot.setAttribute('aria-hidden', 'true');
+      spot.style.cssText = 'position:fixed;pointer-events:none;border-radius:16px;z-index:5;';
+      document.body.appendChild(spot);
+    }
+    function sortBoxes() {
+      var v = view();
+      if (!v || v.mode !== 'sort') { spot.style.display = 'none'; return []; }
+      var rs = v.slots.map(function(sl) { return sl.rect; }).filter(Boolean);
+      if (!rs.length) return [];
+      var l = Math.min.apply(null, rs.map(function(r) { return r.left; }));
+      var t = Math.min.apply(null, rs.map(function(r) { return r.top; }));
+      var r = Math.max.apply(null, rs.map(function(q) { return q.left + q.width; }));
+      var b = Math.max.apply(null, rs.map(function(q) { return q.top + q.height; }));
+      spot.style.display = 'block';
+      spot.style.left = Math.round(l) + 'px';
+      spot.style.top = Math.round(t) + 'px';
+      spot.style.width = Math.round(r - l) + 'px';
+      spot.style.height = Math.round(b - t) + 'px';
+      return [spot];
+    }
+    var PUZZLE_MECHANICS = {
+      4: {badge: 'New rule!', icon: 'sort', title: 'Sort into two boxes',
+          diagram: [{i: 'eye'}, {b: 'Inputs', c: '#3FA9F5'}, 'bring things IN', '+', {i: 'sun'}, {b: 'Outputs', c: '#1FA463'}, 'send things OUT'],
+          target: sortBoxes, tip: 'Tap a card, then tap its box!'},
+      5: {badge: 'New rule!', icon: 'clock', title: 'Beat the clock',
+          diagram: [{i: 'clock'}, '45 seconds', '→', 'tap the right answer', '= bonus stars'], target: null}
+    };
     return TT.mount({
       id: 'puzzle',
       title: 'Round 1 tutorial',
@@ -1284,6 +1352,12 @@
       before: '#puzzlePhaserStage',
       stripClass: 'tt-coach--bar',
       run: false,
+      // Guided flow: goal line, "New rule!" cards, nudges, win card.
+      level: function() { var v = view(); return v ? v.roundIdx + 1 : null; },
+      goalPreview: {icon: 'star', text: 'Goal: Match each animal to its clue'},
+      mechanics: PUZZLE_MECHANICS,
+      stage: '#puzzlePhaserStage',
+      levelNav: '#puzzleRoundNav',
       active: function() {
         var v = view();
         return !!(v && v.roundIdx === 0 && v.mode === 'match' && v.cards.length);

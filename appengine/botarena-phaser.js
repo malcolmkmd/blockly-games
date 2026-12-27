@@ -258,7 +258,7 @@
           '</section>' +
         '</main>';
 
-    shell.innerHTML = '<style>#botArenaShell button:not(.tt-run) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#botArenaShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#botArenaShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#botArenaShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#botArenaShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#botArenaShell #blockly, #botArenaShell #editor { position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; height: 100% !important; visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' + headerHtml + mainHtml;
+    shell.innerHTML = '<style>#botArenaShell button:not(.tt-run):not([data-tt-action]) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#botArenaShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#botArenaShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#botArenaShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#botArenaShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#botArenaShell #blockly, #botArenaShell #editor { position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; height: 100% !important; visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' + headerHtml + mainHtml;
     document.body.appendChild(shell);
 
     if (!tourneyMode && workspaceNode) {
@@ -284,6 +284,7 @@
     var PRACTICE_PLAYER = {x: 50, y: 30};
     var PRACTICE_TARGET = {x: 50, y: 70};
     var practiceWon = false;
+    var practiceShot = null;
     // Pond units (0-100, y up) on a square centred in the arena.
     var UNIT = (Math.min(STAGE_W, STAGE_H) - 68) / 100;
     function pondToPx(x, y) {
@@ -375,10 +376,26 @@
         return;
       }
       var shot = practiceShots()[0];
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.cancelAutoAdvance) {
+        TT.cancelAutoAdvance();
+        TT.clearRunHighlights();
+      }
       if (!shot) {
         setBanner('Snap a cannon block into your plan first, then press Start Match.');
         TP.sfx('miss');
+        if (TT && TT.showFailureNudge) {
+          TT.showFailureNudge({container: '#baWorkspaceSlot', message: 'Your bot has no cannon block yet.',
+            tip: 'Drag the cannon block into your plan, then press Start Match.'});
+        }
         return;
+      }
+      // Light up the cannon block while its tag ring flies.
+      var cannonBlock = TT && TT.blockly ? TT.blockly.ofType('pond_cannon')[0] : null;
+      practiceShot = {deg: shot.deg, range: shot.range, id: cannonBlock ? cannonBlock.node.id : null};
+      if (practiceShot.id) {
+        TT.blockly.tagProgram();
+        TT.blockly.runStep(practiceShot.id, '#baWorkspaceSlot');
       }
       var rad = shot.deg * Math.PI / 180;
       bots[0].scanAngle = -shot.deg;
@@ -415,17 +432,432 @@
           setBanner('🎯 Bullseye! Your tag ring hit Target Bot. Level 1 done!');
           try { root.localStorage.setItem('pond-tutor1', extractWorkspaceCode()); } catch (e) {}
           if (root.ThinkaTutorial) root.ThinkaTutorial.win();
+          var TTw = root.ThinkaTutorial;
+          if (TTw && TTw.showWinAutoAdvance) {
+            TTw.clearRunHighlights();
+            TTw.showWinAutoAdvance({
+              level: 1, nextLevel: 2, isFinal: false, stars: 3,
+              cheer: 'Bullseye! You solved Level 1!',
+              onNext: function() {
+                var params = new URLSearchParams(location.search);
+                params.set('level', '2');
+                location.href = location.pathname.split('/').pop() + '?' + params.toString();
+              }
+            });
+          }
         } else {
           TP.sfx('miss');
           setBanner('Close! The ring landed at x ' + Math.round(land.x) + ', y ' + Math.round(land.y) +
               '. Target Bot is at x 50, y 70: straight up ↑ (90°), 40 away.');
+          var TTm = root.ThinkaTutorial;
+          if (TTm && TTm.showFailureNudge) {
+            var ps = practiceShot || {deg: 0, range: 0};
+            var wrongWay = Math.abs(((ps.deg - 90) % 360 + 540) % 360 - 180) > 6;
+            TTm.blockly.highlight(null);
+            TTm.setRunningStep(null);
+            TTm.showFailureNudge({stepEl: ps.id ? TTm.blockly.svg(ps.id) : null, container: '#baWorkspaceSlot',
+              message: wrongWay ? 'The shot missed: the cannon pointed the wrong way.' :
+                (ps.range < 40 ? 'The shot landed short of Target Bot.' : 'The shot flew past Target Bot.'),
+              tip: wrongWay ? 'Target Bot is straight up ↑: set the angle to 90°.' :
+                'Target Bot is 40 away: set the range to 40.'});
+          }
         }
       }
+    }
+
+    /* ---------- Tutor Levels 2-10: real drills (as in Classic Pond Tutor) ---------- */
+    // Pond units: 0-100, y up. Each drill has the child's bot and one other
+    // bot; the child's code runs step by step (JS-Interpreter), so loops
+    // like "while (true)" work and every block that runs lights up.
+    var DRILLS = {
+      2: {player: {x: 70, y: 50}, foe: {name: 'Target Bot', x: 20, y: 50, damage: 99, kind: 'still'}},
+      3: {player: {x: 20, y: 20}, foe: {name: 'Target Bot', x: 62.43, y: 62.43, damage: 0, kind: 'still'}},
+      4: {player: {x: 50, y: 80}, foe: {name: 'Target Bot', x: 50, y: 20, damage: 0, kind: 'still'}},
+      5: {player: {x: 90, y: 50}, foe: {name: 'Swing Bot', x: 50, y: 50, damage: 0, kind: 'swing'}},
+      6: {player: {x: 10, y: 50}, foe: {name: 'Swing Bot', x: 50, y: 50, damage: 0, kind: 'swing'}},
+      7: {player: {x: 20, y: 80}, foe: {name: 'Target Bot', x: 80, y: 20, damage: 99, kind: 'still'}},
+      8: {player: {x: 50, y: 90}, foe: {name: 'Swing Bot', x: 50, y: 10, damage: 99, kind: 'swing', lo: 44, hi: 56}},
+      9: {player: {x: 5, y: 50, damage: 99}, foe: {name: 'Target Bot', x: 95, y: 50, damage: 0, kind: 'still'}},
+      10: {player: {x: 10, y: 10, damage: 50}, foe: {name: 'Jumpy Bot', x: 40, y: 40, damage: 0, kind: 'jumpy'}}
+    };
+    var drillDef = tutor && !tourneyMode ? DRILLS[levelNum] || null : null;
+    var drill = null;        // playback of the last Start Match
+    var drillWon = false;
+    var drillWait = 0;
+    var textLevel = !hasBlocklySvg;
+
+    /** Plain JS for the child's blocks, with a marker before every block. */
+    function blocksToJs() {
+      var B = root.ThinkaTutorial && root.ThinkaTutorial.blockly;
+      var prog = B ? B.program() : [];
+      function input(node, name) { var v = node.inputs && node.inputs[name]; return v && v[0]; }
+      function expr(node) {
+        if (!node) return '0';
+        var f = node.fields || {};
+        switch (node.type) {
+          case 'pond_math_number': case 'math_number': return String(Number(f.NUM) || 0);
+          case 'pond_scan': return 'scan(' + expr(input(node, 'DEGREE')) + ')';
+          case 'pond_getX': case 'pond_loc_x': return 'getX()';
+          case 'pond_getY': case 'pond_loc_y': return 'getY()';
+          case 'pond_health': return 'health()';
+          case 'pond_speed': return 'speed()';
+          case 'logic_boolean': return f.BOOL === 'FALSE' ? 'false' : 'true';
+          case 'logic_negate': return '!(' + expr(input(node, 'BOOL')) + ')';
+          case 'logic_compare': {
+            var op = {EQ: '==', NEQ: '!=', LT: '<', LTE: '<=', GT: '>', GTE: '>='}[f.OP] || '==';
+            return '(' + expr(input(node, 'A')) + ' ' + op + ' ' + expr(input(node, 'B')) + ')';
+          }
+          case 'logic_operation':
+            return '(' + expr(input(node, 'A')) + (f.OP === 'OR' ? ' || ' : ' && ') + expr(input(node, 'B')) + ')';
+          default: return '0';
+        }
+      }
+      function stmts(list) {
+        return (list || []).map(function(node) {
+          var mark = '__step(' + JSON.stringify(node.id) + ');\n';
+          var f = node.fields || {};
+          switch (node.type) {
+            case 'pond_cannon': return mark + 'cannon(' + expr(input(node, 'DEGREE')) + ', ' + expr(input(node, 'RANGE')) + ');\n';
+            case 'pond_swim': return mark + 'swim(' + expr(input(node, 'DEGREE')) + ');\n';
+            case 'pond_stop': return mark + 'stop();\n';
+            case 'controls_whileUntil':
+              return mark + 'while (' + (f.MODE === 'UNTIL' ? '!' : '') + '(' + expr(input(node, 'BOOL')) + ')) {\n' +
+                mark + stmts(node.inputs && node.inputs.DO) + '}\n';
+            case 'controls_if': {
+              var out = mark;
+              for (var k = 0; k < 20; k++) {
+                if (!node.inputs || !(('IF' + k) in node.inputs)) {
+                  if (k === 0) out += 'if (false) {}\n';
+                  break;
+                }
+                out += (k ? ' else if (' : 'if (') + expr(input(node, 'IF' + k)) + ') {\n' + stmts(node.inputs['DO' + k]) + '}';
+              }
+              if (node.inputs && node.inputs.ELSE) out += ' else {\n' + stmts(node.inputs.ELSE) + '}';
+              return out + '\n';
+            }
+            default: return mark;
+          }
+        }).join('');
+      }
+      return prog.map(function(stack) { return stmts(stack); }).join('\n');
+    }
+
+    function angleTo(a, b) {
+      var d = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      return (d + 360) % 360;
+    }
+    function angleGap(a, b) {
+      var d = Math.abs(((a - b) % 360 + 540) % 360 - 180);
+      return d;
+    }
+
+    /** Run the drill to the end and record frames for playback. */
+    function simulateDrill(def) {
+      var p = {x: def.player.x, y: def.player.y, dmg: def.player.damage || 0, deg: 0, speed: 0, aim: 90, reload: 0};
+      var foe = {x: def.foe.x, y: def.foe.y, dmg: def.foe.damage || 0, deg: 0, speed: 0, west: false, scared: 0, lastDmg: def.foe.damage || 0};
+      var missiles = [], booms = [], frames = [], shots = [];
+      var hits = 0, curId = null, lastAction = null, finished = false, yielded = false, err = null;
+      var bumpedFoe = false;
+      var code = textLevel ? (root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '') : blocksToJs();
+      var Interp = root.Interpreter;
+      var interp = null;
+      if (!Interp) return {outcome: 'loading', frames: [], shots: []};
+      try {
+        interp = new Interp(code, function(it, g) {
+          function nat(name, fn) { it.setProperty(g, name, it.createNativeFunction(fn)); }
+          nat('__step', function(id) { curId = String(id); });
+          nat('cannon', function(deg, range) {
+            yielded = true;
+            lastAction = curId;
+            deg = Number(deg) || 0;
+            range = Math.max(0, Math.min(70, Number(range) || 0));
+            p.aim = deg;
+            if (p.reload > 0) return false;
+            p.reload = 50;
+            missiles.push({x: p.x, y: p.y, deg: deg, range: range, dist: 0});
+            shots.push({deg: deg, range: range, from: {x: p.x, y: p.y}, at: {x: foe.x, y: foe.y}});
+            return true;
+          });
+          nat('scan', function(deg) {
+            yielded = true;
+            deg = Number(deg) || 0;
+            p.aim = deg;
+            if (foe.dmg >= 100) return Infinity;
+            var d = Math.hypot(foe.x - p.x, foe.y - p.y);
+            return angleGap(angleTo(p, foe), deg) <= 7.5 ? d : Infinity;
+          });
+          nat('swim', function(deg, speed) {
+            yielded = true;
+            lastAction = curId;
+            p.deg = Number(deg) || 0;
+            p.speed = speed === undefined ? 50 : Math.max(0, Math.min(100, Number(speed) || 0));
+            p.aim = p.deg;
+          });
+          nat('drive', function(deg, speed) {
+            yielded = true;
+            p.deg = Number(deg) || 0;
+            p.speed = speed === undefined ? 50 : Math.max(0, Math.min(100, Number(speed) || 0));
+          });
+          nat('stop', function() { yielded = true; lastAction = curId; p.speed = 0; });
+          nat('getX', function() { return p.x; });
+          nat('getY', function() { return p.y; });
+          nat('loc_x', function() { return p.x; });
+          nat('loc_y', function() { return p.y; });
+          nat('damage', function() { return p.dmg; });
+          nat('health', function() { return 100 - p.dmg; });
+          nat('speed', function() { return p.speed; });
+          nat('log', function() {});
+        });
+      } catch (e) {
+        return {outcome: 'error', frames: [], shots: []};
+      }
+
+      function hurt(bot, n) { bot.dmg = Math.min(100, bot.dmg + n); }
+      var TICKS = 1500;
+      var outcome = 'timeout';
+      for (var t = 0; t < TICKS; t++) {
+        // 1. The child's code runs until it does one bot action.
+        if (!finished) {
+          yielded = false;
+          for (var k = 0; k < 400 && !yielded; k++) {
+            try {
+              if (!interp.step()) { finished = true; break; }
+            } catch (e) { err = e; finished = true; break; }
+          }
+          if (err) { outcome = 'error'; break; }
+        }
+        // 2. Bots move.
+        if (p.reload > 0) p.reload--;
+        var pv = p.speed / 100 * 0.6;
+        p.x += Math.cos(p.deg * Math.PI / 180) * pv;
+        p.y += Math.sin(p.deg * Math.PI / 180) * pv;
+        if (p.x < 0 || p.x > 100 || p.y < 0 || p.y > 100) {
+          p.x = Math.max(0, Math.min(100, p.x));
+          p.y = Math.max(0, Math.min(100, p.y));
+          if (p.speed > 0) hurt(p, 10);
+          p.speed = 0;
+        }
+        if (foe.dmg < 100) {
+          if (def.foe.kind === 'swing') {
+            if (foe.west && foe.x < (def.foe.lo || 25)) foe.west = false;
+            else if (!foe.west && foe.x > (def.foe.hi || 75)) foe.west = true;
+            foe.x += (foe.west ? -1 : 1) * 0.15;
+          } else if (def.foe.kind === 'jumpy') {
+            if (foe.dmg !== foe.lastDmg) { foe.lastDmg = foe.dmg; foe.scared = 50; }
+            if (foe.scared > 0) {
+              foe.scared--;
+              foe.x = Math.max(0, Math.min(100, foe.x + Math.cos(Math.PI / 4) * 0.4));
+              foe.y = Math.max(0, Math.min(100, foe.y + Math.sin(Math.PI / 4) * 0.4));
+            }
+          }
+        }
+        // 3. Bumping into the other bot tags both of you.
+        if (foe.dmg < 100 && Math.hypot(foe.x - p.x, foe.y - p.y) < 7) {
+          hurt(foe, 34);
+          hurt(p, 34);
+          bumpedFoe = true;
+          var back = Math.atan2(p.y - foe.y, p.x - foe.x);
+          p.x += Math.cos(back) * 3;
+          p.y += Math.sin(back) * 3;
+          p.speed = 0;
+        }
+        // 4. Tag rings fly and pop at their range.
+        for (var m = missiles.length - 1; m >= 0; m--) {
+          var ms = missiles[m];
+          var step = Math.min(2, ms.range - ms.dist);
+          ms.x += Math.cos(ms.deg * Math.PI / 180) * step;
+          ms.y += Math.sin(ms.deg * Math.PI / 180) * step;
+          ms.dist += step;
+          if (ms.dist >= ms.range - 0.001) {
+            missiles.splice(m, 1);
+            booms.push({x: ms.x, y: ms.y, life: 1});
+            var d = Math.hypot(foe.x - ms.x, foe.y - ms.y);
+            if (foe.dmg < 100 && d <= 7) {
+              hurt(foe, d <= 4 ? 34 : 20);
+              hits++;
+            }
+          }
+        }
+        if (t % 2 === 0) {
+          frames.push({px: p.x, py: p.y, aim: p.aim, pd: p.dmg, fx: foe.x, fy: foe.y, fd: foe.dmg,
+            ms: missiles.map(function(x) { return {x: x.x, y: x.y}; }), bm: booms.splice(0), id: curId});
+        }
+        if (foe.dmg >= 100) { outcome = 'win'; break; }
+        if (p.dmg >= 100) { outcome = 'tagged'; break; }
+        if (finished && !missiles.length && p.speed === 0) { outcome = 'stopped'; break; }
+      }
+      frames.push({px: p.x, py: p.y, aim: p.aim, pd: p.dmg, fx: foe.x, fy: foe.y, fd: foe.dmg, ms: [], bm: booms.splice(0), id: curId});
+      return {outcome: outcome, frames: frames, shots: shots, hits: hits, bumped: bumpedFoe,
+        failAt: lastAction || curId, foeLeft: 100 - foe.dmg, moved: Math.hypot(p.x - def.player.x, p.y - def.player.y) > 2};
+    }
+
+    /** Plain words: why the drill missed and what to try next. */
+    function drillNudge(def, res) {
+      var name = def.foe.name;
+      var dirs = '0° is right →, 90° is up ↑, 180° is left ←, 270° is down ↓.';
+      if (res.outcome === 'error') {
+        return {message: 'Thinka Bot could not read your code.', tip: 'Check the brackets ( ) and the ; at the end of each line.'};
+      }
+      if (res.outcome === 'tagged') {
+        return res.bumped ?
+          {message: 'Your bot bumped into ' + name + ' and was tagged out.', tip: 'Use “stop” before you get close, then fire the cannon.'} :
+          {message: 'Your bot was tagged out.', tip: 'Do not swim into the wall. Stop, then fire from where you are.'};
+      }
+      var swimLevel = levelNum === 7 || levelNum === 8;
+      if (swimLevel && !res.hits) {
+        var want = Math.round(angleTo(def.player, def.foe) / 5) * 5;
+        return res.moved ?
+          {message: 'Your bot swam past ' + name + '.', tip: 'Point “swim” straight at it: try ' + want + '°. ' + dirs} :
+          {message: 'Your bot did not swim yet.', tip: 'Use “swim” and point it at ' + name + ' (' + want + '°).'};
+      }
+      if (!res.shots.length) {
+        return {message: 'Your bot did not fire a tag ring yet.', tip: 'Add a cannon block, then press Start Match.'};
+      }
+      if (!res.hits) {
+        var s = res.shots[0];
+        var wantDeg = angleTo(s.from, s.at);
+        var wantRange = Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y);
+        if (angleGap(wantDeg, s.deg) > 6) {
+          return {message: 'The shot missed: the cannon pointed the wrong way.',
+            tip: name + ' is at about ' + Math.round(wantDeg / 5) * 5 + '°. ' + dirs};
+        }
+        if (def.foe.kind !== 'still' && levelNum >= 5) {
+          return {message: 'The shot missed: ' + name + ' moved away.', tip: 'Let scan find the distance: use scan as the range.'};
+        }
+        return s.range < wantRange ?
+          {message: 'The shot landed short of ' + name + '.', tip: 'Make the range bigger: it is about ' + Math.round(wantRange) + ' away.'} :
+          {message: 'The shot flew past ' + name + '.', tip: 'Make the range smaller: it is about ' + Math.round(wantRange) + ' away.'};
+      }
+      return {message: 'You tagged ' + name + ' ' + res.hits + (res.hits === 1 ? ' time' : ' times') + ', but it still has shields.',
+        tip: levelNum >= 3 ? 'Put the cannon inside “repeat while true” so it keeps firing.' : 'Fire again, or aim right at the middle of it.'};
+    }
+
+    function drillNextUrl(n) {
+      try {
+        var params = new URLSearchParams(location.search);
+        params.set('level', String(n));
+        return location.pathname.split('/').pop() + '?' + params.toString();
+      } catch (e) {
+        return levelHref(n);
+      }
+    }
+
+    function drillBots(px, py, pd, aim, fx, fy, fd) {
+      var a = pondToPx(px, py), b = pondToPx(fx, fy);
+      return [
+        {id: 'local-player', name: getSignedInStudentName(), isAI: false, still: true, color: BOT_COLORS[0],
+          x: a.x, y: a.y, vx: 0, vy: 0, scanAngle: -aim, shield: 100 - pd, cooldown: 0, phase: 0},
+        {id: 'target', name: drillDef.foe.name, isAI: true, still: true, color: BOT_COLORS[2],
+          x: b.x, y: b.y, vx: 0, vy: 0, scanAngle: 90, shield: 100 - fd, cooldown: 0, phase: 0}
+      ];
+    }
+
+    function initDrill(fire) {
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.cancelAutoAdvance) {
+        TT.cancelAutoAdvance();
+        TT.clearRunHighlights();
+      }
+      rings = [];
+      sparks = [];
+      winnerName = null;
+      drillWon = false;
+      drill = null;
+      var def = drillDef;
+      bots = drillBots(def.player.x, def.player.y, def.player.damage || 0, 90, def.foe.x, def.foe.y, def.foe.damage || 0);
+      matchRunning = false;
+      renderScoreboard();
+      if (!fire) {
+        setBanner('🎯 Level ' + levelNum + ': tag out ' + def.foe.name + ', then press Start Match.');
+        return;
+      }
+      var res = simulateDrill(def);
+      if (res.outcome === 'loading') {
+        // The step-by-step code runner loads just after the page; start as
+        // soon as it is here.
+        setBanner('Getting the arena ready…');
+        drillWait = (drillWait || 0) + 1;
+        if (drillWait < 40) setTimeout(function() { initDrill(true); }, 150);
+        return;
+      }
+      drillWait = 0;
+      if (TT && TT.blockly && !textLevel && TT.blockly.tagProgram) TT.blockly.tagProgram();
+      // Long matches play faster, so a run never drags on past ~6 seconds.
+      drill = {res: res, idx: 0, per: Math.max(1, Math.ceil(res.frames.length / 360)), lastId: null, lastPd: -1, lastFd: -1};
+      matchRunning = true;
+      setBanner('⚡ Your bot is running your plan!');
+    }
+
+    function stepDrill() {
+      var d = drill;
+      if (!d) return;
+      var frames = d.res.frames;
+      var from = d.idx;
+      d.idx = Math.min(frames.length - 1, d.idx + d.per);
+      var f = frames[d.idx];
+      if (f) {
+        bots = drillBots(f.px, f.py, f.pd, f.aim, f.fx, f.fy, f.fd);
+        rings = f.ms.map(function(m) { var q = pondToPx(m.x, m.y); return {x: q.x, y: q.y, color: BOT_COLORS[0].hex}; });
+        // Pops from every frame we skipped over still show.
+        for (var i = from + 1; i <= d.idx; i++) {
+          frames[i].bm.forEach(function(b) { var q = pondToPx(b.x, b.y); sparks.push({x: q.x, y: q.y, color: BOT_COLORS[0].hex, life: 1}); });
+        }
+        if (f.pd !== d.lastPd || f.fd !== d.lastFd) {
+          d.lastPd = f.pd;
+          d.lastFd = f.fd;
+          renderScoreboard();
+        }
+        var TT = root.ThinkaTutorial;
+        if (f.id && f.id !== d.lastId && !textLevel && TT && TT.blockly) {
+          d.lastId = f.id;
+          TT.blockly.runStep(f.id, '#baWorkspaceSlot');
+        }
+      }
+      if (d.idx >= frames.length - 1) {
+        matchRunning = false;
+        drill = null;
+        endDrill(d.res);
+      }
+    }
+
+    function endDrill(res) {
+      var TT = root.ThinkaTutorial;
+      var def = drillDef;
+      if (res.outcome === 'win') {
+        drillWon = true;
+        TP.sfx('win');
+        setBanner('🏆 ' + def.foe.name + ' is tagged out! Level ' + levelNum + ' done!');
+        try { root.localStorage.setItem('pond-tutor' + levelNum, extractWorkspaceCode()); } catch (e) {}
+        var pill = document.querySelector('[data-ba-level="' + levelNum + '"]');
+        if (pill) { pill.style.background = '#1FA463'; pill.style.color = '#FFFFFF'; }
+        if (!TT || !TT.showWinAutoAdvance) return;
+        TT.clearRunHighlights();
+        var last = levelNum >= 10;
+        TT.showWinAutoAdvance({
+          level: levelNum, nextLevel: last ? null : levelNum + 1, isFinal: last,
+          stars: 3,
+          cheer: last ? 'You finished Bot Arena Tutor! Your bot is ready for the arena.' : 'Tagged out! You solved Level ' + levelNum + '!',
+          onNext: last ? null : function() { location.href = drillNextUrl(levelNum + 1); }
+        });
+        return;
+      }
+      TP.sfx('miss');
+      var nd = drillNudge(def, res);
+      setBanner(nd.message);
+      if (!TT || !TT.showFailureNudge) return;
+      if (TT.blockly) TT.blockly.highlight(null);
+      TT.setRunningStep(null);
+      TT.showFailureNudge({stepEl: !textLevel && TT.blockly ? TT.blockly.svg(res.failAt) : null,
+        container: '#baWorkspaceSlot', message: nd.message, tip: nd.tip});
     }
 
     function initMatch() {
       if (practice) {
         initPractice(ready);
+        return;
+      }
+      if (drillDef) {
+        initDrill(ready);
         return;
       }
       rings = [];
@@ -630,6 +1062,7 @@
     });
     document.getElementById('baResetBtn').addEventListener('click', function() {
       if (practice) initPractice(false);
+      else if (drillDef) initDrill(false);
       else initMatch();
       TP.sfx('click');
     });
@@ -681,7 +1114,9 @@
             if (!tourneyMode && root.ThinkaBlocklyBridge && root.ThinkaBlocklyBridge.getCode && root.ThinkaBlocklyBridge.setCode) {
               try {
                 var curXml = root.ThinkaBlocklyBridge.getCode() || '';
-                if (curXml.indexOf('<block') === -1) {
+                // Only a Blockly workspace with no blocks gets the starter
+                // (JavaScript levels keep their own typed starter).
+                if (hasBlocklySvg && /^\s*<xml/.test(curXml) && curXml.indexOf('<block') === -1) {
                   root.ThinkaBlocklyBridge.setCode('<xml><block type="controls_whileUntil" x="28" y="24"><field name="MODE">WHILE</field><value name="BOOL"><block type="logic_boolean"><field name="BOOL">TRUE</field></block></value><statement name="DO"><block type="pond_swim"><value name="DEGREE"><shadow type="pond_math_number"><mutation angle_field="true"></mutation><field name="NUM">90</field></shadow></value><next><block type="pond_cannon"><value name="DEGREE"><shadow type="pond_math_number"><mutation angle_field="true"></mutation><field name="NUM">45</field></shadow></value><value name="RANGE"><shadow type="pond_math_number"><mutation angle_field="false"></mutation><field name="NUM">65</field></shadow></value></block></next></block></statement></block></xml>');
                 }
               } catch (e) {}
@@ -698,6 +1133,8 @@
             var dt = Math.min(0.05, (delta || 16) / 1000);
             if (practice) {
               if (matchRunning) stepPractice(dt);
+            } else if (drillDef) {
+              if (matchRunning) stepDrill();
             } else if (matchRunning) {
               stepSimulation(dt);
             }
@@ -728,7 +1165,11 @@
             rosterCount: getTournamentRoster().length,
             winner: winnerName,
             practice: practice,
-            practiceWon: practiceWon
+            practiceWon: practiceWon,
+            level: levelNum,
+            drill: !!drillDef,
+            drillWon: drillWon,
+            running: matchRunning
           };
         }
       };
@@ -744,9 +1185,76 @@
    * Bot Arena Tutor Level 1 coach: set the cannon to angle 90 (straight up)
    * and range 40, then Start Match to tag Target Bot.
    */
+  // "New block!" / "New rule!" cards (matches pond/tutor/src/html.js).
+  // Odd levels are blocks; even levels type the same idea as JavaScript.
+  var C_POND = '#8B6CF6', C_LOOP = '#14B8A6', C_IF = '#3FA9F5';
+  function inCategory(name, type) {
+    var fn = function() {
+      var TT = root.ThinkaTutorial;
+      if (!TT || !TT.blockly) return [];
+      var out = [];
+      var s = TT.blockly.flyoutSvg(type);
+      if (s) out.push(s);
+      var row = TT.blockly.category(name);
+      if (row) out.push(row);
+      return out;
+    };
+    fn.cat = [name, type];
+    return fn;
+  }
+  /** "Show me": open the block's toolbox category, then scroll to the block. */
+  function wireCategorySpecs(specs) {
+    Object.keys(specs).forEach(function(k) {
+      var spec = specs[k];
+      var cat = spec.target && spec.target.cat;
+      if (!cat) return;
+      spec.reveal = function(why) {
+        var TT = root.ThinkaTutorial;
+        if (!TT || !TT.blockly) return;
+        if (why === 'hint' && !TT.blockly.flyoutSvg(cat[1])) {
+          var row = TT.blockly.category(cat[0]);
+          if (row) row.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        }
+        TT.blockly.revealFlyout(cat[1]);
+      };
+    });
+    return specs;
+  }
+  var ARENA_MECHANICS = {
+    2: {badge: 'New rule!', icon: 'letter', title: 'Type the cannon as code',
+        diagram: [{b: 'cannon(180, 50);', c: C_POND}, '=', 'the cannon block, typed: angle, then range'], target: null},
+    3: {badge: 'New block!', icon: 'repeat', title: 'Repeat while true',
+        diagram: [{b: 'while (true)', c: C_LOOP}, '+', {b: 'cannon(45, 60);', c: C_POND}, '= keeps firing, again and again'],
+        target: inCategory('Loops', 'controls_whileUntil'), tip: 'Put the cannon inside the loop!'},
+    4: {badge: 'New rule!', icon: 'letter', title: 'Type the loop as code',
+        diagram: [{b: 'while (true) {', c: C_LOOP}, {b: 'cannon(270, 60);', c: C_POND}, {b: '}', c: C_LOOP}, '= fire again and again'],
+        target: null},
+    5: {badge: 'New block!', icon: 'eye', title: 'scan: how far away?',
+        diagram: [{b: 'scan(180)', c: C_POND}, '→', 'the distance to the bot it sees', '→', {b: 'cannon(180, scan(180));', c: C_POND}],
+        target: inCategory('Pond', 'pond_scan'), tip: 'Drop scan into the range gap!'},
+    6: {badge: 'New rule!', icon: 'letter', title: 'Type scan as code',
+        diagram: [{b: 'cannon(0, scan(0));', c: C_POND}, '= fire as far as the radar sees'], target: null},
+    7: {badge: 'New block!', icon: 'run', title: 'swim: move your bot',
+        diagram: [{b: 'swim(315);', c: C_POND}, '→', 'swims down and right ↘', '= bump into Target Bot'],
+        target: inCategory('Pond', 'pond_swim'), tip: 'Pick the angle that points at Target Bot!'},
+    8: {badge: 'New rule!', icon: 'letter', title: 'Type swim as code',
+        diagram: [{b: 'swim(270);', c: C_POND}, '= swim straight down ↓'], target: null},
+    9: {badge: 'New block!', icon: 'check', title: 'If + getX + stop',
+        diagram: [{b: 'if getX() < 50', c: C_IF}, '→', {b: 'swim(0)', c: C_POND}, {b: 'else', c: C_IF}, '→', {b: 'stop()', c: C_POND}, '+', 'fire'],
+        target: inCategory('Logic', 'controls_if'), tip: 'Stop before you get too close!'},
+    10: {badge: 'New rule!', icon: 'spark', title: 'Jumpy Bot runs when tagged',
+        diagram: [{b: 'scan', c: C_POND}, '+', {b: 'cannon', c: C_POND}, '+', {b: 'swim', c: C_POND}, '= find it, chase it, tag it'], target: null}
+  };
+
+  wireCategorySpecs(ARENA_MECHANICS);
+
   function mountLevelOneCoach(levelNum) {
     var TT = root.ThinkaTutorial;
-    if (!TT || !TT.blockly || !TT.blockly.ready() || levelNum !== 1) return null;
+    if (!TT) return null;
+    // JavaScript levels have no Blockly workspace: the coach still shows the
+    // "New rule!" card, the failure nudge and the win card.
+    var hasBlocks = !!(TT.blockly && TT.blockly.ready());
+    if (!hasBlocks && levelNum === 1) return null;
     var B = TT.blockly;
     function cannon() {
       var list = B.ofType('pond_cannon');
@@ -768,7 +1276,16 @@
       panel: '#baCodePanel',
       before: '#baWorkspaceSlot',
       stripClass: 'tt-coach--inset',
-      active: function() { return true; },
+      active: function() { return levelNum === 1; },
+      // Guided flow: goal line, "New block!" cards, run highlights, win card.
+      level: function() { return levelNum; },
+      goalPreview: {icon: 'spark', text: 'Goal: Tag Target Bot with one tag ring'},
+      mechanics: ARENA_MECHANICS,
+      program: '#baWorkspaceSlot',
+      stage: '#botArenaPhaserStage',
+      levelNav: '[data-ba-level]',
+      resetButtons: '#baResetBtn',
+      runButton: '#baStartBtn',
       steps: [
         {
           say: function() { return 'Tap the ' + shown('DEGREE', 0) + '° on the cannon block. Target Bot is straight up ↑ from your bot.'; },
@@ -801,9 +1318,11 @@
       ],
       run: {target: '#baStartBtn', say: 'Awesome! Now press Start Match to fire your tag ring!'},
       next: {target: '[data-ba-level="2"]', say: '🎉 You did it! Bullseye on Target Bot. Tap Level 2 when you are ready.'},
-      signature: function() { return JSON.stringify(B.program()); }
+      signature: function() {
+        return hasBlocks ? JSON.stringify(B.program()) : (root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '');
+      }
     });
-    B.watch(coach, '#baWorkspaceSlot');
+    if (hasBlocks) B.watch(coach, '#baWorkspaceSlot');
     return coach;
   }
 

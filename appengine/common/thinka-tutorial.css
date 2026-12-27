@@ -190,3 +190,291 @@ button.tt-run.tt-run--go::before { content: '▶'; font-size: 10px; padding-left
 body.tt-coach-on #dialog,
 body.tt-coach-on #dialogShadow,
 body.tt-coach-on #dialogBorder { display: none !important; }
+
+/* =====================================================================
+ * Guided flow (Rodocodo-style): goal preview, "New block!" explainers,
+ * live run highlights, jacaranda failure nudges, and the win card.
+ * Misses are jacaranda #8B6CF6, never red. Nothing here moves the layout.
+ * ===================================================================== */
+
+.tt-ico { display: inline-block; flex: 0 0 auto; vertical-align: -3px; overflow: visible; }
+
+/* ---------- Level 1: one-line goal preview inside the coach strip ---------- */
+.tt-coach-top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 1px; min-width: 0; }
+.tt-coach-top .tt-coach-kicker { flex: 0 0 auto; max-width: 100%; }
+.tt-coach-goal {
+  display: inline-flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0;
+  font-size: 11.5px; font-weight: 800; line-height: 1.2; color: #0E6F65;
+}
+.tt-coach-goal[hidden] { display: none !important; }
+.tt-coach-goal .tt-ico { width: 14px; height: 14px; }
+
+/* ---------- Bouncing hand inside the "Tap here!" pointer ---------- */
+.tt-pointer { display: inline-flex; align-items: center; gap: 4px; }
+.tt-pointer-hand {
+  display: inline-block; font-size: 14px; line-height: 1;
+  animation: tt-hand-bounce 0.8s ease-in-out infinite;
+}
+@keyframes tt-hand-bounce {
+  0%, 100% { transform: translateY(-1px); }
+  50% { transform: translateY(2px); }
+}
+.tt-pointer.is-below .tt-pointer-hand { animation-name: tt-hand-bounce-up; }
+.tt-pointer.is-right .tt-pointer-hand { animation-name: tt-hand-bounce-left; }
+@keyframes tt-hand-bounce-up {
+  0%, 100% { transform: translateY(1px); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes tt-hand-bounce-left {
+  0%, 100% { transform: translateX(1px); }
+  50% { transform: translateX(-2px); }
+}
+
+/* ---------- "New block!" / "New rule!" micro-explainer (coach slot) ---------- */
+.tt-mech {
+  /* Row 1: badge · title · Show me · ×   Row 2: the mini picture, full width. */
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "badge title show x" "dg dg dg dg";
+  align-items: center; column-gap: 7px; row-gap: 3px; flex: 0 0 auto;
+  min-height: 44px; padding: 4px 7px 5px 8px; box-sizing: border-box;
+  background: #FFFFFF; color: #241C35;
+  border: 2px solid #241C35; border-left: 7px solid #FF5A1F; border-radius: 12px;
+  box-shadow: 0 3px 0 #241C35;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  animation: tt-mech-in 0.28s ease-out both;
+}
+.tt-mech[hidden] { display: none !important; }
+/* While a card shows, the palette (which scrolls) gives up its height so the
+   program area keeps its room. */
+body.tt-mech-on .tt-palette, body.tt-nudge-on .tt-palette {
+  max-height: calc(var(--tt-palette-max, 40vh) - 74px);
+  grid-auto-rows: max-content;   /* rows keep their full height and scroll */
+}
+body.tt-mech-on.tt-nudge-on .tt-palette { max-height: calc(var(--tt-palette-max, 40vh) - 140px); }
+.tt-mech.is-rule { border-left-color: #14B8A6; }
+@keyframes tt-mech-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.tt-mech-badge {
+  grid-area: badge; flex: 0 0 auto; padding: 2px 8px; border-radius: 999px;
+  background: #FF5A1F; color: #FFFFFF; border: 2px solid #241C35;
+  font-size: 11.5px; font-weight: 800; line-height: 1.1; white-space: nowrap;
+}
+.tt-mech.is-rule .tt-mech-badge { background: #14B8A6; color: #241C35; }
+.tt-mech-body { display: contents; }
+.tt-mech-title {
+  grid-area: title; display: flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: 13.5px; font-weight: 800; line-height: 1.2;
+}
+.tt-mech-diagram {
+  grid-area: dg; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px;
+  font-size: 12px; font-weight: 700; line-height: 1.25; color: #3B3150;
+}
+.tt-dg-block {
+  display: inline-flex; align-items: center; padding: 0 5px; min-height: 19px; box-sizing: border-box;
+  background: #FFFFFF; color: #241C35; border: 1.5px solid #241C35;
+  border-left: 4px solid var(--tt-accent, #FF5A1F); border-radius: 6px;
+  font-size: 11px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+}
+.tt-dg-op { font-size: 14px; font-weight: 800; color: #FF5A1F; line-height: 1; }
+.tt-dg-text { font-weight: 800; color: #241C35; }
+.tt-dg-ico { display: inline-flex; }
+.tt-mech-show {
+  grid-area: show; margin: 0; min-height: 28px; padding: 3px 10px;
+  background: #FFC233; color: #241C35; border: 2px solid #241C35; border-radius: 999px;
+  box-shadow: 0 2px 0 #241C35; cursor: pointer;
+  font-family: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.1; white-space: nowrap;
+}
+.tt-mech-show[hidden] { display: none !important; }
+.tt-mech-show::before { content: '👆'; margin-right: 4px; }
+.tt-mech-show:active { transform: translateY(1px); box-shadow: 0 1px 0 #241C35; }
+.tt-mech-x { grid-area: x; }
+.tt-mech-x, .tt-nudge-x {
+  flex: 0 0 auto; margin: 0; width: 26px; height: 26px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #FBF6EC; color: #241C35; border: 2px solid #241C35; border-radius: 8px;
+  font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.tt-mech-show:focus-visible, .tt-mech-x:focus-visible, .tt-nudge-x:focus-visible,
+.tt-win-btn:focus-visible { outline: 3px solid #FFC233; outline-offset: 2px; }
+
+/* Orange spotlight on the new block in the palette. */
+.tt-spotlight {
+  outline: 3px solid #FF5A1F !important; outline-offset: 2px;
+  animation: tt-spot 1.3s ease-in-out infinite;
+  position: relative; z-index: 2;
+}
+.tt-spotlight--hint { outline-color: #FFC233 !important; animation-duration: 0.8s; }
+@keyframes tt-spot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.55), 0 3px 0 #241C35; }
+  50% { box-shadow: 0 0 0 6px rgba(255, 90, 31, 0.18), 0 3px 0 #241C35; }
+}
+
+/* "Show me" hand + words, pointing at the new block. */
+.tt-hint-hand {
+  position: fixed; z-index: 9001; pointer-events: none; box-sizing: border-box;
+  left: 0; top: 0; padding: 4px 11px 4px 7px;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  background: #241C35; color: #FFFFFF; border: 2px solid #241C35; border-radius: 999px;
+  box-shadow: 0 3px 0 #FFC233;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  font-size: 12.5px; font-weight: 800; line-height: 1.1;
+  animation: tt-bob 0.9s ease-in-out infinite;
+}
+.tt-hint-hand[hidden] { display: none !important; }
+.tt-hint-hand-ico { font-size: 15px; line-height: 1; animation: tt-hand-bounce 0.7s ease-in-out infinite; }
+.tt-hint-hand.is-below .tt-hint-hand-ico { animation-name: tt-hand-bounce-up; }
+.tt-hint-hand::after {
+  content: ''; position: absolute; left: var(--tt-arrow-x, 50%); bottom: -8px; margin-left: -7px;
+  border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 8px solid #241C35;
+}
+.tt-hint-hand.is-below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 8px solid #241C35; }
+
+/* ---------- Live run: the block running now, and where it stopped ---------- */
+.is-running-step {
+  outline: 3px solid #FFC233 !important; outline-offset: 1px;
+  background-image: linear-gradient(rgba(255, 194, 51, 0.22), rgba(255, 194, 51, 0.22)) !important;
+  animation: tt-run-glow 0.55s ease-in-out infinite alternate;
+}
+@keyframes tt-run-glow {
+  from { box-shadow: 0 0 0 2px rgba(255, 194, 51, 0.6), 0 2px 0 #241C35; }
+  to { box-shadow: 0 0 0 7px rgba(255, 140, 40, 0.28), 0 2px 0 #241C35; }
+}
+.is-failed-step {
+  outline: 3px solid #8B6CF6 !important; outline-offset: 1px;
+  background-image: linear-gradient(rgba(139, 108, 246, 0.14), rgba(139, 108, 246, 0.14)) !important;
+  box-shadow: 0 0 0 5px rgba(139, 108, 246, 0.25), 0 2px 0 #241C35;
+}
+
+/* Blockly blocks are SVG groups: outlines do not draw there, so the block's
+   own shape gets a warm sun/orange glow (running) or a jacaranda edge
+   (where it stopped). Only the block's own path, never the blocks inside.
+   The body.thinka-blocks copies outrank the selected-block ember stroke. */
+g.is-running-step > .blocklyPath,
+body.thinka-blocks g.is-running-step > .blocklyPath {
+  stroke: #FF8C28 !important; stroke-width: 4px !important;
+  filter: drop-shadow(0 0 5px rgba(255, 194, 51, 0.95));
+  animation: tt-run-glow-svg 0.55s ease-in-out infinite alternate;
+}
+@keyframes tt-run-glow-svg {
+  from { stroke-width: 3px; }
+  to { stroke-width: 5px; }
+}
+g.is-failed-step > .blocklyPath,
+body.thinka-blocks g.is-failed-step > .blocklyPath {
+  stroke: #8B6CF6 !important; stroke-width: 4px !important;
+  filter: drop-shadow(0 0 4px rgba(139, 108, 246, 0.8));
+}
+g.tt-spotlight > .blocklyPath,
+body.thinka-blocks g.tt-spotlight > .blocklyPath {
+  stroke: #FF5A1F !important; stroke-width: 3.5px !important;
+  animation: tt-spot-svg 1.3s ease-in-out infinite;
+}
+g.tt-spotlight--hint > .blocklyPath,
+body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: #FFC233 !important; animation-duration: 0.8s; }
+@keyframes tt-spot-svg {
+  0%, 100% { stroke-width: 3px; }
+  50% { stroke-width: 6px; }
+}
+/* Toolbox category chip holding the new block. */
+.blocklyTreeRow.tt-spotlight { border-radius: 10px; }
+
+/* ---------- Failure nudge: why it missed + what to try next ---------- */
+.tt-nudge {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  min-height: 44px; padding: 5px 8px; box-sizing: border-box;
+  background: #EFE9FF; color: #241C35;
+  border: 2px solid #8B6CF6; border-radius: 12px; box-shadow: 0 3px 0 #8B6CF6;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  animation: tt-mech-in 0.25s ease-out both;
+}
+.tt-nudge[hidden] { display: none !important; }
+.tt-nudge-bot {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #8B6CF6; border: 2px solid #241C35; font-size: 16px; line-height: 1;
+}
+.tt-nudge-body { flex: 1 1 auto; min-width: 0; }
+.tt-nudge-title { font-size: 13px; font-weight: 800; line-height: 1.25; }
+.tt-nudge-tip { font-size: 12.5px; font-weight: 700; line-height: 1.25; color: #3B2F5C; }
+.tt-nudge-tip[hidden] { display: none !important; }
+
+/* ---------- Win card: stars, cheer, countdown, Next level / Replay ---------- */
+.tt-win {
+  position: fixed; z-index: 8985; left: 0; top: 0; box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  background: #FFFFFF; color: #241C35;
+  border: 3px solid #241C35; border-radius: 16px; box-shadow: 0 5px 0 #241C35;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  animation: tt-win-in 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.tt-win[hidden] { display: none !important; }
+.tt-win.is-final { background: #FFF4D6; }
+@keyframes tt-win-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.tt-win-stars { display: flex; gap: 1px; flex: 0 0 auto; }
+.tt-win-star path { fill: #EDE7DA; stroke: #241C35; stroke-width: 1.6; }
+.tt-win-star.is-on path { fill: #FFC233; }
+.tt-win-star.is-on { animation: tt-star-pop 0.5s ease-out both; }
+.tt-win-star.is-on:nth-child(2) { animation-delay: 0.1s; }
+.tt-win-star.is-on:nth-child(3) { animation-delay: 0.2s; }
+@keyframes tt-star-pop {
+  0% { transform: scale(0.3) rotate(-20deg); }
+  70% { transform: scale(1.18) rotate(6deg); }
+  100% { transform: none; }
+}
+.tt-win-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tt-win-cheer {
+  font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
+  font-size: 16.5px; font-weight: 800; line-height: 1.2;
+}
+.tt-win-count { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tt-win-bar {
+  flex: 1 1 auto; min-width: 50px; height: 9px; border-radius: 999px; overflow: hidden;
+  background: #F1E9D8; border: 1.5px solid #241C35;
+}
+.tt-win-bar[hidden] { display: none !important; }
+.tt-win-fill {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, #FFC233, #FF5A1F);
+}
+.tt-win-text { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: #5B5170; white-space: nowrap; }
+.tt-win-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.tt-win-btn {
+  margin: 0; min-height: 40px; padding: 6px 13px;
+  background: #FFFFFF; color: #241C35; border: 2px solid #241C35; border-radius: 11px;
+  box-shadow: 0 3px 0 #241C35; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1.1; white-space: nowrap;
+}
+.tt-win-btn[hidden] { display: none !important; }
+.tt-win-btn--next { background: #1FA463; color: #FFFFFF; }
+.tt-win-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #241C35; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-pointer-hand, .tt-hint-hand, .tt-hint-hand-ico, .tt-spotlight, .tt-mech, .tt-nudge,
+  .is-running-step, .tt-win, .tt-win-star,
+  g.is-running-step > .blocklyPath, g.tt-spotlight > .blocklyPath { animation: none !important; }
+}
+/* Blockly pages paint every button ember and 48px tall with !important
+   (common/thinka-blockly.css); the coach's own small buttons keep their look. */
+body.thinka-blocks .tt-mech button.tt-mech-show {
+  background: #FFC233 !important; color: #241C35 !important; border: 2px solid #241C35 !important;
+  border-radius: 999px !important; box-shadow: 0 2px 0 #241C35 !important; min-height: 28px !important;
+}
+body.thinka-blocks .tt-mech button.tt-mech-x, body.thinka-blocks .tt-nudge button.tt-nudge-x {
+  background: #FBF6EC !important; color: #241C35 !important; border: 2px solid #241C35 !important;
+  border-radius: 8px !important; box-shadow: none !important; min-height: 0 !important; padding: 0 !important;
+}
+body.thinka-blocks .tt-win button.tt-win-btn {
+  background: #FFFFFF !important; color: #241C35 !important; border: 2px solid #241C35 !important;
+  border-radius: 11px !important; box-shadow: 0 3px 0 #241C35 !important; min-height: 40px !important;
+}
+body.thinka-blocks .tt-win button.tt-win-btn--next { background: #1FA463 !important; color: #FFFFFF !important; }
+
+/* Blockly games + Puzzle: the card / nudge sits in the coach slot, inset
+   like the strip beside it. */
+.tt-coach--inset ~ .tt-mech, .tt-coach--inset ~ .tt-nudge { margin: 8px 8px 0; }
+.tt-coach--bar ~ .tt-mech, .tt-coach--bar ~ .tt-nudge { margin: 8px 16px 0; }

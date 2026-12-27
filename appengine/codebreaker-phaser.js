@@ -327,6 +327,7 @@
     var sim = createSim(level);
     var procs = {};
     var guard = 0;
+    var ran = [];   // blocks in the order they ran (live highlight)
 
     function evalCond(c) {
       if (c === 'parity_odd') return (popcount(sim.activeByte) % 2) === 1;
@@ -341,6 +342,7 @@
       for (var i = 0; i < list.length; i++) {
         if (++guard > 2000) return;
         var b = list[i];
+        if (b.type !== 'define_decodeByte') ran.push(b);
         if (b.type === 'define_decodeByte') {
           procs.decodeByte = b.body || [];
         } else if (b.type === 'call_decodeByte') {
@@ -419,7 +421,8 @@
       bonus: bonus,
       used: used,
       reason: reason,
-      sim: sim
+      sim: sim,
+      ran: ran
     };
   }
 
@@ -531,6 +534,10 @@
   }
 
   function selectLevel(idx) {
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
     state.blocks = deepClone(lv.starter || []);
@@ -581,6 +588,7 @@
         var b = list[idx];
         var row = document.createElement('div');
         row.className = 'cb-block ' + blockClass(b.type);
+        if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
 
         if (b.type === 'set_bit' || b.type === 'flip_bit') {
           row.appendChild(document.createTextNode(b.type === 'set_bit' ? 'switch lamp ' : 'flip lamp '));
@@ -697,6 +705,76 @@
   }
 
   // Level 1 guided tutorial: switch on lamps 4 and 1 (4 + 1 = 5), read the number, Run.
+  // "New block!" / "New rule!" explainers (matches PALETTE_BY_LEVEL above).
+  var BIT = '#14B8A6', DEC = '#1FA463', CIP = '#FF5A1F', CTRL = '#FFC233', FN = '#8B6CF6';
+  function chip(k) { return '#cbPalette [data-add="' + k + '"]'; }
+  var MECHANICS = {
+    3: {badge: 'New rule!', icon: 'lamp', title: 'Now there are 8 lamps',
+        diagram: ['128 64 32 16 8 4 2 1', '→', {b: 'lamp 32', c: BIT}, '+', {b: 'lamp 8', c: BIT}, '+', {b: 'lamp 2', c: BIT}, '= 42'],
+        target: chip('set_bit'), tip: 'Start with the biggest lamp that fits!'},
+    4: {badge: 'New block!', icon: 'lamp', title: 'Flip a lamp',
+        diagram: [{b: 'flip lamp 1', c: BIT}, '=', 'on → off, off → on', '→', '43 − 1 = 42'],
+        target: chip('flip_bit'), tip: 'Tap “flip a lamp”!'},
+    5: {badge: 'New block!', icon: 'letter', title: 'Numbers become letters',
+        diagram: [{b: 'for each number', c: CTRL}, {b: 'number → letter', c: DEC}, '=', '72 73', '→', 'H I'],
+        target: chip('for_each') + ', ' + chip('ascii_letter'), tip: 'First tap “for each number”!'},
+    6: {badge: 'New block!', icon: 'fn', title: 'Make your own block',
+        diagram: [{b: 'Decode Letter is: number → letter', c: FN}, '→', {b: 'do Decode Letter', c: FN}, '= use it again!'],
+        target: chip('define_decodeByte') + ', ' + chip('call_decodeByte'), tip: 'Build “Decode Letter” first!'},
+    7: {badge: 'New block!', icon: 'dial', title: 'Shift letters forward',
+        diagram: [{b: 'shift letters forward by 3', c: CIP}, '=', 'B → E', 'O → R', 'T → W'],
+        target: chip('shift_letter'), tip: 'Tap “shift letters forward”!'},
+    8: {badge: 'New block!', icon: 'dial', title: 'Shift letters back',
+        diagram: [{b: 'shift letters back by 3', c: CIP}, '=', 'W → T', 'K → H', '= read the secret!'],
+        target: chip('uncaesar'), tip: 'Tap “shift letters back”!'},
+    10: {badge: 'New block!', icon: 'check', title: 'Even check finds broken numbers',
+        diagram: [{b: 'if the 1s are odd', c: CTRL}, '→', {b: 'even check', c: CIP}, '= broken number fixed!'],
+        target: chip('if_cond') + ', ' + chip('check_parity'), tip: 'Tap “if …” first!'},
+    11: {badge: 'New block!', icon: 'key', title: 'Flip switches with a key',
+        diagram: [{b: 'flip switches with key 15', c: CIP}, '=', 'locked', '↻', 'unlocked'],
+        target: chip('xor_byte'), tip: 'Tap “flip switches”!'}
+  };
+
+  function nudgeFor(lv, res) {
+    var sim = res.sim;
+    var want = String(lv.target);
+    var got = String(sim.output || '');
+    if (!sim.decoded) {
+      return {message: 'The vault screen is still empty.',
+              tip: /^\d+$/.test(want) ? 'End with “read the number” to add up the lamps.' : 'Add “number → letter” or a shift block so the vault shows letters.'};
+    }
+    if (/^\d+$/.test(want)) {
+      var diff = Number(want) - Number(got);
+      return {message: 'Your lamps make ' + got + ', but the vault needs ' + want + '.',
+              tip: diff > 0 ? 'You need ' + diff + ' more: switch on another lamp.' : 'That is ' + (-diff) + ' too many: switch a lamp off (or flip it).'};
+    }
+    if (got.length !== want.length) {
+      return {message: 'You made ' + got.length + (got.length === 1 ? ' letter' : ' letters') + ', but the vault needs ' + want.length + '.',
+              tip: 'Put your blocks inside “for each number” so every number becomes a letter.'};
+    }
+    return {message: 'You got “' + got + '”, but the vault needs “' + want + '”.',
+            tip: lv.id >= 10 ? 'Check each number: even check, the key, then number → letter.' : 'Check the shift: forward or back, and by how many?'};
+  }
+
+  function afterRun(lv, res) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.playRun) return;
+    var idx = state.levelIdx;
+    var last = idx >= LEVELS.length - 1;
+    T.playRun({
+      container: '#cbWorkspace', steps: res.ran, pass: res.pass,
+      nudge: res.pass ? null : nudgeFor(lv, res),
+      onDone: function() {
+        if (!res.pass || state.levelIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonus ? 3 : 2,
+          cheer: last ? 'You beat every level! The Master Vault is open.' : 'Awesome! You cracked Level ' + lv.id + '!',
+          onNext: function() { selectLevel(idx + 1); }
+        });
+      }
+    });
+  }
+
   function mountTutorial() {
     var T = root.ThinkaTutorial;
     if (!T) return;
@@ -727,6 +805,14 @@
       panel: '#cbPanel',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
+      level: function() { return LEVELS[state.levelIdx].id; },
+      goalPreview: {icon: 'lamp', text: 'Goal: Light lamps 4 + 1 to make 5'},
+      mechanics: MECHANICS,
+      program: '#cbWorkspace',
+      stage: '.cb-stage-wrap',
+      levelNav: '#cbLevels',
+      resetButtons: '#cbResetBtn, #cbClearBtn',
+      runButton: '#cbRunBtn',
       steps: [
         {say: 'Tap “switch a lamp”. It switches lamp 4 on.',
          target: '#cbPalette [data-add="set_bit"]',
@@ -802,6 +888,7 @@
       setFeedback('Not yet: ' + res.reason, 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
     }
+    afterRun(lv, res);
   }
 
   function mountStage() {

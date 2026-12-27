@@ -272,6 +272,85 @@
 
   var ALL_LEVELS = CLASSIC_WORLDS_LEVELS.concat(BONUS_LEVELS);
 
+  // Blocks on offer for each Maze Worlds level. A new block arrives on the
+  // level that needs it (turns on 2, repeat until the flag on 3, if-path on
+  // 6 and 7, if / else on 9); bonus levels get everything.
+  var T_MOVE = ['maze_moveForward'];
+  var T_TURN = T_MOVE.concat(['maze_turn:turnLeft', 'maze_turn:turnRight']);
+  var T_UNTIL = T_TURN.concat(['maze_forever']);
+  var T_IF_LEFT = T_UNTIL.concat(['maze_if:isPathLeft']);
+  var T_IF_BOTH = T_IF_LEFT.concat(['maze_if:isPathRight']);
+  var T_IF_ELSE = T_IF_BOTH.concat(['maze_ifElse:isPathForward']);
+  var LEVEL_TOOLBOX = {
+    1: T_MOVE, 2: T_TURN, 3: T_UNTIL, 4: T_UNTIL, 5: T_UNTIL,
+    6: T_IF_LEFT, 7: T_IF_BOTH, 8: T_IF_BOTH, 9: T_IF_ELSE, 10: T_IF_ELSE
+  };
+
+  function toolboxFor(levelNum) {
+    var list = LEVEL_TOOLBOX[levelNum] || (levelNum >= 11 || levelNum === 0 ? T_IF_ELSE : T_MOVE);
+    var xml = list.map(function(entry) {
+      var parts = entry.split(':');
+      return '<block type="' + parts[0] + '">' + (parts[1] ? '<field name="DIR">' + parts[1] + '</field>' : '') + '</block>';
+    }).join('');
+    return '<xml id="toolbox" xmlns="https://developers.google.com/blockly/xml">' + xml + '</xml>';
+  }
+
+  var STARTER_XML = '<xml><block type="maze_moveForward" x="70" y="70"></block></xml>';
+
+  // "New block!" / "New rule!" cards, one for each level that brings in
+  // something new. Targets are the new block in the flyout.
+  var C_MOVE = '#14B8A6', C_LOOP = '#FFC233', C_IF = '#3FA9F5';
+  function flyoutTarget(type, value) {
+    return function() {
+      var TT = root.ThinkaTutorial;
+      var s = TT && TT.blockly ? TT.blockly.flyoutSvg(type, value) : null;
+      return s ? [s] : [];
+    };
+  }
+  var MAZE_MECHANICS = {
+    2: {badge: 'New block!', icon: 'turn', title: 'Turn left / turn right',
+        diagram: [{b: 'turn left ↺', c: C_MOVE}, 'or', {b: 'turn right ↻', c: C_MOVE}, '= Thinka Bot faces a new way, then moves'],
+        fly: ['maze_turn', 'turnLeft'], tip: 'Drag a turn block in!'},
+    3: {badge: 'New block!', icon: 'repeat', title: 'Repeat until the flag',
+        diagram: [{b: 'repeat until 🏁', c: C_LOOP}, '+', {b: 'move forward', c: C_MOVE}, '= keeps going until the flag'],
+        fly: ['maze_forever'], tip: 'Drag “repeat until” in!'},
+    4: {badge: 'New rule!', icon: 'repeat', title: 'Spot the pattern',
+        diagram: [{b: 'move forward', c: C_MOVE}, {b: 'turn left', c: C_MOVE}, {b: 'move forward', c: C_MOVE}, {b: 'turn right', c: C_MOVE}, '→', 'put it inside repeat'],
+        fly: ['maze_forever'], tip: 'The stairs repeat: use “repeat until”!'},
+    6: {badge: 'New block!', icon: 'eye', title: 'If there is a path to the left',
+        diagram: [{b: 'if path to the left', c: C_IF}, '→', {b: 'turn left', c: C_MOVE}, '= the bot turns by itself'],
+        fly: ['maze_if', 'isPathLeft'], tip: 'Put it inside “repeat until”!'},
+    7: {badge: 'New block!', icon: 'eye', title: 'If there is a path to the right',
+        diagram: [{b: 'if path to the right', c: C_IF}, '→', {b: 'turn right', c: C_MOVE}, '= turns right by itself'],
+        fly: ['maze_if', 'isPathRight'], tip: 'Try the right-hand check!'},
+    8: {badge: 'New rule!', icon: 'eye', title: 'Check both sides',
+        diagram: [{b: 'if path to the left', c: C_IF}, '+', {b: 'if path to the right', c: C_IF}, '= steer through a zigzag'],
+        fly: ['maze_if', 'isPathRight'], tip: 'Use both “if path” blocks!'},
+    9: {badge: 'New block!', icon: 'check', title: 'If … else',
+        diagram: [{b: 'if path ahead', c: C_IF}, '→', {b: 'move forward', c: C_MOVE}, {b: 'else', c: C_IF}, '→', {b: 'turn right', c: C_MOVE}],
+        fly: ['maze_ifElse'], tip: 'One side always runs, never both!'},
+    11: {badge: 'New rule!', icon: 'key', title: 'Keys open doors',
+        diagram: [{i: 'key'}, 'walk over the key', '→', {i: 'lock'}, 'the locked door opens'], target: null},
+    12: {badge: 'New rule!', icon: 'spark', title: 'Warp pads',
+        diagram: ['step on one', {b: 'A', c: C_MOVE}, '→', 'pop out at the other', {b: 'A', c: C_MOVE}, '= jump over walls'], target: null}
+  };
+
+  // Blockly-side "New block!" targets: spotlight the block in the flyout and
+  // scroll the flyout so it is in view.
+  function wireFlyoutSpecs(specs) {
+    Object.keys(specs).forEach(function(k) {
+      var spec = specs[k];
+      if (!spec.fly) return;
+      spec.target = flyoutTarget(spec.fly[0], spec.fly[1]);
+      spec.reveal = function() {
+        var TT = root.ThinkaTutorial;
+        if (TT && TT.blockly && TT.blockly.revealFlyout) TT.blockly.revealFlyout(spec.fly[0], spec.fly[1]);
+      };
+    });
+    return specs;
+  }
+  wireFlyoutSpecs(MAZE_MECHANICS);
+
   function cloneGrid(g) {
     return g.map(function(row) { return row.slice(); });
   }
@@ -557,7 +636,7 @@
       stEl.id = 'mwScopedStyle';
       stEl.textContent =
         '#dialog, #dialogShadow { display: none !important; }' +
-        '#mazeWorldsShell button:not(.tt-run) { box-shadow: none !important; text-shadow: none !important; margin: 0 !important; line-height: 1.1 !important; border-radius: 10px !important; font-family: "Bricolage Grotesque","Andika",system-ui,sans-serif !important; background: #FFFFFF !important; color: #241C35 !important; border: 2px solid #241C35 !important; }' +
+        '#mazeWorldsShell button:not(.tt-run):not([data-tt-action]) { box-shadow: none !important; text-shadow: none !important; margin: 0 !important; line-height: 1.1 !important; border-radius: 10px !important; font-family: "Bricolage Grotesque","Andika",system-ui,sans-serif !important; background: #FFFFFF !important; color: #241C35 !important; border: 2px solid #241C35 !important; }' +
         '#mazeWorldsShell header button { background: #2A2147 !important; color: #FBF6EC !important; border: 1.5px solid #4B3E72 !important; }' +
         '#mazeWorldsShell header button.mw-on { background: #FF5A1F !important; color: #FFFFFF !important; border-color: #FFC233 !important; }' +
         '#mazeWorldsShell header button.mw-lv-on { background: #14B8A6 !important; color: #241C35 !important; border-color: #FFFFFF !important; }' +
@@ -691,8 +770,10 @@
     blocklyDiv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
     blocklySlot.appendChild(blocklyDiv);
     function resizeBlockly() {
-      if (root.Blockly && root.BlocklyInterface && root.BlocklyInterface.workspace) {
-        try { root.Blockly.svgResize(root.BlocklyInterface.workspace); } catch (e) {}
+      // Compiled Blockly is only reachable through the bridge.
+      var bb = root.ThinkaBlocklyBridge;
+      if (bb && bb.resize) {
+        try { bb.resize(); } catch (e) {}
       }
     }
     setTimeout(resizeBlockly, 80); setTimeout(resizeBlockly, 300);
@@ -960,81 +1041,199 @@
       updateHud();
     }
 
+    /** Move Thinka Bot one path step: trail, stars, keys, warp click, tween. */
+    function stepBot(prev, cur, stepMs) {
+      var w = getWorld(activeWorldId);
+      var p1 = cellCenter(prev.x, prev.y);
+      var p2 = cellCenter(cur.x, cur.y);
+      if (trailGfx && !cur.via) {
+        trailGfx.lineStyle(6, w.trail, 0.55);
+        trailGfx.lineBetween(p1.x, p1.y, p2.x, p2.y);
+      }
+      botState.x = cur.x;
+      botState.y = cur.y;
+      var cell = playGrid[cur.y][cur.x];
+      if (cell === TILE.STAR) {
+        playGrid[cur.y][cur.x] = TILE.OPEN;
+        botState.starsGot++;
+        TP.sfx('pop');
+      } else if (cell === TILE.KEY) {
+        playGrid[cur.y][cur.x] = TILE.OPEN;
+        botState.hasKey = true;
+        TP.sfx('pop');
+      }
+      if (cur.via) {
+        TP.sfx('click');
+      }
+      redrawBoard();
+      if (botSprite && !TP.reduced()) {
+        botSprite.setPosition(p1.x, p1.y);
+        sceneRef.tweens.add({
+          targets: botSprite,
+          x: p2.x,
+          y: p2.y,
+          duration: Math.max(80, stepMs - 30),
+          ease: 'Quad.easeOut'
+        });
+      }
+    }
+
+    /** At the end of a run: stars + cheer when Thinka Bot stands on the flag. */
+    function finishAt(cur, blockCountUsed, byBlocks) {
+      running = false;
+      if (!cur || playGrid[cur.y][cur.x] !== TILE.GOAL) {
+        updateHud();
+        return 0;
+      }
+      botState.won = true;
+      var allStars = botState.totalStars === 0 || botState.starsGot >= botState.totalStars;
+      var par = activeLevelDef.parBlocks || 6;
+      var stars = 1 + (allStars ? 1 : 0) + (allStars && blockCountUsed <= par ? 1 : 0);
+      botState.earnedStars = Math.max(botState.earnedStars, stars);
+      if (activeLevelDef.level > 0) {
+        starsMap[activeLevelDef.level] = Math.max(starsMap[activeLevelDef.level] || 0, stars);
+        saveStars(activeLevelDef.level, stars);
+      }
+      TP.sfx('win');
+      document.getElementById('mwPrompt').textContent = '🎉 Level cleared! Earned ' + stars + ' ★!';
+      if (byBlocks && activeLevelDef.level === 1 && root.ThinkaTutorial) root.ThinkaTutorial.win();
+      updateHud();
+      return stars;
+    }
+
+    /** Demo (and Test-Play) walk: path only, no blocks to light up. */
     function animatePath(pathSteps, blockCountUsed, byBlocks) {
       clearRunTimers();
       resetBotToStart();
       if (!pathSteps || pathSteps.length < 2) return;
       running = true;
-      var w = getWorld(activeWorldId);
       var stepMs = TP.reduced() ? 90 : 210;
 
       for (var i = 1; i < pathSteps.length; i++) {
         (function(idx) {
           var timer = sceneRef.time.delayedCall(idx * stepMs, function() {
-            var prev = pathSteps[idx - 1];
             var cur = pathSteps[idx];
-            var p1 = cellCenter(prev.x, prev.y);
-            var p2 = cellCenter(cur.x, cur.y);
-
-            if (trailGfx && !cur.via) {
-              trailGfx.lineStyle(6, w.trail, 0.55);
-              trailGfx.lineBetween(p1.x, p1.y, p2.x, p2.y);
-            }
-
-            botState.x = cur.x;
-            botState.y = cur.y;
-
-            // Collect star / key / unlock door
-            var cell = playGrid[cur.y][cur.x];
-            if (cell === TILE.STAR) {
-              playGrid[cur.y][cur.x] = TILE.OPEN;
-              botState.starsGot++;
-              TP.sfx('pop');
-            } else if (cell === TILE.KEY) {
-              playGrid[cur.y][cur.x] = TILE.OPEN;
-              botState.hasKey = true;
-              TP.sfx('pop');
-            }
-            if (cur.via) {
-              TP.sfx('click');
-            }
-
-            redrawBoard();
-            if (botSprite && !TP.reduced()) {
-              botSprite.setPosition(p1.x, p1.y);
-              sceneRef.tweens.add({
-                targets: botSprite,
-                x: p2.x,
-                y: p2.y,
-                duration: Math.max(80, stepMs - 30),
-                ease: 'Quad.easeOut'
-              });
-            }
-
-            if (idx === pathSteps.length - 1) {
-              running = false;
-              if (playGrid[cur.y][cur.x] === TILE.GOAL) {
-                botState.won = true;
-                var allStars = botState.totalStars === 0 || botState.starsGot >= botState.totalStars;
-                var par = activeLevelDef.parBlocks || 6;
-                var stars = 1 + (allStars ? 1 : 0) + (allStars && blockCountUsed <= par ? 1 : 0);
-                botState.earnedStars = Math.max(botState.earnedStars, stars);
-                if (activeLevelDef.level > 0) {
-                  starsMap[activeLevelDef.level] = Math.max(starsMap[activeLevelDef.level] || 0, stars);
-                  saveStars(activeLevelDef.level, stars);
-                }
-                TP.sfx('win');
-                document.getElementById('mwPrompt').textContent = '🎉 Level cleared! Earned ' + stars + ' ★!';
-                if (byBlocks && activeLevelDef.level === 1 && root.ThinkaTutorial) root.ThinkaTutorial.win();
-              }
-              updateHud();
-            } else {
-              updateHud();
-            }
+            stepBot(pathSteps[idx - 1], cur, stepMs);
+            if (idx === pathSteps.length - 1) finishAt(cur, blockCountUsed, byBlocks);
+            else updateHud();
           });
           runTimers.push(timer);
         })(i);
       }
+    }
+
+    /**
+     * Play the child's run: each frame lights up the block that ran (Blockly
+     * highlight + ThinkaTutorial.setRunningStep) and moves the bot when the
+     * block was a "move forward". Ends with the win card or a jacaranda nudge.
+     */
+    function animateRun(run, blockCountUsed) {
+      clearRunTimers();
+      resetBotToStart();
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.clearRunHighlights) TT.clearRunHighlights();
+      if (TT && TT.blockly && TT.blockly.tagProgram) TT.blockly.tagProgram();
+      running = true;
+      var lvNum = activeLevelDef.level;
+      var reduced = TP.reduced();
+      var moveMs = reduced ? 90 : 210;
+      var otherMs = reduced ? 60 : 130;
+      var total = 0;
+      run.frames.forEach(function(f) { total += f.move ? moveMs : otherMs; });
+      // Long runs (loops) speed up so a run never drags on past ~7 seconds.
+      var k = total > 7000 ? 7000 / total : 1;
+      var t = 0;
+      var path = run.path;
+      var at = 0;
+      function frameAt(f, isLast) {
+        return function() {
+          if (TT && TT.blockly && f.id) TT.blockly.runStep(f.id, '#mwBlocklySlot');
+          if (f.move && f.pathIdx > at) {
+            stepBot(path[at], path[f.pathIdx], Math.round(moveMs * k));
+            at = f.pathIdx;
+            updateHud();
+          }
+          if (isLast) runTimers.push(sceneRef.time.delayedCall(Math.round(moveMs * k), endRun));
+        };
+      }
+      function endRun() {
+        var stars = finishAt(path[at], blockCountUsed, true);
+        if (TT && TT.clearRunHighlights) {
+          if (stars) {
+            TT.clearRunHighlights();
+            showWinCard(lvNum, stars);
+          } else {
+            if (TT.blockly) TT.blockly.highlight(null);
+            TT.setRunningStep(null);
+            var nd = nudgeFor(run);
+            TT.showFailureNudge({stepEl: TT.blockly ? TT.blockly.svg(run.failAt) : null,
+              container: '#mwBlocklySlot', message: nd.message, tip: nd.tip});
+          }
+        }
+      }
+      if (!run.frames.length) {
+        endRun();
+        return;
+      }
+      run.frames.forEach(function(f, i) {
+        runTimers.push(sceneRef.time.delayedCall(Math.round(t), frameAt(f, i === run.frames.length - 1)));
+        t += (f.move ? moveMs : otherMs) * k;
+      });
+    }
+
+    /** Plain words: why the run missed and what to try next. */
+    function nudgeFor(run) {
+      var lv = activeLevelDef.level;
+      var hasTurn = lv === 0 || lv >= 2;
+      var hasRepeat = lv === 0 || lv >= 3;
+      if (run.outcome === 'door') {
+        return {message: 'The door is locked! Thinka Bot bumped into it.',
+          tip: 'Walk over the golden key first, then go through the door.'};
+      }
+      if (run.outcome === 'bump') {
+        return {message: 'Bump! Thinka Bot hit a wall at the purple block.',
+          tip: hasTurn ? 'Add a “turn left” or “turn right” before that move.' : 'Take away one “move forward” block.'};
+      }
+      if (run.outcome === 'loop') {
+        return {message: 'Thinka Bot kept going round and round, but never reached the flag.',
+          tip: 'Check the turns inside your repeat. The bot must move forward too.'};
+      }
+      var left = run.flagSteps;
+      return {message: 'Thinka Bot stopped before the flag' + (left > 0 ? ' (' + left + (left === 1 ? ' square' : ' squares') + ' to go).' : '.'),
+        tip: hasRepeat ? 'Put your moves inside “repeat until 🏁” so the bot keeps going.' :
+          (hasTurn ? 'Add more blocks: move forward, then turn where the path bends.' : 'Add another “move forward” block.')};
+    }
+
+    /** Next-level URL keeps ?lang= and every other setting; only the level changes. */
+    function rememberLevelInUrl(n) {
+      try {
+        var params = new URLSearchParams(root.location.search);
+        params.delete('mwlevel');
+        params.delete('level');
+        params.set(n >= 11 ? 'mwlevel' : 'level', String(n));
+        root.history.replaceState(null, '', root.location.pathname + '?' + params.toString() + root.location.hash);
+      } catch (e) {}
+    }
+
+    /** Rodocodo-style win card: stars, cheer, 2.8 s countdown to the next level. */
+    function showWinCard(lvNum, stars) {
+      var TT = root.ThinkaTutorial;
+      if (!TT || !TT.showWinAutoAdvance) return;
+      var custom = !(lvNum > 0);
+      var lastMain = lvNum === 10;
+      var lastBonus = lvNum === 15;
+      var isFinal = custom || lastMain || lastBonus;
+      TT.showWinAutoAdvance({
+        level: custom ? null : lvNum,
+        nextLevel: isFinal ? null : lvNum + 1,
+        isFinal: isFinal,
+        stars: stars,
+        cheer: custom ? 'You solved this maze! Thinka Bot reached the flag.' :
+          (lastMain ? 'You beat all 10 Maze Worlds levels!' :
+            (lastBonus ? 'You beat every bonus level! Maze master!' : 'Awesome! You solved Level ' + lvNum + '!')),
+        finalNote: lastMain ? 'Try the gold ★ bonus levels next!' : null,
+        onNext: isFinal ? null : function() { selectLevel(lvNum + 1); }
+      });
     }
 
     /**
@@ -1046,6 +1245,8 @@
       // Read the blocks through ThinkaBlocklyBridge: the compiled Blockly
       // bundle renames its own objects, so plain data is all we can rely on.
       var bridge = root.ThinkaBlocklyBridge;
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.cancelAutoAdvance) TT.cancelAutoAdvance();
       var stacks = [];
       try { stacks = bridge && bridge.program ? bridge.program() : []; } catch (e) { stacks = []; }
       if (!stacks || !stacks.length) {
@@ -1063,6 +1264,12 @@
       var path = [{x: x, y: y, dir: null}];
       var stepsGuard = 0;
       var bumped = false;
+      var bumpedDoor = false;
+      var looped = false;
+      // One frame per block that ran, in order (live highlight).
+      var frames = [];
+      var failAt = null;
+      var lastId = null;
 
       function isOpen(tx, ty) {
         if (tx < 0 || ty < 0 || tx >= GRID_N || ty >= GRID_N) return false;
@@ -1091,6 +1298,11 @@
         return isOpen(x + dx[checkDir], y + dy[checkDir]);
       }
 
+      function frame(id, move) {
+        lastId = id;
+        if (frames.length < 400) frames.push({id: id, move: !!move, pathIdx: path.length - 1});
+      }
+
       // Run one stack of blocks (a plain list of {type, fields, inputs}).
       function execStack(list) {
         list = list || [];
@@ -1105,6 +1317,9 @@
             var ny = y + dy[dir];
             if (!isOpen(nx, ny)) {
               bumped = true;
+              bumpedDoor = nx >= 0 && ny >= 0 && nx < GRID_N && ny < GRID_N && grid[ny][nx] === TILE.DOOR;
+              failAt = b.id;
+              frame(b.id, false);
               break;
             }
             x = nx; y = ny;
@@ -1116,24 +1331,31 @@
               if (wt) { via = {x: x, y: y}; x = wt.x; y = wt.y; }
             }
             path.push({x: x, y: y, via: via});
+            frame(b.id, true);
           } else if (t === 'maze_turn') {
             dir = (dir + (f.DIR === 'turnLeft' ? 3 : 1)) % 4;
+            frame(b.id, false);
           } else if (t === 'maze_forever') {
             var loopGuard = 0;
             while (inputs.DO && loopGuard++ < 40 && !bumped && !atGoal()) {
+              frame(b.id, false);
               execStack(inputs.DO);
             }
+            if (!bumped && !atGoal()) { looped = true; failAt = failAt || b.id; }
           } else if (t === 'maze_whilePath') {
             var whileGuard = 0;
             while (inputs.DO && whileGuard++ < 40 && !bumped && !atGoal() && pathOpen(f.DIR)) {
+              frame(b.id, false);
               execStack(inputs.DO);
             }
           } else if (t === 'maze_repeat') {
             var times = Number(f.TIMES) || 2;
             for (var k = 0; k < times && !bumped && !atGoal(); k++) {
+              frame(b.id, false);
               execStack(inputs.DO);
             }
           } else if (t === 'maze_if' || t === 'maze_ifElse') {
+            frame(b.id, false);
             if (pathOpen(f.DIR)) execStack(inputs.DO);
             else if (t === 'maze_ifElse') execStack(inputs.ELSE);
           }
@@ -1141,14 +1363,44 @@
       }
 
       execStack(stacks[0]);
+      if (stepsGuard >= 120 && !bumped && !atGoal()) looped = true;
       var totalBlocks = workspaceBlockCount();
-      animatePath(path, totalBlocks, true);
+      var won = atGoal();
+      var run = {
+        frames: frames,
+        path: path,
+        outcome: won ? 'win' : (bumped ? (bumpedDoor ? 'door' : 'bump') : (looped ? 'loop' : 'short')),
+        failAt: failAt || lastId || (stacks[0][stacks[0].length - 1] || {}).id,
+        flagSteps: won ? 0 : Math.max(0, flagDistance(grid, x, y))
+      };
+      animateRun(run, totalBlocks);
       if (bumped) {
         TP.sfx('miss');
-        document.getElementById('mwPrompt').textContent = 'Bump! Thinka Bot hit a wall or a locked door. Change your blocks and try again!';
+        document.getElementById('mwPrompt').textContent = bumpedDoor ?
+          'Bump! That door is locked. Grab the golden key first, then try again!' :
+          'Bump! Thinka Bot hit a wall. Change your blocks and try again!';
       } else if (path.length < 2) {
         document.getElementById('mwPrompt').textContent = 'Thinka Bot did not move yet. Snap a Move Forward block on, then press Run!';
       }
+    }
+
+    /** Squares from (x, y) to the flag along open path (-1 when there is no way). */
+    function flagDistance(grid, sx, sy) {
+      var seen = {};
+      var queue = [{x: sx, y: sy, d: 0}];
+      seen[sx + ',' + sy] = true;
+      while (queue.length) {
+        var c = queue.shift();
+        if (grid[c.y][c.x] === TILE.GOAL) return c.d;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(v) {
+          var nx = c.x + v[0], ny = c.y + v[1];
+          if (nx < 0 || ny < 0 || nx >= GRID_N || ny >= GRID_N || seen[nx + ',' + ny]) return;
+          if (grid[ny][nx] === TILE.WALL) return;
+          seen[nx + ',' + ny] = true;
+          queue.push({x: nx, y: ny, d: c.d + 1});
+        });
+      }
+      return -1;
     }
 
     function workspaceBlockCount() {
@@ -1195,9 +1447,37 @@
       updateHud();
     }
 
+    // The toolbox and starter blocks follow the Maze Worlds level, so a new
+    // level brings its new block (the page's classic level stays the same).
+    var blocksLevel = null;
+    function applyLevelBlocks(levelNum, fresh) {
+      var TT = root.ThinkaTutorial;
+      if (!TT || !TT.blockly || !TT.blockly.ready()) return;
+      var key = levelNum > 0 ? levelNum : 0;
+      if (key === blocksLevel) return;
+      var first = blocksLevel === null;
+      blocksLevel = key;
+      TT.blockly.toolbox(toolboxFor(key));
+      // A new level starts from one "move forward" block (the page already
+      // loaded that for the level it opened on).
+      if (fresh && !first && root.ThinkaBlocklyBridge && root.ThinkaBlocklyBridge.setCode) {
+        try { root.ThinkaBlocklyBridge.setCode(STARTER_XML); } catch (e) {}
+      }
+      setTimeout(resizeBlockly, 40);
+    }
+
     function selectLevel(levelNum) {
+      if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+        root.ThinkaTutorial.cancelAutoAdvance();
+        root.ThinkaTutorial.clearRunHighlights();
+      }
+      var before = activeLevelDef.level;
       activeLevelDef = getLevelDef(levelNum);
       activeWorldId = activeLevelDef.world || activeWorldId;
+      if (activeLevelDef.level !== before) {
+        applyLevelBlocks(activeLevelDef.level, true);
+        rememberLevelInUrl(activeLevelDef.level);
+      }
       if (mode !== 'play') setMode('play');
       else resetBotToStart();
     }
@@ -1213,8 +1493,12 @@
       setMode(mode === 'maker' ? 'play' : 'maker');
     });
     document.getElementById('mwRunBtn').addEventListener('click', runBlocklyProgram);
-    document.getElementById('mwDemoBtn').addEventListener('click', runSmartDemo);
-    document.getElementById('mwResetBtn').addEventListener('click', resetBotToStart);
+    // Demo / Reset: the old run's highlight and nudge go too (the blocks stay).
+    function clearRun() {
+      if (root.ThinkaTutorial && root.ThinkaTutorial.clearRunHighlights) root.ThinkaTutorial.clearRunHighlights();
+    }
+    document.getElementById('mwDemoBtn').addEventListener('click', function() { clearRun(); runSmartDemo(); });
+    document.getElementById('mwResetBtn').addEventListener('click', function() { clearRun(); resetBotToStart(); });
 
     // Wire Maker palette & templates
     document.querySelectorAll('[data-brush]').forEach(function(btn) {
@@ -1261,6 +1545,7 @@
         prompt: res.solvable ? 'Testing your own maze! Collect stars and reach the flag!' : res.reason,
         grid: cloneGrid(makerGrid)
       };
+      applyLevelBlocks(0, false);
       setMode('play');
     });
 
@@ -1366,8 +1651,11 @@
     });
 
     root.ThinkaMazePhaser.current = api;
+    applyLevelBlocks(activeLevelDef.level, false);
     mountLevelOneCoach(function() {
       return mode === 'play' && activeLevelDef.level === 1;
+    }, function() {
+      return mode === 'play' ? activeLevelDef.level : null;
     });
     return true;
   }
@@ -1376,7 +1664,7 @@
    * Level 1 coach: drag a second "move forward" in, snap it under the first,
    * then press Run. Reads the workspace through ThinkaBlocklyBridge.
    */
-  function mountLevelOneCoach(isLevelOne) {
+  function mountLevelOneCoach(isLevelOne, levelOf) {
     var TT = root.ThinkaTutorial;
     if (!TT || !TT.blockly || !TT.blockly.ready()) return null;
     var B = TT.blockly;
@@ -1431,7 +1719,16 @@
       ],
       run: {target: '#mwRunBtn', say: 'Awesome! Now press Run to watch Thinka Bot go!'},
       next: {target: '[data-mw-level="2"]', say: '🎉 You did it! Thinka Bot got the star and the flag. Tap Level 2 when you are ready.'},
-      signature: function() { return JSON.stringify(B.program()); }
+      signature: function() { return JSON.stringify(B.program()); },
+      // Guided flow: goal line, "New block!" cards, run highlights, win card.
+      level: levelOf,
+      goalPreview: {icon: 'flag', text: 'Goal: Get the star, then reach the flag'},
+      mechanics: MAZE_MECHANICS,
+      program: '#mwBlocklySlot',
+      stage: '#mwPhaserHost',
+      levelNav: '#mwLevelBar',
+      resetButtons: '#mwResetBtn',
+      runButton: '#mwRunBtn'
     });
     B.watch(coach, '#mwBlocklySlot');
     return coach;

@@ -220,6 +220,11 @@
       }
     }
 
+    // Live highlight: rows are the top-level blocks, so a block inside a
+    // repeat or "Aim next mirror" lights up the row it belongs to.
+    var ran = [];
+    var topBlock = null;
+
     function runList(list, depth) {
       if (!list || depth > 8) return;
       for (var i = 0; i < list.length; i++) {
@@ -227,6 +232,8 @@
         if (!b || !b.type) continue;
         usedTypes[b.type] = true;
         if (b.type === 'define') continue;
+        if (depth === 0) topBlock = b;
+        ran.push(topBlock);
         if (b.type === 'move') moveBot();
         else if (b.type === 'turn_left') st.bot.dir = (st.bot.dir + 3) % 4;
         else if (b.type === 'turn_right') st.bot.dir = (st.bot.dir + 1) % 4;
@@ -282,7 +289,9 @@
       state: st,
       trace: trace,
       fired: fired,
-      reason: reason
+      reason: reason,
+      ruleMissing: ruleMissing,
+      ran: ran
     };
   }
 
@@ -687,6 +696,7 @@
     state.blocks.forEach(function(b, idx) {
       var row = document.createElement('div');
       row.className = 'lv-block';
+      if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
       row.style.setProperty('--tt-accent', accentFor(b));
       var num = document.createElement('span');
       num.className = 'tt-step-num';
@@ -709,6 +719,75 @@
     if (root.ThinkaTutorial) root.ThinkaTutorial.update();
   }
 
+  // "New block!" / "New rule!" explainers (match each vault's palette above).
+  function chip(k) { return '#lvPalette [data-add="' + k + '"]'; }
+  function blk(k, words) {
+    var d = PALETTE_DEFS[k];
+    return {b: words || (d ? d.label : k), c: d ? d.color : '#241C35'};
+  }
+  var MECHANICS = {
+    2: {badge: 'New rule!', icon: 'mirror', title: 'Two mirrors: a double bounce',
+        diagram: [blk('rotate_m0_r', 'mirror 1 right'), '+', blk('rotate_m1_r', 'mirror 2 right'), '=', 'around the corner!'],
+        target: chip('rotate_m1_r'), tip: 'Now turn mirror 2 as well!'},
+    3: {badge: 'New block!', icon: 'bolt', title: 'Move onto the power plate',
+        diagram: [blk('move', 'Move forward'), '× 2', '=', 'on the plate', '→', 'laser on!'],
+        target: chip('move'), tip: 'Tap “Move forward” 2 times!'},
+    5: {badge: 'New rule!', icon: 'mirror', title: 'Fix It: one mirror is wonky',
+        diagram: ['mirror 1 ✓', 'mirror 3 ✓', 'mirror 2 ✗', '→', blk('rotate_m1_r')],
+        target: chip('rotate_m1_r'), tip: 'Mirror 2 is the wonky one!'},
+    6: {badge: 'New block!', icon: 'repeat', title: 'Repeat: turn the next mirror',
+        diagram: [blk('repeat_4_next', 'Repeat 4 times: turn the next mirror'), '=', '4 mirrors turned!'],
+        target: chip('repeat_4_next'), tip: 'Tap the Repeat block!'},
+    7: {badge: 'New block!', icon: 'repeat', title: 'Keep turning until it hits',
+        diagram: [blk('repeat_until_m0', 'Keep turning mirror 1 until…'), '=', 'turn, check, turn…', '→', 'hit!'],
+        target: chip('repeat_until_m0'), tip: 'Tap “Keep turning mirror 1”!'},
+    8: {badge: 'New rule!', icon: 'laser', title: 'The crystal splits the beam',
+        diagram: [{i: 'laser'}, '→', 'crystal', '→', 'one beam up + one beam down', '= 2 doors!'],
+        target: chip('rotate_m0_r'), tip: 'Aim mirror 1 at the crystal'},
+    9: {badge: 'New block!', icon: 'check', title: 'If the plate is pressed',
+        diagram: [blk('if_plate_teal', 'If the plate is pressed → teal beam'), '=', 'teal door opens!'],
+        target: chip('if_plate_teal'), tip: 'Stand on the plate, then use the If block'},
+    10: {badge: 'New rule!', icon: 'box', title: 'Both plates at once (AND)',
+        diagram: ['crate on plate 1', 'and', 'bot on plate 2', '=', 'laser on!'],
+        target: chip('move'), tip: 'Moving into the crate pushes it'},
+    11: {badge: 'New block!', icon: 'fn', title: 'Make your own block',
+        diagram: [blk('define_align', 'Make “Aim next mirror”'), '→', blk('call_align'), '× 3'],
+        target: chip('define_align') + ', ' + chip('call_align'), tip: 'Make “Aim next mirror” first!'}
+  };
+
+  function nudgeFor(lv, res) {
+    if (res.ruleMissing) return {message: 'The vault opened, but this vault wants a special block.', tip: res.ruleMissing};
+    if (!res.trace.powered) {
+      return {message: 'The laser has no power yet.',
+              tip: lv.id === 10 || lv.id === 12 ? 'Push the crate onto plate 1, then stand on plate 2.' : 'Move the bot onto the glowing plate first.'};
+    }
+    var doors = res.state.doors || [];
+    var shut = doors.filter(function(d) { return !d.open; }).length;
+    var coloured = doors.some(function(d) { return d.color && d.color !== res.state.emitter.color; });
+    if (coloured) return {message: 'The beam is the wrong colour for the door.', tip: 'Change the beam to the door’s colour before you fire.'};
+    return {message: 'The beam missed ' + (shut === 1 ? 'the vault door.' : shut + ' vault doors.'),
+            tip: 'Watch where the beam stops. Turn that mirror one more time, or the other way.'};
+  }
+
+  function afterRun(lv, res) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.playRun) return;
+    var idx = state.levelIdx;
+    var last = idx >= LEVELS.length - 1;
+    T.playRun({
+      container: '#lvProgram', steps: res.ran, pass: res.pass,
+      nudge: res.pass ? null : nudgeFor(lv, res),
+      onDone: function() {
+        if (!res.pass || state.levelIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: lv.id, unit: 'Vault', nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.stars,
+          cheer: last ? 'You beat every vault! The Grand Laser Vault is open.' : 'Awesome! You opened Vault ' + lv.id + '!',
+          onNext: function() { selectLevel(idx + 1); }
+        });
+      }
+    });
+  }
+
   // Level 1 guided tutorial: Turn mirror 1 right, Fire laser, Run & Fire.
   function mountTutorial() {
     var T = root.ThinkaTutorial;
@@ -720,6 +799,14 @@
       panel: '#lvPanel',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
+      level: function() { return LEVELS[state.levelIdx].id; },
+      goalPreview: {icon: 'laser', text: 'Goal: Laser into the vault door'},
+      mechanics: MECHANICS,
+      program: '#lvProgram',
+      stage: '.lv-stage-wrap',
+      levelNav: '#lvLevels',
+      resetButtons: '#lvResetBtn',
+      runButton: '#lvRunBtn',
       steps: [
         {say: 'The laser hits mirror 1 and misses the door. Tap “Turn mirror 1 right”.',
          target: '#lvPalette [data-add="rotate_m0_r"]',
@@ -744,6 +831,10 @@
   }
 
   function selectLevel(idx) {
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     state.blocks = [];
     var lv = LEVELS[state.levelIdx];
@@ -782,6 +873,7 @@
       setFeedback('Not unlocked yet: ' + sim.reason, 'retry');
       if (root.ThinkaSynth) root.ThinkaSynth.laserHum(260);
     }
+    afterRun(lv, sim);
     return sim;
   }
 

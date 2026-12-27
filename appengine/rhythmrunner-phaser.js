@@ -242,14 +242,17 @@
     var hasBeat4 = false;
     var speed = 'chill';
     var repeatBonus = 0;
+    // Which block handles what (for the live highlight on each beat).
+    var ruleBlock = {};
+    var doubleBlock = null, beatBlock = null, speedBlock = null;
 
     for (var i = 0; i < (blocks || []).length; i++) {
       var b = blocks[i];
       if (!b) continue;
-      if (b.type === 'when') rules[b.hazard] = b.action;
-      else if (b.type === 'double_hurdle') hasDouble = true;
-      else if (b.type === 'on_beat4') hasBeat4 = true;
-      else if (b.type === 'speed') speed = b.speed || 'chill';
+      if (b.type === 'when') { rules[b.hazard] = b.action; ruleBlock[b.hazard] = b; }
+      else if (b.type === 'double_hurdle') { hasDouble = true; doubleBlock = b; }
+      else if (b.type === 'on_beat4') { hasBeat4 = true; beatBlock = b; }
+      else if (b.type === 'speed') { speed = b.speed || 'chill'; speedBlock = b; }
       else if (b.type === 'repeat') repeatBonus += clamp(Number(b.count) || 1, 1, 8);
     }
 
@@ -258,6 +261,8 @@
     var cleared = 0;
     var sparkles = 0;
     var firstBumpReason = '';
+    var firstBump = null;
+    var failAt;
 
     for (var beat = 1; beat <= level.beats; beat++) {
       var spark = hasBeat4 && (beat % 4 === 0);
@@ -283,11 +288,19 @@
         if (ok) cleared++;
         else bumps++;
       }
-      events.push({ beat: beat, item: item ? item.kind : null, action: act, ok: ok, sparkle: spark });
+      var blk = item ? (item.kind === 'double_hurdle' ? (hasDouble ? doubleBlock : (ruleBlock.hurdle || null)) : (ruleBlock[item.kind] || null)) :
+          (spark ? beatBlock : null);
+      if (item && !ok && !firstBump) {
+        firstBump = { beat: beat, kind: item.kind, had: !!blk };
+        failAt = blk || false;
+      }
+      events.push({ beat: beat, item: item ? item.kind : null, action: act, ok: ok, sparkle: spark, block: blk });
     }
 
     var speedOk = !level.reqSpeed || speed === level.reqSpeed;
     var sparkOk = sparkles >= (level.reqSparkles || 0);
+    if (failAt === undefined && !speedOk) failAt = speedBlock || false;
+    if (failAt === undefined && !sparkOk) failAt = beatBlock || false;
     var pass = (blocks && blocks.length > 0 && bumps === 0 && speedOk && sparkOk);
     var bonusStar = pass && blocks.length <= level.par;
     var reason = '';
@@ -300,7 +313,10 @@
     return {
       pass: pass, bonusStar: bonusStar, speed: speed, cleared: cleared,
       bumps: bumps, sparkles: sparkles, repeatBonus: repeatBonus,
-      reason: reason, events: events
+      reason: reason, events: events,
+      firstBump: firstBump, speedOk: speedOk, sparkOk: sparkOk,
+      failAt: failAt === undefined ? null : failAt,
+      ran: events.filter(function(e) { return !!e.block; }).map(function(e) { return e.block; })
     };
   }
 
@@ -432,6 +448,7 @@
       var row = document.createElement('div');
       var cls = b.type === 'when' ? 'when' : (b.type === 'double_hurdle' ? 'combo' : (b.type === 'speed' ? 'speed' : 'beat'));
       row.className = 'rr-block rr-block--' + cls;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
 
       if (b.type === 'when') {
         row.appendChild(document.createTextNode('When'));
@@ -471,6 +488,73 @@
   }
 
   // Level 1 guided tutorial: When hurdle ahead -> Jump, Run.
+  // "New block!" / "New rule!" explainers: a new thing on the track, or a new block.
+  var WHEN = '#14B8A6', COMBO = '#FF5A1F', BEAT = '#FFC233', SPEED = '#8B6CF6';
+  function chip(k) { return '#rrPalette [data-add="' + k + '"]'; }
+  function whenRule(n, thing, move, icon, tip) {
+    return {badge: 'New rule!', icon: icon, title: 'New on the track: ' + thing,
+      diagram: [{b: 'When ' + thing + ' ahead → ' + move, c: WHEN}, '=', tip],
+      target: chip('when'), tip: 'Add a When block, then pick “' + thing + '”'};
+  }
+  var MECHANICS = {
+    2: whenRule(2, 'low drone', 'Duck', 'run', 'slide under it!'),
+    3: {badge: 'New rule!', icon: 'jump', title: 'Two rules at once',
+        diagram: [{b: 'hurdle → Jump', c: WHEN}, '+', {b: 'low drone → Duck', c: WHEN}, '= 2 rules, both work!'],
+        target: chip('when'), tip: 'Add 2 When blocks!'},
+    4: whenRule(4, 'gold coin', 'Super hop', 'star', 'hop up high and grab it!'),
+    5: whenRule(5, 'turbo pad', 'Dash', 'speed', 'zoom over it!'),
+    6: whenRule(6, 'gap', 'Super hop', 'jump', 'leap over the gap!'),
+    7: {badge: 'New rule!', icon: 'jump', title: 'Fix It: the moves are swapped',
+        diagram: [{b: 'hurdle → Duck', c: WHEN}, '→', {b: 'hurdle → Jump', c: WHEN}, '·', {b: 'drone → Duck', c: WHEN}],
+        target: '#rrWorkspace > .rr-block:first-child select:nth-of-type(2)', tip: 'Swap this move!'},
+    8: {badge: 'New block!', icon: 'jump', title: '2 hurdles in a row',
+        diagram: [{b: '2 hurdles in a row → Double jump', c: COMBO}, '=', 'one big jump over both!'],
+        target: chip('double_hurdle'), tip: 'Tap “2 hurdles in a row”!'},
+    9: {badge: 'New block!', icon: 'spark', title: 'Every 4th beat',
+        diagram: [{b: 'Every 4th beat → Sparkle', c: BEAT}, '=', '1, 2, 3,', {i: 'spark'}, '1, 2, 3,', {i: 'spark'}],
+        target: chip('on_beat4'), tip: 'Tap “Every 4th beat”!'},
+    11: {badge: 'New block!', icon: 'speed', title: 'Set running speed',
+        diagram: [{b: 'Set running speed: medium (groove)', c: SPEED}, '=', 'run faster to the beat!'],
+        target: chip('speed'), tip: 'Tap “Set running speed”!'}
+  };
+
+  function nudgeFor(lv, res) {
+    var fb = res.firstBump;
+    if (fb) {
+      var thing = fb.kind === 'double_hurdle' ? '2 hurdles in a row' : optLabel(HAZARDS, fb.kind);
+      var move = fb.kind === 'double_hurdle' ? 'Double jump' : optLabel(ACTIONS, EXPECTED_ACTION[fb.kind]);
+      return {message: 'Bump! The runner hit a ' + thing + ' on beat ' + fb.beat + '.',
+              tip: fb.kind === 'double_hurdle' ? 'Add “2 hurdles in a row → Double jump”.' :
+                (fb.had ? 'Change that rule to: ' + thing + ' → ' + move + '.' : 'Add “When ' + thing + ' ahead → ' + move + '”.')};
+    }
+    if (!res.speedOk) {
+      return {message: 'The runner went at the wrong speed for this track.',
+              tip: 'Add “Set running speed” and pick ' + optLabel(SPEEDS, lv.reqSpeed) + '.'};
+    }
+    if (!res.sparkOk) {
+      return {message: 'No sparkle on every 4th beat yet.', tip: 'Add “Every 4th beat → Sparkle”.'};
+    }
+    return {message: 'Add a rule, then press Run Track!', tip: 'Tap a When block above.'};
+  }
+
+  /** At the end of the run: nudge on a miss, or the win card. */
+  function finishRun(lv, res, idx) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.showWinAutoAdvance || state.levelIdx !== idx) return;
+    T.setRunningStep(null, '#rrWorkspace');
+    if (!res.pass) {
+      var nd = nudgeFor(lv, res);
+      T.showFailureNudge({container: '#rrWorkspace', stepEl: res.failAt, message: nd.message, tip: nd.tip});
+      return;
+    }
+    var last = idx >= LEVELS.length - 1;
+    T.showWinAutoAdvance({
+      level: lv.id, unit: 'Course', nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonusStar ? 3 : 2,
+      cheer: last ? 'You beat every course! Champion runner!' : 'Sharp! You cleared Course ' + lv.id + '!',
+      onNext: function() { selectLevel(idx + 1); }
+    });
+  }
+
   function mountTutorial() {
     var T = root.ThinkaTutorial;
     if (!T) return;
@@ -480,6 +564,14 @@
       panel: '#rrPanel',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
+      level: function() { return LEVELS[state.levelIdx].id; },
+      goalPreview: {icon: 'jump', text: 'Goal: Jump over all 3 hurdles'},
+      mechanics: MECHANICS,
+      program: '#rrWorkspace',
+      stage: '.rr-stage-wrap',
+      levelNav: '#rrLevels',
+      resetButtons: '#rrResetBtn, #rrClearBtn',
+      runButton: '#rrRunBtn',
       steps: [
         {say: 'Hurdles are coming! Tap “When hurdle ahead → Jump”.',
          target: '#rrPalette [data-add="when"]',
@@ -538,6 +630,10 @@
 
   function selectLevel(idx) {
     stopRun();
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
     var lv = LEVELS[state.levelIdx];
     state.blocks = deepClone(lv.starter || []);
@@ -558,7 +654,9 @@
 
   function runProgram() {
     stopRun();
+    if (root.ThinkaTutorial && root.ThinkaTutorial.clearRunHighlights) root.ThinkaTutorial.clearRunHighlights();
     var lv = LEVELS[state.levelIdx];
+    var runIdx = state.levelIdx;
     var res = simulateCourse(lv, state.blocks);
     state.lastResult = res;
     state.speed = res.speed;
@@ -589,9 +687,12 @@
       if (idx >= res.events.length) {
         stopRun();
         state.runnerPose = 'run';
+        finishRun(lv, res, runIdx);
         return;
       }
       var ev = res.events[idx++];
+      // Light up the rule that handles this beat (nothing on an empty beat).
+      if (root.ThinkaTutorial && root.ThinkaTutorial.setRunningStep) root.ThinkaTutorial.setRunningStep(ev.block || null, '#rrWorkspace');
       state.beatPos = ev.beat;
       state.runnerPose = ev.action || 'run';
       if (root.ThinkaSynth) {

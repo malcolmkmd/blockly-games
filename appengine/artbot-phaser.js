@@ -207,46 +207,61 @@
     return isNaN(n) ? 0x14B8A6 : n;
   }
 
+  function stripId(id) {
+    return id ? String(id).replace(/^block_id_/, '') : null;
+  }
+
   /**
    * Execute Blockly Turtle JS code into a list of relative drawing operations
-   * centred at (0, 0).
+   * centred at (0, 0). Each op keeps the id of the block that made it
+   * (live run highlight); 'turn' ops only light up their block.
    */
   function runBlocklyToOps(ws) {
     var ops = [];
     try {
-      var code = root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '';
+      var code = root.ThinkaBlocklyJsIds ? root.ThinkaBlocklyJsIds() : (root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '');
       if (!code || !code.trim()) return ops;
       var x = 0, y = 0, heading = 0, penDown = true, color = '#14B8A6';
       var steps = 0;
       ops.push({t: 'color', c: color});
       ops.push({t: 'jump', x: 0, y: 0});
 
-      function move(dist) {
-        if (++steps > 600) return;
+      function move(dist, id) {
+        if (++steps > 3000) throw new Error('stop');
         var rad = (heading - 90) * Math.PI / 180;
         x += Math.cos(rad) * dist;
         y += Math.sin(rad) * dist;
-        ops.push({t: penDown ? 'line' : 'jump', x: x, y: y});
+        ops.push({t: penDown ? 'line' : 'jump', x: x, y: y, id: stripId(id)});
+      }
+      function turn(a, id) {
+        if (++steps > 3000) throw new Error('stop');
+        heading += a;
+        ops.push({t: 'turn', a: a, id: stripId(id)});
+      }
+      function tagOnly(id) {
+        var i = stripId(id);
+        if (i) ops.push({t: 'mark', id: i});
       }
 
       var fn = new Function(
         'moveForward', 'moveBackward', 'turnRight', 'turnLeft',
         'penUp', 'penDown', 'penColour', 'hideTurtle', 'showTurtle',
-        'print', 'font',
+        'print', 'font', 'penWidth',
         code
       );
       fn(
-        function(d) { move(Number(d) || 0); },
-        function(d) { move(-(Number(d) || 0)); },
-        function(a) { heading += Number(a) || 0; },
-        function(a) { heading -= Number(a) || 0; },
-        function() { penDown = false; },
-        function() { penDown = true; },
-        function(c) { color = String(c || '#14B8A6'); ops.push({t: 'color', c: color}); },
+        function(d, id) { move(Number(d) || 0, id); },
+        function(d, id) { move(-(Number(d) || 0), id); },
+        function(a, id) { turn(Number(a) || 0, id); },
+        function(a, id) { turn(-(Number(a) || 0), id); },
+        function(id) { penDown = false; tagOnly(id); },
+        function(id) { penDown = true; tagOnly(id); },
+        function(c, id) { color = String(c || '#14B8A6'); ops.push({t: 'color', c: color, id: stripId(id)}); },
+        function(id) { tagOnly(id); },
+        function(id) { tagOnly(id); },
+        function(t, id) { tagOnly(id); },
         function() {},
-        function() {},
-        function() {},
-        function() {}
+        function(w, id) { tagOnly(id); }
       );
     } catch (e) {}
     return ops;
@@ -276,6 +291,111 @@
       if (Math.abs(a.x * b.x + a.y * b.y) > 0.5) return false;
     }
     return Math.hypot(pts[4].x, pts[4].y) < 0.5;
+  }
+
+  /**
+   * The mission picture for each Turtle level, drawn the way Classic
+   * Turtle's sample answers draw it (turtle/src/main.js answer()).
+   */
+  function answerOps(level) {
+    var ops = [{t: 'color', c: '#14B8A6'}, {t: 'jump', x: 0, y: 0}];
+    var x = 0, y = 0, heading = 0, pen = true;
+    function move(d) {
+      var rad = (heading - 90) * Math.PI / 180;
+      x += Math.cos(rad) * d;
+      y += Math.sin(rad) * d;
+      ops.push({t: pen ? 'line' : 'jump', x: x, y: y});
+    }
+    function turn(a) { heading += a; ops.push({t: 'turn', a: a}); }
+    function colour(c) { ops.push({t: 'color', c: c}); }
+    function star(len) { for (var i = 0; i < 5; i++) { move(len); turn(144); } }
+    function threeStars() {
+      colour('#ffff00');
+      for (var i = 0; i < 3; i++) { star(50); pen = false; move(150); turn(120); pen = true; }
+      pen = false; turn(-90); move(100); pen = true; colour('#ffffff');
+    }
+    function moon() { for (var i = 0; i < 360; i++) { move(50); move(-50); turn(1); } }
+    var c, n;
+    switch (level) {
+      case 1: for (c = 0; c < 4; c++) { move(100); turn(90); } break;
+      case 2: for (c = 0; c < 5; c++) { move(100); turn(72); } break;
+      case 3: colour('#ffff00'); star(100); break;
+      case 4: colour('#ffff00'); star(50); pen = false; move(150); pen = true; move(20); break;
+      case 5:
+        colour('#ffff00');
+        for (c = 0; c < 4; c++) { star(50); pen = false; move(150); turn(90); pen = true; }
+        break;
+      case 6: threeStars(); move(50); break;
+      case 7: threeStars(); for (n = 0; n < 4; n++) { move(50); move(-50); turn(45); } break;
+      case 8: threeStars(); moon(); break;
+      case 9: threeStars(); moon(); turn(120); move(20); colour('#000000'); moon(); break;
+      default: return null;
+    }
+    return ops;
+  }
+
+  /** Colour family of a pen colour (yellow / white / black / other). */
+  function colourClass(css) {
+    var h = String(css || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    if (isNaN(r + g + b)) return 'other';
+    if (r > 200 && g > 200 && b > 200) return 'white';
+    if (r < 70 && g < 70 && b < 70) return 'black';
+    if (r > 180 && g > 160 && b < 140) return 'yellow';
+    return 'other';
+  }
+
+  /** Pen-down lines as a map of 6-unit cells -> colour family (last one wins). */
+  function inkMap(ops, anyColour) {
+    var map = {};
+    var cx = 0, cy = 0, colour = 'other';
+    (ops || []).forEach(function(op) {
+      if (op.t === 'color') colour = anyColour ? 'any' : colourClass(op.c);
+      else if (op.t === 'jump') { cx = op.x; cy = op.y; }
+      else if (op.t === 'line') {
+        var len = Math.hypot(op.x - cx, op.y - cy);
+        var n = Math.max(1, Math.ceil(len / 2));
+        for (var i = 0; i <= n; i++) {
+          var px = cx + (op.x - cx) * i / n, py = cy + (op.y - cy) * i / n;
+          map[Math.round(px / 6) + ',' + Math.round(py / 6)] = colour;
+        }
+        cx = op.x; cy = op.y;
+      }
+    });
+    return map;
+  }
+
+  function near(map, key, colour) {
+    var p = key.split(',');
+    var kx = Number(p[0]), ky = Number(p[1]);
+    for (var dx = -1; dx <= 1; dx++) {
+      for (var dy = -1; dy <= 1; dy++) {
+        var v = map[(kx + dx) + ',' + (ky + dy)];
+        if (v !== undefined && (colour == null || v === colour)) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Is the child's drawing the mission picture? Like Classic Turtle's pixel
+   * check: almost every inked spot must match (same colour family from
+   * Level 3 on), with almost nothing extra.
+   */
+  function checkArt(level, ops) {
+    var lines = (ops || []).filter(function(op) { return op.t === 'line'; }).length;
+    if (level >= 10) return {pass: lines > 0, lines: lines};
+    var ans = answerOps(level);
+    if (!ans) return {pass: false, lines: lines};
+    var anyColour = level < 3;
+    var A = inkMap(ans, anyColour), U = inkMap(ops, anyColour);
+    var aKeys = Object.keys(A), uKeys = Object.keys(U);
+    var missing = aKeys.filter(function(k) { return !near(U, k, A[k]); }).length;
+    var extra = uKeys.filter(function(k) { return !near(A, k, null); }).length;
+    var pass = lines > 0 && missing <= Math.max(2, aKeys.length * 0.04) && extra <= Math.max(2, uKeys.length * 0.04);
+    return {pass: pass, lines: lines, missing: missing, extra: extra,
+      answerLines: ans.filter(function(op) { return op.t === 'line'; }).length};
   }
 
   function mountArtBotStudio() {
@@ -339,7 +459,7 @@
     shell.id = 'artBotShell';
     shell.style.cssText = 'display:flex;flex-direction:column;width:100vw;height:100vh;overflow:hidden;background:#FBF6EC;';
 
-    shell.innerHTML = '<style>#artBotShell button:not(.tt-run) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#artBotShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#artBotShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#artBotShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#artBotShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#artBotShell #blockly, #artBotShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
+    shell.innerHTML = '<style>#artBotShell button:not(.tt-run):not([data-tt-action]) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#artBotShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#artBotShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#artBotShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#artBotShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#artBotShell #blockly, #artBotShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
       '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
         '<div style="display:flex;align-items:center;gap:10px;">' +
           '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Home</a>' +
@@ -405,19 +525,113 @@
     var bgGfx, artGfx, botGfx;
     var opQueue = [];
     var opIdx = 0;
-    var squarePending = false;
+    // The child's painting run: ops play out over ~2.6 s while the block
+    // that made each one lights up; then the mission check.
+    var artRun = null;
+    var DONE_WORDS = {
+      1: 'That is a perfect square: 4 equal sides and 4 right-angle turns.',
+      2: 'A perfect pentagon: 5 equal sides!',
+      3: 'A shining yellow star!',
+      4: 'A small star with a line above it!',
+      5: 'Four stars in a square!',
+      6: 'Three stars and a white line!',
+      7: 'Stars and four white rays!',
+      8: 'A full moon made of 360 lines!',
+      9: 'A crescent moon in the night sky!',
+      10: 'What a picture!'
+    };
 
-    // Level 1 mission: once Art Bot has finished painting a square, cheer.
-    function finishSquare() {
-      squarePending = false;
-      document.getElementById('abPrompt').textContent = '🎉 Mission done! That is a perfect square: 4 equal sides and 4 right-angle turns.';
+    // A mission is done: cheer, remember it, light the level pill.
+    function missionDone() {
+      document.getElementById('abPrompt').textContent = '🎉 Mission done! ' + (DONE_WORDS[levelNum] || DONE_WORDS[10]);
       TP.sfx('win');
       try {
-        if (root.ThinkaBlocklyBridge) root.localStorage.setItem('turtle1', root.ThinkaBlocklyBridge.getCode());
+        if (root.ThinkaBlocklyBridge) root.localStorage.setItem('turtle' + levelNum, root.ThinkaBlocklyBridge.getCode());
       } catch (e) {}
-      var pill = document.querySelector('[data-ab-level="1"]');
+      var pill = document.querySelector('[data-ab-level="' + levelNum + '"]');
       if (pill) { pill.style.background = '#1FA463'; pill.style.color = '#FFFFFF'; }
-      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
+      if (levelNum === 1 && root.ThinkaTutorial) root.ThinkaTutorial.win();
+    }
+
+    /** Next level keeps ?lang= and every other setting; only the level changes. */
+    function nextLevelUrl(n) {
+      try {
+        var params = new URLSearchParams(location.search);
+        params.set('level', String(n));
+        return location.pathname.split('/').pop() + '?' + params.toString();
+      } catch (e) {
+        return levelHref(n);
+      }
+    }
+
+    var SHAPES = {1: ['square', 90, 4], 2: ['pentagon', 72, 5], 3: ['star', 144, 5], 4: ['star', 144, 5], 5: ['star', 144, 5],
+      6: ['star', 144, 5], 7: ['star', 144, 5], 8: ['star', 144, 5], 9: ['star', 144, 5]};
+
+    /** Plain words: what is different from the mission picture, and what to try. */
+    function artNudge(ops, check) {
+      var B = root.ThinkaTutorial && root.ThinkaTutorial.blockly;
+      var lines = ops.filter(function(op) { return op.t === 'line'; });
+      var turns = ops.filter(function(op) { return op.t === 'turn'; });
+      var lastId = null;
+      ops.forEach(function(op) { if (op.id) lastId = op.id; });
+      var shape = SHAPES[levelNum] || ['shape', 90, 4];
+      if (!lines.length) {
+        return {at: lastId, message: 'Art Bot did not draw a line yet.',
+          tip: levelNum >= 4 ? 'Check that the pen is down, then add “move forward”.' : 'Add a “move forward” block.'};
+      }
+      if (levelNum >= 3) {
+        var yellow = ops.some(function(op) { return op.t === 'color' && colourClass(op.c) === 'yellow'; });
+        if (!yellow) {
+          var col = ops.filter(function(op) { return op.t === 'color' && op.id; })[0];
+          return {at: col ? col.id : lastId, message: 'The stars need to be yellow.',
+            tip: 'Put “set colour” first and pick yellow.'};
+        }
+      }
+      var wrongTurn = turns.filter(function(op) { return Math.abs(Math.abs(op.a) - shape[1]) > 0.5; })[0];
+      var rightTurn = turns.some(function(op) { return Math.abs(Math.abs(op.a) - shape[1]) <= 0.5; });
+      if (!rightTurn && turns.length) {
+        return {at: wrongTurn ? wrongTurn.id : lastId, message: 'Check the turn angle at the purple block.',
+          tip: 'A ' + shape[0] + ' turns ' + shape[1] + '° at each corner.'};
+      }
+      if (levelNum >= 4 && levelNum <= 9 && !ops.some(function(op) { return op.t === 'jump' && op.id; })) {
+        return {at: lastId, message: 'Art Bot drew a line where it should only move.',
+          tip: 'Use “pen up” to move without drawing, then “pen down” to draw again.'};
+      }
+      if (levelNum <= 2 && check.answerLines && lines.length !== check.answerLines) {
+        var rep = B ? B.ofType('turtle_repeat_internal')[0] : null;
+        return {at: rep ? rep.node.id : lastId,
+          message: 'Art Bot drew ' + lines.length + (lines.length === 1 ? ' side' : ' sides') + '. A ' + shape[0] + ' has ' + shape[2] + '.',
+          tip: 'Check the number on the repeat block.'};
+      }
+      return {at: lastId, message: 'Nearly! The picture is not quite the mission shape yet.',
+        tip: 'Check the turn angle and the repeat numbers, then paint again.'};
+    }
+
+    function finishArtRun() {
+      var run = artRun;
+      artRun = null;
+      var TT = root.ThinkaTutorial;
+      if (run.check.pass) {
+        missionDone();
+        if (!TT || !TT.showWinAutoAdvance) return;
+        TT.clearRunHighlights();
+        var last = levelNum >= 10;
+        TT.showWinAutoAdvance({
+          level: levelNum, nextLevel: last ? null : levelNum + 1, isFinal: last,
+          stars: 3,
+          cheer: last ? 'You finished every Art Bot mission!' : 'Masterpiece! You solved Level ' + levelNum + '!',
+          onNext: last ? null : function() { location.href = nextLevelUrl(levelNum + 1); }
+        });
+        return;
+      }
+      TP.sfx('miss');
+      document.getElementById('abPrompt').textContent = 'Not quite the mission picture yet. Change a block and paint again!';
+      if (!TT || !TT.showFailureNudge) return;
+      if (TT.blockly) TT.blockly.highlight(null);
+      TT.setRunningStep(null);
+      var nd = artNudge(run.ops, run.check);
+      TT.showFailureNudge({stepEl: TT.blockly ? TT.blockly.svg(nd.at) : null,
+        container: '#abBlocklySlot', message: nd.message, tip: nd.tip});
     }
     var curX = 0, curY = 0;
     var curColor = '#14B8A6';
@@ -517,6 +731,7 @@
     }
 
     function clearCanvas() {
+      artRun = null;
       opQueue = [];
       opIdx = 0;
       curX = 0;
@@ -542,18 +757,48 @@
     }
 
     function runBlocklyProgram() {
+      var TT = root.ThinkaTutorial;
+      if (TT && TT.cancelAutoAdvance) {
+        TT.cancelAutoAdvance();
+        TT.clearRunHighlights();
+      }
       var ws = root.BlocklyInterface && root.BlocklyInterface.workspace;
       var ops = runBlocklyToOps(ws);
       clearCanvas();
-      if (ops.length <= 2) {
+      if (!ops.some(function(op) { return op.id; })) {
         playTemplate(activeTemplateId, false);
         return;
       }
+      var check = checkArt(levelNum, ops);
+      if (levelNum === 1 && isSquare(ops)) check.pass = true;
+      var units = 0;
+      ops.forEach(function(op) { units += op.t === 'line' || op.t === 'jump' ? 1 : 0.45; });
       opQueue = ops;
       opIdx = 0;
-      squarePending = levelNum === 1 && isSquare(ops);
+      artRun = {ops: ops, check: check, t: 0, nextAt: 0, lastId: null,
+        stepMs: Math.max(0.5, Math.min(200, 2600 / Math.max(1, units)))};
+      if (TT && TT.blockly && TT.blockly.tagProgram) TT.blockly.tagProgram();
       document.getElementById('abPrompt').textContent = '🎨 Art Bot is painting your blocks!';
       TP.sfx('click');
+    }
+
+    /** One frame of the child's painting run. */
+    function stepArtRun(delta) {
+      var run = artRun;
+      run.t += delta;
+      var lastId = null;
+      while (opIdx < opQueue.length && run.t >= run.nextAt) {
+        var op = opQueue[opIdx];
+        stepOneOp();
+        if (op.id) lastId = op.id;
+        run.nextAt += op.t === 'line' || op.t === 'jump' ? run.stepMs : run.stepMs * 0.45;
+      }
+      var TT = root.ThinkaTutorial;
+      if (lastId && lastId !== run.lastId && TT && TT.blockly) {
+        run.lastId = lastId;
+        TT.blockly.runStep(lastId, '#abBlocklySlot');
+      }
+      if (opIdx >= opQueue.length && run.t >= run.nextAt) finishArtRun();
     }
 
     function stepOneOp() {
@@ -646,7 +891,10 @@
     });
     document.getElementById('abRunBtn').addEventListener('click', runBlocklyProgram);
     mountLevelOneCoach(levelNum);
-    document.getElementById('abClearBtn').addEventListener('click', clearCanvas);
+    document.getElementById('abClearBtn').addEventListener('click', function() {
+      if (root.ThinkaTutorial && root.ThinkaTutorial.clearRunHighlights) root.ThinkaTutorial.clearRunHighlights();
+      clearCanvas();
+    });
     document.getElementById('abSaveBtn').addEventListener('click', saveToShowcase);
 
     TP.load(function() {
@@ -665,12 +913,12 @@
             playTemplate('ndebele', true);
             ready = true;
           },
-          update: function() {
-            if (opIdx < opQueue.length) {
+          update: function(_time, delta) {
+            if (artRun) {
+              stepArtRun(Math.min(100, delta || 16));
+            } else if (opIdx < opQueue.length) {
               stepOneOp();
               stepOneOp();
-            } else if (squarePending) {
-              finishSquare();
             }
             drawArtBot();
           }
@@ -709,9 +957,76 @@
    * Level 1 coach: open Loops, drag "repeat 4 times" in, put "move forward"
    * inside it, open Turtle, add "turn right by 90°" under it, Paint It!
    */
+  // "New block!" / "New rule!" cards (matches the toolbox in
+  // turtle/src/html.js). The spotlight goes on the toolbox button that holds
+  // the new block, and on the block itself once that flyout is open.
+  var C_ART = '#14B8A6', C_LOOP = '#FFC233', C_COL = '#FF5A1F';
+  function inCategory(name, type) {
+    var fn = function() {
+      var TT = root.ThinkaTutorial;
+      if (!TT || !TT.blockly) return [];
+      var out = [];
+      var s = TT.blockly.flyoutSvg(type);
+      if (s) out.push(s);
+      var row = TT.blockly.category(name);
+      if (row) out.push(row);
+      return out;
+    };
+    fn.cat = [name, type];
+    return fn;
+  }
+  /** "Show me": open the block's toolbox category, then scroll to the block. */
+  function wireCategorySpecs(specs) {
+    Object.keys(specs).forEach(function(k) {
+      var spec = specs[k];
+      var cat = spec.target && spec.target.cat;
+      if (!cat) return;
+      spec.reveal = function(why) {
+        var TT = root.ThinkaTutorial;
+        if (!TT || !TT.blockly) return;
+        if (why === 'hint' && !TT.blockly.flyoutSvg(cat[1])) {
+          var row = TT.blockly.category(cat[0]);
+          if (row) row.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        }
+        TT.blockly.revealFlyout(cat[1]);
+      };
+    });
+    return specs;
+  }
+  var ART_MECHANICS = {
+    2: {badge: 'New rule!', icon: 'turn', title: 'A pentagon turns 72°',
+        diagram: [{b: 'repeat 5 times', c: C_LOOP}, '+', {b: 'turn right by 72°', c: C_ART}, '= 5 equal sides, one full spin'],
+        target: inCategory('Turtle', 'turtle_turn_internal'), tip: 'Pick 72° on the turn block!'},
+    3: {badge: 'New block!', icon: 'paint', title: 'Set colour',
+        diagram: [{b: 'set colour', c: C_COL}, 'yellow', '→', {b: 'turn right by 144°', c: C_ART}, '× 5 = a star'],
+        target: inCategory('Colour', 'turtle_colour_internal'), tip: 'Put “set colour” at the top!'},
+    4: {badge: 'New block!', icon: 'paint', title: 'Pen up / pen down',
+        diagram: [{b: 'pen up', c: C_ART}, '→', 'moves without drawing', '+', {b: 'pen down', c: C_ART}, '→', 'draws again'],
+        target: inCategory('Turtle', 'turtle_pen'), tip: 'Lift the pen before the jump!'},
+    5: {badge: 'New rule!', icon: 'repeat', title: 'A repeat inside a repeat',
+        diagram: [{b: 'repeat 4 times', c: C_LOOP}, '→', {b: 'repeat 5 times', c: C_LOOP}, '= one star, four times'],
+        target: inCategory('Loops', 'turtle_repeat_internal'), tip: 'Put one repeat inside another!'},
+    6: {badge: 'New rule!', icon: 'turn', title: 'Turn 120° between stars',
+        diagram: ['3 stars', '+', {b: 'turn right by 120°', c: C_ART}, '= a triangle of stars', '+', 'one white line'],
+        target: inCategory('Turtle', 'turtle_turn_internal'), tip: 'Turn 120° after each star!'},
+    7: {badge: 'New rule!', icon: 'sun', title: 'Forward and back makes a ray',
+        diagram: [{b: 'move forward by 50', c: C_ART}, {b: 'move backward by 50', c: C_ART}, {b: 'turn right by 45°', c: C_ART}, '= one ray'],
+        target: inCategory('Turtle', 'turtle_move_internal'), tip: 'Forward, then back the same amount!'},
+    8: {badge: 'New rule!', icon: 'repeat', title: 'Repeat 360 = a full moon',
+        diagram: [{b: 'repeat 360 times', c: C_LOOP}, '+', 'a ray', '+', {b: 'turn right by 1°', c: C_ART}, '= a filled circle'],
+        target: inCategory('Loops', 'turtle_repeat_internal'), tip: 'Pick 360 on the repeat block!'},
+    9: {badge: 'New rule!', icon: 'paint', title: 'Black on top makes a crescent',
+        diagram: ['white moon', '+', {b: 'set colour', c: '#241C35'}, 'black moon, moved a little', '= a crescent'],
+        target: inCategory('Colour', 'turtle_colour_internal'), tip: 'Pick black for the second moon!'},
+    10: {badge: 'New blocks!', icon: 'star', title: 'Free draw: every block is open',
+        diagram: ['Turtle', '+', 'Colour', '+', 'Logic', '+', 'Loops', '+', 'Math', '= make anything you like!'], target: null}
+  };
+
+  wireCategorySpecs(ART_MECHANICS);
+
   function mountLevelOneCoach(levelNum) {
     var TT = root.ThinkaTutorial;
-    if (!TT || !TT.blockly || !TT.blockly.ready() || levelNum !== 1) return null;
+    if (!TT || !TT.blockly || !TT.blockly.ready()) return null;
     var B = TT.blockly;
     var REPEAT = 'turtle_repeat_internal';
     var MOVE = 'turtle_move_internal';
@@ -759,7 +1074,16 @@
       panel: '#abCodePanel',
       before: '#abBlocklySlot',
       stripClass: 'tt-coach--inset',
-      active: function() { return true; },
+      active: function() { return levelNum === 1; },
+      // Guided flow: goal line, "New block!" cards, run highlights, win card.
+      level: function() { return levelNum; },
+      goalPreview: {icon: 'paint', text: 'Goal: Paint a square with 4 equal sides'},
+      mechanics: ART_MECHANICS,
+      program: '#abBlocklySlot',
+      stage: '#artBotPhaserStage',
+      levelNav: '[data-ab-level]',
+      resetButtons: '#abClearBtn',
+      runButton: '#abRunBtn',
       steps: [
         {
           say: 'Tap the purple “Loops” button.',

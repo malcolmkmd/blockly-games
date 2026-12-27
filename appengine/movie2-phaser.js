@@ -1001,6 +1001,7 @@
     studio.program.forEach(function(step, i) {
       var row = win.document.createElement('div');
       row.className = 'm2-step';
+      if (win.ThinkaTutorial && win.ThinkaTutorial.tagRow) win.ThinkaTutorial.tagRow(row, step);
       row.style.setProperty('--tt-accent', STEP_ACCENT[paletteKind(step.type)] || '#241C35');
       var badge = win.document.createElement('span');
       badge.className = 'm2-step-num tt-step-num';
@@ -1102,6 +1103,108 @@
   }
 
   // Level 1 guided tutorial for Mission 1 of each tier.
+  // Mission 1 goal preview, per tier.
+  var GOALS = {
+    A: {icon: 'film', text: 'Goal: Pick the Safari backdrop'},
+    B: {icon: 'film', text: 'Goal: Bot front, Mountains back'},
+    C: {icon: 'ball', text: 'Goal: The ball slows down at the end'}
+  };
+
+  // "New block!" / "New rule!" explainers for every mission that brings in a
+  // new block (missions per tier, 1-based).
+  function chip(k) { return '#m2Palette [data-add="' + k + '"]'; }
+  var STAGE = '#14B8A6', MOTION = '#FF5A1F', TIMING = '#8B6CF6', FX = '#FFC233', EVENT = '#1FA463';
+  function nb(icon, title, diagram, key, tip) {
+    return {badge: 'New block!', icon: icon, title: title, diagram: diagram, target: chip(key), tip: tip};
+  }
+  var MECHANICS = {
+    A: {
+      2: nb('star', 'Add Character', [{b: 'Add Character: Lion, Middle', c: STAGE}, '=', 'the Lion stands in the middle!'], 'add', 'Tap “Add Character”!'),
+      3: nb('run', 'Glide', [{b: 'Glide: Lion, right', c: MOTION}, '=', 'the Lion slides smoothly →'], 'glide', 'Tap “Glide”!'),
+      4: nb('ball', 'Bounce', [{b: 'Bounce: Soccer Ball', c: MOTION}, '=', 'up, down, up, down!'], 'bounce', 'Tap “Bounce”!'),
+      5: nb('turn', 'Spin', [{b: 'Spin: Rocket', c: MOTION}, '=', 'round and round!'], 'spin', 'Tap “Spin”!'),
+      6: nb('star', 'Grow', [{b: 'Grow: Star', c: MOTION}, '=', 'small', '→', 'BIG!'], 'grow', 'Tap “Grow”!'),
+      7: nb('repeat', 'Repeat', [{b: 'Repeat 3 times: Hop', c: TIMING}, '=', 'hop, hop, hop!'], 'repeat', 'Tap “Repeat”!'),
+      8: nb('film', 'Play together', [{b: 'Lion glides', c: MOTION}, '+', {b: 'Sun spins', c: MOTION}, '=', 'at the same time!'], 'play_together', 'Tap “Play together”!')
+    },
+    B: {
+      2: nb('ruler', 'Show grid + Move to x, y', [{b: 'Show grid', c: STAGE}, {b: 'Move to x 70, y 30', c: MOTION}, '=', 'x across, y down'], 'move_xy', 'Turn on the grid first!'),
+      3: nb('clock', 'Move with time', [{b: 'x = time × speed', c: MOTION}, '=', 'more time', '→', 'further along!'], 'time_move', 'Tap “Move with time”!'),
+      4: {badge: 'New rule!', icon: 'speed', title: 'Double the speed', diagram: [{b: 'speed 1', c: MOTION}, '→', {b: 'speed 2', c: MOTION}, '=', 'twice as far each second!'],
+          target: chip('time_move'), tip: 'Set the speed to 2'},
+      5: nb('repeat', 'Scroll round and round', [{b: 'Scroll: Clouds', c: TIMING}, '=', 'off one side, back on the other!'], 'loop_scroll', 'Tap “Scroll round and round”!'),
+      6: nb('clock', 'If time is more than…', [{b: 'If time is more than 5', c: EVENT}, '→', 'launch!', '= waits, then goes'], 'if_time', 'Tap “If time is more than…”!'),
+      7: nb('letter', 'Say', [{b: 'Say: Goal!', c: FX}, '=', 'a speech bubble pops up!'], 'say', 'Tap “Say”!'),
+      8: nb('drop', 'Weather', [{b: 'Weather: Rain', c: FX}, '=', 'rain falls on the whole scene!'], 'weather', 'Tap “Weather”!'),
+      9: nb('walker', 'Pose', [{b: 'Pose: Jump', c: FX}, '=', 'Thinka Bot strikes a pose!'], 'pose', 'Tap “Pose”!')
+    },
+    C: {
+      2: {badge: 'New rule!', icon: 'ball', title: 'Bounce easing', diagram: [{b: 'Smooth move: bounce, up-down (y)', c: MOTION}, '=', 'lands with a boing!'],
+          target: chip('ease_move'), tip: 'Pick bounce in the easing box'},
+      3: nb('ball', 'Fall with gravity', [{b: 'Fall with gravity', c: MOTION}, '=', 'faster', '→', 'faster', '→', 'land!'], 'gravity', 'Tap “Fall with gravity”!'),
+      4: nb('turn', 'Orbit in a circle', [{b: 'Orbit: Moon round Planet', c: MOTION}, '=', 'sin and cos find each point'], 'orbit', 'Tap “Orbit in a circle”!'),
+      5: nb('spark', 'Trail', [{b: 'Trail: Sparkle', c: FX}, '=', 'the Rocket leaves sparkles behind!'], 'trail', 'Tap “Trail”!'),
+      6: nb('film', 'Parallax', [{b: 'far 1', c: FX}, {b: 'middle 2', c: FX}, {b: 'front 4', c: FX}, '= the scene looks deep!'], 'parallax', 'Tap “Parallax”!'),
+      7: nb('spark', 'When one touches another', [{b: 'When Ball touches Goal', c: EVENT}, '→', 'stars!', '= a rule that waits'], 'trigger_touch', 'Tap “When one touches another”!'),
+      8: nb('key', 'When the Space key is pressed', [{b: 'When Space is pressed', c: EVENT}, '→', 'Bot jumps!'], 'key_jump', 'Tap the Space key block!'),
+      9: nb('fn', 'Your own star block', [{b: 'drawStar(size)', c: TIMING}, '× 3', '=', 'small, middle, big stars!'], 'draw_star_fn', 'Tap the star block 3 times!')
+    }
+  };
+
+  function paletteLabel(type) {
+    var list = PALETTES[studio.tier] || PALETTES.A;
+    for (var i = 0; i < list.length; i++) if (list[i].type === type) return list[i].label;
+    return '';
+  }
+
+  function nudgeFor(res) {
+    var m = res.mission;
+    var have = {};
+    studio.program.forEach(function(st) { have[st.type] = true; });
+    var need = (m.solution || []).map(function(st) { return st.type; });
+    for (var i = 0; i < need.length; i++) {
+      if (!have[need[i]] && paletteLabel(need[i])) {
+        return {message: 'Your movie needs a “' + paletteLabel(need[i]) + '” block.', tip: m.hint, failAt: false};
+      }
+    }
+    // All the blocks are there: one of them has the wrong choice picked.
+    var at = false;
+    for (var k = 0; k < studio.program.length && !at; k++) {
+      var st = studio.program[k];
+      var want = (m.solution || []).filter(function(w) { return w.type === st.type; })[0];
+      if (!want) continue;
+      for (var f in want) {
+        if (f !== 'type' && want[f] !== st[f] && st[f] !== undefined) { at = st; break; }
+      }
+    }
+    return {message: at ? 'Look at the purple block: one choice is not right yet.' : 'Nearly! Check the choices in your blocks.',
+            tip: m.hint, failAt: at};
+  }
+
+  function afterRun(res) {
+    var T = win.ThinkaTutorial;
+    if (!T || !T.playRun || res.free) return;
+    var idx = studio.missionIdx;
+    var tier = studio.tier;
+    var list = MISSIONS[tier];
+    var last = idx >= list.length - 1;
+    var nd = res.pass ? null : nudgeFor(res);
+    T.playRun({
+      container: '#m2Program', steps: studio.program.slice(), pass: res.pass,
+      stepMs: 420, maxMs: 2400,
+      failAt: nd ? nd.failAt : null, nudge: nd,
+      onDone: function() {
+        if (!res.pass || studio.freeStudio || studio.tier !== tier || studio.missionIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: idx + 1, unit: 'Mission', nextLevel: last ? null : idx + 2, isFinal: last, stars: 3,
+          cheer: last ? 'You finished every mission! Time for Free Studio.' : 'Awesome! Mission ' + (idx + 1) + ' done!',
+          finalNote: 'Every mission done. Make your own movie in Free Studio!',
+          onNext: function() { selectMission(idx + 1, false); }
+        });
+      }
+    });
+  }
+
   function mountTutorial() {
     var T = win.ThinkaTutorial;
     if (!T) return;
@@ -1180,6 +1283,14 @@
       title: 'Mission 1 tutorial',
       active: function() { return !studio.freeStudio && studio.missionIdx === 0; },
       signature: function() { return JSON.stringify(studio.program); },
+      level: function() { return studio.freeStudio ? null : studio.missionIdx + 1; },
+      goalPreview: GOALS[studio.tier] || GOALS.A,
+      getMechanic: function(n) { return (MECHANICS[studio.tier] || {})[n] || null; },
+      program: '#m2Program',
+      stage: '.m2-stage-wrap',
+      levelNav: '#m2MissionDots',
+      resetButtons: '#m2ClearBtn',
+      runButton: '#m2PlayBtn, #m2ReplayBtn',
       steps: plan.steps,
       detour: plan.detour,
       run: {target: '#m2PlayBtn', say: plan.run},
@@ -1189,6 +1300,10 @@
   }
 
   function selectMission(idx, isFree) {
+    if (win.ThinkaTutorial && win.ThinkaTutorial.cancelAutoAdvance) {
+      win.ThinkaTutorial.cancelAutoAdvance();
+      win.ThinkaTutorial.clearRunHighlights();
+    }
     studio.freeStudio = !!isFree;
     studio.missionIdx = idx;
     studio.playing = false;
@@ -1250,6 +1365,7 @@
       setFeedback('Almost there! ' + res.mission.hint + ' (Try again — Thinka Bot is cheering for you!)', 'retry');
       if (win.ThinkaSfx && win.ThinkaSfx.oops) win.ThinkaSfx.oops();
     }
+    afterRun(res);
     return res;
   }
 

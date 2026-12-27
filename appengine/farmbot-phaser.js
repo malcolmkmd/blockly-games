@@ -282,6 +282,8 @@
     var mistakes = [];
     var steps = 0;
     var MAX_STEPS = 260;
+    var ran = [];      // blocks in the order they ran (live highlight)
+    var failAt = null; // the block running when the first mistake happened
 
     for (var d = 0; d < (blocks || []).length; d++) {
       if (blocks[d] && blocks[d].type === 'define_tendRow') {
@@ -346,20 +348,26 @@
       for (var i = 0; i < (list || []).length; i++) {
         var b = list[i];
         if (!b || b.type === 'define_tendRow') continue;
-        if (b.type === 'repeat') {
-          var c = clamp(Number(b.count) || 1, 1, 12);
-          for (var r = 0; r < c; r++) runList(b.body || [], depth + 1);
-        } else if (b.type === 'call_tendRow') {
-          if (tendRowBody) runList(tendRowBody, depth + 1);
-        } else if (b.type === 'if_dry') {
-          if (grid[rover.y][rover.x].dry && !grid[rover.y][rover.x].watered) doAct(b.action || 'water');
-        } else if (b.type === 'if_ripe') {
-          if (grid[rover.y][rover.x].ripe && !grid[rover.y][rover.x].harvested) doAct(b.action || 'harvest');
-        } else if (b.type === 'if_low') {
-          if (rover.battery <= 35) doAct(b.action || 'recharge');
-        } else {
-          doAct(b.type);
-        }
+        ran.push(b);
+        runOne(b, depth);
+        if (!failAt && mistakes.length) failAt = b;
+      }
+    }
+
+    function runOne(b, depth) {
+      if (b.type === 'repeat') {
+        var c = clamp(Number(b.count) || 1, 1, 12);
+        for (var r = 0; r < c; r++) runList(b.body || [], depth + 1);
+      } else if (b.type === 'call_tendRow') {
+        if (tendRowBody) runList(tendRowBody, depth + 1);
+      } else if (b.type === 'if_dry') {
+        if (grid[rover.y][rover.x].dry && !grid[rover.y][rover.x].watered) doAct(b.action || 'water');
+      } else if (b.type === 'if_ripe') {
+        if (grid[rover.y][rover.x].ripe && !grid[rover.y][rover.x].harvested) doAct(b.action || 'harvest');
+      } else if (b.type === 'if_low') {
+        if (rover.battery <= 35) doAct(b.action || 'recharge');
+      } else {
+        doAct(b.type);
       }
     }
 
@@ -384,7 +392,7 @@
       else if (missed > 0) reason = missed + (missed === 1 ? ' patch still needs care!' : ' patches still need care!') + ' Check your repeats and If blocks.';
       else reason = 'Add blocks and press Run Rover to tend the Karoo farm!';
     }
-    return { pass: pass, bonusStar: bonusStar, missed: missed, mistakes: mistakes, reason: reason, grid: grid, rover: rover, trace: trace };
+    return { pass: pass, bonusStar: bonusStar, missed: missed, mistakes: mistakes, reason: reason, grid: grid, rover: rover, trace: trace, ran: ran, failAt: failAt };
   }
 
   function verifyAllLevels() {
@@ -499,6 +507,7 @@
                 (b.type === 'plant' || b.type === 'water' || b.type === 'harvest' || b.type === 'recharge') ? 'farm' :
                 (b.type === 'define_tendRow' || b.type === 'call_tendRow') ? 'fn' : 'ctrl';
       wrap.className = 'fb-block fb-block--' + cls;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(wrap, b);
 
       var row = document.createElement('div');
       row.className = 'fb-block-row';
@@ -592,6 +601,89 @@
     }
   }
 
+  // "New block!" / "New rule!" explainers (matches PALETTE_BY_LEVEL below).
+  var MOVE = '#14B8A6', FARM = '#1FA463', CTRL = '#FFC233', FN = '#8B6CF6';
+  function chip(k) { return '#fbPalette [data-add="' + k + '"]'; }
+  var MECHANICS = {
+    2: {badge: 'New block!', icon: 'drop', title: 'Water crop',
+        diagram: [{b: 'Plant seed', c: FARM}, '→', {b: 'Water crop', c: FARM}, '=', {i: 'plant'}, 'dry soil gets a drink!'],
+        target: chip('water'), tip: 'Tap “Water crop”!'},
+    3: {badge: 'New block!', icon: 'repeat', title: 'Repeat times',
+        diagram: [{b: 'Repeat 4', c: CTRL}, '[', {b: 'Move forward', c: MOVE}, {b: 'Plant seed', c: FARM}, ']', '= plants 4 patches!'],
+        target: chip('repeat'), tip: 'Tap “Repeat times” first!'},
+    4: {badge: 'New block!', icon: 'harvest', title: 'Harvest',
+        diagram: [{b: 'Repeat 5', c: CTRL}, '[', {b: 'Move forward', c: MOVE}, {b: 'Harvest', c: FARM}, ']', '= 5 mealies picked!'],
+        target: chip('harvest'), tip: 'Tap “Harvest”!'},
+    5: {badge: 'New block!', icon: 'drop', title: 'If soil is dry',
+        diagram: [{b: 'If soil is dry → Water crop', c: CTRL}, '=', 'dry soil: water', 'wet soil: skip'],
+        target: chip('if_dry'), tip: 'Tap “If soil is dry”!'},
+    6: {badge: 'New block!', icon: 'harvest', title: 'If crop is ripe',
+        diagram: [{b: 'If crop is ripe → Harvest', c: CTRL}, '=', 'ripe: pick it', 'young: leave it'],
+        target: chip('if_ripe'), tip: 'Tap “If crop is ripe”!'},
+    7: {badge: 'New rule!', icon: 'repeat', title: 'Fix It: the repeat is too short',
+        diagram: [{b: 'Repeat 3', c: CTRL}, '= 3 patches', '→', {b: 'Repeat 5', c: CTRL}, '= all 5 patches!'],
+        target: '#fbWorkspace .fb-block input', tip: 'Change 3 to 5 here!'},
+    8: {badge: 'New block!', icon: 'turn', title: 'Go to next row',
+        diagram: [{b: 'Repeat 2', c: CTRL}, '[', {b: 'Repeat 4: plant', c: CTRL}, {b: 'Go to next row', c: MOVE}, ']', '= 2 rows!'],
+        target: chip('next_row'), tip: 'Tap “Go to next row”!'},
+    10: {badge: 'New block!', icon: 'battery', title: 'If battery is low',
+        diagram: [{b: 'If battery is low → Charge', c: CTRL}, '=', {i: 'battery'}, 'never runs flat!'],
+        target: chip('if_low'), tip: 'Tap “If battery is low”!'},
+    11: {badge: 'New block!', icon: 'fn', title: 'Teach the rover',
+        diagram: [{b: 'Make “Tend a whole row”', c: FN}, '→', {b: 'Tend a whole row', c: FN}, '× 3'],
+        target: chip('define_tendRow') + ', ' + chip('call_tendRow'), tip: 'Make “Tend a whole row” first!'}
+  };
+
+  function nudgeFor(lv, res) {
+    var m = res.mistakes[0] || '';
+    if (/battery ran flat/.test(m)) {
+      return {message: 'The battery ran flat before the job was done.',
+              tip: 'Add “If battery is low → Charge battery” inside your repeat.'};
+    }
+    if (/already wet/.test(m)) {
+      return {message: 'The rover watered soil that was already wet.',
+              tip: 'Swap “Water crop” for “If soil is dry → Water crop”.'};
+    }
+    if (/not ready/.test(m)) {
+      return {message: 'The rover picked a crop that was not ready yet.',
+              tip: 'Swap “Harvest” for “If crop is ripe → Harvest”.'};
+    }
+    var plant = 0, water = 0, pick = 0;
+    res.grid.forEach(function(row) {
+      row.forEach(function(t) {
+        if (t.needsPlant && !t.planted) plant++;
+        if (t.dry && !t.watered) water++;
+        if (t.ripe && !t.harvested) pick++;
+      });
+    });
+    var job = plant ? plant + (plant === 1 ? ' patch still needs a seed' : ' patches still need seeds') :
+        water ? water + (water === 1 ? ' dry patch still needs water' : ' dry patches still need water') :
+        pick + (pick === 1 ? ' ripe crop is still waiting' : ' ripe crops are still waiting');
+    var hasRepeat = /"repeat"/.test(JSON.stringify(state.blocks));
+    return {message: 'Your rover stopped, but ' + job + '.',
+            tip: hasRepeat ? 'Make the repeat number bigger so the rover reaches every patch.' :
+              'Add 1 more “Move forward”, then the farm block for that patch.'};
+  }
+
+  function afterRun(lv, res) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.playRun) return;
+    var idx = state.levelIdx;
+    var last = idx >= LEVELS.length - 1;
+    T.playRun({
+      container: '#fbWorkspace', steps: res.ran, pass: res.pass, failAt: res.failAt,
+      nudge: res.pass ? null : nudgeFor(lv, res),
+      onDone: function() {
+        if (!res.pass || state.levelIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonusStar ? 3 : 2,
+          cheer: last ? 'You beat every level! The Karoo farm is happy.' : 'Lekker! You solved Level ' + lv.id + '!',
+          onNext: function() { selectLevel(idx + 1); }
+        });
+      }
+    });
+  }
+
   // Level 1 guided tutorial: Move forward, Plant seed, Run.
   function mountTutorial() {
     var T = root.ThinkaTutorial;
@@ -603,6 +695,14 @@
       panel: '#fbPanel',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
+      level: function() { return LEVELS[state.levelIdx].id; },
+      goalPreview: {icon: 'plant', text: 'Goal: Plant a seed on the soil'},
+      mechanics: MECHANICS,
+      program: '#fbWorkspace',
+      stage: '.fb-stage-wrap',
+      levelNav: '#fbLevels',
+      resetButtons: '#fbResetBtn, #fbClearBtn',
+      runButton: '#fbRunBtn',
       steps: [
         {say: 'The soil is one square ahead. Tap “Move forward”.',
          target: '#fbPalette [data-add="drive"]',
@@ -658,6 +758,10 @@
   }
 
   function selectLevel(idx) {
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
     var lv = LEVELS[state.levelIdx];
     state.blocks = deepClone(lv.starter || []);
@@ -696,6 +800,7 @@
       if (root.ThinkaSynth) root.ThinkaSynth.soccerBounce();
       setFeedback(res.reason, 'retry');
     }
+    afterRun(lv, res);
     return res;
   }
 

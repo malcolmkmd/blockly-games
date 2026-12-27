@@ -27,6 +27,11 @@ BlocklyCode.executedJsCode = '';
 window['ThinkaBlocklyJs'] = function() {
   try { return BlocklyCode.stripCode(BlocklyCode.getJsCode()); } catch (e) { return ''; }
 };
+// Same code, but keeping the 'block_id_…' arguments so a Phaser shell can
+// tell which block ran (live run highlight).
+window['ThinkaBlocklyJsIds'] = function() {
+  try { return BlocklyCode.getJsCode(); } catch (e) { return ''; }
+};
 
 /**
  * Get the user's executable code as JS from the editor (Blockly or ACE).

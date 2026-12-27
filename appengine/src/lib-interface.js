@@ -296,6 +296,33 @@ BlocklyInterface.shownFlyout_ = function() {
 };
 
 /**
+ * First block of a type in the open flyout; with `value`, only one whose
+ * own fields (or the fields of blocks inside it) include that value.
+ * @param {string} type Block type.
+ * @param {*=} value Field value to match, if any.
+ * @returns {Blockly.BlockSvg} Flyout block, or null.
+ * @private
+ */
+BlocklyInterface.flyoutBlock_ = function(type, value) {
+  const flyout = BlocklyInterface.shownFlyout_();
+  if (!flyout) return null;
+  for (const block of flyout.getWorkspace().getTopBlocks(true)) {
+    if (block.type !== type) continue;
+    if (value === undefined || value === null) return block;
+    for (const part of block.getDescendants(false)) {
+      for (const input of part.inputList) {
+        for (const field of input.fieldRow) {
+          if (field.name && String(field.getValue()) === String(value)) {
+            return block;
+          }
+        }
+      }
+    }
+  }
+  return null;
+};
+
+/**
  * Inject Blockly workspace into page.
  * @param {!Object} options Dictionary of Blockly options.
  */
@@ -357,6 +384,59 @@ BlocklyInterface.injectBlockly = function(options) {
       const block = byId(id);
       const field = block && block.getField(name);
       return field ? BlocklyInterface.plainRect_(field.getSvgRoot()) : null;
+    },
+    /**
+     * Light up the block that is running now (null clears).  Guided-flow
+     * live run highlight; the Phaser shells walk it through the program.
+     */
+    'highlightBlock': function(id) {
+      const ws = BlocklyInterface.workspace;
+      if (!ws) return;
+      try {
+        ws.highlightBlock(id && byId(id) ? id : null);
+      } catch (e) {}
+    },
+    /** SVG group of a workspace block (for highlight classes), or null. */
+    'blockSvg': function(id) {
+      const block = byId(id);
+      return block && block.getSvgRoot ? block.getSvgRoot() : null;
+    },
+    /**
+     * SVG group of the first flyout block of this type (and, if given, with
+     * a field set to `value`, e.g. the "path to the right" variant).
+     */
+    'flyoutBlockSvg': function(type, value) {
+      const block = BlocklyInterface.flyoutBlock_(type, value);
+      return block ? block.getSvgRoot() : null;
+    },
+    /** Scroll the flyout so that block shows ("New block!" spotlight). */
+    'revealFlyoutBlock': function(type, value) {
+      const flyout = BlocklyInterface.shownFlyout_();
+      const block = BlocklyInterface.flyoutBlock_(type, value);
+      if (!flyout || !block) return false;
+      const ws = flyout.getWorkspace();
+      const bar = ws.scrollbar;
+      if (!bar || !ws.getMetricsManager) return false;
+      const mm = ws.getMetricsManager();
+      const scroll = mm.getScrollMetrics();
+      const view = mm.getViewMetrics();
+      const top = block.getRelativeToSurfaceXY().y * ws.scale - scroll.top;
+      const height = block.getHeightWidth().height * ws.scale;
+      const now = view.top - scroll.top;
+      if (top >= now && top + height <= now + view.height) return true;
+      bar.setY(Math.max(0, top - 12));
+      return true;
+    },
+    /** Swap the toolbox (XML text), e.g. when a Phaser level changes. */
+    'updateToolbox': function(xml) {
+      const ws = BlocklyInterface.workspace;
+      if (!ws || !xml) return false;
+      try {
+        ws.updateToolbox(xml);
+        return true;
+      } catch (e) {
+        return false;
+      }
     },
     /** Is a flyout showing (always true for a simple toolbox)? */
     'flyoutShown': function() {

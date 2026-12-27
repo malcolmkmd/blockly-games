@@ -190,38 +190,51 @@
       }
     }
 
+    // Live highlight: program rows are the top-level blocks, so a block inside
+    // a repeat or "Dodge" lights up the row it belongs to.
+    var ran = [];
+    var failAt = null;
+    var topBlock = null;
+
     function runList(list, depth) {
       if (!list || depth > 8 || tick > 600) return;
       for (var i = 0; i < list.length; i++) {
         if (outcome === 'blocked' || outcome === 'goal' || outcome === 'saved') return;
         var b = list[i];
         if (!b || !b.type) continue;
-        usedTypes[b.type] = true;
-        if (b.type === 'define') {
-          continue;
-        } else if (b.type === 'move') {
-          moveSteps(b.steps || 1);
-        } else if (b.type === 'turn') {
-          heading = (heading + (Number(b.deg) || 0)) % 360;
-          tick++;
-          botPath.push({ x: x, y: y, heading: heading, tick: tick });
-        } else if (b.type === 'dribble_to') {
-          var dx = (b.x || x) - x;
-          var dy = (b.y || y) - y;
-          heading = Math.atan2(dy, dx) * 180 / Math.PI;
-          moveSteps(Math.sqrt(dx * dx + dy * dy) / 60);
-        } else if (b.type === 'kick') {
-          kickBall(b.power || 6, b.corner || 'ahead');
-        } else if (b.type === 'repeat') {
-          var times = Math.max(1, Math.min(10, Number(b.times) || 2));
-          for (var r = 0; r < times; r++) runList(b.body || [], depth + 1);
-        } else if (b.type === 'if_defender_near') {
-          if (defenderAhead()) runList(b.thenBody || [], depth + 1);
-          else runList(b.elseBody || [], depth + 1);
-        } else if (b.type === 'call') {
-          callCount++;
-          if (defs[b.name]) runList(defs[b.name], depth + 1);
-        }
+        if (depth === 0) topBlock = b;
+        if (b.type !== 'define') ran.push(topBlock);
+        runOne(b, depth);
+        if (!failAt && (outcome === 'blocked' || outcome === 'saved')) failAt = topBlock;
+      }
+    }
+
+    function runOne(b, depth) {
+      usedTypes[b.type] = true;
+      if (b.type === 'define') {
+        return;
+      } else if (b.type === 'move') {
+        moveSteps(b.steps || 1);
+      } else if (b.type === 'turn') {
+        heading = (heading + (Number(b.deg) || 0)) % 360;
+        tick++;
+        botPath.push({ x: x, y: y, heading: heading, tick: tick });
+      } else if (b.type === 'dribble_to') {
+        var dx = (b.x || x) - x;
+        var dy = (b.y || y) - y;
+        heading = Math.atan2(dy, dx) * 180 / Math.PI;
+        moveSteps(Math.sqrt(dx * dx + dy * dy) / 60);
+      } else if (b.type === 'kick') {
+        kickBall(b.power || 6, b.corner || 'ahead');
+      } else if (b.type === 'repeat') {
+        var times = Math.max(1, Math.min(10, Number(b.times) || 2));
+        for (var r = 0; r < times; r++) runList(b.body || [], depth + 1);
+      } else if (b.type === 'if_defender_near') {
+        if (defenderAhead()) runList(b.thenBody || [], depth + 1);
+        else runList(b.elseBody || [], depth + 1);
+      } else if (b.type === 'call') {
+        callCount++;
+        if (defs[b.name]) runList(defs[b.name], depth + 1);
       }
     }
 
@@ -245,7 +258,10 @@
       blockCount: blkCount,
       botPath: botPath,
       ballPath: ballPath,
-      totalTicks: tick
+      totalTicks: tick,
+      ruleMissing: ruleMissing,
+      ran: ran,
+      failAt: failAt
     };
   }
 
@@ -693,6 +709,7 @@
     state.blocks.forEach(function(b, idx) {
       var row = document.createElement('div');
       row.className = 'rs-block';
+      if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
       row.style.setProperty('--tt-accent', accentFor(b));
       var num = document.createElement('span');
       num.className = 'tt-step-num';
@@ -715,6 +732,85 @@
     if (root.ThinkaTutorial) root.ThinkaTutorial.update();
   }
 
+  // "New block!" / "New rule!" explainers (match each level's palette above).
+  function chip(k) { return '#rsPalette [data-add="' + k + '"]'; }
+  function col(k) { return PALETTE_DEFS[k] ? PALETTE_DEFS[k].color : '#241C35'; }
+  function blk(k, words) { return {b: words || (PALETTE_DEFS[k] ? PALETTE_DEFS[k].label : k), c: col(k)}; }
+  var MECHANICS = {
+    2: {badge: 'New block!', icon: 'turn', title: 'Turn left / Turn right',
+        diagram: [blk('turn_right'), '→', blk('move_3'), '=', 'face the goal, then run!'],
+        target: chip('turn_right') + ', ' + chip('turn_left'), tip: 'The bot faces the side: turn right!'},
+    3: {badge: 'New rule!', icon: 'turn', title: 'Steer around the cone',
+        diagram: [blk('turn_left'), blk('move_2', 'Run 2'), blk('turn_right'), '=', 'go around it!'],
+        target: chip('turn_left'), tip: 'Turn before you reach the cone'},
+    4: {badge: 'New rule!', icon: 'turn', title: 'Zigzag past 3 cones',
+        diagram: [blk('turn_left', 'Turn'), blk('move_2', 'Run'), blk('turn_right', 'Turn'), blk('move_2', 'Run'), '…', '= a zigzag!'],
+        target: chip('kick_center'), tip: 'Finish with a kick to the middle'},
+    5: {badge: 'New block!', icon: 'goal', title: 'Aim for a corner',
+        diagram: [blk('kick_right', 'Kick to bottom-right'), '=', 'past the goalie!'],
+        target: chip('kick_left') + ', ' + chip('kick_right'), tip: 'The goalie guards the top: aim low!'},
+    6: {badge: 'New block!', icon: 'turn', title: 'Turn a little',
+        diagram: [blk('turn_45'), '=', 'half a turn', '→', 'a slanted shot!'],
+        target: chip('turn_45') + ', ' + chip('turn_neg45'), tip: 'Tap “Turn a little right”!'},
+    7: {badge: 'New block!', icon: 'repeat', title: 'Repeat',
+        diagram: [blk('repeat_2_slalom', 'Repeat 2 times: weave'), '=', 'weave, weave', '→', 'past both cones!'],
+        target: chip('repeat_2_slalom'), tip: 'Tap the Repeat block!'},
+    8: {badge: 'New rule!', icon: 'walker', title: 'Go around the defender',
+        diagram: [blk('turn_left'), blk('move_5'), blk('turn_right'), '=', 'slip past the side!'],
+        target: chip('move_5'), tip: 'A long run gets you past'},
+    9: {badge: 'New rule!', icon: 'clock', title: 'The goalie moves',
+        diagram: [blk('move_4'), '→', blk('kick_left', 'Kick top-left'), '= kick at the right time!'],
+        target: chip('move_4'), tip: '4 steps takes just the right time'},
+    10: {badge: 'New block!', icon: 'check', title: 'If a defender is close',
+        diagram: [blk('if_defender_dodge'), '=', 'defender? dodge!'],
+        target: chip('if_defender_dodge'), tip: 'Tap the If block!'},
+    11: {badge: 'New block!', icon: 'fn', title: 'Make your own “Dodge” block',
+        diagram: [blk('define_dodge'), '→', blk('call_dodge'), '× 2', '= less work!'],
+        target: chip('define_dodge') + ', ' + chip('call_dodge'), tip: 'Make “Dodge” first!'},
+    12: {badge: 'New block!', icon: 'run', title: 'Dribble out to the side',
+        diagram: [blk('dribble_wing'), '=', 'run wide with the ball', '→', 'then shoot!'],
+        target: chip('dribble_wing'), tip: 'Start out wide!'}
+  };
+
+  function nudgeFor(lv, res) {
+    var r = res.reason || '';
+    var kicks = /"kick"/.test(JSON.stringify(state.blocks));
+    if (res.ruleMissing) {
+      return {message: 'Goal! But this level wants a special block.', tip: res.ruleMissing};
+    }
+    if (/Out of bounds/.test(r)) return {message: 'Your bot ran off the green pitch.', tip: 'Use fewer steps, or turn back toward the goal first.'};
+    if (/Bumped a cone/.test(r)) return {message: 'Bump! Your bot ran into a cone.', tip: 'Turn before the cone, run past it, then turn back.'};
+    if (/tackled/.test(r)) {
+      return {message: 'A defender took the ball.',
+              tip: lv.id === 10 ? 'Use “If a defender is close → dodge up”.' : 'Go around the defender: turn, run, turn back.'};
+    }
+    if (/saved/.test(r)) return {message: 'The goalie saved it!', tip: 'Kick to the corner the goalie is not guarding.'};
+    if (/shot hit a cone|blocked the shot/.test(r)) return {message: 'Something was in the way of your shot.', tip: 'Move to a clear lane before you kick.'};
+    if (res.outcome === 'box') return {message: 'Close! The ball stopped near the goal.', tip: 'Run 1 more step before you kick.'};
+    if (!kicks) return {message: 'Your bot never kicked the ball.', tip: 'Finish your plan with a Kick block.'};
+    return {message: 'The ball missed the goal.', tip: 'Check which way your bot faces before the kick.'};
+  }
+
+  function afterRun(lv, res) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.playRun) return;
+    var idx = state.levelIdx;
+    var last = idx >= LEVELS.length - 1;
+    T.playRun({
+      container: '#rsProgram', steps: res.ran, pass: res.pass, failAt: res.failAt,
+      stepMs: 320, maxMs: 2600,
+      nudge: res.pass ? null : nudgeFor(lv, res),
+      onDone: function() {
+        if (!res.pass || state.levelIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.stars,
+          cheer: last ? 'You beat every level! Champion striker!' : 'GOAL! You solved Level ' + lv.id + '!',
+          onNext: function() { selectLevel(idx + 1); }
+        });
+      }
+    });
+  }
+
   // Level 1 guided tutorial: Run forward 3, Kick straight ahead, Kick Off.
   function mountTutorial() {
     var T = root.ThinkaTutorial;
@@ -726,6 +822,14 @@
       panel: '#rsPanel',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
+      level: function() { return LEVELS[state.levelIdx].id; },
+      goalPreview: {icon: 'ball', text: 'Goal: Run 3 steps, then kick it in'},
+      mechanics: MECHANICS,
+      program: '#rsProgram',
+      stage: '.rs-stage-wrap',
+      levelNav: '#rsLevels',
+      resetButtons: '#rsResetBtn',
+      runButton: '#rsRunBtn',
       steps: [
         {say: 'The goal is 3 steps away. Tap “Run forward 3”.',
          target: '#rsPalette [data-add="move_3"]',
@@ -750,6 +854,10 @@
   }
 
   function selectLevel(idx) {
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     state.blocks = [];
     state.sim = null;
@@ -807,6 +915,7 @@
       setFeedback('Try again: ' + sim.reason, 'retry');
       if (root.ThinkaSynth) root.ThinkaSynth.soccerBounce();
     }
+    afterRun(lv, sim);
     return sim;
   }
 

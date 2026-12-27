@@ -724,12 +724,22 @@
     var sim = createSim(level);
     var procedures = {};
     var stepsGuard = 0;
+    // Blocks in the order they ran (for the live highlight), and the block
+    // that was running when something went wrong.
+    var ran = [];
+    var failAt = null;
 
     function runList(list) {
       var lastIf = null;
       for (var i = 0; i < list.length; i++) {
         if (++stepsGuard > 4000 || sim.collisions > 0) return;
         var b = list[i];
+        if (b.type !== 'define_priorityRule') ran.push(b);
+        runBlock(b);
+        if (!failAt && (sim.collisions > 0 || sim.ambDelayed)) failAt = b;
+      }
+
+      function runBlock(b) {
         if (b.type === 'define_priorityRule') {
           procedures.priorityRule = b.body || [];
           lastIf = null;
@@ -826,7 +836,9 @@
       bonus: bonus,
       used: used,
       reason: reason,
-      sim: sim
+      sim: sim,
+      ran: ran,
+      failAt: failAt
     };
   }
 
@@ -938,6 +950,10 @@
   }
 
   function selectLevel(idx) {
+    if (root.ThinkaTutorial && root.ThinkaTutorial.cancelAutoAdvance) {
+      root.ThinkaTutorial.cancelAutoAdvance();
+      root.ThinkaTutorial.clearRunHighlights();
+    }
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
     state.blocks = deepClone(lv.starter || []);
@@ -1005,6 +1021,7 @@
         var b = list[idx];
         var row = document.createElement('div');
         row.className = 'tb-block ' + blockKindClass(b.type);
+        if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
 
         if (b.type === 'set_ns' || b.type === 'set_ew') {
           row.appendChild(document.createTextNode(b.type === 'set_ns' ? 'Up-Down road light: ' : 'Left-Right road light: '));
@@ -1106,6 +1123,115 @@
     }
   }
 
+  // "New block!" / "New rule!" explainers: one for every level that brings
+  // in a new block or a new idea (matches PALETTE_BY_LEVEL above).
+  var SIG = '#1FA463', SAFE = '#14B8A6', CTRL = '#FFC233', FN = '#8B6CF6';
+  function chip(k) { return '#tbPalette [data-add="' + k + '"]'; }
+  var MECHANICS = {
+    2: {badge: 'New block!', icon: 'light', title: 'Left-Right road light',
+        diagram: [{b: 'Up-Down: Red', c: SIG}, '→', {b: 'Left-Right: Green', c: SIG}, '= the roads take turns!'],
+        target: chip('set_ew'), tip: 'Tap the new light block!'},
+    3: {badge: 'New block!', icon: 'walker', title: 'Let learners cross',
+        diagram: [{b: 'let learners cross', c: SAFE}, '=', {i: 'light'}, 'both lights red', '→', {i: 'walker'}, 'learners walk over'],
+        target: chip('crosswalk'), tip: 'Tap “let learners cross”!'},
+    4: {badge: 'New block!', icon: 'repeat', title: 'Repeat + If cars wait',
+        diagram: [{b: 'repeat 6 times', c: CTRL}, {b: 'if 3 cars wait', c: CTRL}, '→', {b: 'Green', c: SIG}, '= busy road goes!'],
+        target: chip('repeat') + ', ' + chip('if_ew_q'), tip: 'Start with “repeat times”!'},
+    5: {badge: 'New block!', icon: 'ambulance', title: 'If ambulance',
+        diagram: [{b: 'if ambulance on Left-Right', c: CTRL}, '→', {b: 'Left-Right: Green', c: SIG}, '= it goes first!'],
+        target: chip('if_amb_ew'), tip: 'Tap “if ambulance on Left-Right”!'},
+    6: {badge: 'New rule!', icon: 'car', title: 'Fix-It: find the crash block',
+        diagram: [{b: 'Up-Down: Green', c: SIG}, '+', {b: 'Left-Right: Green', c: SIG}, '=', 'crash!', '→', 'make one Red'],
+        target: '#tbWorkspace > .tb-block:nth-child(2) select', tip: 'Change this light to Red!'},
+    7: {badge: 'New rule!', icon: 'car', title: 'Taxis keep coming',
+        diagram: [{b: 'repeat', c: CTRL}, {b: 'if cars wait', c: CTRL}, {b: 'otherwise', c: CTRL}, '= share the green light!'],
+        target: chip('else'), tip: '“otherwise” runs when the if is not true'},
+    8: {badge: 'New block!', icon: 'sun', title: 'Solar power',
+        diagram: [{b: 'if the power is off', c: CTRL}, '→', {b: 'turn on solar power', c: SAFE}, '= the lights keep working!'],
+        target: chip('if_power') + ', ' + chip('solar'), tip: 'Tap “if the power is off”!'},
+    9: {badge: 'New block!', icon: 'check', title: 'If both true (and)',
+        diagram: [{b: 'learner waiting', c: CTRL}, 'and', {b: 'no ambulance', c: CTRL}, '= both must be true'],
+        target: chip('if_and'), tip: 'Tap “if both true (and)”!'},
+    10: {badge: 'New block!', icon: 'check', title: 'If either true (or)',
+        diagram: [{b: 'ambulance on Up-Down', c: CTRL}, 'or', {b: 'on Left-Right', c: CTRL}, '= one is enough!'],
+        target: chip('if_or'), tip: 'Tap “if either true (or)”!'},
+    11: {badge: 'New block!', icon: 'fn', title: 'My Traffic Plan',
+        diagram: [{b: 'make my Traffic Plan', c: FN}, '→', {b: 'do my Traffic Plan', c: FN}, '× 20', '= less work!'],
+        target: chip('define_priorityRule') + ', ' + chip('call_priorityRule'), tip: 'First tap “make my Traffic Plan”!'}
+  };
+
+  /** Concrete "why it missed + what to try" for a run that did not pass. */
+  function nudgeFor(lv, res) {
+    var s = res.sim;
+    if (s.collisions > 0 && s.crosswalkOpen) {
+      return {message: 'A car drove while learners were crossing!',
+              tip: 'Use “let learners cross” on its own: it keeps both lights red.'};
+    }
+    if (s.collisions > 0) {
+      return {message: 'Crash! Both roads were green at the same time.',
+              tip: 'Turn one road Red before you turn the other road Green.'};
+    }
+    if (s.ambDelayed) {
+      return {message: 'The ambulance had to wait in the traffic.',
+              tip: 'Use “if ambulance on …” and give that road Green straight away.'};
+    }
+    if (lv.powerOutAt !== null && !s.solarBackup) {
+      return {message: 'The power went off and the lights went dark.',
+              tip: 'Add “if the power is off” with “turn on solar power” inside.'};
+    }
+    if (s.clearedPeds < s.totalPeds) {
+      var p = s.totalPeds - s.clearedPeds;
+      return {message: p + (p === 1 ? ' learner is' : ' learners are') + ' still waiting to cross.',
+              tip: 'Add “let learners cross” when the learners are at the road.'};
+    }
+    var left = s.totalVehicles - s.clearedVehicles;
+    var ns = (s.nsQueue || []).length, ew = (s.ewQueue || []).length;
+    var msg = 'Your plan stopped with ' + left + (left === 1 ? ' car' : ' cars') + ' still waiting.';
+    // Cars still waiting at a green light just need more time.
+    var greenWait = (s.nsLight === 'GO' ? ns : 0) + (s.ewLight === 'GO' ? ew : 0);
+    if (greenWait > 0) {
+      return {message: msg, tip: 'Wait ' + greenWait + ' more second' + (greenWait === 1 ? '' : 's') +
+        ' at the green light: one car crosses each second.'};
+    }
+    // A road with cars but no green light needs its turn.
+    if (ew > 0 && s.ewLight !== 'GO') {
+      return {message: msg, tip: s.nsLight === 'GO' ?
+        'Give Left-Right a turn: Up-Down Red, then Left-Right Green, then wait.' :
+        'Turn the Left-Right light Green, then wait for the cars.'};
+    }
+    if (ns > 0 && s.nsLight !== 'GO') {
+      return {message: msg, tip: s.ewLight === 'GO' ?
+        'Give Up-Down a turn: Left-Right Red, then Up-Down Green, then wait.' :
+        'Turn the Up-Down light Green, then wait for the cars.'};
+    }
+    return {message: msg,
+            tip: 'Wait ' + left + ' more second' + (left === 1 ? '' : 's') + ': one car crosses each second.'};
+  }
+
+  /** After a run: walk the highlight through the blocks, then nudge or celebrate. */
+  function afterRun(lv, res) {
+    var T = root.ThinkaTutorial;
+    if (!T || !T.playRun) return;
+    var idx = state.levelIdx;
+    var last = idx >= LEVELS.length - 1;
+    T.playRun({
+      container: '#tbWorkspace',
+      steps: res.ran,
+      pass: res.pass,
+      failAt: res.failAt,
+      nudge: res.pass ? null : nudgeFor(lv, res),
+      onDone: function() {
+        if (!res.pass || state.levelIdx !== idx) return;
+        T.showWinAutoAdvance({
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+          stars: res.bonus ? 3 : 2,
+          cheer: last ? 'You beat every level! Joburg traffic is safe.' : 'Awesome! You solved Level ' + lv.id + '!',
+          onNext: function() { selectLevel(idx + 1); }
+        });
+      }
+    });
+  }
+
   // Level 1 guided tutorial: Up-Down light Green, wait 4 seconds, Run.
   function mountTutorial() {
     var T = root.ThinkaTutorial;
@@ -1117,6 +1243,14 @@
       panel: '#tbPanel',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
+      level: function() { return LEVELS[state.levelIdx].id; },
+      goalPreview: {icon: 'light', text: 'Goal: Turn Up-Down green so 4 cars cross'},
+      mechanics: MECHANICS,
+      program: '#tbWorkspace',
+      stage: '.tb-stage-wrap',
+      levelNav: '#tbLevels',
+      resetButtons: '#tbResetBtn, #tbClearBtn',
+      runButton: '#tbRunBtn',
       steps: [
         {say: 'Tap “Up-Down road light” below. It turns that light green.',
          target: '#tbPalette [data-add="set_ns"]',
@@ -1187,6 +1321,7 @@
       setFeedback('Not yet: ' + res.reason, 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
     }
+    afterRun(lv, res);
   }
 
   function drawVehicle(g, x, y, horizontal, kind, pulse) {

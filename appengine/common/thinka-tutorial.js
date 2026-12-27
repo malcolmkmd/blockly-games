@@ -53,6 +53,59 @@
  * ThinkaTutorial.blockly has helpers that read the workspace through the
  * compiled bundle's window.ThinkaBlocklyBridge (program tree, block / field /
  * flyout rects, connection points, the open field editor).
+ *
+ * ---------- Guided flow (Rodocodo-style), all optional mount options ----------
+ *
+ *   level: function() { return levelIdx + 1; },   // 1-based level now open
+ *   goalPreview: {icon: 'car', text: 'Goal: Turn the Up-Down light green'},
+ *                                   // Level 1: one line + tiny icon in the strip
+ *   mechanics: {2: {badge: 'New block!', icon: 'light', title: 'Left-Right road light',
+ *                   diagram: [{b: 'Up-Down: Red'}, '→', {b: 'Left-Right: Green'}, '= cars take turns!'],
+ *                   target: '#tbPalette [data-add="set_ew"]', tip: 'Tap the new block!'}},
+ *   getMechanic: function(levelNum) { ... },       // instead of / as well as `mechanics`
+ *   program: '#tbWorkspace',        // the code canvas (run highlights, failure nudge slot)
+ *   stage: '.tb-stage-wrap',        // the win card floats over the bottom of this
+ *   levelNav: '#tbLevels',          // a tap here cancels the win countdown
+ *   resetButtons: '#tbResetBtn, #tbClearBtn',
+ *   runButton: '#tbRunBtn'          // defaults to run.target
+ *
+ * On every level that has a mechanic (and the Level 1 coach is not guiding),
+ * a compact "New block!" / "New rule!" card sits in the coach slot with a
+ * tiny picture of what the block does, an orange .tt-spotlight ring on the
+ * new palette block, a "Show me" button (bouncing hand on the block) and ×.
+ * It goes away as soon as the child adds blocks or presses Run.
+ *
+ *   ThinkaTutorial.mechanicState();  // {visible, level, badge, title, diagram, showingHint, dismissed}
+ *
+ * A spec may add reveal(why): it runs when the card first shows ('show') and
+ * on "Show me" ('hint'); the Blockly games scroll their flyout so the new
+ * block is in view (and on 'hint' open its toolbox category).
+ * Blockly games mark the block that is running with
+ * ThinkaTutorial.blockly.runStep(id, container) (Blockly's own highlight +
+ * setRunningStep on the block's SVG group).
+ *
+ * Win card with auto-advance:
+ *
+ *   ThinkaTutorial.showWinAutoAdvance({level: 3, nextLevel: 4, isFinal: false, stars: 3,
+ *       cheer: 'Awesome! You solved Level 3!', durationMs: 2800,
+ *       onNext: function() { selectLevel(3); }, onReplay: function() {}});
+ *   ThinkaTutorial.cancelAutoAdvance();
+ *   ThinkaTutorial.autoAdvanceState(); // {open, active, remainingMs, totalMs, level, nextLevel, isFinal, cancelled}
+ *
+ * `?autoadvance=0` keeps the card but never starts the countdown. A tap on a
+ * level pill or Reset, or opening another level, cancels it.
+ *
+ * Run highlights and failure nudges:
+ *
+ *   ThinkaTutorial.tagRow(rowEl, block);           // when a program row is drawn
+ *   ThinkaTutorial.playRun({container: '#tbWorkspace', steps: res.ran, pass: res.pass,
+ *       failAt: res.failAt, nudge: {title, message, tip}, onDone: fn});
+ *   ThinkaTutorial.setRunningStep(elOrIndexOrBlock, container);
+ *   ThinkaTutorial.showFailureNudge({stepEl, message, tip, title, panel, before});
+ *   ThinkaTutorial.clearRunHighlights(container);
+ *   ThinkaTutorial.runState();       // {runningStep, failedStep, nudge, playing}
+ *
+ * Misses are jacaranda #8B6CF6, never red. The child's blocks always stay.
  */
 (function(root) {
   'use strict';
@@ -135,6 +188,23 @@
     return {left: left, top: top, right: right, bottom: bottom, width: right - left, height: bottom - top};
   }
 
+  function findAll(target, self) {
+    var t = val(target, self);
+    if (!t) return [];
+    if (typeof t === 'string') {
+      try { return Array.prototype.slice.call(doc.querySelectorAll(t)); } catch (e) { return []; }
+    }
+    if (Array.isArray(t)) return t.filter(isElement);
+    return isElement(t) ? [t] : [];
+  }
+
+  function closestSel(node, sel) {
+    if (!sel || !node || !node.closest) return null;
+    try { return node.closest(sel); } catch (e) { return null; }
+  }
+
+  function now() { return Date.now(); }
+
   function Coach(opts) {
     this.opts = opts || {};
     this.steps = this.opts.steps || [];
@@ -143,13 +213,21 @@
     this.targetEl = null;
     this.total = this.steps.length + (this.opts.run === false ? 0 : 1);
     this.info = {active: false, step: 0, total: this.total, won: false, detour: false, say: '', action: '', want: null};
+    this.mech = null;
+    this.mechKey = '';
+    this.spotEls = [];
+    this.lastLevel = undefined;
+    this.lastSig = undefined;
     this.build();
     var self = this;
     this.onEvent = function() { self.schedule(); };
-    this.onResize = function() { self.place(); };
+    this.onResize = function() { self.place(); self.placeHand(); placeAdv(); };
+    // Capture phase: runs before the game's own handlers re-render anything.
+    this.onCapture = function(ev) { self.captureClick(ev); };
     ['click', 'change', 'input', 'pointerup', 'keyup'].forEach(function(type) {
       doc.addEventListener(type, self.onEvent, false);
     });
+    doc.addEventListener('click', this.onCapture, true);
     root.addEventListener('resize', this.onResize);
     this.timer = root.setInterval(function() { self.update(); }, this.opts.poll || 400);
     this.update();
@@ -165,9 +243,15 @@
     var bot = el('span', 'tt-coach-bot', '🤖');
     bot.setAttribute('aria-hidden', 'true');
     var body = el('div', 'tt-coach-body');
+    var top = el('div', 'tt-coach-top');
     this.kickerEl = el('div', 'tt-coach-kicker');
+    top.appendChild(this.kickerEl);
+    // Level 1 goal preview: a tiny picture and one plain line ("Goal: ...").
+    this.goalEl = el('div', 'tt-coach-goal');
+    this.goalEl.hidden = true;
+    top.appendChild(this.goalEl);
     this.sayEl = el('div', 'tt-coach-say');
-    body.appendChild(this.kickerEl);
+    body.appendChild(top);
     body.appendChild(this.sayEl);
     this.dotsEl = el('ol', 'tt-coach-dots');
     this.dotsEl.setAttribute('aria-hidden', 'true');
@@ -186,11 +270,66 @@
     this.pointer = el('div', 'tt-pointer');
     this.pointer.setAttribute('aria-hidden', 'true');
     this.pointer.hidden = true;
+    // A bouncing hand that points at the exact thing to tap, plus the words.
+    this.pointerHand = el('span', 'tt-pointer-hand', '👇');
+    this.pointerText = el('span', 'tt-pointer-text');
+    this.pointer.appendChild(this.pointerHand);
+    this.pointer.appendChild(this.pointerText);
     this.ring = el('div', 'tt-ring');
     this.ring.setAttribute('aria-hidden', 'true');
     this.ring.hidden = true;
     doc.body.appendChild(this.ring);
     doc.body.appendChild(this.pointer);
+    this.buildMech(panel, before);
+  };
+
+  /** "New block!" / "New rule!" card: same slot as the strip, right after it. */
+  Coach.prototype.buildMech = function(panel, before) {
+    var self = this;
+    var card = el('div', 'tt-mech');
+    card.setAttribute('role', 'status');
+    card.setAttribute('aria-live', 'polite');
+    if (this.opts.id) card.setAttribute('data-tutorial-mech', this.opts.id);
+    card.hidden = true;
+    this.mechBadgeEl = el('span', 'tt-mech-badge');
+    var body = el('div', 'tt-mech-body');
+    this.mechTitleEl = el('div', 'tt-mech-title');
+    this.mechDiagramEl = el('div', 'tt-mech-diagram');
+    body.appendChild(this.mechTitleEl);
+    body.appendChild(this.mechDiagramEl);
+    this.mechShowBtn = el('button', 'tt-mech-show', 'Show me');
+    this.mechShowBtn.type = 'button';
+    this.mechShowBtn.setAttribute('data-tt-action', 'show-me');
+    var x = el('button', 'tt-mech-x', '×');
+    x.type = 'button';
+    x.setAttribute('data-tt-action', 'dismiss');
+    x.setAttribute('aria-label', 'Close the new block tip');
+    card.appendChild(this.mechBadgeEl);
+    card.appendChild(body);
+    card.appendChild(this.mechShowBtn);
+    card.appendChild(x);
+    this.mechShowBtn.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      self.showMeHint();
+    });
+    x.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      self.dismissMech('close');
+    });
+    if (panel) {
+      if (this.strip.parentNode === panel) panel.insertBefore(card, this.strip.nextSibling);
+      else panel.insertBefore(card, panel.firstChild);
+    }
+    this.mechEl = card;
+    var hand = el('div', 'tt-hint-hand');
+    hand.setAttribute('aria-hidden', 'true');
+    hand.hidden = true;
+    this.handIconEl = el('span', 'tt-hint-hand-ico', '👇');
+    this.handTextEl = el('span', 'tt-hint-hand-text', 'Tap this block!');
+    hand.appendChild(this.handIconEl);
+    hand.appendChild(this.handTextEl);
+    doc.body.appendChild(hand);
+    this.handEl = hand;
   };
 
   Coach.prototype.schedule = function() {
@@ -248,13 +387,80 @@
 
   Coach.prototype.update = function() {
     if (current !== this) return;
+    this.track();
     var active = this.isActive();
+    this.updateCoach(active);
+    this.updateMech(active);
+  };
+
+  /** 1-based level number from opts.level (null when the game does not say). */
+  Coach.prototype.levelNum = function() {
+    if (!this.opts.level) return null;
+    try {
+      var n = this.opts.level();
+      return n == null ? null : n;
+    } catch (e) { return null; }
+  };
+
+  /** What the program looks like now (to notice edits). */
+  Coach.prototype.progSig = function() {
+    if (this.opts.signature) {
+      try { return String(this.opts.signature()); } catch (e) { return ''; }
+    }
+    var box = this.opts.program ? find(this.opts.program) : null;
+    if (box) return box.children.length + ':' + box.textContent;
+    return this.sig();
+  };
+
+  /** Notice a new level, or the child changing the program. */
+  Coach.prototype.track = function() {
+    var lv = this.levelNum();
+    var sig = this.progSig();
+    if (lv !== this.lastLevel) {
+      var first = this.lastLevel === undefined;
+      this.lastLevel = lv;
+      this.lastSig = sig;
+      this.mech = {level: lv, spec: this.mechFor(lv), dismissed: false, hint: false, by: '',
+        baseSig: sig, settle: now() + 350};
+      this.mechKey = '';
+      if (!first) {
+        // A new level: nothing from the old one may linger.
+        if (adv.open) api.cancelAutoAdvance();
+        api.clearRunHighlights();
+      }
+      return;
+    }
+    if (sig === this.lastSig) return;
+    this.lastSig = sig;
+    var m = this.mech;
+    if (m && !m.dismissed) {
+      // The game may still be loading the level's starter blocks.
+      if (now() < m.settle) m.baseSig = sig;
+      else if (sig !== m.baseSig) this.dismissMech('edit');
+    }
+    if (run.nudgeSig != null || run.playing) api.clearRunHighlights();
+    if (adv.open && adv.active && sig !== adv.sig) pauseAdv();
+  };
+
+  Coach.prototype.captureClick = function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var o = this.opts;
+    var runSel = o.runButton || (o.run && typeof o.run.target === 'string' ? o.run.target : null);
+    if (runSel && closestSel(t, runSel)) this.dismissMech('run');
+    if (adv.open && ((o.levelNav && closestSel(t, o.levelNav)) || (o.resetButtons && closestSel(t, o.resetButtons)))) {
+      api.cancelAutoAdvance();
+    }
+  };
+
+  Coach.prototype.updateCoach = function(active) {
     if (!active) {
       this.won = false;
       this.hide();
       this.info = {active: false, step: 0, total: this.total, won: false, detour: false, say: '', action: '', want: null};
       return;
     }
+    this.updateGoal();
     var now = this.compute();
     var s = now.step || {};
     var total = this.total;
@@ -268,7 +474,10 @@
       if (now.kind === 'run') say = 'Awesome! Now press Run to watch it work!';
       else if (now.kind === 'win') say = '🎉 You did it! Tap Next Level when you are ready.';
     }
-    var kicker = (this.opts.title || 'Level 1 tutorial') + ' · ' +
+    // With a goal preview beside it, the kicker is just the step count so
+    // both fit on one line.
+    var head = this.opts.goalPreview ? '' : (this.opts.title || 'Level 1 tutorial');
+    var kicker = (head ? head + ' · ' : '') +
         (now.kind === 'win' ? 'Done!' : ('Step ' + stepNo + ' of ' + total));
     if (badge === 'Tap here!' && val(s.action, s) === 'drag') badge = 'Drag me!';
     var key = [now.kind, now.index, say, kicker].join('|');
@@ -354,7 +563,7 @@
     }
     var p = this.pointer;
     if (!rect) { p.hidden = true; return; }
-    if (p.textContent !== this.badgeText) p.textContent = this.badgeText;
+    if (this.pointerText.textContent !== this.badgeText) this.pointerText.textContent = this.badgeText;
     p.className = 'tt-pointer' + (this.kind === 'run' || this.kind === 'win' ? ' is-run' : '') +
         (this.kind === 'detour' ? ' is-oops' : '');
     p.hidden = false;
@@ -380,6 +589,158 @@
     p.style.left = Math.round(left) + 'px';
     p.style.top = Math.round(top) + 'px';
     p.style.setProperty('--tt-arrow-x', Math.round(Math.max(12, Math.min(pw - 12, cx - left))) + 'px');
+    var hand = p.classList.contains('is-right') ? '👈' : (p.classList.contains('is-below') ? '👆' : '👇');
+    if (this.pointerHand.textContent !== hand) this.pointerHand.textContent = hand;
+  };
+
+  /** Level 1 goal preview line ("Goal: ..." with a tiny picture). */
+  Coach.prototype.updateGoal = function() {
+    var g = val(this.opts.goalPreview, this.opts);
+    if (!g) { this.goalEl.hidden = true; return; }
+    if (typeof g === 'string') g = {text: g};
+    var key = (g.icon || '') + '|' + (g.text || '');
+    if (this.goalKey !== key) {
+      this.goalKey = key;
+      this.goalEl.innerHTML = iconSvg(g.icon || 'flag', 15);
+      this.goalEl.appendChild(el('span', 'tt-coach-goal-text', g.text || ''));
+    }
+    this.goalEl.hidden = !g.text;
+  };
+
+  /* ---------- "New block!" / "New rule!" mechanic explainer ---------- */
+
+  Coach.prototype.mechFor = function(lv) {
+    if (lv == null) return null;
+    var spec = null;
+    try {
+      if (this.opts.getMechanic) spec = this.opts.getMechanic(lv);
+      if (!spec && this.opts.mechanics) spec = this.opts.mechanics[lv] || null;
+    } catch (e) { spec = null; }
+    return spec || null;
+  };
+
+  Coach.prototype.dismissMech = function(by) {
+    var m = this.mech;
+    if (!m || !m.spec || m.dismissed) return;
+    m.dismissed = true;
+    m.hint = false;
+    m.by = by || 'close';
+    this.updateMech(this.isActive());
+  };
+
+  /** Optional spec.reveal(): bring the new block into view (e.g. scroll a Blockly flyout). */
+  Coach.prototype.revealMech = function(why) {
+    var s = this.mech && this.mech.spec;
+    if (s && typeof s.reveal === 'function') {
+      try { s.reveal.call(s, why); } catch (e) {}
+    }
+  };
+
+  Coach.prototype.showMeHint = function() {
+    var m = this.mech;
+    if (!m || !m.spec || m.dismissed) return;
+    m.hint = true;
+    this.revealMech('hint');
+    var t = this.mechTargets()[0];
+    if (t) reveal(t);
+    this.updateMech(this.isActive());
+  };
+
+  Coach.prototype.mechTargets = function() {
+    var m = this.mech;
+    if (!m || !m.spec || !m.spec.target) return [];
+    return findAll(m.spec.target, m.spec).filter(visible);
+  };
+
+  Coach.prototype.clearSpot = function() {
+    this.spotEls.forEach(function(e) { e.classList.remove('tt-spotlight', 'tt-spotlight--hint'); });
+    this.spotEls = [];
+  };
+
+  Coach.prototype.mechVisible = function(coachActive) {
+    var m = this.mech;
+    return !!(m && m.spec && !m.dismissed && !coachActive && this.mechEl && this.mechEl.isConnected);
+  };
+
+  Coach.prototype.updateMech = function(coachActive) {
+    var m = this.mech;
+    if (!this.mechVisible(coachActive)) {
+      if (this.mechEl) this.mechEl.hidden = true;
+      if (this.handEl) this.handEl.hidden = true;
+      doc.body.classList.remove('tt-mech-on');
+      this.clearSpot();
+      return;
+    }
+    // The palette (which scrolls) gives up the card's height, not the program.
+    doc.body.classList.add('tt-mech-on');
+    var s = m.spec;
+    var key = [m.level, s.badge, s.title, diagramText(s.diagram)].join('|');
+    if (key !== this.mechKey) {
+      this.mechKey = key;
+      var badge = val(s.badge, s) || 'New block!';
+      this.mechBadgeEl.textContent = badge;
+      this.mechEl.className = 'tt-mech' + (/rule/i.test(badge) ? ' is-rule' : '');
+      this.mechTitleEl.innerHTML = iconSvg(s.icon || 'star', 16);
+      this.mechTitleEl.appendChild(el('span', 'tt-mech-title-text', val(s.title, s) || ''));
+      renderDiagram(this.mechDiagramEl, val(s.diagram, s));
+      this.revealMech('show');
+    }
+    var targets = this.mechTargets();
+    this.mechShowBtn.hidden = !targets.length;
+    this.mechEl.hidden = false;
+    // Orange spotlight on the new block(s) in the palette.
+    var self = this;
+    this.spotEls.forEach(function(e) {
+      if (targets.indexOf(e) === -1) e.classList.remove('tt-spotlight', 'tt-spotlight--hint');
+    });
+    this.spotEls = targets;
+    targets.forEach(function(e, i) {
+      e.classList.add('tt-spotlight');
+      e.classList.toggle('tt-spotlight--hint', !!m.hint && i === 0);
+    });
+    if (m.hint && targets[0]) {
+      this.handTextEl.textContent = val(s.tip, s) || 'Tap this block!';
+      this.handEl.hidden = false;
+      self.placeHand();
+    } else {
+      this.handEl.hidden = true;
+    }
+  };
+
+  /** Put the "Show me" hand next to the first spotlighted block, fully on screen. */
+  Coach.prototype.placeHand = function() {
+    var h = this.handEl;
+    if (!h || h.hidden) return;
+    var t = this.mechTargets()[0];
+    var r = t ? shownRect(t) : null;
+    if (!r) { h.hidden = true; return; }
+    var hw = h.offsetWidth, hh = h.offsetHeight, gap = 8;
+    var below = r.top - hh - gap < 4;
+    var top = below ? r.bottom + gap : r.top - hh - gap;
+    top = Math.max(4, Math.min(root.innerHeight - hh - 4, top));
+    var cx = r.left + Math.min(r.width / 2, 60);
+    var left = Math.max(4, Math.min(root.innerWidth - hw - 4, cx - 18));
+    h.classList.toggle('is-below', below);
+    this.handIconEl.textContent = below ? '👆' : '👇';
+    h.style.left = Math.round(left) + 'px';
+    h.style.top = Math.round(top) + 'px';
+    h.style.setProperty('--tt-arrow-x', Math.round(Math.max(12, Math.min(hw - 12, cx - left))) + 'px');
+  };
+
+  Coach.prototype.mechInfo = function() {
+    var m = this.mech;
+    var s = m && m.spec;
+    var vis = this.mechVisible(this.isActive()) && !this.mechEl.hidden;
+    return {
+      visible: !!vis,
+      level: m ? m.level : null,
+      badge: s ? (val(s.badge, s) || 'New block!') : '',
+      title: s ? (val(s.title, s) || '') : '',
+      diagram: s ? diagramText(val(s.diagram, s)) : '',
+      showingHint: !!(vis && m.hint),
+      dismissed: !!(m && m.dismissed),
+      dismissedBy: m && m.dismissed ? m.by : ''
+    };
   };
 
   Coach.prototype.win = function() {
@@ -394,13 +755,20 @@
     ['click', 'change', 'input', 'pointerup', 'keyup'].forEach(function(type) {
       doc.removeEventListener(type, self.onEvent, false);
     });
+    doc.removeEventListener('click', this.onCapture, true);
     root.removeEventListener('resize', this.onResize);
     root.clearInterval(this.timer);
     if (this.pending) root.clearTimeout(this.pending);
     this.clearTarget();
+    this.clearSpot();
     doc.body.classList.remove('tt-coach-on');
     if (this.unwatch) this.unwatch();
-    [this.strip, this.pointer, this.ring].forEach(function(n) {
+    if (current === this) {
+      api.cancelAutoAdvance();
+      api.clearRunHighlights();
+    }
+    doc.body.classList.remove('tt-mech-on');
+    [this.strip, this.pointer, this.ring, this.mechEl, this.handEl].forEach(function(n) {
       if (n && n.parentNode) n.parentNode.removeChild(n);
     });
     if (current === this) current = null;
@@ -442,6 +810,512 @@
       }
       badge.textContent = String(n);
     });
+  }
+
+  /* ---------- Tiny offline icons (inline SVG, Signal & Paper colours) ---------- */
+
+  var INK = '#241C35';
+  var ICONS = {
+    flag: '<path d="M6 21V4" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/><path d="M7 4h11l-3 4 3 4H7z" fill="#FF5A1F" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>',
+    car: '<rect x="3" y="9" width="18" height="8" rx="3" fill="#14B8A6" stroke="' + INK + '" stroke-width="1.8"/><path d="M7 9l2-4h6l2 4" fill="#E0F7F4" stroke="' + INK + '" stroke-width="1.6"/><circle cx="8" cy="17.5" r="2.2" fill="' + INK + '"/><circle cx="16" cy="17.5" r="2.2" fill="' + INK + '"/>',
+    light: '<rect x="8" y="2" width="8" height="18" rx="3" fill="' + INK + '"/><circle cx="12" cy="6.5" r="2" fill="#8B6CF6"/><circle cx="12" cy="11" r="2" fill="#FFC233"/><circle cx="12" cy="15.5" r="2" fill="#1FA463"/><path d="M12 20v3" stroke="' + INK + '" stroke-width="2"/>',
+    lamp: '<circle cx="12" cy="10" r="6" fill="#FFC233" stroke="' + INK + '" stroke-width="1.8"/><rect x="9" y="16" width="6" height="4" rx="1" fill="' + INK + '"/><path d="M12 1v2M3 10h2M19 10h2M5.5 3.5l1.4 1.4M18.5 3.5l-1.4 1.4" stroke="#FF5A1F" stroke-width="1.8" stroke-linecap="round"/>',
+    lock: '<rect x="5" y="10" width="14" height="11" rx="2.5" fill="#FFC233" stroke="' + INK + '" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="' + INK + '" stroke-width="2"/><circle cx="12" cy="15.5" r="1.8" fill="' + INK + '"/>',
+    plant: '<path d="M12 21v-9" stroke="#1FA463" stroke-width="2.4" stroke-linecap="round"/><path d="M12 13c-4 0-6-3-6-6 4 0 6 2 6 6zM12 11c0-4 2-7 6-7 0 4-2 7-6 7z" fill="#1FA463" stroke="' + INK + '" stroke-width="1.4"/><path d="M5 21h14" stroke="#8a5a2b" stroke-width="2.4" stroke-linecap="round"/>',
+    drop: '<path d="M12 3c3.5 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2.5-6 6-11z" fill="#14B8A6" stroke="' + INK + '" stroke-width="1.8"/>',
+    harvest: '<path d="M8 21c-1-6 1-12 4-15 3 3 5 9 4 15z" fill="#FFC233" stroke="' + INK + '" stroke-width="1.6"/><path d="M12 9v10M9.5 12l2.5 2 2.5-2M9.5 16l2.5 2 2.5-2" fill="none" stroke="#FF5A1F" stroke-width="1.3"/>',
+    pet: '<circle cx="12" cy="13" r="7.5" fill="#14B8A6" stroke="' + INK + '" stroke-width="1.8"/><path d="M7 7L5 2.5M17 7l2-4.5" stroke="' + INK + '" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.5" cy="12" r="1.3" fill="' + INK + '"/><circle cx="14.5" cy="12" r="1.3" fill="' + INK + '"/><path d="M9.5 15.5q2.5 2 5 0" fill="none" stroke="' + INK + '" stroke-width="1.5" stroke-linecap="round"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.5 4 4 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="#FF5A1F" stroke="' + INK + '" stroke-width="1.8"/>',
+    note: '<path d="M9 18V5l10-2v13" fill="none" stroke="' + INK + '" stroke-width="2"/><circle cx="7" cy="18" r="2.8" fill="#8B6CF6" stroke="' + INK + '" stroke-width="1.5"/><circle cx="17" cy="16" r="2.8" fill="#8B6CF6" stroke="' + INK + '" stroke-width="1.5"/>',
+    drum: '<ellipse cx="12" cy="8" rx="8" ry="3" fill="#FFC233" stroke="' + INK + '" stroke-width="1.8"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8" fill="#FF5A1F" stroke="' + INK + '" stroke-width="1.8"/><path d="M15 2l-3 6" stroke="' + INK + '" stroke-width="1.8" stroke-linecap="round"/>',
+    ball: '<circle cx="12" cy="12" r="8.5" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.8"/><path d="M12 8l3 2.2-1.2 3.5h-3.6L9 10.2z" fill="' + INK + '"/><path d="M12 3.5V8M15 10.2l4-1.5M13.8 13.7l2.4 3.4M10.2 13.7l-2.4 3.4M9 10.2l-4-1.5" stroke="' + INK + '" stroke-width="1.2"/>',
+    goal: '<path d="M3 20V6h18v14" fill="none" stroke="' + INK + '" stroke-width="2"/><path d="M3 10h18M3 14h18M8 6v14M12 6v14M16 6v14" stroke="#14B8A6" stroke-width="1"/><circle cx="12" cy="17" r="2.5" fill="#FFC233" stroke="' + INK + '" stroke-width="1.3"/>',
+    laser: '<rect x="2" y="9" width="6" height="6" rx="1.5" fill="' + INK + '"/><path d="M8 12h7l5-6" fill="none" stroke="#FF5A1F" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="6" r="2" fill="#FFC233"/>',
+    mirror: '<path d="M5 19L19 5" stroke="#14B8A6" stroke-width="4" stroke-linecap="round"/><path d="M5 19L19 5" stroke="' + INK + '" stroke-width="1.2"/><path d="M2 12h8v10" fill="none" stroke="#FF5A1F" stroke-width="1.8" stroke-dasharray="2 2"/>',
+    gear: '<circle cx="12" cy="12" r="4" fill="#FFC233" stroke="' + INK + '" stroke-width="1.8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2L19 19M5 19l2.8-2.8M16.2 7.8L19 5" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/>',
+    box: '<path d="M3 8l9-4 9 4-9 4z" fill="#FFC233" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 8v9l9 4 9-4V8M12 12v9" fill="#FFE7A8" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>',
+    film: '<rect x="3" y="9" width="18" height="12" rx="2" fill="' + INK + '"/><path d="M3 9l2-5 16 0-2 5" fill="#FFC233" stroke="' + INK + '" stroke-width="1.5"/><path d="M8 4l-2 5M13 4l-2 5M18 4l-2 5" stroke="' + INK + '" stroke-width="1.5"/><path d="M10 12.5v5l4.5-2.5z" fill="#FFFFFF"/>',
+    star: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="#FFC233" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>',
+    repeat: '<path d="M4 11V9a3 3 0 0 1 3-3h11" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/><path d="M15 3l3 3-3 3" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 13v2a3 3 0 0 1-3 3H6" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"/><path d="M9 21l-3-3 3-3" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    check: '<path d="M12 3v6" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/><path d="M12 9l-6 6M12 9l6 6" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/><circle cx="5.5" cy="17.5" r="3" fill="#1FA463" stroke="' + INK + '" stroke-width="1.4"/><circle cx="18.5" cy="17.5" r="3" fill="#8B6CF6" stroke="' + INK + '" stroke-width="1.4"/>',
+    clock: '<circle cx="12" cy="12" r="8.5" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke="#FF5A1F" stroke-width="2" stroke-linecap="round"/>',
+    turn: '<path d="M5 20v-7a5 5 0 0 1 5-5h8" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M15 4.5L18.5 8 15 11.5" fill="none" stroke="#FF5A1F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+    run: '<path d="M3 12h13" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M13 7l5 5-5 5" fill="none" stroke="#FF5A1F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 7h5M3 17h5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"/>',
+    jump: '<path d="M3 20h18" stroke="' + INK + '" stroke-width="2"/><rect x="10" y="14" width="4" height="6" fill="#FF5A1F" stroke="' + INK + '" stroke-width="1.2"/><path d="M4 18q8-16 16 0" fill="none" stroke="#14B8A6" stroke-width="2" stroke-dasharray="2.5 2"/>',
+    bolt: '<path d="M8 3h8l4 7-4 7H8l-4-7z" fill="#B9B2C6" stroke="' + INK + '" stroke-width="1.6"/><circle cx="12" cy="10" r="2.5" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.4"/><path d="M12 17v5" stroke="' + INK + '" stroke-width="2.4"/>',
+    key: '<circle cx="7.5" cy="12" r="4.5" fill="#FFC233" stroke="' + INK + '" stroke-width="1.8"/><path d="M12 12h9M18 12v3.5M15 12v2.5" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/>',
+    sun: '<circle cx="12" cy="12" r="4.5" fill="#FFC233" stroke="' + INK + '" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="#FF5A1F" stroke-width="2" stroke-linecap="round"/>',
+    eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.8"/><circle cx="12" cy="12" r="3.3" fill="#14B8A6" stroke="' + INK + '" stroke-width="1.4"/>',
+    paint: '<path d="M14 3l7 7-6 6-7-7z" fill="#FF5A1F" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9l-4.5 4.5a2 2 0 0 0 0 2.8l4.2 4.2a2 2 0 0 0 2.8 0L15 16" fill="#FFC233" stroke="' + INK + '" stroke-width="1.6"/>',
+    spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z" fill="#FFC233" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>',
+    fn: '<path d="M4 8h4a2.5 2.5 0 1 1 5 0h4v4a2.5 2.5 0 1 1 0 5v3H4z" fill="#8B6CF6" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>',
+    speed: '<path d="M3.5 17a8.5 8.5 0 1 1 17 0" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.8"/><path d="M12 17l5-6" stroke="#FF5A1F" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.8" fill="' + INK + '"/>',
+    sort: '<path d="M12 3v7M12 10l-6 6M12 10l6 6" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/><rect x="2.5" y="16" width="7" height="5" rx="1" fill="#FFC233" stroke="' + INK + '" stroke-width="1.4"/><rect x="14.5" y="16" width="7" height="5" rx="1" fill="#14B8A6" stroke="' + INK + '" stroke-width="1.4"/>',
+    battery: '<rect x="2.5" y="7" width="17" height="10" rx="2" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.8"/><rect x="19.5" y="10" width="2.5" height="4" rx="0.8" fill="' + INK + '"/><rect x="4.5" y="9" width="8" height="6" rx="1" fill="#1FA463"/>',
+    walker: '<circle cx="12" cy="4.5" r="2.5" fill="#FF5A1F" stroke="' + INK + '" stroke-width="1.4"/><path d="M12 7.5v7M12 14.5l-3.5 6M12 14.5l3.5 6M7.5 11h9" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/>',
+    ambulance: '<rect x="2" y="7" width="20" height="10" rx="2" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.8"/><path d="M9 9.5v5M6.5 12h5" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"/><rect x="14" y="9" width="5" height="3.5" rx="0.8" fill="#14B8A6"/><circle cx="7" cy="17.5" r="2" fill="' + INK + '"/><circle cx="17" cy="17.5" r="2" fill="' + INK + '"/>',
+    letter: '<rect x="3" y="3" width="18" height="18" rx="4" fill="#FFF4D6" stroke="' + INK + '" stroke-width="1.8"/><path d="M8 17l4-10 4 10M9.5 13.5h5" fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    dial: '<circle cx="12" cy="12" r="9" fill="#FFF4D6" stroke="' + INK + '" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" fill="#FFC233" stroke="' + INK + '" stroke-width="1.5"/><path d="M12 3v4" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"/>',
+    ruler: '<rect x="2" y="8" width="20" height="8" rx="1.5" fill="#FFC233" stroke="' + INK + '" stroke-width="1.6"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4" stroke="' + INK + '" stroke-width="1.4"/>',
+    hand: '<path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.6 1.3a2 2 0 0 1 1.5 2.3L18 20H10l-4.2-5.2a1.6 1.6 0 0 1 2.4-2.1z" fill="#FFC233" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>'
+  };
+
+  function iconSvg(name, size) {
+    var s = size || 16;
+    return '<svg class="tt-ico" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false">' +
+        (ICONS[name] || ICONS.star) + '</svg>';
+  }
+
+  /**
+   * Diagram tokens: 'plain words', '→' '=' '+' '×' (drawn as signs),
+   * {b: 'Block words', c: '#accent'} (a mini block), {i: 'icon'} (a picture).
+   */
+  function renderDiagram(host, tokens) {
+    host.innerHTML = '';
+    (tokens || []).forEach(function(t) {
+      if (t == null || t === '') return;
+      if (typeof t === 'string') {
+        if (/^[→=+×↓→↻]$/.test(t)) host.appendChild(el('span', 'tt-dg-op', t));
+        else host.appendChild(el('span', 'tt-dg-text', t));
+      } else if (t.i) {
+        var ic = el('span', 'tt-dg-ico');
+        ic.innerHTML = iconSvg(t.i, 16);
+        host.appendChild(ic);
+      } else if (t.b != null) {
+        var chip = el('span', 'tt-dg-block', t.b);
+        if (t.c) chip.style.setProperty('--tt-accent', t.c);
+        host.appendChild(chip);
+      }
+    });
+  }
+
+  function diagramText(tokens) {
+    return (tokens || []).map(function(t) {
+      if (t == null) return '';
+      if (typeof t === 'string') return t;
+      if (t.b != null) return '[' + t.b + ']';
+      return '';
+    }).filter(Boolean).join(' ');
+  }
+
+  /* ---------- Live run highlights + concrete failure nudge ---------- */
+
+  var run = {timer: null, container: null, runningEl: null, failedEl: null,
+    nudgeEl: null, nudge: null, nudgeSig: null, playing: false};
+
+  function boxOf(container) {
+    if (!container) return current && current.opts.program ? find(current.opts.program) : null;
+    return typeof container === 'string' ? doc.querySelector(container) : container;
+  }
+
+  /** Top-level program rows (not the empty hint). */
+  function rowsOf(box) {
+    if (!box) return [];
+    return Array.prototype.filter.call(box.children, function(r) {
+      return !r.classList.contains('tt-empty') && !r.classList.contains('tt-coach') &&
+          !r.classList.contains('tt-nudge') && !r.classList.contains('tt-mech');
+    });
+  }
+
+  function tagRow(row, block) {
+    if (!row || !block || typeof block !== 'object') return row;
+    row.__ttBlock = block;
+    row.setAttribute('data-tt-row', '1');
+    return row;
+  }
+
+  function rowFor(block, container) {
+    if (!block) return null;
+    var box = boxOf(container) || doc;
+    var all = box.querySelectorAll('[data-tt-row]');
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].__ttBlock === block) return all[i];
+    }
+    return null;
+  }
+
+  function resolveStep(x, container) {
+    if (x == null || x === false) return null;
+    if (isElement(x)) return x;
+    var box = boxOf(container);
+    if (typeof x === 'number') return rowsOf(box)[x] || null;
+    if (typeof x === 'object') return rowFor(x, box);
+    return null;
+  }
+
+  function rowIndex(e, container) {
+    if (!e) return -1;
+    var box = boxOf(container) || (e.parentNode);
+    if (!box) return -1;
+    var tagged = Array.prototype.slice.call(box.querySelectorAll('[data-tt-row]'));
+    var i = tagged.indexOf(e);
+    return i >= 0 ? i : rowsOf(box).indexOf(e);
+  }
+
+  function stopPlayback() {
+    if (run.timer) root.clearTimeout(run.timer);
+    run.timer = null;
+    run.playing = false;
+  }
+
+  function setRunningStep(elOrIndex, container) {
+    if (container) run.container = boxOf(container);
+    var e = resolveStep(elOrIndex, run.container);
+    if (run.runningEl && run.runningEl !== e) run.runningEl.classList.remove('is-running-step');
+    run.runningEl = e || null;
+    if (e) {
+      e.classList.add('is-running-step');
+      reveal(e);
+    }
+    return e;
+  }
+
+  function hideNudge() {
+    if (run.nudgeEl) run.nudgeEl.hidden = true;
+    if (doc && doc.body) doc.body.classList.remove('tt-nudge-on');
+    run.nudge = null;
+    run.nudgeSig = null;
+  }
+
+  function clearRunHighlights(container) {
+    stopPlayback();
+    var scope = (container && boxOf(container)) || doc;
+    Array.prototype.forEach.call(scope.querySelectorAll('.is-running-step, .is-failed-step'), function(e) {
+      e.classList.remove('is-running-step', 'is-failed-step');
+    });
+    if (run.runningEl) run.runningEl.classList.remove('is-running-step');
+    if (run.failedEl) run.failedEl.classList.remove('is-failed-step');
+    run.runningEl = null;
+    run.failedEl = null;
+    // Blockly games: drop the workspace's own "running" highlight too.
+    var bb = root.ThinkaBlocklyBridge;
+    if (bb && bb.highlightBlock) { try { bb.highlightBlock(null); } catch (e) {} }
+    hideNudge();
+  }
+
+  function buildNudge() {
+    var n = el('div', 'tt-nudge');
+    n.setAttribute('role', 'status');
+    n.setAttribute('aria-live', 'polite');
+    n.hidden = true;
+    var ico = el('span', 'tt-nudge-bot', '🤖');
+    ico.setAttribute('aria-hidden', 'true');
+    var body = el('div', 'tt-nudge-body');
+    var title = el('div', 'tt-nudge-title');
+    var tip = el('div', 'tt-nudge-tip');
+    body.appendChild(title);
+    body.appendChild(tip);
+    var x = el('button', 'tt-nudge-x', '×');
+    x.type = 'button';
+    x.setAttribute('data-tt-action', 'dismiss-nudge');
+    x.setAttribute('aria-label', 'Close the tip');
+    x.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      hideNudge();
+    });
+    n.appendChild(ico);
+    n.appendChild(body);
+    n.appendChild(x);
+    n.__title = title;
+    n.__tip = tip;
+    return n;
+  }
+
+  /**
+   * Show why the program missed and what to try next, right above the code,
+   * with the step where it stopped in jacaranda. The child's blocks stay.
+   */
+  function showFailureNudge(o) {
+    o = o || {};
+    if (o.container) run.container = boxOf(o.container);
+    var box = run.container || boxOf(null);
+    var step = resolveStep(o.stepEl, box);
+    if (run.failedEl) run.failedEl.classList.remove('is-failed-step');
+    run.failedEl = step || null;
+    if (step) {
+      step.classList.remove('is-running-step');
+      step.classList.add('is-failed-step');
+      reveal(step);
+    }
+    if (!run.nudgeEl) run.nudgeEl = buildNudge();
+    var n = run.nudgeEl;
+    var title = o.message || o.title || 'Not yet! Look at the purple block.';
+    var tip = o.tip || '';
+    n.__title.textContent = title;
+    n.__tip.textContent = tip ? 'Try this: ' + tip : '';
+    n.__tip.hidden = !tip;
+    // Slot: just above the code canvas (or o.before), else the top of the panel.
+    var co = current ? current.opts : {};
+    var before = o.before ? find(o.before) : (box || null);
+    var panel = find(o.panel || co.panel);
+    if (before && before.parentNode) {
+      if (n.parentNode !== before.parentNode || n.nextSibling !== before) before.parentNode.insertBefore(n, before);
+    } else if (panel) {
+      if (n.parentNode !== panel) panel.insertBefore(n, panel.firstChild);
+    } else if (!n.parentNode) {
+      return null;
+    }
+    n.hidden = false;
+    doc.body.classList.add('tt-nudge-on');
+    run.nudge = {title: title, message: title, tip: tip};
+    run.nudgeSig = current ? current.progSig() : '';
+    return n;
+  }
+
+  /**
+   * Walk the highlight through the blocks that ran, then (on a miss) show the
+   * nudge on the step where it stopped. Long runs are shortened so a run never
+   * takes more than ~2.4 seconds. onDone runs at the end (not after a clear).
+   */
+  function playRun(o) {
+    o = o || {};
+    clearRunHighlights();
+    if (current) current.dismissMech('run');
+    var box = boxOf(o.container);
+    run.container = box;
+    var list = [];
+    (o.steps || []).forEach(function(s) {
+      if (s == null) return;
+      if (list.length && list[list.length - 1] === s) return;
+      list.push(s);
+    });
+    var max = o.maxSteps || 16;
+    if (list.length > max) list = list.slice(0, max - 3).concat(list.slice(-3));
+    var maxMs = o.maxMs || 2400;
+    var stepMs = o.stepMs || (o.pass ? 190 : 240);
+    if (list.length) stepMs = Math.max(90, Math.min(stepMs, Math.floor(maxMs / list.length)));
+    var i = 0;
+    run.playing = true;
+    function finish() {
+      run.timer = null;
+      run.playing = false;
+      if (run.runningEl) run.runningEl.classList.remove('is-running-step');
+      run.runningEl = null;
+      if (!o.pass && o.nudge !== false) {
+        var nd = o.nudge || {};
+        var at = o.failAt != null ? o.failAt : list[list.length - 1];
+        showFailureNudge({stepEl: at, container: box, message: nd.message || nd.title, tip: nd.tip,
+          panel: o.panel, before: o.before});
+      }
+      if (o.onDone) {
+        try { o.onDone(); } catch (e) {}
+      }
+    }
+    function tick() {
+      if (!run.playing) return;
+      if (i < list.length) {
+        setRunningStep(list[i], box);
+        i++;
+        run.timer = root.setTimeout(tick, stepMs);
+        return;
+      }
+      finish();
+    }
+    tick();
+  }
+
+  function runInfo() {
+    var box = run.container;
+    return {
+      runningStep: rowIndex(run.runningEl, box),
+      failedStep: rowIndex(run.failedEl, box),
+      nudge: run.nudge ? {title: run.nudge.title, message: run.nudge.message, tip: run.nudge.tip} : null,
+      playing: !!run.playing
+    };
+  }
+
+  /* ---------- Win card: stars, cheer, 2.8 s countdown, Next level / Replay ---------- */
+
+  var adv = {el: null, open: false, active: false, timer: null, start: 0, total: 2800, remaining: 0,
+    level: null, nextLevel: null, isFinal: false, cancelled: false, advanced: false, opts: null, sig: null};
+
+  function autoAdvanceAllowed() {
+    var qs = String((root.location && root.location.search) || '');
+    return !/[?&]autoadvance=(0|false|off)\b/i.test(qs);
+  }
+
+  function starSvg(on) {
+    return '<svg class="tt-win-star' + (on ? ' is-on' : '') + '" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' +
+        '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" stroke-linejoin="round"/></svg>';
+  }
+
+  function buildAdv() {
+    var c = el('div', 'tt-win');
+    c.setAttribute('role', 'dialog');
+    c.setAttribute('aria-live', 'polite');
+    c.setAttribute('aria-label', 'Level complete');
+    c.hidden = true;
+    var stars = el('div', 'tt-win-stars');
+    var body = el('div', 'tt-win-body');
+    var cheer = el('div', 'tt-win-cheer');
+    var count = el('div', 'tt-win-count');
+    var bar = el('div', 'tt-win-bar');
+    var fill = el('i', 'tt-win-fill');
+    bar.appendChild(fill);
+    var text = el('span', 'tt-win-text');
+    count.appendChild(bar);
+    count.appendChild(text);
+    body.appendChild(cheer);
+    body.appendChild(count);
+    var acts = el('div', 'tt-win-actions');
+    var replay = el('button', 'tt-win-btn tt-win-btn--replay', '↺ Replay');
+    replay.type = 'button';
+    replay.setAttribute('data-tt-action', 'replay');
+    var next = el('button', 'tt-win-btn tt-win-btn--next', 'Next level →');
+    next.type = 'button';
+    next.setAttribute('data-tt-action', 'next');
+    acts.appendChild(replay);
+    acts.appendChild(next);
+    c.appendChild(stars);
+    c.appendChild(body);
+    c.appendChild(acts);
+    replay.addEventListener('click', function(ev) { ev.stopPropagation(); advReplay(); });
+    next.addEventListener('click', function(ev) { ev.stopPropagation(); advNext(); });
+    c.__stars = stars; c.__cheer = cheer; c.__count = count; c.__bar = bar; c.__fill = fill;
+    c.__text = text; c.__next = next; c.__replay = replay;
+    doc.body.appendChild(c);
+    return c;
+  }
+
+  function advHost() {
+    var o = adv.opts || {};
+    var h = o.host ? find(o.host) : null;
+    if (!h && current && current.opts.stage) h = find(current.opts.stage);
+    return h && visible(h) ? h : null;
+  }
+
+  /** Float the card over the bottom middle of the stage, never off screen. */
+  function placeAdv() {
+    var c = adv.el;
+    if (!c || c.hidden) return;
+    var h = advHost();
+    var r = h ? h.getBoundingClientRect() :
+        {left: 0, top: 0, width: root.innerWidth, height: root.innerHeight, bottom: root.innerHeight};
+    var w = Math.max(280, Math.min(620, r.width - 24, root.innerWidth - 16));
+    c.style.width = Math.round(w) + 'px';
+    var ch = c.offsetHeight;
+    var left = Math.max(8, Math.min(root.innerWidth - w - 8, r.left + (r.width - w) / 2));
+    var top = Math.max(8, Math.min(root.innerHeight - ch - 8, r.bottom - ch - 16));
+    c.style.left = Math.round(left) + 'px';
+    c.style.top = Math.round(top) + 'px';
+  }
+
+  function stopAdvTimer() {
+    if (adv.timer) root.clearInterval(adv.timer);
+    adv.timer = null;
+  }
+
+  function advReadyText() {
+    var c = adv.el;
+    c.__bar.hidden = true;
+    c.__text.textContent = adv.isFinal ? ((adv.opts && adv.opts.finalNote) || 'Every level done. You are a coding star!') :
+        'Tap Next level when you are ready.';
+  }
+
+  function advTick() {
+    if (!adv.open || !adv.active) return;
+    adv.remaining = Math.max(0, adv.total - (now() - adv.start));
+    var c = adv.el;
+    c.__fill.style.width = Math.round((1 - adv.remaining / adv.total) * 1000) / 10 + '%';
+    c.__text.textContent = 'Next level in ' + Math.max(1, Math.ceil(adv.remaining / 1000)) + 's…';
+    if (adv.remaining <= 0) advNext();
+  }
+
+  function closeAdv() {
+    stopAdvTimer();
+    adv.active = false;
+    adv.open = false;
+    if (adv.el) adv.el.hidden = true;
+  }
+
+  function pauseAdv() {
+    if (!adv.open || !adv.active) return;
+    stopAdvTimer();
+    adv.active = false;
+    adv.cancelled = true;
+    advReadyText();
+  }
+
+  function advNext() {
+    var fn = adv.opts && adv.opts.onNext;
+    adv.remaining = 0;
+    adv.advanced = true;
+    closeAdv();
+    if (typeof fn === 'function') {
+      try { fn(); } catch (e) {}
+    }
+  }
+
+  function advReplay() {
+    var fn = adv.opts && adv.opts.onReplay;
+    if (adv.active) adv.cancelled = true;
+    closeAdv();
+    if (typeof fn === 'function') {
+      try { fn(); } catch (e) {}
+    }
+  }
+
+  function showWinAutoAdvance(o) {
+    o = o || {};
+    closeAdv();
+    if (!doc || !doc.body) return advInfo();
+    if (!adv.el) adv.el = buildAdv();
+    var c = adv.el;
+    var isFinal = !!o.isFinal;
+    adv.opts = o;
+    adv.level = o.level != null ? o.level : null;
+    adv.nextLevel = isFinal ? null : (o.nextLevel != null ? o.nextLevel : (typeof adv.level === 'number' ? adv.level + 1 : null));
+    adv.isFinal = isFinal;
+    adv.total = o.durationMs > 0 ? o.durationMs : 2800;
+    adv.remaining = adv.total;
+    adv.cancelled = false;
+    adv.advanced = false;
+    adv.sig = current ? current.progSig() : null;
+    var maxStars = o.maxStars > 0 ? o.maxStars : 3;
+    var stars = o.stars == null ? maxStars : Math.max(0, Math.min(maxStars, Math.round(o.stars)));
+    var html = '';
+    for (var s = 0; s < maxStars; s++) html += starSvg(s < stars);
+    c.__stars.innerHTML = html;
+    c.__stars.setAttribute('aria-label', stars + ' of ' + maxStars + ' stars');
+    c.__stars.setAttribute('role', 'img');
+    var word = o.unit || 'Level';
+    c.__cheer.textContent = o.cheer || (isFinal ? 'You beat every level!' :
+        ('Awesome! You solved ' + word + (adv.level != null ? ' ' + adv.level : '') + '!'));
+    c.className = 'tt-win' + (isFinal ? ' is-final' : '');
+    c.__next.hidden = isFinal || typeof o.onNext !== 'function';
+    var auto = !isFinal && typeof o.onNext === 'function' && o.auto !== false && autoAdvanceAllowed();
+    adv.open = true;
+    adv.active = auto;
+    c.hidden = false;
+    if (auto) {
+      c.__bar.hidden = false;
+      c.__fill.style.width = '0%';
+      adv.start = now();
+      advTick();
+      adv.timer = root.setInterval(advTick, 50);
+    } else {
+      advReadyText();
+    }
+    placeAdv();
+    return advInfo();
+  }
+
+  function cancelAutoAdvance() {
+    if (adv.open) {
+      if (adv.active) adv.cancelled = true;
+      closeAdv();
+    }
+    return advInfo();
+  }
+
+  function advInfo() {
+    if (adv.open && adv.active) adv.remaining = Math.max(0, adv.total - (now() - adv.start));
+    return {
+      open: !!adv.open, active: !!adv.active,
+      remainingMs: adv.open ? Math.round(adv.active ? adv.remaining : 0) : 0,
+      totalMs: adv.total, level: adv.level, nextLevel: adv.nextLevel,
+      isFinal: !!adv.isFinal, cancelled: !!adv.cancelled, advanced: !!adv.advanced
+    };
   }
 
   /* ---------- Blockly helpers (read through window.ThinkaBlocklyBridge) ---------- */
@@ -487,6 +1361,36 @@
       return blockly.blocks().filter(function(b) { return b.node.type === type && !b.node.shadow; });
     },
     scale: function() { return Number(call('scale')) || 0; },
+    /** SVG group of a workspace block (gets .is-running-step / .is-failed-step). */
+    svg: function(id) { return id ? call('blockSvg', [id]) : null; },
+    /** SVG group of a flyout block (a "New block!" spotlight target). */
+    flyoutSvg: function(type, value) { return call('flyoutBlockSvg', [type, value == null ? null : value]); },
+    /** Scroll the flyout so that block is in view. */
+    revealFlyout: function(type, value) { return !!call('revealFlyoutBlock', [type, value == null ? null : value]); },
+    /** Blockly's own highlight on the block running now (null clears). */
+    highlight: function(id) { call('highlightBlock', [id || null]); },
+    /** Swap the toolbox (XML text) when a game changes level in the page. */
+    toolbox: function(xml) { return !!call('updateToolbox', [xml]); },
+    /** Tag every block in program order, so runState() counts steps. */
+    tagProgram: function() {
+      blockly.blocks().forEach(function(b) {
+        if (b.node.shadow) return;
+        var s = blockly.svg(b.node.id);
+        if (s) tagRow(s, b.node);
+      });
+    },
+    /**
+     * Live run, one step: Blockly lights up block `id` and the coach marks
+     * it as the running step (ThinkaTutorial.runState().runningStep).
+     */
+    runStep: function(id, container) {
+      if (!id) return null;
+      blockly.highlight(id);
+      var s = blockly.svg(id);
+      if (!s) return null;
+      if (!s.hasAttribute('data-tt-row')) tagRow(s, {id: id});
+      return setRunningStep(s, container);
+    },
     blockRect: function(id) { return asRect(call('blockRect', [id])); },
     fieldRect: function(id, name) { return asRect(call('fieldRect', [id, name])); },
     flyoutShown: function() { return !!call('flyoutShown'); },
@@ -575,7 +1479,27 @@
     targetElement: function() { return current ? find(current.target, current.stepRef) : null; },
     firstExtra: firstExtra,
     numberRows: numberRows,
-    blockly: blockly
+    blockly: blockly,
+    // Win card with auto-advance.
+    showWinAutoAdvance: showWinAutoAdvance,
+    cancelAutoAdvance: cancelAutoAdvance,
+    autoAdvanceState: advInfo,
+    // "New block!" / "New rule!" explainer.
+    mechanicState: function() {
+      return current ? current.mechInfo() :
+          {visible: false, level: null, badge: '', title: '', diagram: '', showingHint: false, dismissed: false};
+    },
+    showMe: function() { if (current) current.showMeHint(); },
+    dismissMechanic: function() { if (current) current.dismissMech('close'); },
+    // Live run highlights and failure nudges.
+    tagRow: tagRow,
+    rowFor: rowFor,
+    playRun: playRun,
+    setRunningStep: setRunningStep,
+    clearRunHighlights: clearRunHighlights,
+    showFailureNudge: showFailureNudge,
+    runState: runInfo,
+    icon: iconSvg
   };
   Object.defineProperty(api, 'current', {get: function() { return current; }});
   root.ThinkaTutorial = api;

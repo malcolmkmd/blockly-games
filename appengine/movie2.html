@@ -74,7 +74,7 @@
       background: #FBF6EC; color: #241C35; font-weight: 700; font-size: 12px;
     }
     .m2-main {
-      display: grid; grid-template-columns: 420px 1fr; gap: 12px;
+      display: grid; grid-template-columns: 450px 1fr; gap: 12px;
       padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
     }
     .m2-panel {
@@ -162,7 +162,25 @@
       justify-content: center; font-size: 15px; flex: 0 0 28px;
     }
     .m2-saved-count { font-size: 12px; font-weight: 800; color: #5B5170; margin-left: auto; }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    [hidden] { display: none !important; }
+    .m2-panel { gap: 6px; }
+    .m2-palette { --tt-chip-min: 122px; border-color: #241C35; }
+    .m2-blk--stage { --tt-accent: #FFC233; }
+    .m2-blk--motion { --tt-accent: #14B8A6; }
+    .m2-blk--timing { --tt-accent: #8B6CF6; }
+    .m2-blk--fx { --tt-accent: #1FA463; }
+    .m2-blk--event { --tt-accent: #FF5A1F; }
+    .m2-program-head { justify-content: flex-start; color: #241C35; font-size: 13.5px; }
+    .m2-program { gap: 6px; }
+    .m2-step { font-size: 14px; gap: 7px; }
+    .m2-step select, .m2-step input { font-size: 14px; }
+    .m2-step-num { width: auto; flex: 0 0 auto; }
+    .m2-step { position: relative; padding-right: 46px; }
+    .m2-step-rm { font-size: 15px; padding: 4px 10px; position: absolute; right: 7px; top: 7px; margin: 0; }
+    .m2-controls button.tt-run { flex: 0 0 auto; min-width: 176px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
 <div class="m2-shell">
@@ -184,20 +202,21 @@
   </header>
 
   <main class="m2-main">
-    <section class="m2-panel" aria-label="Animation blocks">
+    <section class="m2-panel" id="m2Panel" aria-label="Animation blocks">
       <div class="m2-goal">
         <p class="m2-goal-kicker" id="m2GoalKicker">Mission 1</p>
         <p class="m2-goal-text" id="m2GoalText">Pick the safari backdrop.</p>
       </div>
-      <div class="m2-palette" id="m2Palette" aria-label="Block palette"></div>
-      <div class="m2-program-head">
-        <span>Your movie steps (<span id="m2StepCount">0</span> blocks)</span>
-        <div style="display:flex;gap:5px;">
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+      <div class="m2-palette tt-palette" id="m2Palette" aria-label="Block palette"></div>
+      <div class="m2-program-head tt-step-label">
+        <span class="tt-num">2</span>Your movie steps <span class="tt-step-sub">(<span id="m2StepCount">0</span> blocks)</span>
+        <div class="tt-step-extra">
           <button type="button" class="m2-btn" id="m2HintBtn" style="padding:3px 8px;font-size:11px;">Starter</button>
           <button type="button" class="m2-btn" id="m2ClearBtn" style="padding:3px 8px;font-size:11px;">Clear</button>
         </div>
       </div>
-      <div class="m2-program" id="m2Program" aria-label="Movie script"></div>
+      <div class="m2-program tt-program" id="m2Program" aria-label="Movie script"></div>
     </section>
 
     <section class="m2-stage-col" aria-label="Animation stage">
@@ -205,7 +224,7 @@
         <div id="movie2PhaserStage"></div>
       </div>
       <div class="m2-controls">
-        <button type="button" class="m2-btn m2-btn--go" id="m2PlayBtn">▶ Play</button>
+        <button type="button" class="m2-btn m2-btn--go tt-run" id="m2PlayBtn">▶ Play Movie</button>
         <button type="button" class="m2-btn" id="m2ReplayBtn">↺ Replay</button>
         <input type="range" class="m2-scrubber" id="m2Scrubber" min="0" max="100" value="0" aria-label="Timeline">
         <button type="button" class="m2-btn m2-btn--sun" id="m2SaveMovieBtn">Save Movie</button>
@@ -213,12 +232,13 @@
       </div>
       <div class="m2-feedback" id="m2Feedback" role="status">
         <span class="m2-bot-pill" aria-hidden="true">🤖</span>
-        <span id="m2FeedbackText">Tap blocks on the left, then press Play!</span>
+        <span id="m2FeedbackText">Tap blocks on the left, then press Play Movie!</span>
         <span class="m2-saved-count" id="m2SavedCount"></span>
       </div>
     </section>
   </main>
 </div>
+<script src="common/thinka-tutorial.js?v=tutorial1"></script>
 <script src="movie2-phaser.js?v=wave3-s1"></script>
 </body>
 </html>

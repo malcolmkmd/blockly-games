@@ -14,6 +14,7 @@
   <script src="common/thinka-bot.js?v=signal-paper"></script>
   <script src="common/thinka-phaser.js?v=phaser-390"></script>
   <script src="common/teacher_code.js?v=no-autofill"></script>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <style>
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -150,7 +151,18 @@
     .fb-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .fb-lvl-btn, .fb-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .fb-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .fb-panel { gap: 6px; }
+    .fb-palette { --tt-chip-min: 124px; gap: 6px; padding: 6px; }
+    .fb-chip--move, .fb-block--move { --tt-accent: #14B8A6; }
+    .fb-chip--farm, .fb-block--farm { --tt-accent: #1FA463; }
+    .fb-chip--ctrl, .fb-block--ctrl { --tt-accent: #FFC233; }
+    .fb-chip--fn, .fb-block--fn { --tt-accent: #8B6CF6; }
+    .fb-workspace { gap: 6px; }
+    .fb-block { font-size: 14px; }
+    .fb-actions .fb-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
 <div class="fb-shell">
@@ -165,7 +177,7 @@
   </header>
 
   <main class="fb-main">
-    <section class="fb-panel" aria-label="Farm Rover coding workspace">
+    <section class="fb-panel" id="fbPanel" aria-label="Farm Rover coding workspace">
       <div class="fb-goal">
         <div class="fb-goal-head">
           <strong id="fbLevelTitle">Level 1 · Plant Your First Plot</strong>
@@ -174,7 +186,9 @@
         <div id="fbLevelDesc">Move your Farm Rover onto the soil and plant a sunflower seed!</div>
       </div>
 
-      <div class="fb-palette" id="fbPalette" aria-label="Block palette">
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+
+      <div class="fb-palette tt-palette" id="fbPalette" aria-label="Block palette">
         <button type="button" class="fb-chip fb-chip--move" data-add="drive">Move forward</button>
         <button type="button" class="fb-chip fb-chip--move" data-add="left">Turn left</button>
         <button type="button" class="fb-chip fb-chip--move" data-add="right">Turn right</button>
@@ -191,10 +205,12 @@
         <button type="button" class="fb-chip fb-chip--fn" data-add="call_tendRow">Tend a whole row</button>
       </div>
 
-      <div class="fb-workspace" id="fbWorkspace" aria-label="Program blocks"></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">the rover does them in order</span></div>
+
+      <div class="fb-workspace tt-program" id="fbWorkspace" aria-label="Program blocks"></div>
 
       <div class="fb-actions">
-        <button type="button" class="fb-btn fb-btn--go" id="fbRunBtn">▶ Run Rover</button>
+        <button type="button" class="fb-btn fb-btn--go tt-run" id="fbRunBtn">▶ Run Rover</button>
         <button type="button" class="fb-btn" id="fbResetBtn">Reset</button>
         <button type="button" class="fb-btn" id="fbClearBtn">Clear</button>
         <button type="button" class="fb-btn fb-btn--ember" id="fbNextBtn" hidden>Next Level →</button>

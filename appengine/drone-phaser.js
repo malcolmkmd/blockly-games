@@ -543,7 +543,7 @@
         l.badge + '</button>';
     }).join('');
 
-    shell.innerHTML = '<style>#dronePhaserShell button { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#dronePhaserShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#dronePhaserShell #blockly, #dronePhaserShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
+    shell.innerHTML = '<style>#dronePhaserShell button:not(.tt-run) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#dronePhaserShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#dronePhaserShell #blockly, #dronePhaserShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
       '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
           '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Games</a>' +
@@ -566,19 +566,19 @@
             '<p id="drSteerKey" style="margin:4px 0 0;font-size:11.5px;font-weight:800;color:#241C35;white-space:nowrap;">🧭 Angles: 0° right → · 90° up ↑ · 180° left ← · 270° down ↓</p>' +
           '</div>' +
           '<div id="dronePhaserStage" style="flex:1;min-height:0;background:#DDF0FE;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:48px;flex:0 0 48px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<button type="button" id="drRunBtn" class="tk-p-ember" style="height:44px;padding:0 18px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 3px 0 #241C35;">▶ Launch Drone</button>' +
-              '<button type="button" id="drResetBtn" class="tk-p-white" style="height:44px;padding:0 14px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
-              '<button type="button" id="drHintBtn" class="tk-p-sun" style="height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">💡 Tip</button>' +
+              '<button type="button" id="drRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Launch Drone</button>' +
+              '<button type="button" id="drResetBtn" class="tk-p-white" style="white-space:nowrap;height:44px;padding:0 14px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
+              '<button type="button" id="drHintBtn" class="tk-p-sun" style="white-space:nowrap;height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">💡 Tip</button>' +
             '</div>' +
-            '<div id="drTelemetry" style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#241C35;">' +
-              '<span id="drChipPos" style="padding:4px 8px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
-              '<span id="drChipZones" style="padding:4px 8px;border-radius:8px;background:#DAF5E6;border:1.5px solid #241C35;">0 zones</span>' +
+            '<div id="drTelemetry" style="flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#241C35;">' +
+              '<span id="drChipPos" style="white-space:nowrap;padding:4px 8px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
+              '<span id="drChipZones" style="white-space:nowrap;padding:4px 8px;border-radius:8px;background:#DAF5E6;border:1.5px solid #241C35;">0 zones</span>' +
             '</div>' +
           '</div>' +
         '</section>' +
-        '<section style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
+        '<section id="drCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
           '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
             '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Flight blocks: snap them here. Each “if” shades a radar zone on the map</span>' +
             '<span id="drZoneSummary" style="font-size:12px;font-weight:700;color:#5B5170;">Ready</span>' +
@@ -993,6 +993,7 @@
       });
     });
     document.getElementById('drRunBtn').addEventListener('click', launchDrone);
+    mountLevelOneCoach(levelNum);
     document.getElementById('drResetBtn').addEventListener('click', resetDrone);
     document.getElementById('drHintBtn').addEventListener('click', function() {
       document.getElementById('drPrompt').textContent = '💡 Tip: ' + activeLevel.hint;
@@ -1084,6 +1085,7 @@
                 droneState.won = true;
                 markLevelCompleted(levelNum);
                 TP.sfx('win');
+                if (levelNum === 1 && root.ThinkaTutorial) root.ThinkaTutorial.win();
                 var nextLv = levelNum < 10 ? levelNum + 1 : 1;
                 document.getElementById('drPrompt').textContent =
                   '🎉 Rescue complete! Level ' + levelNum + ' cleared! ' +
@@ -1127,6 +1129,63 @@
         el.style.display = '';
       });
     });
+  }
+
+  /**
+   * Level 1 coach: tap the angle on "fly at angle", type 45, Launch Drone.
+   * 45° is halfway between right and up, straight through the crate.
+   */
+  function mountLevelOneCoach(levelNum) {
+    var TT = root.ThinkaTutorial;
+    if (!TT || !TT.blockly || !TT.blockly.ready() || levelNum !== 1) return null;
+    var B = TT.blockly;
+    function heading() {
+      var list = B.ofType('bird_heading');
+      return list.length ? list[0].node : null;
+    }
+    function angle() {
+      var h = heading();
+      return h ? Number(h.fields.ANGLE) : NaN;
+    }
+    function angleRect() {
+      var h = heading();
+      return h ? B.fieldRect(h.id, 'ANGLE') : null;
+    }
+    function angleOk() {
+      var a = angle();
+      return !isNaN(a) && Math.abs(a - 45) <= 4;
+    }
+    var coach = TT.mount({
+      id: 'bird',
+      panel: '#drCodePanel',
+      before: '#drBlocklySlot',
+      stripClass: 'tt-coach--inset',
+      active: function() { return true; },
+      steps: [
+        {
+          say: function() {
+            var a = angle();
+            return 'Tap the ' + (isNaN(a) ? '90' : Math.round(a)) + '° on the “fly at angle” block.';
+          },
+          badge: function() { var a = angle(); return 'Tap ' + (isNaN(a) ? 90 : Math.round(a)) + '°'; },
+          target: angleRect,
+          done: function() { return angleOk() || B.editing(angleRect()); }
+        },
+        {
+          say: 'Type 45, then press Enter. 45° flies halfway between right → and up ↑, through the crate.',
+          badge: 'Type 45',
+          action: 'type',
+          want: '45',
+          target: function() { return B.editorInput(); },
+          done: angleOk
+        }
+      ],
+      run: {target: '#drRunBtn', say: 'Awesome! Now press Launch Drone to watch it fly!'},
+      next: {target: '[data-dr-level="2"]', say: '🎉 You did it! The crate is safe on the rescue pad. Tap Level 2 when you are ready.'},
+      signature: function() { return JSON.stringify(B.program()); }
+    });
+    B.watch(coach, '#drBlocklySlot');
+    return coach;
   }
 
   root.ThinkaDronePhaser = {

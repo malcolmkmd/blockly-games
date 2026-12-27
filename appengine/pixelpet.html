@@ -14,6 +14,7 @@
   <script src="common/thinka-bot.js?v=signal-paper"></script>
   <script src="common/thinka-phaser.js?v=phaser-390"></script>
   <script src="common/teacher_code.js?v=no-autofill"></script>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <style>
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -152,7 +153,17 @@
     .pp-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .pp-lvl-btn, .pp-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .pp-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .pp-panel { gap: 6px; }
+    .pp-palette { --tt-chip-min: 124px; gap: 6px; padding: 6px; }
+    .pp-chip--act, .pp-block--act { --tt-accent: #14B8A6; }
+    .pp-chip--var, .pp-block--var { --tt-accent: #FFC233; }
+    .pp-chip--rule, .pp-block--rule { --tt-accent: #8B6CF6; }
+    .pp-workspace { gap: 6px; }
+    .pp-block { font-size: 14px; }
+    .pp-actions .pp-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
 <div class="pp-shell">
@@ -168,7 +179,7 @@
   </header>
 
   <main class="pp-main">
-    <section class="pp-panel" aria-label="Pet coding workspace">
+    <section class="pp-panel" id="ppPanel" aria-label="Pet coding workspace">
       <div class="pp-goal" id="ppGoal">
         <div class="pp-goal-head">
           <strong id="ppLevelTitle">Level 1 · Feed Your Pixel Pet</strong>
@@ -213,7 +224,9 @@
         </div>
       </div>
 
-      <div class="pp-palette" id="ppPalette" aria-label="Block palette">
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+
+      <div class="pp-palette tt-palette" id="ppPalette" aria-label="Block palette">
         <button type="button" class="pp-chip pp-chip--act" data-add="feed">Feed pet</button>
         <button type="button" class="pp-chip pp-chip--act" data-add="recharge">Charge battery</button>
         <button type="button" class="pp-chip pp-chip--act" data-add="play">Play with pet</button>
@@ -227,10 +240,12 @@
         <button type="button" class="pp-chip pp-chip--rule" data-add="repeat">Repeat times</button>
       </div>
 
-      <div class="pp-workspace" id="ppWorkspace" aria-label="Program blocks"></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">Pixel follows these rules</span></div>
+
+      <div class="pp-workspace tt-program" id="ppWorkspace" aria-label="Program blocks"></div>
 
       <div class="pp-actions">
-        <button type="button" class="pp-btn pp-btn--go" id="ppRunBtn">▶ Run Rules</button>
+        <button type="button" class="pp-btn pp-btn--go tt-run" id="ppRunBtn">▶ Run Rules</button>
         <button type="button" class="pp-btn" id="ppStepBtn">Step</button>
         <button type="button" class="pp-btn" id="ppResetBtn">Reset</button>
         <button type="button" class="pp-btn" id="ppClearBtn">Clear</button>

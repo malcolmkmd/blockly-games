@@ -1,0 +1,192 @@
+/*
+ * Thinka Tutorial Coach + chunky code panel (Signal & Paper).
+ * paper #FBF6EC · ink #241C35 · ember #FF5A1F · sun #FFC233 · teal #14B8A6
+ * plum #8B6CF6 (mistakes, never red) · green #1FA463
+ * No network: system fonts only (Andika / Bricolage when installed).
+ */
+
+/* ---------- Level 1 coach strip ---------- */
+.tt-coach {
+  display: flex; align-items: center; gap: 9px; flex: 0 0 auto;
+  padding: 6px 10px; min-height: 48px;
+  background: #FFF4D6; color: #241C35;
+  border: 2px solid #241C35; border-radius: 12px; box-shadow: 0 3px 0 #241C35;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+}
+.tt-coach[hidden] { display: none !important; }
+.tt-coach-bot {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #FF5A1F; border: 2px solid #241C35; font-size: 18px; line-height: 1;
+}
+.tt-coach-body { flex: 1 1 auto; min-width: 0; }
+.tt-coach-kicker {
+  font-size: 11px; font-weight: 800; line-height: 1.2; color: #5B5170;
+  letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tt-coach-say { font-size: 14px; font-weight: 800; line-height: 1.25; color: #241C35; }
+.tt-coach-dots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; flex: 0 0 auto; }
+.tt-coach-dots li {
+  width: 11px; height: 11px; border-radius: 999px; border: 2px solid #241C35; background: #FFFFFF;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.tt-coach-dots li.done { background: #1FA463; }
+.tt-coach-dots li.now { background: #FF5A1F; width: 20px; }
+.tt-coach-dots li.oops { background: #8B6CF6; }
+.tt-coach.is-detour { background: #EFE9FF; border-color: #8B6CF6; box-shadow: 0 3px 0 #8B6CF6; }
+.tt-coach.is-detour .tt-coach-bot { background: #8B6CF6; }
+.tt-coach.is-run .tt-coach-bot, .tt-coach.is-win .tt-coach-bot { background: #1FA463; }
+.tt-coach.is-win { background: #DAF5E6; border-color: #1FA463; box-shadow: 0 3px 0 #1FA463; }
+
+/* ---------- Highlight ring on the next thing to tap ---------- */
+.tt-target {
+  outline: 3px solid #FF5A1F !important; outline-offset: 2px;
+  animation: tt-pulse 1.15s ease-in-out infinite;
+  position: relative; z-index: 3;
+}
+.tt-target--run { outline-color: #FFC233 !important; }
+.tt-target--oops { outline-color: #8B6CF6 !important; animation-name: tt-pulse-oops; }
+@keyframes tt-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 51, 0.9), 0 3px 0 #241C35; }
+  50% { box-shadow: 0 0 0 7px rgba(255, 194, 51, 0.35), 0 3px 0 #241C35; }
+}
+@keyframes tt-pulse-oops {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(139, 108, 246, 0.8); }
+  50% { box-shadow: 0 0 0 6px rgba(139, 108, 246, 0.3); }
+}
+/* Ring drawn over a canvas target (Phaser pads). */
+.tt-ring {
+  position: fixed; z-index: 8990; pointer-events: none; box-sizing: border-box;
+  border: 3px solid #FF5A1F; border-radius: 12px;
+  animation: tt-ring 1.15s ease-in-out infinite;
+}
+.tt-ring[hidden] { display: none !important; }
+@keyframes tt-ring {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 51, 0.9); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 194, 51, 0.35); }
+}
+
+/* ---------- "Tap here!" pointer badge ---------- */
+.tt-pointer {
+  position: fixed; z-index: 9000; pointer-events: none; box-sizing: border-box;
+  left: 0; top: 0; padding: 5px 11px; white-space: nowrap;
+  background: #FF5A1F; color: #FFFFFF; border: 2px solid #241C35; border-radius: 999px;
+  box-shadow: 0 3px 0 #241C35;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px; font-weight: 800; line-height: 1.1;
+  animation: tt-bob 1s ease-in-out infinite;
+}
+.tt-pointer[hidden] { display: none !important; }
+.tt-pointer::after {
+  content: ''; position: absolute; left: var(--tt-arrow-x, 50%); bottom: -8px;
+  margin-left: -7px; width: 0; height: 0;
+  border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 8px solid #241C35;
+}
+.tt-pointer.is-below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 8px solid #241C35; }
+.tt-pointer.is-right::after {
+  left: -8px; top: 50%; bottom: auto; margin-left: 0; margin-top: -7px;
+  border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+  border-left: 0; border-right: 8px solid #241C35;
+}
+.tt-pointer.is-run { background: #1FA463; }
+.tt-pointer.is-oops { background: #8B6CF6; }
+@keyframes tt-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-target, .tt-ring, .tt-pointer { animation: none !important; }
+}
+
+/* ---------- 1-2-3 code panel ---------- */
+.tt-step-label {
+  display: flex; align-items: center; gap: 7px; flex: 0 0 auto; margin: 0;
+  font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
+  font-size: 13.5px; font-weight: 800; line-height: 1.1; color: #241C35;
+}
+.tt-step-label .tt-step-sub {
+  font-family: "Andika", "Thinka Nunito", system-ui, sans-serif;
+  font-size: 12px; font-weight: 700; color: #6B617A;
+}
+.tt-step-label .tt-step-extra { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+.tt-num {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #241C35; color: #FFC233; font-size: 12px; font-weight: 800; line-height: 1;
+}
+
+/* Step 1: palette of big tappable blocks. */
+.tt-palette {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tt-chip-min, 128px), 1fr));
+  gap: 6px; align-content: start;
+  max-height: var(--tt-palette-max, 40vh); overflow-y: auto; overscroll-behavior: contain;
+}
+.tt-palette > button {
+  margin: 0; min-height: 42px; padding: 5px 10px 5px 11px;
+  display: flex; align-items: center; justify-content: flex-start; text-align: left;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px; font-weight: 800; line-height: 1.15; white-space: normal; overflow-wrap: anywhere;
+  color: #241C35; border: 2px solid #241C35; border-left: 8px solid var(--tt-accent, #241C35);
+  border-radius: 10px; box-shadow: 0 3px 0 #241C35; cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.tt-palette > button[hidden] { display: none !important; }
+.tt-palette > button:hover { transform: translateY(-1px); box-shadow: 0 4px 0 #241C35; }
+.tt-palette > button:active { transform: translateY(2px); box-shadow: 0 1px 0 #241C35; }
+.tt-palette > button:focus-visible { outline: 3px solid #FFC233; outline-offset: 2px; }
+
+/* Step 2: the program list. */
+.tt-program > .tt-row, .tt-program > :not(.tt-empty) {
+  /* Never squash a row: a fixed min-height turns off the flex auto minimum,
+     so wrapped rows (several dropdowns) would overlap the next one. */
+  flex: 0 0 auto;
+  min-height: 42px; font-size: 14px; font-weight: 800; line-height: 1.2;
+  border-left-width: 8px; border-left-style: solid; border-left-color: var(--tt-accent, #241C35);
+  box-shadow: 0 2px 0 #241C35;
+}
+.tt-program select, .tt-program input {
+  min-height: 30px; font-size: 14px; font-weight: 800;
+}
+.tt-step-num {
+  flex: 0 0 auto; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #241C35; color: #FFFFFF; font-size: 12.5px; font-weight: 800; line-height: 1;
+  margin-right: 2px;
+}
+.tt-empty {
+  margin: auto 0; padding: 14px 10px; text-align: center;
+  font-size: 14px; font-weight: 800; line-height: 1.3; color: #5B5170;
+  border: 2px dashed #FFC233; border-radius: 12px; background: #FFFBEF;
+}
+.tt-empty::before { content: '👆'; display: block; font-size: 20px; margin-bottom: 2px; }
+
+/* Step 3: the big green Run button. (Link this sheet after the game's own <style>.) */
+button.tt-run {
+  position: relative; min-height: 46px; padding: 7px 18px 7px 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  flex: 1 1 auto; background: #1FA463; color: #FFFFFF;
+  border: 2px solid #241C35; border-radius: 12px; box-shadow: 0 4px 0 #241C35;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  font-size: 17px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.1; cursor: pointer;
+  white-space: nowrap;
+}
+button.tt-run[hidden] { display: none !important; }
+button.tt-run::before {
+  content: '3'; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #FFFFFF; color: #1FA463; font-size: 12px; font-weight: 800;
+}
+button.tt-run:hover { filter: brightness(1.05); }
+button.tt-run:active { transform: translateY(2px); box-shadow: 0 2px 0 #241C35; }
+button.tt-run:focus-visible { outline: 3px solid #FFC233; outline-offset: 2px; }
+
+/* ---------- Blockly games (Maze, Sky Drone, Art Bot, Bot Arena) + Puzzle ---------- */
+/* Strip sitting at the top of a workspace card, inset from its edges. */
+.tt-coach.tt-coach--inset { margin: 8px 8px 0; }
+.tt-coach.tt-coach--bar { margin: 8px 16px 0; }
+/* Run button with a play pill instead of the "3" (no 1-2-3 labels there). */
+button.tt-run.tt-run--go::before { content: '▶'; font-size: 10px; padding-left: 2px; }
+/* Classic Blockly help pop-ups wait while the Level 1 coach is guiding. */
+body.tt-coach-on #dialog,
+body.tt-coach-on #dialogShadow,
+body.tt-coach-on #dialogBorder { display: none !important; }

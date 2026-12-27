@@ -651,6 +651,7 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'rs-chip';
+      btn.setAttribute('data-add', k);
       btn.style.borderLeftColor = def.color;
       btn.textContent = '+ ' + def.label;
       btn.onclick = function() {
@@ -662,22 +663,43 @@
     });
   }
 
+  // Program rows get the colour of the palette block they came from.
+  function accentFor(b) {
+    for (var key in PALETTE_DEFS) {
+      if (PALETTE_DEFS[key].block.type === b.type) return PALETTE_DEFS[key].color;
+    }
+    return '#241C35';
+  }
+
+  /** Does block b match the wanted block w (type plus every field w names)? */
+  function sameBlock(b, w) {
+    if (!b || b.type !== w.type) return false;
+    for (var f in w) if (w[f] !== b[f]) return false;
+    return true;
+  }
+
   function renderProgram() {
     var list = $('rsProgram');
     if (!list) return;
     list.innerHTML = '';
     if (state.blocks.length === 0) {
       var empty = document.createElement('div');
-      empty.className = 'rs-empty';
-      empty.textContent = 'Tap a block above to start your play!';
+      empty.className = 'rs-empty tt-empty';
+      empty.textContent = 'Tap a block above to add Step 1 of your play!';
       list.appendChild(empty);
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     state.blocks.forEach(function(b, idx) {
       var row = document.createElement('div');
       row.className = 'rs-block';
+      row.style.setProperty('--tt-accent', accentFor(b));
+      var num = document.createElement('span');
+      num.className = 'tt-step-num';
+      num.textContent = String(idx + 1);
+      row.appendChild(num);
       var lbl = document.createElement('span');
-      lbl.textContent = (idx + 1) + '. ' + blockLabel(b);
+      lbl.textContent = blockLabel(b);
       var rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'rs-rm';
@@ -689,6 +711,41 @@
       row.appendChild(lbl);
       row.appendChild(rm);
       list.appendChild(row);
+    });
+    if (root.ThinkaTutorial) root.ThinkaTutorial.update();
+  }
+
+  // Level 1 guided tutorial: Run forward 3, Kick straight ahead, Kick Off.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    var WANT = [{type: 'move', steps: 3}, {type: 'kick', corner: 'ahead'}];
+    function rows() { var l = $('rsProgram'); return l ? l.querySelectorAll(':scope > .rs-block') : []; }
+    T.mount({
+      id: 'robosoccer',
+      panel: '#rsPanel',
+      active: function() { return state.levelIdx === 0; },
+      signature: function() { return JSON.stringify(state.blocks); },
+      steps: [
+        {say: 'The goal is 3 steps away. Tap “Run forward 3”.',
+         target: '#rsPalette [data-add="move_3"]',
+         done: function() { return sameBlock(state.blocks[0], WANT[0]); }},
+        {say: 'Now you are close to the goal. Tap “Kick straight ahead”.',
+         target: '#rsPalette [data-add="kick_ahead"]',
+         done: function() { return sameBlock(state.blocks[1], WANT[1]); }}
+      ],
+      detour: function() {
+        for (var i = 0; i < state.blocks.length; i++) {
+          if (i >= WANT.length || !sameBlock(state.blocks[i], WANT[i])) {
+            var at = i;
+            return {say: 'Oops! That block will miss the goal. Tap × to take it away.',
+                    target: function() { var r = rows()[at]; return r && r.querySelector('.rs-rm'); }};
+          }
+        }
+        return null;
+      },
+      run: {target: '#rsRunBtn', say: 'Awesome! Now press Kick Off to watch your bot score!'},
+      next: {target: '#rsNextBtn', say: '🎉 GOAL! You did it! Tap Next Level when you are ready.'}
     });
   }
 
@@ -703,7 +760,7 @@
     if ($('rsGradeBadge')) $('rsGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
     if ($('rsGoalTitle')) $('rsGoalTitle').textContent = 'Level ' + lv.id + ': ' + lv.title;
     if ($('rsGoalText')) $('rsGoalText').textContent = lv.goal;
-    setFeedback('Add blocks to plan your play, then press Run Play!', 'idle');
+    setFeedback('Add blocks to plan your play, then press Kick Off!', 'idle');
     renderDots();
     renderPalette();
     renderProgram();
@@ -736,6 +793,7 @@
       saveProgress();
       renderDots();
       setFeedback('GOOOAL! ' + sim.stars + '★ — ' + lv.title + ' complete!', 'pass');
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
       for (var i = 0; i < 24; i++) {
         state.confetti.push({
           x: PITCH.goalX - 10, y: 260 + Math.random() * 140,
@@ -975,6 +1033,7 @@
       };
     }
     selectLevel(0);
+    mountTutorial();
     mountStage();
   }
 

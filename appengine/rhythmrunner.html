@@ -14,6 +14,7 @@
   <script src="common/thinka-bot.js?v=signal-paper"></script>
   <script src="common/thinka-phaser.js?v=phaser-390"></script>
   <script src="common/teacher_code.js?v=no-autofill"></script>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <style>
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -140,7 +141,18 @@
     .rr-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .rr-lvl-btn, .rr-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .rr-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .rr-panel { gap: 6px; }
+    .rr-palette { --tt-chip-min: 180px; gap: 6px; padding: 6px; }
+    .rr-chip--when, .rr-block--when { --tt-accent: #14B8A6; }
+    .rr-chip--combo, .rr-block--combo { --tt-accent: #8B6CF6; }
+    .rr-chip--beat, .rr-block--beat { --tt-accent: #FFC233; }
+    .rr-chip--speed, .rr-block--speed { --tt-accent: #FF5A1F; }
+    .rr-workspace { gap: 6px; }
+    .rr-block { font-size: 14px; }
+    .rr-actions .rr-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
 <div class="rr-shell">
@@ -155,7 +167,7 @@
   </header>
 
   <main class="rr-main">
-    <section class="rr-panel" aria-label="Rhythm Runner rule workspace">
+    <section class="rr-panel" id="rrPanel" aria-label="Rhythm Runner rule workspace">
       <div class="rr-goal">
         <div class="rr-goal-head">
           <strong id="rrLevelTitle">Course 1 · Hurdle Hop</strong>
@@ -164,7 +176,9 @@
         <div id="rrLevelDesc">Add a rule so Thinka Runner jumps over all 3 hurdles!</div>
       </div>
 
-      <div class="rr-palette" id="rrPalette" aria-label="Block palette">
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+
+      <div class="rr-palette tt-palette" id="rrPalette" aria-label="Block palette">
         <button type="button" class="rr-chip rr-chip--when" data-add="when">When hurdle ahead → Jump</button>
         <button type="button" class="rr-chip rr-chip--combo" data-add="double_hurdle">2 hurdles in a row → Double jump</button>
         <button type="button" class="rr-chip rr-chip--beat" data-add="on_beat4">Every 4th beat → Sparkle</button>
@@ -172,10 +186,12 @@
         <button type="button" class="rr-chip rr-chip--speed" data-add="speed">Set running speed</button>
       </div>
 
-      <div class="rr-workspace" id="rrWorkspace" aria-label="Rule blocks"></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">Thinka Runner follows these rules</span></div>
+
+      <div class="rr-workspace tt-program" id="rrWorkspace" aria-label="Rule blocks"></div>
 
       <div class="rr-actions">
-        <button type="button" class="rr-btn rr-btn--go" id="rrRunBtn">▶ Run Track</button>
+        <button type="button" class="rr-btn rr-btn--go tt-run" id="rrRunBtn">▶ Run Track</button>
         <button type="button" class="rr-btn" id="rrResetBtn">Reset</button>
         <button type="button" class="rr-btn" id="rrClearBtn">Clear</button>
         <button type="button" class="rr-btn rr-btn--ember" id="rrNextBtn" hidden>Next Course →</button>

@@ -422,9 +422,10 @@
     ws.innerHTML = '';
     if (!state.blocks.length) {
       var emp = document.createElement('div');
-      emp.className = 'rr-empty';
-      emp.textContent = 'Tap a block above to start.';
+      emp.className = 'rr-empty tt-empty';
+      emp.textContent = 'Tap a rule above to add Step 1 for Thinka Runner.';
       ws.appendChild(emp);
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     state.blocks.forEach(function(b, idx) {
@@ -462,6 +463,49 @@
       });
       row.appendChild(rm);
       ws.appendChild(row);
+    });
+    if (root.ThinkaTutorial) {
+      root.ThinkaTutorial.numberRows(ws);
+      root.ThinkaTutorial.update();
+    }
+  }
+
+  // Level 1 guided tutorial: When hurdle ahead -> Jump, Run.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    function rows() { var ws = $('rrWorkspace'); return ws ? ws.querySelectorAll(':scope > .rr-block') : []; }
+    T.mount({
+      id: 'rhythmrunner',
+      panel: '#rrPanel',
+      active: function() { return state.levelIdx === 0; },
+      signature: function() { return JSON.stringify(state.blocks); },
+      steps: [
+        {say: 'Hurdles are coming! Tap “When hurdle ahead → Jump”.',
+         target: '#rrPalette [data-add="when"]',
+         done: function() { var b = state.blocks[0]; return !!b && b.type === 'when'; }}
+      ],
+      detour: function() {
+        var extra = T.firstExtra(state.blocks, ['when']);
+        if (extra >= 0) {
+          return {say: 'Oops! One rule is enough here. Tap × to take the extra one away.',
+                  target: function() { var r = rows()[extra]; return r && r.querySelector('.rr-rm'); }};
+        }
+        var b = state.blocks[0];
+        if (b && b.hazard !== 'hurdle') {
+          return {say: 'This track has hurdles. Pick “hurdle” in your rule.', badge: 'Pick hurdle',
+                  action: 'choose', want: 'hurdle',
+                  target: function() { var r = rows()[0]; return r && r.querySelectorAll('select')[0]; }};
+        }
+        if (b && b.action !== 'jump') {
+          return {say: 'Thinka Runner must jump over hurdles. Pick “Jump”.', badge: 'Pick Jump',
+                  action: 'choose', want: 'jump',
+                  target: function() { var r = rows()[0]; return r && r.querySelectorAll('select')[1]; }};
+        }
+        return null;
+      },
+      run: {target: '#rrRunBtn', say: 'Awesome! Now press Run Track to watch Thinka Runner jump!'},
+      next: {target: '#rrNextBtn', place: 'right', say: '🎉 You did it! All 3 hurdles cleared. Tap Next Course when you are ready.'}
     });
   }
 
@@ -532,6 +576,7 @@
       var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
       setFeedback('Sharp! Course ' + lv.id + ' cleared on the beat!' + bonusTxt, 'pass');
       if ($('rrNextBtn') && state.levelIdx < LEVELS.length - 1) $('rrNextBtn').hidden = false;
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
     } else {
       state.wobble = 26;
       if (root.ThinkaSynth) root.ThinkaSynth.soccerBounce();
@@ -803,6 +848,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       wireUI();
       selectLevel(0);
+      mountTutorial();
       mountStage();
     });
   }

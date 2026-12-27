@@ -569,6 +569,7 @@
         }
         notifyHeader();
         if (state.matchedCount >= state.totalCount) {
+          if (roundIdx === 0 && root.ThinkaTutorial) root.ThinkaTutorial.win();
           var earned = state.mistakes === 0 ? 3 : (state.mistakes <= 2 ? 2 : 1);
           scene.time.delayedCall(320, function() {
             showRoundCompleteBanner(scene, ROUNDS[roundIdx], earned);
@@ -704,6 +705,7 @@
         var slotObj = {
           id: it.id,
           matchKey: it.id,
+          label: it.targetLabel,
           x: sx,
           y: sy,
           w: slotW,
@@ -762,6 +764,8 @@
           bg: bg,
           homeX: cx,
           homeY: cy,
+          w: cardW,
+          h: cardH,
           matched: false
         };
 
@@ -1025,8 +1029,32 @@
       notifyHeader();
     }
 
+    // Page rect of a game-space box centred on (x, y), for the tutorial coach.
+    function pageRect(x, y, w, h) {
+      var a = TP.toPage && TP.toPage(handle, x - w / 2, y - h / 2);
+      var b = TP.toPage && TP.toPage(handle, x + w / 2, y + h / 2);
+      if (!a || !b) return null;
+      return {left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y};
+    }
+
     var api = {
       getState: getState,
+      /** Pieces and clues of a match round with their page rects (tutorial coach, tests). */
+      tutorialView: function() {
+        return {
+          roundIdx: state.roundIdx,
+          mode: ROUNDS[roundIdx].mode,
+          selected: state.selectedCardId,
+          cards: cards.map(function(c) {
+            return {id: c.id, label: c.item.label, matched: !!c.matched,
+              rect: c.w ? pageRect(c.container.x, c.container.y, c.w, c.h) : null};
+          }),
+          slots: slots.map(function(sl) {
+            return {id: sl.id, label: sl.label, filled: !!sl.filled,
+              rect: sl.w ? pageRect(sl.x, sl.y, sl.w, sl.h) : null};
+          })
+        };
+      },
       selectRound: function(idx) { buildRound(idx); },
       solveNext: function() {
         var round = ROUNDS[roundIdx];
@@ -1212,8 +1240,83 @@
         if (inst) inst.selectRound(Number(btn.getAttribute('data-puz-round')));
       });
     });
+    if (inst) mountRoundOneCoach(inst);
 
     return true;
+  }
+
+  /**
+   * Round 1 coach: tap the Lion, tap its clue, then match the other three
+   * animals the same way. Every match is checked at once, so no Run step.
+   */
+  function mountRoundOneCoach(inst) {
+    var TT = root.ThinkaTutorial;
+    if (!TT || !inst || !inst.tutorialView) return null;
+    function view() {
+      try { return inst.tutorialView(); } catch (e) { return null; }
+    }
+    function card(id) {
+      var v = view();
+      return v ? v.cards.filter(function(c) { return c.id === id; })[0] : null;
+    }
+    function slot(id) {
+      var v = view();
+      return v ? v.slots.filter(function(sl) { return sl.id === id; })[0] : null;
+    }
+    function first() {
+      var v = view();
+      return v && v.cards.length ? v.cards[0] : null;
+    }
+    function matched(id) { var c = card(id); return !!(c && c.matched); }
+    // The next thing to tap: the chosen piece's clue, or the next piece.
+    function nextTarget() {
+      var v = view();
+      if (!v) return null;
+      if (v.selected) {
+        var sl = slot(v.selected);
+        if (sl && !sl.filled) return sl.rect;
+      }
+      var c = v.cards.filter(function(x) { return !x.matched; })[0];
+      return c ? c.rect : null;
+    }
+    return TT.mount({
+      id: 'puzzle',
+      title: 'Round 1 tutorial',
+      panel: 'body',
+      before: '#puzzlePhaserStage',
+      stripClass: 'tt-coach--bar',
+      run: false,
+      active: function() {
+        var v = view();
+        return !!(v && v.roundIdx === 0 && v.mode === 'match' && v.cards.length);
+      },
+      steps: [
+        {
+          say: function() { var c = first(); return 'Tap the ' + (c ? c.label : 'first') + ' piece to pick it up.'; },
+          target: function() { var c = first(); return c && !c.matched ? c.rect : null; },
+          done: function() { var c = first(); var v = view(); return !!(c && (c.matched || (v && v.selected === c.id))); }
+        },
+        {
+          say: function() {
+            var c = first();
+            var sl = c ? slot(c.id) : null;
+            return 'Now tap its clue: “' + (sl ? sl.label : '') + '”.';
+          },
+          target: function() { var c = first(); var sl = c ? slot(c.id) : null; return sl ? sl.rect : null; },
+          done: function() { var c = first(); return !!(c && matched(c.id)); }
+        },
+        {
+          say: 'Your turn! Match the other animals the same way: tap a piece, then its clue.',
+          target: nextTarget,
+          done: function() { var v = view(); return !!(v && v.cards.length && v.cards.every(function(c) { return c.matched; })); }
+        }
+      ],
+      next: {target: '[data-puz-round="1"]', say: '🎉 You did it! Every animal found its clue. Tap Round 2 when you are ready.'},
+      signature: function() {
+        var v = view();
+        return v ? v.roundIdx + ':' + v.cards.filter(function(c) { return c.matched; }).length : '';
+      }
+    });
   }
 
   root.ThinkaPuzzlePhaser = {

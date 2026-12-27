@@ -203,7 +203,7 @@
     {
       id: 1, tier: 'A', grades: 'Gr 1–3', concept: 'Pattern',
       title: 'Four on the Floor',
-      goal: 'Tap all 4 Kick drum pads, then press Play & Check.',
+      goal: 'Tap all 4 Kick drum pads, then press Play Beat.',
       steps: 4, bpm: 108, mode: 'grid',
       startGrid: {},
       startBlocks: [],
@@ -623,6 +623,7 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'bl-chip';
+      btn.setAttribute('data-add', k);
       btn.style.borderLeftColor = def.color;
       btn.textContent = '+ ' + def.label;
       btn.onclick = function() {
@@ -640,20 +641,26 @@
     list.innerHTML = '';
     if (state.blocks.length === 0) {
       var empty = document.createElement('div');
-      empty.className = 'bl-empty';
+      empty.className = 'bl-empty tt-empty';
       empty.textContent = state.mode === 'free'
         ? 'Tap the glowing pads, or add blocks above to build a song!'
         : (LEVELS[state.levelIdx].mode === 'grid'
-          ? 'Tap the glowing pads to make this beat, then press Play & Check!'
-          : 'Tap a block above to start.');
+          ? 'Tap the glowing pads to make this beat, then press Play Beat!'
+          : 'Tap a block above to add Step 1.');
       list.appendChild(empty);
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     state.blocks.forEach(function(b, idx) {
       var row = document.createElement('div');
       row.className = 'bl-block';
+      row.style.setProperty('--tt-accent', accentFor(b));
+      var num = document.createElement('span');
+      num.className = 'tt-step-num';
+      num.textContent = String(idx + 1);
+      row.appendChild(num);
       var lbl = document.createElement('span');
-      lbl.textContent = (idx + 1) + '. ' + blockLabel(b);
+      lbl.textContent = blockLabel(b);
       var rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'bl-rm';
@@ -666,6 +673,80 @@
       row.appendChild(lbl);
       row.appendChild(rm);
       list.appendChild(row);
+    });
+    if (root.ThinkaTutorial) root.ThinkaTutorial.update();
+  }
+
+  // Program rows get the colour of the palette block they came from.
+  function accentFor(b) {
+    if (b.type === 'play') {
+      for (var t = 0; t < TRACKS.length; t++) if (TRACKS[t].id === b.inst) return TRACKS[t].color;
+    }
+    for (var key in PALETTE_DEFS) {
+      if (PALETTE_DEFS[key].block.type === b.type) return PALETTE_DEFS[key].color;
+    }
+    return '#241C35';
+  }
+
+  // Page position of one pad on the beat maker canvas (same maths as the scene's update()).
+  var PAD_W = 880, PAD_H = 660;
+  function padRect(trackId, step) {
+    var canvas = document.querySelector('#blStage canvas');
+    if (!canvas) return null;
+    var r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    var row = -1;
+    for (var t = 0; t < TRACKS.length; t++) if (TRACKS[t].id === trackId) row = t;
+    if (row < 0 || step >= state.steps) return null;
+    var sx = r.width / PAD_W, sy = r.height / PAD_H;
+    var gridX = 120, colW = (PAD_W - 148) / state.steps, padW = Math.max(48, colW - 12);
+    var x = gridX + step * colW + (colW - padW) / 2;
+    var y = 78 + row * 72;
+    return {left: r.left + x * sx, top: r.top + y * sy, width: padW * sx, height: 54 * sy};
+  }
+
+  // Level 1 guided tutorial: tap the 4 Kick drum pads, then Play Beat.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    function kicksOn() {
+      var row = state.grid.kick || [];
+      var n = 0;
+      for (var i = 0; i < 4; i++) if (row[i]) n++;
+      return n;
+    }
+    function nextKick() {
+      var row = state.grid.kick || [];
+      for (var i = 0; i < 4; i++) if (!row[i]) return i;
+      return -1;
+    }
+    function rows() { var l = $('blProgram'); return l ? l.querySelectorAll(':scope > .bl-block') : []; }
+    T.mount({
+      id: 'beatlab',
+      panel: '#blPanel',
+      active: function() { return state.mode === 'level' && state.levelIdx === 0; },
+      signature: function() { return JSON.stringify([state.grid, state.blocks]); },
+      steps: [
+        {say: function() {
+           var n = kicksOn();
+           return n === 0 ? 'Tap the first orange Kick drum pad on the beat maker.'
+               : 'Great! Tap the next Kick drum pad (' + n + ' of 4 on).';
+         },
+         target: function() { var i = nextKick(); return i < 0 ? null : padRect('kick', i); },
+         done: function() { return kicksOn() === 4; }}
+      ],
+      detour: function() {
+        var extra = -1;
+        state.blocks.forEach(function(b, i) {
+          if (extra < 0 && (i > 0 || b.type !== 'play_grid' || (b.steps || 4) !== 4)) extra = i;
+        });
+        if (extra < 0) return null;
+        return {say: 'This beat only needs the pads. Tap × to take that block away.',
+                target: function() { var r = rows()[extra]; return r && r.querySelector('.bl-rm'); }};
+      },
+      run: {target: '#blPlayBtn', say: 'Awesome! 4 kicks in a row. Now press Play Beat to hear it!'},
+      next: {target: function() { var d = document.querySelectorAll('#blLevels button'); return d[1]; },
+             badge: 'Level 2', say: '🎉 You did it! That is “four on the floor”. Tap 2 for the next level.'}
     });
   }
 
@@ -715,7 +796,7 @@
     state.bpm = lv.bpm;
     state.grid = cloneGrid(lv.startGrid, lv.steps);
     state.blocks = JSON.parse(JSON.stringify(lv.startBlocks || []));
-    setFeedback('Make the beat, then press Play & Check!', 'idle');
+    setFeedback('Make the beat, then press Play Beat!', 'idle');
     updateHeaderUI();
   }
 
@@ -810,6 +891,7 @@
       saveProgress();
       renderDots();
       setFeedback('Great groove! Level ' + lv.id + ' done (' + lv.concept + ').', 'pass');
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
       spawnSparkles();
       if (root.ThinkaSfx && root.ThinkaSfx.play) root.ThinkaSfx.play('badge');
       return true;
@@ -1131,6 +1213,7 @@
     }
 
     selectLevel(0);
+    mountTutorial();
     mountStage();
   }
 
@@ -1145,6 +1228,7 @@
     playAndCheck: playAndCheck,
     stopPlayback: stopPlayback,
     saveBeat: saveBeat,
+    padRect: padRect,
     getState: function() {
       return {
         mode: state.mode,

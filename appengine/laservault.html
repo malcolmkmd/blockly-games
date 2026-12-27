@@ -124,7 +124,15 @@
     .lv-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .lv-lvl-btn, .lv-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .lv-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .lv-panel { gap: 6px; }
+    .lv-palette { --tt-chip-min: 170px; }
+    .lv-program { gap: 6px; }
+    .lv-block { justify-content: flex-start; gap: 8px; font-size: 14px; }
+    .lv-rm { margin-left: auto; width: 30px; height: 30px; font-size: 16px; flex: 0 0 auto; }
+    .lv-controls .lv-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
   <div class="lv-shell">
@@ -138,15 +146,17 @@
       </div>
     </header>
     <main class="lv-main">
-      <section class="lv-panel" aria-label="Laser Vault workspace">
+      <section class="lv-panel" id="lvPanel" aria-label="Laser Vault workspace">
         <div class="lv-goal">
           <h2 id="lvGoalTitle">Vault 1</h2>
           <p id="lvGoalText"></p>
         </div>
-        <div class="lv-palette" id="lvPalette"></div>
-        <div class="lv-program" id="lvProgram"></div>
+        <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+        <div class="lv-palette tt-palette" id="lvPalette"></div>
+        <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">the vault bot does them in order</span></div>
+        <div class="lv-program tt-program" id="lvProgram"></div>
         <div class="lv-controls">
-          <button type="button" class="lv-btn lv-btn--go" id="lvRunBtn">▶ Run &amp; Fire</button>
+          <button type="button" class="lv-btn lv-btn--go tt-run" id="lvRunBtn">▶ Run &amp; Fire</button>
           <button type="button" class="lv-btn" id="lvResetBtn">Reset</button>
           <button type="button" class="lv-btn lv-btn--sun" id="lvNextBtn">Next Vault →</button>
         </div>
@@ -157,6 +167,7 @@
       </section>
     </main>
   </div>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <script src="laservault-phaser.js?v=wave3"></script>
 </body>
 </html>

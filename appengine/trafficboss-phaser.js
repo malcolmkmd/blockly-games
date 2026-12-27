@@ -949,7 +949,7 @@
     if ($('tbGoalText')) $('tbGoalText').textContent = lv.goal;
     if ($('tbParBadge')) $('tbParBadge').textContent = 'Target: ' + lv.par + ' blocks';
     if ($('tbNextBtn')) $('tbNextBtn').hidden = true;
-    setFeedback('Add blocks to plan the traffic lights, then press Run Signals!', '');
+    setFeedback('Add blocks to plan the traffic lights, then press Run Traffic!', '');
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
@@ -1028,6 +1028,7 @@
           inp.type = 'number'; inp.min = '1'; inp.max = '20'; inp.style.width = '46px';
           inp.value = String(b.n || 1);
           inp.addEventListener('change', function() { b.n = parseInt(inp.value, 10) || 1; });
+          inp.addEventListener('input', function() { if (parseInt(inp.value, 10) > 0) b.n = parseInt(inp.value, 10); });
           row.appendChild(inp);
           if (b.type === 'wait') row.appendChild(document.createTextNode(' seconds (1 car each second)'));
           if (b.type === 'repeat') row.appendChild(document.createTextNode(' times'));
@@ -1094,10 +1095,56 @@
     if (!ws) return;
     ws.innerHTML = '';
     if (state.blocks.length === 0) {
-      ws.innerHTML = '<div class="tb-empty">Click a block above to start your traffic light plan.</div>';
+      ws.innerHTML = '<div class="tb-empty tt-empty">Tap a block above to add Step 1 of your traffic light plan.</div>';
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     renderBlockList(state.blocks, ws);
+    if (root.ThinkaTutorial) {
+      root.ThinkaTutorial.numberRows(ws);
+      root.ThinkaTutorial.update();
+    }
+  }
+
+  // Level 1 guided tutorial: Up-Down light Green, wait 4 seconds, Run.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    function rows() { var ws = $('tbWorkspace'); return ws ? ws.querySelectorAll(':scope > .tb-block') : []; }
+    function at(i, type) { var b = state.blocks[i]; return !!b && b.type === type; }
+    T.mount({
+      id: 'trafficboss',
+      panel: '#tbPanel',
+      active: function() { return state.levelIdx === 0; },
+      signature: function() { return JSON.stringify(state.blocks); },
+      steps: [
+        {say: 'Tap “Up-Down road light” below. It turns that light green.',
+         target: '#tbPalette [data-add="set_ns"]',
+         done: function() { return at(0, 'set_ns'); }},
+        {say: 'Now tap “wait seconds”, so the cars have time to drive.',
+         target: '#tbPalette [data-add="wait"]',
+         done: function() { return at(1, 'wait'); }},
+        {say: 'One car crosses each second. Change the 2 to a 4 for all 4 cars.',
+         badge: 'Type 4', action: 'type', want: '4',
+         target: function() { var r = rows()[1]; return r && r.querySelector('input'); },
+         done: function() { return at(1, 'wait') && state.blocks[1].n === 4; }}
+      ],
+      detour: function() {
+        var extra = T.firstExtra(state.blocks, ['set_ns', 'wait']);
+        if (extra >= 0) {
+          return {say: 'Oops! That block is not needed here. Tap × to take it away.',
+                  target: function() { var r = rows()[extra]; return r && r.querySelector('.tb-del'); }};
+        }
+        if (at(0, 'set_ns') && state.blocks[0].val !== 'GO') {
+          return {say: 'The light must be Green so cars can go. Pick Green.', badge: 'Pick Green',
+                  action: 'choose', want: 'GO',
+                  target: function() { var r = rows()[0]; return r && r.querySelector('select'); }};
+        }
+        return null;
+      },
+      run: {target: '#tbRunBtn', say: 'Awesome! Now press Run Traffic to watch the cars go!'},
+      next: {target: '#tbNextBtn', place: 'right', say: '🎉 You did it! No crashes. Tap Next Level when you are ready.'}
+    });
   }
 
   function spawnConfetti() {
@@ -1118,7 +1165,7 @@
     var lv = LEVELS[state.levelIdx];
     if (!state.blocks || state.blocks.length === 0) {
       state.wobble = 1;
-      setFeedback('Add at least one block first, then press Run Signals.', 'retry');
+      setFeedback('Add at least one block first, then press Run Traffic.', 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
       return;
     }
@@ -1132,6 +1179,7 @@
       var bonusTxt = res.bonus ? ' ★ Bonus star: you hit the target!' : '';
       setFeedback('No crashes! ' + res.sim.clearedVehicles + ' cars and ' + res.sim.clearedPeds + ' learners got across safely, using ' + res.used + ' blocks.' + bonusTxt, 'pass');
       if ($('tbNextBtn') && state.levelIdx < LEVELS.length - 1) $('tbNextBtn').hidden = false;
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
       if (window.ThinkaSfx && ThinkaSfx.win) ThinkaSfx.win();
       if (window.ThinkaSynth && ThinkaSynth.playNote) ThinkaSynth.playNote('C5', 0.14);
     } else {
@@ -1426,6 +1474,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       wireUI();
       selectLevel(0);
+      mountTutorial();
       mountStage();
     });
   }

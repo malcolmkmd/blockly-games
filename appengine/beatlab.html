@@ -144,7 +144,15 @@
     .bl-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .bl-lvl-btn, .bl-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .bl-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .bl-panel { gap: 6px; }
+    .bl-palette { --tt-chip-min: 150px; }
+    .bl-program { gap: 6px; }
+    .bl-block { justify-content: flex-start; gap: 8px; font-size: 14px; }
+    .bl-rm { margin-left: auto; width: 30px; height: 30px; font-size: 16px; flex: 0 0 auto; }
+    .bl-controls .bl-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
   <div class="bl-shell">
@@ -159,7 +167,7 @@
       </div>
     </header>
     <main class="bl-main">
-      <section class="bl-panel" aria-label="Beat Lab workspace">
+      <section class="bl-panel" id="blPanel" aria-label="Beat Lab workspace">
         <div class="bl-goal">
           <h2 id="blGoalTitle">Level 1</h2>
           <p id="blGoalText"></p>
@@ -170,10 +178,12 @@
           <button type="button" class="bl-kit-btn" data-kit="hiphop">Hip-Hop</button>
           <button type="button" class="bl-kit-btn" data-kit="marimba">Marimba</button>
         </div>
-        <div class="bl-palette" id="blPalette"></div>
-        <div class="bl-program" id="blProgram"></div>
+        <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+        <div class="bl-palette tt-palette" id="blPalette"></div>
+        <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">tap pads on the beat maker, or add blocks</span></div>
+        <div class="bl-program tt-program" id="blProgram"></div>
         <div class="bl-controls">
-          <button type="button" class="bl-btn bl-btn--go" id="blPlayBtn">▶ Play &amp; Check</button>
+          <button type="button" class="bl-btn bl-btn--go tt-run" id="blPlayBtn">▶ Play Beat</button>
           <button type="button" class="bl-btn" id="blStopBtn">■ Stop</button>
           <button type="button" class="bl-btn bl-btn--sun" id="blHearBtn">♪ Hear Groove</button>
           <button type="button" class="bl-btn" id="blClearBtn">Reset</button>
@@ -187,13 +197,14 @@
           <button type="button" class="bl-btn bl-btn--teal" id="blSaveBtn">Save to My Beats</button>
           <button type="button" class="bl-btn bl-btn--ember" id="blShowcaseBtn">Save to Showcase</button>
         </div>
-        <div class="bl-feedback" id="blFeedback" role="status">Make the beat, then press Play &amp; Check!</div>
+        <div class="bl-feedback" id="blFeedback" role="status">Make the beat, then press Play Beat!</div>
       </section>
       <section class="bl-stage-wrap" aria-label="Beat Lab studio stage">
         <div id="blStage"></div>
       </section>
     </main>
   </div>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <script src="beatlab-phaser.js?v=wave3"></script>
 </body>
 </html>

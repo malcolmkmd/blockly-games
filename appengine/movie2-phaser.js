@@ -848,7 +848,7 @@
       {type: 'parallax', label: '🏔️ Parallax (far moves slower)', cls: 'fx', def: {type: 'parallax', back: 1, middle: 2, front: 4}},
       {type: 'trigger_touch', label: '⚡ When one touches another', cls: 'event', def: {type: 'trigger_touch', actor1: 'ball', actor2: 'goal'}},
       {type: 'key_jump', label: '⌨️ When the Space key is pressed', cls: 'event', def: {type: 'key_jump', actor: 'bot'}},
-      {type: 'draw_star_fn', label: 'ƒ drawStar(size): my star block', cls: 'timing', def: {type: 'draw_star_fn', size: 20}}
+      {type: 'draw_star_fn', label: 'ƒ drawStar\u200B(size): my star block', cls: 'timing', def: {type: 'draw_star_fn', size: 20}}
     ]
   };
 
@@ -960,6 +960,7 @@
       var b = win.document.createElement('button');
       b.type = 'button';
       b.className = 'm2-blk m2-blk--' + item.cls;
+      b.setAttribute('data-add', item.type);
       b.textContent = item.label;
       b.onclick = function() {
         studio.program.push(JSON.parse(JSON.stringify(item.def)));
@@ -986,22 +987,24 @@
   function renderProgram() {
     var el = $('m2Program');
     var cnt = $('m2StepCount');
-    if (cnt) cnt.textContent = studio.tier === 'A' ? (studio.program.length ? 'ready' : 'empty') : String(studio.program.length);
+    if (cnt) cnt.textContent = String(studio.program.length);
     if (!el) return;
     el.innerHTML = '';
     if (!studio.program.length) {
       var empty = win.document.createElement('div');
-      empty.style.cssText = 'color:#5B5170;font-size:13px;font-weight:700;padding:12px;text-align:center;';
-      empty.textContent = 'Tap a block above to add it to your movie.';
+      empty.className = 'tt-empty';
+      empty.textContent = 'Tap a block above to add Step 1 of your movie.';
       el.appendChild(empty);
+      if (win.ThinkaTutorial) win.ThinkaTutorial.update();
       return;
     }
     studio.program.forEach(function(step, i) {
       var row = win.document.createElement('div');
       row.className = 'm2-step';
+      row.style.setProperty('--tt-accent', STEP_ACCENT[paletteKind(step.type)] || '#241C35');
       var badge = win.document.createElement('span');
-      badge.className = 'm2-step-num';
-      badge.textContent = studio.tier === 'A' ? '●' : String(i + 1);
+      badge.className = 'm2-step-num tt-step-num';
+      badge.textContent = String(i + 1);
       row.appendChild(badge);
 
       var lbl = win.document.createElement('span');
@@ -1088,6 +1091,101 @@
       row.appendChild(rm);
       el.appendChild(row);
     });
+    if (win.ThinkaTutorial) win.ThinkaTutorial.update();
+  }
+
+  var STEP_ACCENT = {stage: '#FFC233', motion: '#14B8A6', timing: '#8B6CF6', fx: '#1FA463', event: '#FF5A1F'};
+  function paletteKind(type) {
+    var list = PALETTES[studio.tier] || PALETTES.A;
+    for (var i = 0; i < list.length; i++) if (list[i].type === type) return list[i].cls;
+    return '';
+  }
+
+  // Level 1 guided tutorial for Mission 1 of each tier.
+  function mountTutorial() {
+    var T = win.ThinkaTutorial;
+    if (!T) return;
+    var P = function() { return studio.program; };
+    function rows() { var el = $('m2Program'); return el ? el.querySelectorAll(':scope > .m2-step') : []; }
+    function sel(i, k) { return function() { var r = rows()[i]; return r && r.querySelectorAll('select')[k]; }; }
+    function is(i, type) { var s = P()[i]; return !!s && s.type === type; }
+    function removeExtra(types, say) {
+      var extra = T.firstExtra(P(), types);
+      if (extra < 0) return null;
+      return {say: say || 'Oops! That block is not needed for this mission. Tap × to take it away.',
+              target: function() { var r = rows()[extra]; return r && r.querySelector('.m2-step-rm'); }};
+    }
+    function pick(i, k, field, want, label, why) {
+      var s = P()[i];
+      if (!s || s[field] === want) return null;
+      return {say: why + ' Pick ' + label + '.', badge: 'Pick ' + label, action: 'choose', want: want, target: sel(i, k)};
+    }
+    var plans = {
+      A: {
+        steps: [
+          {say: 'Every movie needs a stage. Tap “🎨 Backdrop”. It starts on Safari.',
+           target: '#m2Palette [data-add="backdrop"]',
+           done: function() { return is(0, 'backdrop'); }}
+        ],
+        detour: function() {
+          return removeExtra(['backdrop']) || pick(0, 0, 'backdrop', 'safari', 'Safari', 'This mission wants the Safari stage.');
+        },
+        run: 'Awesome! Now press Play Movie to see your Safari stage!'
+      },
+      B: {
+        steps: [
+          {say: 'Tap “📚 Layer”. It puts Thinka Bot on the front layer.',
+           target: '#m2Palette [data-add="layer"]',
+           done: function() { return is(0, 'layer'); }},
+          {say: 'Now the mountains. Tap “📚 Layer” again.',
+           target: '#m2Palette [data-add="layer"]',
+           done: function() { return is(1, 'layer'); }},
+          {say: 'In the new Layer block, pick Mountains.', badge: 'Pick Mountains', action: 'choose', want: 'mountains',
+           target: sel(1, 0),
+           done: function() { return is(1, 'layer') && P()[1].actor === 'mountains'; }},
+          {say: 'Pick “back” so the mountains go behind Thinka Bot.', badge: 'Pick back', action: 'choose', want: 'back',
+           target: sel(1, 1),
+           done: function() { return is(1, 'layer') && P()[1].layer === 'back'; }}
+        ],
+        detour: function() {
+          return removeExtra(['layer', 'layer']) ||
+              pick(0, 0, 'actor', 'bot', 'Thinka Bot', 'The first Layer block is for Thinka Bot.') ||
+              pick(0, 1, 'layer', 'front', 'front', 'Thinka Bot goes on the front layer.');
+        },
+        run: 'Awesome! Now press Play Movie to see the layers!'
+      },
+      C: {
+        steps: [
+          {say: 'Tap “✨ Add character”. It adds the Soccer Ball on the left.',
+           target: '#m2Palette [data-add="add"]',
+           done: function() { return is(0, 'add'); }},
+          {say: 'Now tap “📈 Smooth move (easing)”. It starts on “slow down at the end”.',
+           target: '#m2Palette [data-add="ease_move"]',
+           done: function() { return is(1, 'ease_move'); }}
+        ],
+        detour: function() {
+          return removeExtra(['add', 'ease_move']) ||
+              pick(0, 0, 'actor', 'ball', 'Soccer Ball', 'This mission is about the Soccer Ball.') ||
+              pick(1, 0, 'actor', 'ball', 'Soccer Ball', 'Move the Soccer Ball.') ||
+              pick(1, 1, 'ease', 'ease-out', 'slow down at the end', 'The ball must slow down gently.') ||
+              pick(1, 2, 'axis', 'x', 'across (x)', 'The ball moves across.');
+        },
+        run: 'Awesome! Now press Play Movie to watch the ball slow down!'
+      }
+    };
+    var plan = plans[studio.tier] || plans.A;
+    T.mount({
+      id: 'movie2',
+      panel: '#m2Panel',
+      title: 'Mission 1 tutorial',
+      active: function() { return !studio.freeStudio && studio.missionIdx === 0; },
+      signature: function() { return JSON.stringify(studio.program); },
+      steps: plan.steps,
+      detour: plan.detour,
+      run: {target: '#m2PlayBtn', say: plan.run},
+      next: {target: function() { return win.document.querySelectorAll('#m2MissionDots button')[1]; },
+             badge: 'Mission 2', say: '🎉 You did it! Mission 1 done. Tap the next mission when you are ready.'}
+    });
   }
 
   function selectMission(idx, isFree) {
@@ -1115,7 +1213,7 @@
       if (goal) goal.textContent = m.goal;
       studio.program = [];
     }
-    setFeedback('Tap blocks on the left, then press Play!', '');
+    setFeedback('Tap blocks on the left, then press Play Movie!', '');
     renderDots();
     renderPalette();
     renderProgram();
@@ -1128,6 +1226,7 @@
     if (badge) badge.textContent = tierTitle(studio.tier);
     if (sel) sel.value = studio.tier;
     selectMission(0, false);
+    mountTutorial();
   }
 
   function runAndCheck() {
@@ -1145,6 +1244,7 @@
       markCompleted(res.mission.id, studio.missionIdx);
       renderDots();
       setFeedback('Awesome! Mission "' + res.mission.title + '" complete! Tap the next star or try Free Studio.', 'pass');
+      if (win.ThinkaTutorial) win.ThinkaTutorial.win();
       if (win.ThinkaSfx && win.ThinkaSfx.win) win.ThinkaSfx.win();
     } else {
       setFeedback('Almost there! ' + res.mission.hint + ' (Try again — Thinka Bot is cheering for you!)', 'retry');
@@ -1481,7 +1581,7 @@
     $('m2PlayBtn').onclick = function() {
       if (studio.playing) {
         studio.playing = false;
-        $('m2PlayBtn').textContent = '▶ Play';
+        $('m2PlayBtn').textContent = '▶ Play Movie';
       } else {
         runAndCheck();
       }
@@ -1492,7 +1592,7 @@
     };
     $('m2Scrubber').oninput = function() {
       studio.playing = false;
-      $('m2PlayBtn').textContent = '▶ Play';
+      $('m2PlayBtn').textContent = '▶ Play Movie';
       studio.time = (Number($('m2Scrubber').value) / 100) * DURATION;
     };
     $('m2HintBtn').onclick = function() {
@@ -1500,7 +1600,7 @@
       var m = MISSIONS[studio.tier][studio.missionIdx];
       studio.program = JSON.parse(JSON.stringify(m.solution));
       renderProgram();
-      setFeedback('Here are some starter blocks! Press Play to watch and check.', '');
+      setFeedback('Here are some starter blocks! Press Play Movie to watch and check.', '');
     };
     $('m2ClearBtn').onclick = function() {
       studio.program = [];
@@ -1511,7 +1611,7 @@
     $('m2ShowcaseBtn').onclick = function() { saveMovie(true); };
     $('m2HelpBtn').onclick = function() {
       var m = !studio.freeStudio && MISSIONS[studio.tier][studio.missionIdx];
-      setFeedback(m ? ('Hint: ' + m.hint) : 'Tap blocks on the left, press Play, then Save Movie or Showcase!', '');
+      setFeedback(m ? ('Hint: ' + m.hint) : 'Tap blocks on the left, press Play Movie, then Save Movie or Showcase!', '');
     };
     $('m2SoundBtn').onclick = function() {
       if (win.ThinkaSfx && win.ThinkaSfx.toggleMute) {
@@ -1528,6 +1628,7 @@
     });
 
     selectMission(0, false);
+    mountTutorial();
     mountPhaser();
   }
 

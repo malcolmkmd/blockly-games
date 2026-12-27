@@ -542,7 +542,7 @@
     if ($('cbGoalText')) $('cbGoalText').textContent = lv.goal;
     if ($('cbParBadge')) $('cbParBadge').textContent = 'Target: ' + lv.par + ' blocks';
     if ($('cbNextBtn')) $('cbNextBtn').hidden = true;
-    setFeedback('Add blocks to crack the code, then press Run Decoder!', '');
+    setFeedback('Add blocks to crack the code, then press Crack Code!', '');
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
@@ -685,10 +685,81 @@
     if (!ws) return;
     ws.innerHTML = '';
     if (state.blocks.length === 0) {
-      ws.innerHTML = '<div class="cb-empty">Click a block above to start cracking the code.</div>';
+      ws.innerHTML = '<div class="cb-empty tt-empty">Tap a block above to add Step 1 and start cracking the code.</div>';
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     renderBlockList(state.blocks, ws);
+    if (root.ThinkaTutorial) {
+      root.ThinkaTutorial.numberRows(ws);
+      root.ThinkaTutorial.update();
+    }
+  }
+
+  // Level 1 guided tutorial: switch on lamps 4 and 1 (4 + 1 = 5), read the number, Run.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    var NEED = [4, 1];
+    function rows() { var ws = $('cbWorkspace'); return ws ? ws.querySelectorAll(':scope > .cb-block') : []; }
+    function lamps() {
+      var out = [];
+      state.blocks.forEach(function(b, i) { if (b.type === 'set_bit') out.push({i: i, b: b}); });
+      return out;
+    }
+    function missing() {
+      var have = lamps().map(function(l) { return l.b.pos; });
+      return NEED.filter(function(n) { return have.indexOf(n) === -1; });
+    }
+    // The lamp row that should change: not lamp 4 or 1, or a second copy of one.
+    function wrongLamp() {
+      var seen = {};
+      var list = lamps();
+      for (var k = 0; k < list.length; k++) {
+        var pos = list[k].b.pos;
+        if (NEED.indexOf(pos) === -1 || seen[pos]) return list[k].i;
+        seen[pos] = true;
+      }
+      return -1;
+    }
+    T.mount({
+      id: 'codebreaker',
+      panel: '#cbPanel',
+      active: function() { return state.levelIdx === 0; },
+      signature: function() { return JSON.stringify(state.blocks); },
+      steps: [
+        {say: 'Tap “switch a lamp”. It switches lamp 4 on.',
+         target: '#cbPalette [data-add="set_bit"]',
+         done: function() { return lamps().length >= 1; }},
+        {say: 'We need one more lamp. Tap “switch a lamp” again.',
+         target: '#cbPalette [data-add="set_bit"]',
+         done: function() { return lamps().length >= 2; }},
+        {say: function() { return '4 + 1 = 5. In the new block, change the lamp to ' + (missing()[0] || 1) + '.'; },
+         badge: function() { return 'Pick ' + (missing()[0] || 1); },
+         action: 'choose', want: function() { return String(missing()[0] || 1); },
+         target: function() { var i = wrongLamp(); var r = rows()[i]; return r && r.querySelector('select'); },
+         done: function() { return lamps().length >= 2 && missing().length === 0; }},
+        {say: 'Lamps 4 and 1 are on. Tap “read the number” to add them up.',
+         target: '#cbPalette [data-add="decode_bin"]',
+         done: function() { var b = state.blocks[2]; return !!b && b.type === 'decode_bin'; }}
+      ],
+      detour: function() {
+        var extra = T.firstExtra(state.blocks, ['set_bit', 'set_bit', 'decode_bin']);
+        if (extra >= 0) {
+          return {say: 'Oops! That block is not needed yet. Tap × to take it away.',
+                  target: function() { var r = rows()[extra]; return r && r.querySelector('.cb-del'); }};
+        }
+        var off = lamps().filter(function(l) { return l.b.val !== 1; })[0];
+        if (off) {
+          return {say: 'That lamp is set to off. Pick “on (1)” so it counts.', badge: 'Pick on',
+                  action: 'choose', want: '1',
+                  target: function() { var r = rows()[off.i]; var sels = r && r.querySelectorAll('select'); return sels && sels[1]; }};
+        }
+        return null;
+      },
+      run: {target: '#cbRunBtn', say: 'Awesome! Now press Crack Code to unlock the vault!'},
+      next: {target: '#cbNextBtn', place: 'right', say: '🎉 You did it! 4 + 1 = 5 in binary. Tap Next Level when you are ready.'}
+    });
   }
 
   function spawnConfetti() {
@@ -709,7 +780,7 @@
     var lv = LEVELS[state.levelIdx];
     if (!state.blocks || state.blocks.length === 0) {
       state.wobble = 1;
-      setFeedback('Add at least one block first, then press Run Decoder.', 'retry');
+      setFeedback('Add at least one block first, then press Crack Code.', 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
       return;
     }
@@ -723,6 +794,7 @@
       var bonusTxt = res.bonus ? ' ★ Bonus star: you hit the target!' : '';
       setFeedback('Vault unlocked! You got "' + res.sim.output + '" using ' + res.used + ' blocks.' + bonusTxt, 'pass');
       if ($('cbNextBtn') && state.levelIdx < LEVELS.length - 1) $('cbNextBtn').hidden = false;
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
       if (window.ThinkaSfx && ThinkaSfx.win) ThinkaSfx.win();
       if (window.ThinkaSynth && ThinkaSynth.playNote) ThinkaSynth.playNote('E5', 0.14);
     } else {
@@ -896,7 +968,7 @@
           g.strokeRoundedRect(524 + wob, 500, 820, 240, 18);
 
           texts.targetLine.setText('TARGET : ' + lv.target);
-          texts.outputLine.setText('ANSWER : ' + (sim.decoded ? sim.output : '(press Run Decoder)'));
+          texts.outputLine.setText('ANSWER : ' + (sim.decoded ? sim.output : '(press Crack Code)'));
           texts.outputLine.setColor(vaultPass ? '#1FA463' : (state.wobble > 0.05 ? '#8B6CF6' : '#241C35'));
 
           // Confetti
@@ -959,6 +1031,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       wireUI();
       selectLevel(0);
+      mountTutorial();
       mountStage();
     });
   }

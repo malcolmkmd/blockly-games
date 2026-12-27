@@ -130,7 +130,15 @@
     .rs-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .rs-lvl-btn, .rs-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .rs-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .rs-panel { gap: 6px; }
+    .rs-palette { --tt-chip-min: 150px; }
+    .rs-program { gap: 6px; }
+    .rs-block { justify-content: flex-start; gap: 8px; font-size: 14px; }
+    .rs-rm { margin-left: auto; width: 30px; height: 30px; font-size: 16px; flex: 0 0 auto; }
+    .rs-controls .rs-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
   <div class="rs-shell">
@@ -150,25 +158,28 @@
       <button type="button" class="rs-btn rs-btn--ember" id="rsStartRaceBtn">Start 90s Race</button>
     </div>
     <main class="rs-main">
-      <section class="rs-panel" aria-label="Robo-Soccer workspace">
+      <section class="rs-panel" id="rsPanel" aria-label="Robo-Soccer workspace">
         <div class="rs-goal">
           <h2 id="rsGoalTitle">Level 1</h2>
           <p id="rsGoalText"></p>
         </div>
-        <div class="rs-palette" id="rsPalette"></div>
-        <div class="rs-program" id="rsProgram"></div>
+        <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+        <div class="rs-palette tt-palette" id="rsPalette"></div>
+        <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">your bot does them in order</span></div>
+        <div class="rs-program tt-program" id="rsProgram"></div>
         <div class="rs-controls">
-          <button type="button" class="rs-btn rs-btn--go" id="rsRunBtn">▶ Run Play</button>
+          <button type="button" class="rs-btn rs-btn--go tt-run" id="rsRunBtn">▶ Kick Off</button>
           <button type="button" class="rs-btn" id="rsResetBtn">Reset</button>
           <button type="button" class="rs-btn rs-btn--sun" id="rsNextBtn">Next Level →</button>
         </div>
-        <div class="rs-feedback" id="rsFeedback" role="status">Add blocks to plan your play, then press Run Play!</div>
+        <div class="rs-feedback" id="rsFeedback" role="status">Add blocks to plan your play, then press Kick Off!</div>
       </section>
       <section class="rs-stage-wrap" aria-label="Robo-Soccer pitch">
         <div id="rsStage"></div>
       </section>
     </main>
   </div>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <script src="robosoccer-phaser.js?v=wave3"></script>
 </body>
 </html>

@@ -14,6 +14,7 @@
   <script src="common/thinka-bot.js?v=signal-paper"></script>
   <script src="common/thinka-phaser.js?v=phaser-390"></script>
   <script src="common/teacher_code.js?v=no-autofill"></script>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <style>
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -65,7 +66,7 @@
     .cb-btn--ember { background: #FF5A1F; color: #FFFFFF; }
     .cb-btn--sun { background: #FFC233; color: #241C35; }
     .cb-main {
-      display: grid; grid-template-columns: 455px 1fr; gap: 12px;
+      display: grid; grid-template-columns: 500px 1fr; gap: 12px;
       padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
     }
     .cb-panel {
@@ -145,7 +146,19 @@
     .cb-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .cb-lvl-btn, .cb-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .cb-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .cb-panel { gap: 6px; }
+    .cb-palette { --tt-chip-min: 132px; gap: 6px; padding: 6px; }
+    .cb-chip--bit, .cb-block--bit { --tt-accent: #FFC233; }
+    .cb-chip--dec, .cb-block--dec { --tt-accent: #1FA463; }
+    .cb-chip--cip, .cb-block--cip { --tt-accent: #14B8A6; }
+    .cb-chip--ctrl, .cb-block--ctrl { --tt-accent: #FF5A1F; }
+    .cb-chip--fn, .cb-block--fn { --tt-accent: #8B6CF6; }
+    .cb-workspace { gap: 6px; }
+    .cb-block { font-size: 14px; }
+    .cb-actions .cb-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
 <div class="cb-shell">
@@ -158,7 +171,7 @@
   </header>
 
   <main class="cb-main">
-    <section class="cb-panel" aria-label="Code Breaker program">
+    <section class="cb-panel" id="cbPanel" aria-label="Code Breaker program">
       <div class="cb-goal">
         <div class="cb-goal-head">
           <strong id="cbGoalTitle">Level 1</strong>
@@ -167,7 +180,9 @@
         <div id="cbGoalText">Crack the code and unlock the Thinka Vault.</div>
       </div>
 
-      <div class="cb-palette" id="cbPalette" aria-label="Coding blocks">
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+
+      <div class="cb-palette tt-palette" id="cbPalette" aria-label="Coding blocks">
         <button type="button" class="cb-chip cb-chip--bit" data-add="set_bit">switch a lamp</button>
         <button type="button" class="cb-chip cb-chip--bit" data-add="flip_bit">flip a lamp</button>
         <button type="button" class="cb-chip cb-chip--dec" data-add="decode_bin">read the number</button>
@@ -182,17 +197,19 @@
         <button type="button" class="cb-chip cb-chip--fn" data-add="call_decodeByte">do Decode Letter</button>
       </div>
 
-      <div class="cb-workspace" id="cbWorkspace" aria-label="Program blocks"></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">runs from the top down</span></div>
+
+      <div class="cb-workspace tt-program" id="cbWorkspace" aria-label="Program blocks"></div>
 
       <div class="cb-actions">
-        <button type="button" class="cb-btn cb-btn--go" id="cbRunBtn">▶ Run Decoder</button>
+        <button type="button" class="cb-btn cb-btn--go tt-run" id="cbRunBtn">▶ Crack Code</button>
         <button type="button" class="cb-btn" id="cbResetBtn">Reset</button>
         <button type="button" class="cb-btn" id="cbClearBtn">Clear</button>
         <button type="button" class="cb-btn cb-btn--ember" id="cbNextBtn" hidden>Next Level →</button>
       </div>
 
       <div class="cb-feedback" id="cbFeedback" role="status" aria-live="polite">
-        Add blocks to crack the code, then press Run Decoder!
+        Add blocks to crack the code, then press Crack Code!
       </div>
     </section>
 

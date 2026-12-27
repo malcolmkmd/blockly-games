@@ -159,7 +159,22 @@
     .bf-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .bf-lvl-btn, .bf-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .bf-badge { display: none; } }
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .bf-panel { gap: 6px; }
+    .bf-palette { --tt-chip-min: 120px; border-color: #241C35; }
+    .bf-blk--paint { --tt-accent: #FF5A1F; }
+    .bf-blk--part { --tt-accent: #14B8A6; }
+    .bf-blk--belt { --tt-accent: #1FA463; }
+    .bf-blk--ctrl { --tt-accent: #8B6CF6; }
+    .bf-prog-head { justify-content: flex-start; color: #241C35; font-size: 13.5px; }
+    .bf-program { gap: 6px; }
+    .bf-step { font-size: 14px; gap: 7px; }
+    .bf-step select { font-size: 14px; }
+    .bf-step { position: relative; padding-right: 46px; }
+    .bf-step-rm { font-size: 15px; padding: 4px 10px; position: absolute; right: 7px; top: 7px; margin: 0; }
+    .bf-controls button.tt-run { flex: 0 0 auto; min-width: 190px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
 <div class="bf-shell">
@@ -176,20 +191,21 @@
   </header>
 
   <main class="bf-main">
-    <section class="bf-panel" aria-label="Factory blocks">
+    <section class="bf-panel" id="bfPanel" aria-label="Factory blocks">
       <div class="bf-order">
         <p class="bf-order-kicker" id="bfOrderKicker">Level 1 · Grades 1–2</p>
         <p class="bf-order-text" id="bfOrderText">Paint one bot orange.</p>
       </div>
-      <div class="bf-palette" id="bfPalette" aria-label="Block palette"></div>
-      <div class="bf-prog-head">
-        <span>Your steps (<span id="bfBlockCount">0</span> blocks)</span>
-        <div style="display:flex;gap:5px;">
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+      <div class="bf-palette tt-palette" id="bfPalette" aria-label="Block palette"></div>
+      <div class="bf-prog-head tt-step-label">
+        <span class="tt-num">2</span>Your steps <span class="tt-step-sub">(<span id="bfBlockCount">0</span> blocks)</span>
+        <div class="tt-step-extra">
           <button type="button" class="bf-btn" id="bfStarterBtn" style="padding:3px 8px;font-size:11px;">Hint</button>
           <button type="button" class="bf-btn" id="bfClearBtn" style="padding:3px 8px;font-size:11px;">Clear</button>
         </div>
       </div>
-      <div class="bf-program" id="bfProgram" aria-label="Program sequence"></div>
+      <div class="bf-program tt-program" id="bfProgram" aria-label="Program sequence"></div>
     </section>
 
     <section class="bf-stage-col" aria-label="Conveyor stage">
@@ -197,7 +213,7 @@
         <div id="botFactoryPhaserStage"></div>
       </div>
       <div class="bf-controls">
-        <button type="button" class="bf-btn bf-btn--go" id="bfRunBtn">▶ Run Belt</button>
+        <button type="button" class="bf-btn bf-btn--go tt-run" id="bfRunBtn">▶ Run Belt</button>
         <button type="button" class="bf-btn bf-btn--sun" id="bfSaveBotBtn" hidden>Save to My Bots</button>
         <div class="bf-stats">
           <span id="bfStarsStat">Stars: 0 / 36</span>
@@ -211,6 +227,7 @@
     </section>
   </main>
 </div>
+<script src="common/thinka-tutorial.js?v=tutorial1"></script>
 <script src="botfactory-phaser.js?v=wave3-s1"></script>
 </body>
 </html>

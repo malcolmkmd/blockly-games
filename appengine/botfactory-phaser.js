@@ -505,6 +505,7 @@
       var b = win.document.createElement('button');
       b.type = 'button';
       b.className = 'bf-blk bf-blk--' + item.cls;
+      b.setAttribute('data-add', item.def.type);
       b.textContent = item.label;
       b.onclick = function() {
         game.program.push(JSON.parse(JSON.stringify(item.def)));
@@ -536,16 +537,22 @@
     el.innerHTML = '';
     if (!game.program.length) {
       var empty = win.document.createElement('div');
-      empty.style.cssText = 'color:#5B5170;font-size:13px;font-weight:700;padding:12px;text-align:center;';
-      empty.textContent = 'Tap a block above to start.';
+      empty.className = 'tt-empty';
+      empty.textContent = 'Tap a block above to add Step 1 for the robot arm.';
       el.appendChild(empty);
+      if (win.ThinkaTutorial) win.ThinkaTutorial.update();
       return;
     }
     game.program.forEach(function(step, i) {
       var row = win.document.createElement('div');
       row.className = 'bf-step' + ((step.type === 'repeat' || step.type === 'if_else') ? ' bf-step--ctrl' : '');
+      row.style.setProperty('--tt-accent', STEP_ACCENT[paletteKind(step.type)] || '#241C35');
+      var num = win.document.createElement('span');
+      num.className = 'tt-step-num';
+      num.textContent = String(i + 1);
+      row.appendChild(num);
       var lbl = win.document.createElement('span');
-      lbl.textContent = (i + 1) + '. ' + (STEP_WORDS[step.type] || step.type.replace('_', ' '));
+      lbl.textContent = STEP_WORDS[step.type] || step.type.replace('_', ' ');
       row.appendChild(lbl);
 
       if (step.type === 'paint') {
@@ -578,6 +585,48 @@
       rm.onclick = function() { game.program.splice(i, 1); renderProgram(); };
       row.appendChild(rm);
       el.appendChild(row);
+    });
+    if (win.ThinkaTutorial) win.ThinkaTutorial.update();
+  }
+
+  var STEP_ACCENT = {paint: '#FF5A1F', part: '#14B8A6', belt: '#1FA463', ctrl: '#8B6CF6'};
+  function paletteKind(type) {
+    for (var i = 0; i < PALETTE.length; i++) if (PALETTE[i].def.type === type) return PALETTE[i].cls;
+    return '';
+  }
+
+  // Level 1 guided tutorial: Paint (orange), Run Belt.
+  function mountTutorial() {
+    var T = win.ThinkaTutorial;
+    if (!T) return;
+    function rows() { var el = $('bfProgram'); return el ? el.querySelectorAll(':scope > .bf-step') : []; }
+    T.mount({
+      id: 'botfactory',
+      panel: '#bfPanel',
+      active: function() { return !game.freeBuild && game.levelIdx === 0; },
+      signature: function() { return JSON.stringify(game.program); },
+      steps: [
+        {say: 'The Order Card wants an orange bot. Tap “🎨 Paint”.',
+         target: '#bfPalette [data-add="paint"]',
+         done: function() { var s = game.program[0]; return !!s && s.type === 'paint'; }}
+      ],
+      detour: function() {
+        var extra = T.firstExtra(game.program, ['paint']);
+        if (extra >= 0) {
+          return {say: 'Oops! This order only needs paint. Tap × to take that block away.',
+                  target: function() { var r = rows()[extra]; return r && r.querySelector('.bf-step-rm'); }};
+        }
+        var p = game.program[0];
+        if (p && p.colour !== 'ember') {
+          return {say: 'The order is for an orange bot. Pick orange.', badge: 'Pick orange',
+                  action: 'choose', want: 'ember',
+                  target: function() { var r = rows()[0]; return r && r.querySelector('select'); }};
+        }
+        return null;
+      },
+      run: {target: '#bfRunBtn', say: 'Awesome! Now press Run Belt to paint the bot!'},
+      next: {target: function() { return win.document.querySelectorAll('#bfLevelDots button')[1]; },
+             badge: 'Level 2', say: '🎉 You did it! Order matched. Tap 2 for the next order.'}
     });
   }
 
@@ -636,6 +685,7 @@
       saveProgress(lvl.id, res.stars, res.blocks, ms);
       renderDots();
       setFeedback('Order matched! ' + res.stars + ' star' + (res.stars > 1 ? 's' : '') + ' earned (' + res.blocks + ' blocks). Ready for the next order!', 'pass');
+      if (win.ThinkaTutorial) win.ThinkaTutorial.win();
       if (win.ThinkaSfx && win.ThinkaSfx.win) win.ThinkaSfx.win();
     } else {
       var reason = res.ruleMissing || (res.diffs[0] ? ('Bot ' + (res.diffs[0].botIdx + 1) + ': ' + res.diffs[0].fields.join(', ') + '.') : 'Check the Order Card!');
@@ -869,6 +919,7 @@
       }
     };
     loadLevel(0, false);
+    mountTutorial();
     mountPhaser();
   }
 

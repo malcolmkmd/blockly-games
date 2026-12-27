@@ -579,12 +579,47 @@
     ws.innerHTML = '';
     if (!state.blocks.length) {
       var emp = document.createElement('div');
-      emp.className = 'fb-empty';
-      emp.textContent = 'Tap a block above to start.';
+      emp.className = 'fb-empty tt-empty';
+      emp.textContent = 'Tap a block above to add Step 1 for your Farm Rover.';
       ws.appendChild(emp);
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     renderList(state.blocks, ws);
+    if (root.ThinkaTutorial) {
+      root.ThinkaTutorial.numberRows(ws, ':scope > .fb-block-row');
+      root.ThinkaTutorial.update();
+    }
+  }
+
+  // Level 1 guided tutorial: Move forward, Plant seed, Run.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    function rows() { var ws = $('fbWorkspace'); return ws ? ws.querySelectorAll(':scope > .fb-block') : []; }
+    function at(i, type) { var b = state.blocks[i]; return !!b && b.type === type; }
+    T.mount({
+      id: 'farmbot',
+      panel: '#fbPanel',
+      active: function() { return state.levelIdx === 0; },
+      signature: function() { return JSON.stringify(state.blocks); },
+      steps: [
+        {say: 'The soil is one square ahead. Tap “Move forward”.',
+         target: '#fbPalette [data-add="drive"]',
+         done: function() { return at(0, 'drive'); }},
+        {say: 'Now the rover is on the soil. Tap “Plant seed”.',
+         target: '#fbPalette [data-add="plant"]',
+         done: function() { return at(1, 'plant'); }}
+      ],
+      detour: function() {
+        var extra = T.firstExtra(state.blocks, ['drive', 'plant']);
+        if (extra < 0) return null;
+        return {say: 'Oops! That block is not needed here. Tap × to take it away.',
+                target: function() { var r = rows()[extra]; return r && r.querySelector('.fb-rm'); }};
+      },
+      run: {target: '#fbRunBtn', say: 'Awesome! Now press Run Rover to watch it plant!'},
+      next: {target: '#fbNextBtn', place: 'right', say: '🎉 You did it! A sunflower is planted. Tap Next Level when you are ready.'}
+    });
   }
 
   function addBlock(kind) {
@@ -655,6 +690,7 @@
       var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
       setFeedback('Lekker! Level ' + lv.id + ' done, the farm is happy!' + bonusTxt, 'pass');
       if ($('fbNextBtn') && state.levelIdx < LEVELS.length - 1) $('fbNextBtn').hidden = false;
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
     } else {
       state.wobble = 24;
       if (root.ThinkaSynth) root.ThinkaSynth.soccerBounce();
@@ -887,6 +923,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       wireUI();
       selectLevel(0);
+      mountTutorial();
       mountStage();
     });
   }

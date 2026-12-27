@@ -182,7 +182,7 @@
         var bg = isCur ? '#FF5A1F' : '#FFFFFF';
         var fg = isCur ? '#FFFFFF' : '#241C35';
         arr.push(
-          '<a href="?level=' + lv + '" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:11.5px;text-decoration:none;">' + lv + '</a>'
+          '<a href="?level=' + lv + '" data-ba-level="' + lv + '" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:11.5px;text-decoration:none;">' + lv + '</a>'
         );
       }
       levelPills = '<div style="display:flex;align-items:center;gap:4px;">' + arr.join('') + '</div>';
@@ -228,16 +228,16 @@
           '<section style="flex:0 0 544px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
             '<div id="baScoreboard" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>' +
             '<div id="botArenaPhaserStage" style="flex:1;min-height:0;background:#1B1530;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:46px;flex:0 0 46px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
               '<div style="display:flex;align-items:center;gap:8px;">' +
-                '<button type="button" id="baStartBtn" class="tk-p-ember" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">▶ Start Match</button>' +
+                '<button type="button" id="baStartBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Start Match</button>' +
                 '<button type="button" id="baResetBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Reset</button>' +
               '</div>' +
               '<span id="baStatusBanner" style="flex:1;text-align:right;font-size:12.5px;font-weight:800;color:#5B5170;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Arena ready! Press ▶ Start Match to watch your bot play.</span>' +
             '</div>' +
           '</section>' +
           '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
-            '<div style="flex:1;min-height:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
+            '<div id="baCodePanel" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
               '<div style="height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
                 '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Plan your bot: snap blocks here</span>' +
                 '<span id="baRosterCount" style="font-size:12px;font-weight:800;color:#5B5170;"></span>' +
@@ -254,7 +254,7 @@
           '</section>' +
         '</main>';
 
-    shell.innerHTML = '<style>#botArenaShell button { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#botArenaShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#botArenaShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#botArenaShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#botArenaShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#botArenaShell #blockly, #botArenaShell #editor { position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; height: 100% !important; visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' + headerHtml + mainHtml;
+    shell.innerHTML = '<style>#botArenaShell button:not(.tt-run) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#botArenaShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#botArenaShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#botArenaShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#botArenaShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#botArenaShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#botArenaShell #blockly, #botArenaShell #editor { position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; height: 100% !important; visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' + headerHtml + mainHtml;
     document.body.appendChild(shell);
 
     if (!tourneyMode && workspaceNode) {
@@ -274,6 +274,20 @@
 
     var STAGE_W = tourneyMode ? 680 : 540;
     var STAGE_H = tourneyMode ? 480 : 458;
+    // Tutor Level 1 is target practice (as in Classic Pond): Player Bot and
+    // a still Target Bot; the child's cannon(angle, range) fires one tag ring.
+    var practice = tutor && !tourneyMode && levelNum === 1;
+    var PRACTICE_PLAYER = {x: 50, y: 30};
+    var PRACTICE_TARGET = {x: 50, y: 70};
+    var practiceWon = false;
+    // Pond units (0-100, y up) on a square centred in the arena.
+    var UNIT = (Math.min(STAGE_W, STAGE_H) - 68) / 100;
+    function pondToPx(x, y) {
+      return {x: (STAGE_W - 100 * UNIT) / 2 + x * UNIT, y: (STAGE_H - 100 * UNIT) / 2 + (100 - y) * UNIT};
+    }
+    function pxToPond(px, py) {
+      return {x: (px - (STAGE_W - 100 * UNIT) / 2) / UNIT, y: 100 - (py - (STAGE_H - 100 * UNIT) / 2) / UNIT};
+    }
 
     var ready = false;
     var matchRunning = true;
@@ -315,7 +329,101 @@
       }).join('');
     }
 
+    /** Run the child's code once and collect its cannon(angle, range) shots. */
+    function practiceShots() {
+      var shots = [];
+      var calls = 0;
+      function count() { if (++calls > 50) throw new Error('stop'); }
+      try {
+        var fn = new Function('cannon', 'scan', 'swim', 'drive', 'stop', 'speed', 'damage', 'health',
+            'loc_x', 'loc_y', 'getX', 'getY', extractWorkspaceCode());
+        fn(function(deg, range) { count(); shots.push({deg: Number(deg) || 0, range: Number(range) || 0}); },
+          function() { count(); return Infinity; }, count, count, count,
+          function() { count(); return 0; }, function() { count(); return 0; }, function() { count(); return 100; },
+          function() { count(); return PRACTICE_PLAYER.x; }, function() { count(); return PRACTICE_PLAYER.y; },
+          function() { count(); return PRACTICE_PLAYER.x; }, function() { count(); return PRACTICE_PLAYER.y; });
+      } catch (e) {}
+      return shots;
+    }
+
+    function setBanner(text) {
+      var banner = document.getElementById('baStatusBanner');
+      if (banner) banner.textContent = text;
+    }
+
+    function initPractice(fire) {
+      rings = [];
+      sparks = [];
+      winnerName = null;
+      practiceWon = false;
+      var p = pondToPx(PRACTICE_PLAYER.x, PRACTICE_PLAYER.y);
+      var t = pondToPx(PRACTICE_TARGET.x, PRACTICE_TARGET.y);
+      bots = [
+        {id: 'local-player', name: getSignedInStudentName(), isAI: false, still: true, color: BOT_COLORS[0],
+          x: p.x, y: p.y, vx: 0, vy: 0, scanAngle: -90, shield: 100, cooldown: 0, phase: 0},
+        {id: 'target', name: 'Target Bot', isAI: true, still: true, color: BOT_COLORS[2],
+          x: t.x, y: t.y, vx: 0, vy: 0, scanAngle: 90, shield: 100, cooldown: 0, phase: 0}
+      ];
+      matchRunning = false;
+      renderScoreboard();
+      if (!fire) {
+        setBanner('🎯 Target practice! Aim your cannon at Target Bot, then press Start Match.');
+        return;
+      }
+      var shot = practiceShots()[0];
+      if (!shot) {
+        setBanner('Snap a cannon block into your plan first, then press Start Match.');
+        TP.sfx('miss');
+        return;
+      }
+      var rad = shot.deg * Math.PI / 180;
+      bots[0].scanAngle = -shot.deg;
+      rings.push({
+        owner: 'local-player', color: bots[0].color.hex, practice: true,
+        x: p.x, y: p.y, vx: Math.cos(rad) * 4.4, vy: -Math.sin(rad) * 4.4,
+        dist: 0, max: Math.max(0, shot.range) * UNIT, life: 99
+      });
+      matchRunning = true;
+      setBanner('🚀 Tag ring away: angle ' + Math.round(shot.deg) + '°, range ' + Math.round(shot.range) + '!');
+    }
+
+    function stepPractice(dt) {
+      for (var r = rings.length - 1; r >= 0; r--) {
+        var rg = rings[r];
+        var stepLen = Math.hypot(rg.vx, rg.vy) * (dt * 60);
+        var left = rg.max - rg.dist;
+        var k = stepLen > left ? (left / stepLen) : 1;
+        rg.x += rg.vx * (dt * 60) * k;
+        rg.y += rg.vy * (dt * 60) * k;
+        rg.dist += stepLen * k;
+        var out = rg.x < 10 || rg.x > STAGE_W - 10 || rg.y < 10 || rg.y > STAGE_H - 10;
+        if (rg.dist < rg.max - 0.01 && !out) continue;
+        rings.splice(r, 1);
+        matchRunning = false;
+        sparks.push({x: rg.x, y: rg.y, color: rg.color, life: 1});
+        var land = pxToPond(rg.x, rg.y);
+        var miss = Math.hypot(land.x - PRACTICE_TARGET.x, land.y - PRACTICE_TARGET.y);
+        if (miss <= 8) {
+          bots[1].shield = 0;
+          practiceWon = true;
+          renderScoreboard();
+          TP.sfx('win');
+          setBanner('🎯 Bullseye! Your tag ring hit Target Bot. Level 1 done!');
+          try { root.localStorage.setItem('pond-tutor1', extractWorkspaceCode()); } catch (e) {}
+          if (root.ThinkaTutorial) root.ThinkaTutorial.win();
+        } else {
+          TP.sfx('miss');
+          setBanner('Close! The ring landed at x ' + Math.round(land.x) + ', y ' + Math.round(land.y) +
+              '. Target Bot is at x 50, y 70: straight up ↑ (90°), 40 away.');
+        }
+      }
+    }
+
     function initMatch() {
+      if (practice) {
+        initPractice(ready);
+        return;
+      }
       rings = [];
       sparks = [];
       winnerName = null;
@@ -517,9 +625,12 @@
       TP.sfx('click');
     });
     document.getElementById('baResetBtn').addEventListener('click', function() {
-      initMatch();
+      if (practice) initPractice(false);
+      else initMatch();
       TP.sfx('click');
     });
+
+    if (!tourneyMode && tutor) mountLevelOneCoach(levelNum);
 
     var toggleJsBtn = document.getElementById('baToggleJsBtn');
     if (toggleJsBtn) {
@@ -581,7 +692,11 @@
           },
           update: function(_time, delta) {
             var dt = Math.min(0.05, (delta || 16) / 1000);
-            if (matchRunning) stepSimulation(dt);
+            if (practice) {
+              if (matchRunning) stepPractice(dt);
+            } else if (matchRunning) {
+              stepSimulation(dt);
+            }
             drawArenaFrame();
           }
         }
@@ -607,7 +722,9 @@
             jsPreview: (document.getElementById('baJsPreview') || {}).textContent || '',
             submittedCount: submittedCount,
             rosterCount: getTournamentRoster().length,
-            winner: winnerName
+            winner: winnerName,
+            practice: practice,
+            practiceWon: practiceWon
           };
         }
       };
@@ -617,6 +734,73 @@
         el.style.display = '';
       });
     });
+  }
+
+  /**
+   * Bot Arena Tutor Level 1 coach: set the cannon to angle 90 (straight up)
+   * and range 40, then Start Match to tag Target Bot.
+   */
+  function mountLevelOneCoach(levelNum) {
+    var TT = root.ThinkaTutorial;
+    if (!TT || !TT.blockly || !TT.blockly.ready() || levelNum !== 1) return null;
+    var B = TT.blockly;
+    function cannon() {
+      var list = B.ofType('pond_cannon');
+      return list.length ? list[0].node : null;
+    }
+    function numberIn(name) {
+      var c = cannon();
+      var v = c && c.inputs && c.inputs[name] && c.inputs[name][0];
+      return v && v.fields && v.fields.NUM !== undefined ? v : null;
+    }
+    function value(name) { var n = numberIn(name); return n ? Number(n.fields.NUM) : NaN; }
+    function rect(name) { var n = numberIn(name); return n ? B.fieldRect(n.id, 'NUM') : null; }
+    function angleOk() { var a = value('DEGREE'); return !isNaN(a) && Math.abs(a - 90) <= 3; }
+    function rangeOk() { var r = value('RANGE'); return !isNaN(r) && Math.abs(r - 40) <= 4; }
+    function shown(name, fallback) { var v = value(name); return isNaN(v) ? fallback : Math.round(v); }
+
+    var coach = TT.mount({
+      id: 'pond-tutor',
+      panel: '#baCodePanel',
+      before: '#baWorkspaceSlot',
+      stripClass: 'tt-coach--inset',
+      active: function() { return true; },
+      steps: [
+        {
+          say: function() { return 'Tap the ' + shown('DEGREE', 0) + '° on the cannon block. Target Bot is straight up ↑ from your bot.'; },
+          badge: function() { return 'Tap ' + shown('DEGREE', 0) + '°'; },
+          target: function() { return rect('DEGREE'); },
+          done: function() { return angleOk() || B.editing(rect('DEGREE')); }
+        },
+        {
+          say: 'Type 90 (up ↑), then press Enter.',
+          badge: 'Type 90',
+          action: 'type',
+          want: '90',
+          target: function() { return B.editorInput(); },
+          done: angleOk
+        },
+        {
+          say: function() { return 'Now tap the ' + shown('RANGE', 70) + ': that is how far the tag ring flies.'; },
+          badge: function() { return 'Tap ' + shown('RANGE', 70); },
+          target: function() { return rect('RANGE'); },
+          done: function() { return rangeOk() || B.editing(rect('RANGE')); }
+        },
+        {
+          say: 'Type 40, then press Enter. Target Bot is 40 steps away.',
+          badge: 'Type 40',
+          action: 'type',
+          want: '40',
+          target: function() { return B.editorInput(); },
+          done: rangeOk
+        }
+      ],
+      run: {target: '#baStartBtn', say: 'Awesome! Now press Start Match to fire your tag ring!'},
+      next: {target: '[data-ba-level="2"]', say: '🎉 You did it! Bullseye on Target Bot. Tap Level 2 when you are ready.'},
+      signature: function() { return JSON.stringify(B.program()); }
+    });
+    B.watch(coach, '#baWorkspaceSlot');
+    return coach;
   }
 
   root.ThinkaBotArenaPhaser = {

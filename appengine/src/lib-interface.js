@@ -18,6 +18,7 @@ goog.require('Blockly.geras.Renderer');
 goog.require('Blockly.InsertionMarkerManager');
 goog.require('Blockly.ShortcutItems');
 goog.require('Blockly.Xml');
+goog.require('Blockly.connectionTypes');
 goog.require('BlocklyGames');
 goog.require('BlocklyGames.DeleteArea');
 
@@ -103,6 +104,13 @@ BlocklyInterface.loadBlocks = function(defaultXml, inherit) {
 };
 
 /**
+ * Called by the ACE editor on every change (lib-ace.js).  Upstream used it to
+ * drop a cloud-storage key from the URL; this offline build has no cloud
+ * storage, but ACE still needs a function here or every edit throws.
+ */
+BlocklyInterface.codeChanged = function() {};
+
+/**
  * Set the given code (XML or JS) to the editor (Blockly or ACE).
  * @param {string} code XML or JS code.
  */
@@ -173,6 +181,121 @@ BlocklyInterface.matchThinkaFont_ = function() {
 };
 
 /**
+ * Thinka skin block scale: bigger blocks that small hands can grab, in both
+ * the flyout/toolbox (which copies the workspace scale) and the workspace.
+ * Text is measured in the same bold Andika the skin draws (matchThinkaFont_),
+ * and scaling is a plain SVG transform, so labels still fit their boxes.
+ * @const {number}
+ */
+BlocklyInterface.THINKA_BLOCK_SCALE = 1.2;
+
+/**
+ * On Thinka-skinned pages, start the workspace at THINKA_BLOCK_SCALE or more.
+ * Levels that already ask for a bigger start scale (early Maze stages) keep it.
+ * @param {!Object} options Dictionary of Blockly options (changed in place).
+ * @private
+ */
+BlocklyInterface.applyThinkaScale_ = function(options) {
+  if (!document.body || !document.body.classList.contains('thinka-blocks')) {
+    return;
+  }
+  const given = options['zoom'];
+  const zoom = {};
+  if (given) {
+    for (const key in given) {
+      zoom[key] = given[key];
+    }
+  }
+  const start = zoom['startScale'] === undefined ? 1 : Number(zoom['startScale']);
+  zoom['startScale'] = Math.max(start || 1, BlocklyInterface.THINKA_BLOCK_SCALE);
+  options['zoom'] = zoom;
+};
+
+/**
+ * Page rectangle of an element as a plain object with quoted keys, so that
+ * uncompiled scripts (the Thinka tutorial coach) can read it.
+ * @param {Element} el Element or SVG node.
+ * @returns {Object} Rectangle, or null.
+ * @private
+ */
+BlocklyInterface.plainRect_ = function(el) {
+  if (!el || !el.getBoundingClientRect) {
+    return null;
+  }
+  const r = el.getBoundingClientRect();
+  if (!(r.width > 0 && r.height > 0)) {
+    return null;
+  }
+  return {'left': r.left, 'top': r.top, 'width': r.width, 'height': r.height,
+    'right': r.right, 'bottom': r.bottom};
+};
+
+/**
+ * Rectangle of a block's own shape (not the blocks nested inside it).
+ * @param {Blockly.BlockSvg} block Rendered block.
+ * @returns {Object} Rectangle, or null.
+ * @private
+ */
+BlocklyInterface.blockShapeRect_ = function(block) {
+  const svg = block && block.getSvgRoot && block.getSvgRoot();
+  if (!svg) {
+    return null;
+  }
+  let path = null;
+  for (let i = 0; i < svg.childNodes.length; i++) {
+    const child = svg.childNodes[i];
+    if (child.classList && child.classList.contains('blocklyPath')) {
+      path = child;
+      break;
+    }
+  }
+  return BlocklyInterface.plainRect_(path || svg);
+};
+
+/**
+ * Plain-data view of a block and the blocks connected below/inside it.
+ * @param {Blockly.Block} block First block of a stack.
+ * @returns {!Array<!Object>} One node per block in the stack.
+ * @private
+ */
+BlocklyInterface.plainStack_ = function(block) {
+  const list = [];
+  let guard = 0;
+  while (block && guard++ < 500) {
+    const fields = {};
+    const inputs = {};
+    for (const input of block.inputList) {
+      for (const field of input.fieldRow) {
+        if (field.name) {
+          fields[field.name] = field.getValue();
+        }
+      }
+      const target = input.connection && input.connection.targetBlock();
+      if (input.name && target) {
+        inputs[input.name] = input.type === Blockly.connectionTypes.NEXT_STATEMENT ?
+            BlocklyInterface.plainStack_(target) :
+            [BlocklyInterface.plainStack_(target)[0]];
+      }
+    }
+    list.push({'id': block.id, 'type': block.type, 'fields': fields,
+      'inputs': inputs, 'shadow': block.isShadow()});
+    block = block.getNextBlock();
+  }
+  return list;
+};
+
+/**
+ * The flyout (simple toolbox or open category), if one is showing.
+ * @returns {Blockly.Flyout} Flyout, or null.
+ * @private
+ */
+BlocklyInterface.shownFlyout_ = function() {
+  const ws = BlocklyInterface.workspace;
+  const flyout = ws && ws.getFlyout();
+  return flyout && flyout.isVisible() ? flyout : null;
+};
+
+/**
  * Inject Blockly workspace into page.
  * @param {!Object} options Dictionary of Blockly options.
  */
@@ -185,7 +308,15 @@ BlocklyInterface.injectBlockly = function(options) {
   options['oneBasedIndex'] = false;
   BlocklyInterface.installDragDeleteFix_();
   BlocklyInterface.matchThinkaFont_();
+  BlocklyInterface.applyThinkaScale_(options);
   BlocklyInterface.workspace = Blockly.inject('blockly', options);
+  const byId = function(id) {
+    return BlocklyInterface.workspace ?
+        BlocklyInterface.workspace.getBlockById(id) : null;
+  };
+  // Advanced compilation renames everything inside Blockly, so plain scripts
+  // (Phaser game shells, the tutorial coach, browser tests) read the
+  // workspace through these quoted names only.
   window['ThinkaBlocklyBridge'] = {
     'ready': true,
     'getCode': function() { return BlocklyInterface.getCode(); },
@@ -196,6 +327,74 @@ BlocklyInterface.injectBlockly = function(options) {
     },
     'onChange': function(fn) {
       if (BlocklyInterface.workspace) BlocklyInterface.workspace.addChangeListener(fn);
+    },
+    /** Current workspace zoom (block scale). */
+    'scale': function() {
+      return BlocklyInterface.workspace ? BlocklyInterface.workspace.scale : 0;
+    },
+    /** Every stack on the workspace, top to bottom, as plain data. */
+    'program': function() {
+      const ws = BlocklyInterface.workspace;
+      if (!ws) return [];
+      return ws.getTopBlocks(true).map(function(top) {
+        return BlocklyInterface.plainStack_(top);
+      });
+    },
+    /** Number of blocks on the workspace (shadow blocks not counted). */
+    'blockCount': function() {
+      const ws = BlocklyInterface.workspace;
+      if (!ws) return 0;
+      return ws.getAllBlocks(false).filter(function(b) {
+        return !b.isShadow();
+      }).length;
+    },
+    /** Page rectangle of a workspace block's own shape. */
+    'blockRect': function(id) {
+      return BlocklyInterface.blockShapeRect_(byId(id));
+    },
+    /** Page rectangle of a field (e.g. the "90°" on a block). */
+    'fieldRect': function(id, name) {
+      const block = byId(id);
+      const field = block && block.getField(name);
+      return field ? BlocklyInterface.plainRect_(field.getSvgRoot()) : null;
+    },
+    /** Is a flyout showing (always true for a simple toolbox)? */
+    'flyoutShown': function() {
+      return !!BlocklyInterface.shownFlyout_();
+    },
+    /** Page rectangle of the first flyout block of this type, if showing. */
+    'flyoutBlockRect': function(type) {
+      const flyout = BlocklyInterface.shownFlyout_();
+      if (!flyout) return null;
+      const blocks = flyout.getWorkspace().getTopBlocks(true);
+      for (const block of blocks) {
+        if (block.type === type) {
+          return BlocklyInterface.blockShapeRect_(block);
+        }
+      }
+      return null;
+    },
+    /**
+     * Page point of a connection: the block's "next" connection, or the
+     * statement/value input with this name.  A block dragged with its top
+     * left corner here snaps on.
+     */
+    'connectionPoint': function(id, inputName) {
+      const block = byId(id);
+      if (!block) return null;
+      let conn = block.nextConnection;
+      if (inputName) {
+        const input = block.getInput(inputName);
+        conn = input && input.connection;
+      }
+      const svg = block.getSvgRoot();
+      if (!conn || !svg || !svg.getScreenCTM) return null;
+      const offset = conn.getOffsetInBlock();
+      const ctm = svg.getScreenCTM();
+      if (!offset || !ctm) return null;
+      // The renderer already stores right-to-left offsets mirrored.
+      return {'x': ctm.a * offset.x + ctm.c * offset.y + ctm.e,
+        'y': ctm.b * offset.x + ctm.d * offset.y + ctm.f};
     }
   };
 };

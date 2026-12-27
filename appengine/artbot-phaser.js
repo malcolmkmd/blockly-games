@@ -252,6 +252,32 @@
     return ops;
   }
 
+  /**
+   * Did these drawing operations make a square? Four lines of the same
+   * length, a right-angle turn at each corner, ending back at the start.
+   */
+  function isSquare(ops) {
+    var pts = [{x: 0, y: 0}];
+    var jumps = 0;
+    (ops || []).forEach(function(op, i) {
+      if (op.t === 'line') pts.push({x: op.x, y: op.y});
+      else if (op.t === 'jump' && i > 1) jumps++;
+    });
+    if (jumps || pts.length !== 5) return false;
+    var segs = [];
+    for (var i = 1; i < pts.length; i++) {
+      segs.push({x: pts[i].x - pts[i - 1].x, y: pts[i].y - pts[i - 1].y});
+    }
+    var len = Math.hypot(segs[0].x, segs[0].y);
+    if (len < 10) return false;
+    for (var k = 0; k < 4; k++) {
+      var a = segs[k], b = segs[(k + 1) % 4];
+      if (Math.abs(Math.hypot(a.x, a.y) - len) > 0.5) return false;
+      if (Math.abs(a.x * b.x + a.y * b.y) > 0.5) return false;
+    }
+    return Math.hypot(pts[4].x, pts[4].y) < 0.5;
+  }
+
   function mountArtBotStudio() {
     if (getQueryParam('phaser') === '0') return;
     if (!root.ThinkaPhaser) return;
@@ -307,7 +333,7 @@
     shell.id = 'artBotShell';
     shell.style.cssText = 'display:flex;flex-direction:column;width:100vw;height:100vh;overflow:hidden;background:#FBF6EC;';
 
-    shell.innerHTML = '<style>#artBotShell button { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#artBotShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#artBotShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#artBotShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#artBotShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#artBotShell #blockly, #artBotShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
+    shell.innerHTML = '<style>#artBotShell button:not(.tt-run) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#artBotShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#artBotShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#artBotShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#artBotShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#artBotShell #blockly, #artBotShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
       '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
         '<div style="display:flex;align-items:center;gap:10px;">' +
           '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Games</a>' +
@@ -332,16 +358,16 @@
             '</div>' +
           '</div>' +
           '<div id="artBotPhaserStage" style="flex:1;min-height:0;background:#1B1530;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:46px;flex:0 0 46px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<button type="button" id="abRunBtn" class="tk-p-ember" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">▶ Paint It!</button>' +
+              '<button type="button" id="abRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Paint It!</button>' +
               '<button type="button" id="abClearBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Clear</button>' +
             '</div>' +
             '<button type="button" id="abSaveBtn" class="tk-p-fyn" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">⭐ Save to Showcase</button>' +
           '</div>' +
           '<div id="abPrompt" style="font-size:12.5px;font-weight:700;color:#5B5170;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Snap blocks on the right, then press ▶ Paint It! Or tap a demo to watch Art Bot draw.</div>' +
         '</section>' +
-        '<section style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
+        '<section id="abCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
           '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
             '<span id="abMission" style="font-weight:800;font-size:13px;color:#241C35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">🎯 Mission: ' + (MISSIONS[levelNum] || MISSIONS[10]) + '</span>' +
             '<span style="font-size:12px;font-weight:700;color:#5B5170;white-space:nowrap;flex-shrink:0;">Level ' + levelNum + ' of 10</span>' +
@@ -374,6 +400,20 @@
     var bgGfx, artGfx, botGfx;
     var opQueue = [];
     var opIdx = 0;
+    var squarePending = false;
+
+    // Level 1 mission: once Art Bot has finished painting a square, cheer.
+    function finishSquare() {
+      squarePending = false;
+      document.getElementById('abPrompt').textContent = '🎉 Mission done! That is a perfect square: 4 equal sides and 4 right-angle turns.';
+      TP.sfx('win');
+      try {
+        if (root.ThinkaBlocklyBridge) root.localStorage.setItem('turtle1', root.ThinkaBlocklyBridge.getCode());
+      } catch (e) {}
+      var pill = document.querySelector('[data-ab-level="1"]');
+      if (pill) { pill.style.background = '#1FA463'; pill.style.color = '#FFFFFF'; }
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
+    }
     var curX = 0, curY = 0;
     var curColor = '#14B8A6';
     var strokeCount = 0;
@@ -506,6 +546,7 @@
       }
       opQueue = ops;
       opIdx = 0;
+      squarePending = levelNum === 1 && isSquare(ops);
       document.getElementById('abPrompt').textContent = '🎨 Art Bot is painting your blocks!';
       TP.sfx('click');
     }
@@ -599,6 +640,7 @@
       btn.addEventListener('click', function() { playTemplate(btn.getAttribute('data-ab-tpl'), false); });
     });
     document.getElementById('abRunBtn').addEventListener('click', runBlocklyProgram);
+    mountLevelOneCoach(levelNum);
     document.getElementById('abClearBtn').addEventListener('click', clearCanvas);
     document.getElementById('abSaveBtn').addEventListener('click', saveToShowcase);
 
@@ -622,6 +664,8 @@
             if (opIdx < opQueue.length) {
               stepOneOp();
               stepOneOp();
+            } else if (squarePending) {
+              finishSquare();
             }
             drawArtBot();
           }
@@ -654,6 +698,126 @@
         el.style.display = '';
       });
     });
+  }
+
+  /**
+   * Level 1 coach: open Loops, drag "repeat 4 times" in, put "move forward"
+   * inside it, open Turtle, add "turn right by 90°" under it, Paint It!
+   */
+  function mountLevelOneCoach(levelNum) {
+    var TT = root.ThinkaTutorial;
+    if (!TT || !TT.blockly || !TT.blockly.ready() || levelNum !== 1) return null;
+    var B = TT.blockly;
+    var REPEAT = 'turtle_repeat_internal';
+    var MOVE = 'turtle_move_internal';
+    var TURN = 'turtle_turn_internal';
+
+    function repeatBlock() {
+      var list = B.ofType(REPEAT);
+      return list.length ? list[0].node : null;
+    }
+    function inside() {
+      var r = repeatBlock();
+      return r && r.inputs && r.inputs.DO ? r.inputs.DO : [];
+    }
+    function moveInside() {
+      return inside().some(function(n) { return n.type === MOVE; });
+    }
+    function turnAfterMove() {
+      var list = inside();
+      for (var i = 0; i + 1 < list.length; i++) {
+        if (list[i].type === MOVE && list[i + 1].type === TURN && String(list[i + 1].fields.VALUE) === '90') return true;
+      }
+      return false;
+    }
+    // A block of this type that is not inside the repeat yet.
+    function outside(type) {
+      var r = repeatBlock();
+      var found = null;
+      B.blocks().forEach(function(b) {
+        if (found || b.node.type !== type) return;
+        if (r && b.parent && b.parent.id === r.id) return;
+        found = b.node;
+      });
+      return found;
+    }
+    function strays() {
+      var r = repeatBlock();
+      if (!r) return [];
+      return B.blocks().filter(function(b) {
+        return b.node.id !== r.id && !b.node.shadow && !(b.parent && b.parent.id === r.id);
+      });
+    }
+
+    var coach = TT.mount({
+      id: 'turtle',
+      panel: '#abCodePanel',
+      before: '#abBlocklySlot',
+      stripClass: 'tt-coach--inset',
+      active: function() { return true; },
+      steps: [
+        {
+          say: 'Tap the purple “Loops” button.',
+          place: 'right',
+          target: function() { return B.category('Loops'); },
+          done: function() { return !!repeatBlock() || !!B.flyoutBlockRect(REPEAT); }
+        },
+        {
+          say: 'Drag “repeat 4 times” into the big space.',
+          action: 'drag',
+          place: 'right',
+          target: function() { return B.flyoutBlockRect(REPEAT); },
+          drop: function() { return B.emptySpot(0.12, 0.42); },
+          done: function() { return !!repeatBlock(); }
+        },
+        {
+          say: 'Drag “move forward by 100” into the gap inside “repeat 4 times”.',
+          action: 'drag',
+          target: function() { var m = outside(MOVE); return m ? B.blockRect(m.id) : null; },
+          drop: function() { var r = repeatBlock(); return r ? B.dropUnder(r.id, 'DO') : null; },
+          done: moveInside
+        },
+        {
+          say: 'Tap the blue “Turtle” button.',
+          place: 'right',
+          target: function() { return B.category('Turtle'); },
+          done: function() { return turnAfterMove() || !!outside(TURN) || !!B.flyoutBlockRect(TURN); }
+        },
+        {
+          say: 'Drag “turn right by 90°” under “move forward”, inside the repeat.',
+          action: 'drag',
+          place: 'right',
+          target: function() {
+            var t = outside(TURN);
+            return t ? B.blockRect(t.id) : B.flyoutBlockRect(TURN);
+          },
+          drop: function() {
+            var list = inside();
+            var move = null;
+            list.forEach(function(n) { if (n.type === MOVE) move = n; });
+            return move ? B.dropUnder(move.id) : null;
+          },
+          done: turnAfterMove
+        }
+      ],
+      detour: function() {
+        if (!turnAfterMove()) return null;
+        var extra = strays()[0];
+        if (!extra) return null;
+        return {
+          say: 'Oops! One block is outside the repeat. Drag it back to the left to throw it away.',
+          badge: 'Drag to bin',
+          action: 'drag',
+          target: function() { return B.blockRect(extra.node.id); },
+          drop: function() { var c = B.category('Turtle'); var r = c && c.getBoundingClientRect(); return r ? {x: r.left + 10, y: r.top} : null; }
+        };
+      },
+      run: {target: '#abRunBtn', say: 'Awesome! Now press Paint It! to watch Art Bot draw your square!'},
+      next: {target: '[data-ab-level="2"]', say: '🎉 You did it! Art Bot painted your square. Tap Level 2 when you are ready.'},
+      signature: function() { return JSON.stringify(B.program()); }
+    });
+    B.watch(coach, '#abBlocklySlot');
+    return coach;
   }
 
   root.ThinkaArtBotPhaser = {

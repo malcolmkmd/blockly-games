@@ -14,6 +14,7 @@
   <script src="common/thinka-bot.js?v=signal-paper"></script>
   <script src="common/thinka-phaser.js?v=phaser-390"></script>
   <script src="common/teacher_code.js?v=no-autofill"></script>
+  <script src="common/thinka-tutorial.js?v=tutorial1"></script>
   <style>
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -65,7 +66,7 @@
     .tb-btn--ember { background: #FF5A1F; color: #FFFFFF; }
     .tb-btn--sun { background: #FFC233; color: #241C35; }
     .tb-main {
-      display: grid; grid-template-columns: 455px 1fr; gap: 12px;
+      display: grid; grid-template-columns: 500px 1fr; gap: 12px;
       padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
     }
     .tb-panel {
@@ -143,7 +144,26 @@
     .tb-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
     .tb-lvl-btn, .tb-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .tb-badge { display: none; } }
+
+    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
+    .tb-panel { gap: 6px; padding: 9px 10px; }
+    .tb-goal { padding: 6px 10px; font-size: 13px; }
+    .tb-palette { --tt-chip-min: 132px; gap: 6px; padding: 6px; }
+    .tb-chip--sig { --tt-accent: #1FA463; }
+    .tb-chip--safe { --tt-accent: #14B8A6; }
+    .tb-chip--ctrl { --tt-accent: #FFC233; }
+    .tb-chip--fn { --tt-accent: #8B6CF6; }
+    .tb-workspace { gap: 6px; }
+    .tb-block { padding: 6px 8px; gap: 6px; font-size: 14px; }
+    .tb-block--sig { --tt-accent: #1FA463; }
+    .tb-block--safe { --tt-accent: #14B8A6; }
+    .tb-block--ctrl { --tt-accent: #FFC233; }
+    .tb-block--fn { --tt-accent: #8B6CF6; }
+    .tb-block-body .tb-block { min-height: 40px; border-left: 8px solid var(--tt-accent, #241C35); }
+    .tb-del { font-size: 14px; padding: 3px 9px; }
+    .tb-actions .tb-btn { min-height: 40px; }
   </style>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=tutorial1">
 </head>
 <body>
 <div class="tb-shell">
@@ -156,7 +176,7 @@
   </header>
 
   <main class="tb-main">
-    <section class="tb-panel" aria-label="Traffic signal program">
+    <section class="tb-panel" id="tbPanel" aria-label="Traffic signal program">
       <div class="tb-goal">
         <div class="tb-goal-head">
           <strong id="tbGoalTitle">Level 1</strong>
@@ -165,7 +185,8 @@
         <div id="tbGoalText">Get every car and learner across safely, with no crashes.</div>
       </div>
 
-      <div class="tb-palette" id="tbPalette" aria-label="Coding blocks">
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+      <div class="tb-palette tt-palette" id="tbPalette" aria-label="Coding blocks">
         <button type="button" class="tb-chip tb-chip--sig" data-add="set_ns">Up-Down road light</button>
         <button type="button" class="tb-chip tb-chip--sig" data-add="set_ew">Left-Right road light</button>
         <button type="button" class="tb-chip tb-chip--safe" data-add="crosswalk">let learners cross</button>
@@ -185,17 +206,18 @@
         <button type="button" class="tb-chip tb-chip--fn" data-add="call_priorityRule">do my Traffic Plan</button>
       </div>
 
-      <div class="tb-workspace" id="tbWorkspace" aria-label="Program blocks"></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">runs from the top down</span></div>
+      <div class="tb-workspace tt-program" id="tbWorkspace" aria-label="Program blocks"></div>
 
       <div class="tb-actions">
-        <button type="button" class="tb-btn tb-btn--go" id="tbRunBtn">▶ Run Signals</button>
+        <button type="button" class="tb-btn tb-btn--go tt-run" id="tbRunBtn">▶ Run Traffic</button>
         <button type="button" class="tb-btn" id="tbResetBtn">Reset</button>
         <button type="button" class="tb-btn" id="tbClearBtn">Clear</button>
         <button type="button" class="tb-btn tb-btn--ember" id="tbNextBtn" hidden>Next Level →</button>
       </div>
 
       <div class="tb-feedback" id="tbFeedback" role="status" aria-live="polite">
-        Add blocks to plan the traffic lights, then press Run Signals!
+        Add blocks to plan the traffic lights, then press Run Traffic!
       </div>
     </section>
 

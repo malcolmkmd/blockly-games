@@ -22,6 +22,9 @@
  *     version" against a fake GitHub; a full UI install on a fake offline
  *     pack asks for the teacher code in the masked box, shows progress, and
  *     leaves the data folder byte-for-byte unchanged.
+ *   - Wave 3 & 4 games: Level 1 opens with the Thinka Bot tutorial coach
+ *     strip (Step 1, ringed target, pointer on screen) and every palette
+ *     block button is at least 38px tall.
  *
  * Screenshots (THINKA_SHOTS): v2-g1w1-phaser.png, v2-pop-phaser.png,
  * v2-teacher-dashboard.png.
@@ -964,6 +967,58 @@ async function waveThreeFourJargon(cdp, base) {
   ok('Wave 3 & 4 jargon guard: all 10 games (every level, block, run message and canvas label) free of ticks, N-S/E-W, BPM, par, XP and raw block ids');
 }
 
+/**
+ * UX Pass A guard: every Wave 3 & 4 game opens Level 1 with the live Thinka
+ * Bot coach strip (Step 1 of N, a ringed target and an on-screen pointer)
+ * and a palette of big blocks (every visible block button at least 38px).
+ * build/test_tutorial.js walks each coach to a win; this is the quick check.
+ */
+async function waveThreeFourCoach(cdp, base) {
+  for (const game of WAVE34_GAMES) {
+    await chrome.go(cdp, base + '/' + game.page);
+    await dismissSignInIfShown(cdp);
+    await chrome.waitFor(cdp, '!!window.ThinkaTutorial && document.querySelector("#' + game.pal + ' button") !== null && document.querySelector("#' + game.nav + ' button") !== null', 10000);
+    await chrome.waitFor(cdp, 'document.querySelector("canvas") !== null', 8000);
+    // Open Level 1 (Mission 1) in case an earlier visit left another level open.
+    await chrome.evaluate(cdp, 'document.querySelector("#' + game.nav + ' button").click()');
+    await chrome.waitFor(cdp, 'ThinkaTutorial.state().active === true', 4000);
+    await new Promise((r) => setTimeout(r, 450));
+    const m = await chrome.evaluate(cdp, `(function(cfg){
+      var s = ThinkaTutorial.state();
+      var strip = document.querySelector('.tt-coach');
+      var sr = strip && !strip.hidden ? strip.getBoundingClientRect() : null;
+      var ptr = document.querySelector('.tt-pointer');
+      var pr = ptr && !ptr.hidden ? ptr.getBoundingClientRect() : null;
+      var ring = document.querySelector('.tt-ring');
+      var chips = Array.prototype.filter.call(document.querySelectorAll('#' + cfg.pal + ' > button'), function(b){
+        return !b.hidden && b.offsetWidth > 0;
+      });
+      return {
+        active: s.active, step: s.step, total: s.total,
+        text: strip ? strip.textContent : '',
+        strip: sr ? [sr.left, sr.top, sr.right, sr.bottom].map(Math.round) : null,
+        pointer: pr ? [pr.left, pr.top, pr.right, pr.bottom].map(Math.round) : null,
+        rings: document.querySelectorAll('.tt-target').length + (ring && !ring.hidden ? 1 : 0),
+        chips: chips.length,
+        heights: chips.map(function(b){ return Math.round(b.getBoundingClientRect().height); }),
+        cut: chips.filter(function(b){ return b.scrollWidth > b.clientWidth + 1; }).map(function(b){ return b.textContent.trim(); })
+      };
+    })(${JSON.stringify(game)})`);
+    assert.ok(m.active && m.strip, game.name + ' Level 1 shows the tutorial coach: ' + JSON.stringify(m));
+    assert.ok(m.strip[2] - m.strip[0] > 200 && m.strip[3] - m.strip[1] >= 40, game.name + ' coach strip is a real, readable strip: ' + m.strip);
+    assert.ok(m.strip[0] >= 0 && m.strip[1] >= 0 && m.strip[2] <= W && m.strip[3] <= H, game.name + ' coach strip on screen: ' + m.strip);
+    assert.ok(m.step === 1 && /Step 1 of \d/.test(m.text), game.name + ' coach starts on Step 1: ' + m.text);
+    assert.ok(m.rings >= 1, game.name + ' coach rings the first thing to tap');
+    assert.ok(m.pointer && m.pointer[0] >= 0 && m.pointer[1] >= 0 && m.pointer[2] <= W && m.pointer[3] <= H, game.name + ' coach pointer on screen: ' + m.pointer);
+    assert.ok(m.chips > 0, game.name + ' palette shows blocks');
+    const short = m.heights.filter((h) => h < 38);
+    assert.deepStrictEqual(short, [], game.name + ' palette block buttons are at least 38px tall (' + m.heights.join(', ') + ')');
+    assert.deepStrictEqual(m.cut, [], game.name + ' palette block text cut off');
+    await noScroll(cdp, game.name + ' Level 1 with the coach');
+  }
+  ok('Wave 3 & 4 Level 1 coach: all 10 games show the Thinka Bot tutorial strip on Step 1 with a ringed target, and every palette block is at least 38px tall');
+}
+
 async function main() {
   staticChecks();
   fs.mkdirSync(SHOTS, {recursive: true});
@@ -995,6 +1050,7 @@ async function main() {
     await pop(cdp, base, port, classId);
     await dashboard(cdp, base);
     await canvasSurvivalAndHub(cdp, base);
+    await waveThreeFourCoach(cdp, base);
     await waveThreeFourJargon(cdp, base);
     await installUi(cdp);
   } finally {

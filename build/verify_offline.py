@@ -51,6 +51,8 @@ REQUIRED = [
     GAMES + 'botfactory-phaser.js',
     GAMES + 'index/art/botfactory.svg',
     GAMES + 'common/thinka_synth.js',
+    GAMES + 'common/thinka-tutorial.js',
+    GAMES + 'common/thinka-tutorial.css',
     GAMES + 'beatlab.html',
     GAMES + 'beatlab-phaser.js',
     GAMES + 'index/art/beatlab.svg',

@@ -466,9 +466,10 @@
     ws.innerHTML = '';
     if (!state.blocks.length) {
       var emp = document.createElement('div');
-      emp.className = 'pp-empty';
-      emp.textContent = 'Tap a block above to start.';
+      emp.className = 'pp-empty tt-empty';
+      emp.textContent = 'Tap a block above to add Step 1 for Pixel.';
       ws.appendChild(emp);
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     state.blocks.forEach(function(b, idx) {
@@ -525,6 +526,39 @@
       });
       row.appendChild(rm);
       ws.appendChild(row);
+    });
+    if (root.ThinkaTutorial) {
+      root.ThinkaTutorial.numberRows(ws);
+      root.ThinkaTutorial.update();
+    }
+  }
+
+  // Level 1 guided tutorial: Feed pet, Run.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    function rows() { var ws = $('ppWorkspace'); return ws ? ws.querySelectorAll(':scope > .pp-block') : []; }
+    T.mount({
+      id: 'pixelpet',
+      panel: '#ppPanel',
+      active: function() { return state.mode === 'level' && state.levelIdx === 0; },
+      signature: function() { return JSON.stringify(state.blocks); },
+      steps: [
+        {say: 'Pixel is hungry! Tap “Feed pet” to add it to your rules.',
+         target: '#ppPalette [data-add="feed"]',
+         done: function() { var b = state.blocks[0]; return !!b && b.type === 'action' && b.action === 'feed'; }}
+      ],
+      detour: function() {
+        var extra = -1;
+        state.blocks.forEach(function(b, i) {
+          if (extra < 0 && (i > 0 || b.type !== 'action' || b.action !== 'feed')) extra = i;
+        });
+        if (extra < 0) return null;
+        return {say: 'Oops! Pixel only needs food right now. Tap × to take that block away.',
+                target: function() { var r = rows()[extra]; return r && r.querySelector('.pp-rm'); }};
+      },
+      run: {target: '#ppRunBtn', say: 'Awesome! Now press Run Rules to feed Pixel!'},
+      next: {target: '#ppNextBtn', place: 'right', say: '🎉 You did it! Pixel is full and happy. Tap Next Level when you are ready.'}
     });
   }
 
@@ -663,6 +697,7 @@
       var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
       setFeedback('Awesome! Level ' + lv.id + ' complete!' + bonusTxt, 'pass');
       if ($('ppNextBtn') && state.levelIdx < LEVELS.length - 1) $('ppNextBtn').hidden = false;
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
     } else {
       state.wobble = 24;
       setFeedback(lv.failMsg, 'retry');
@@ -1113,6 +1148,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       wireUI();
       selectLevel(0);
+      mountTutorial();
       mountStage();
     });
   }

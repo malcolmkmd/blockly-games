@@ -645,6 +645,7 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'lv-chip';
+      btn.setAttribute('data-add', k);
       btn.style.borderLeftColor = def.color;
       btn.textContent = '+ ' + def.label;
       btn.onclick = function() {
@@ -656,22 +657,43 @@
     });
   }
 
+  // Program rows get the colour of the palette block they came from.
+  function accentFor(b) {
+    for (var key in PALETTE_DEFS) {
+      if (PALETTE_DEFS[key].block.type === b.type) return PALETTE_DEFS[key].color;
+    }
+    return '#241C35';
+  }
+
+  /** Does block b match the wanted block w (type plus every field w names)? */
+  function sameBlock(b, w) {
+    if (!b || b.type !== w.type) return false;
+    for (var f in w) if (w[f] !== b[f]) return false;
+    return true;
+  }
+
   function renderProgram() {
     var list = $('lvProgram');
     if (!list) return;
     list.innerHTML = '';
     if (state.blocks.length === 0) {
       var empty = document.createElement('div');
-      empty.className = 'lv-empty';
-      empty.textContent = 'Tap a block above to start.';
+      empty.className = 'lv-empty tt-empty';
+      empty.textContent = 'Tap a block above to add Step 1.';
       list.appendChild(empty);
+      if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
     state.blocks.forEach(function(b, idx) {
       var row = document.createElement('div');
       row.className = 'lv-block';
+      row.style.setProperty('--tt-accent', accentFor(b));
+      var num = document.createElement('span');
+      num.className = 'tt-step-num';
+      num.textContent = String(idx + 1);
+      row.appendChild(num);
       var lbl = document.createElement('span');
-      lbl.textContent = (idx + 1) + '. ' + blockLabel(b);
+      lbl.textContent = blockLabel(b);
       var rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'lv-rm';
@@ -683,6 +705,41 @@
       row.appendChild(lbl);
       row.appendChild(rm);
       list.appendChild(row);
+    });
+    if (root.ThinkaTutorial) root.ThinkaTutorial.update();
+  }
+
+  // Level 1 guided tutorial: Turn mirror 1 right, Fire laser, Run & Fire.
+  function mountTutorial() {
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    var WANT = [{type: 'rotate_mirror', index: 0, dir: 'right'}, {type: 'fire_beam'}];
+    function rows() { var l = $('lvProgram'); return l ? l.querySelectorAll(':scope > .lv-block') : []; }
+    T.mount({
+      id: 'laservault',
+      panel: '#lvPanel',
+      active: function() { return state.levelIdx === 0; },
+      signature: function() { return JSON.stringify(state.blocks); },
+      steps: [
+        {say: 'The laser hits mirror 1 and misses the door. Tap “Turn mirror 1 right”.',
+         target: '#lvPalette [data-add="rotate_m0_r"]',
+         done: function() { return sameBlock(state.blocks[0], WANT[0]); }},
+        {say: 'Now the mirror points at the vault door. Tap “Fire laser”.',
+         target: '#lvPalette [data-add="fire_beam"]',
+         done: function() { return sameBlock(state.blocks[1], WANT[1]); }}
+      ],
+      detour: function() {
+        for (var i = 0; i < state.blocks.length; i++) {
+          if (i >= WANT.length || !sameBlock(state.blocks[i], WANT[i])) {
+            var at = i;
+            return {say: 'Oops! That block sends the laser the wrong way. Tap × to take it away.',
+                    target: function() { var r = rows()[at]; return r && r.querySelector('.lv-rm'); }};
+          }
+        }
+        return null;
+      },
+      run: {target: '#lvRunBtn', say: 'Awesome! Now press Run & Fire to open the vault!'},
+      next: {target: '#lvNextBtn', say: '🎉 You did it! The vault is open. Tap Next Vault when you are ready.'}
     });
   }
 
@@ -719,6 +776,7 @@
       saveProgress();
       renderDots();
       setFeedback('Vault ' + lv.id + ' unlocked! ' + sim.stars + '★ — ' + lv.concept + ' done!', 'pass');
+      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
       if (root.ThinkaSynth) root.ThinkaSynth.vaultUnlock();
     } else {
       setFeedback('Not unlocked yet: ' + sim.reason, 'retry');
@@ -918,6 +976,7 @@
       };
     }
     selectLevel(0);
+    mountTutorial();
     mountStage();
   }
 

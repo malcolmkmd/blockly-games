@@ -9,6 +9,7 @@
   var LOGIC = '#0E8A7D';
   var EVENT = '#FF5A1F';
   var VALUE = '#FFC233';
+  var ACTION = '#1FA463';
 
   function worldFromLesson() {
     var week = 0;
@@ -33,7 +34,8 @@
     if (/\b(repeat|while|until|loop)\b/.test(t)) return LOOP;
     if (/\b(if|else|path|and|or|not)\b|[=<>]/.test(t)) return LOGIC;
     if (/\b(start|when|click)\b/.test(t)) return EVENT;
-    if (/\b(colour|color|random|number)\b/.test(t) && !/\b(forward|move)\b/.test(t)) return VALUE;
+    if (/\b(pen|paint|draw|cannon|fire|shoot|swim|stop|play|note|rest|print|say|stamp)\b/.test(t)) return ACTION;
+    if (/\b(colour|color|random|number|heading|angle|health|speed)\b/.test(t) && !/\b(forward|move)\b/.test(t)) return VALUE;
     return MOVE;
   }
 
@@ -68,7 +70,7 @@
       path.setAttribute('fill', fill);
       path.setAttribute('fill-opacity', '1');
       path.style.opacity = '1';
-      var dark = fill === TURN || fill === LOOP || fill === LOGIC;
+      var dark = fill === TURN || fill === LOOP || fill === LOGIC || fill === ACTION || fill === EVENT;
       block.querySelectorAll('.blocklyText').forEach(function(node) {
         node.setAttribute('fill', dark ? '#FFFFFF' : '#241C35');
       });

@@ -532,6 +532,10 @@
   }
 
   function renderProgram() {
+    if (window.ThinkaBlocks && !renderProgram._tbWired) {
+      renderProgram._tbWired = true;
+      window.ThinkaBlocks.register({ palette: "#bfPalette", program: "#bfProgram", getList: function() { return game.program; }, render: renderProgram });
+    }
     var el = $('bfProgram');
     var cnt = $('bfBlockCount');
     if (cnt) cnt.textContent = String(countBlocks(game.program));

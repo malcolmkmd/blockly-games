@@ -1,0 +1,456 @@
+/*
+ * Unified Thinka Code Blocks — Signal & Paper interlocking puzzle-piece blocks.
+ * Shared across all Wave 3-4 custom block games and Week 5-8 lesson activities,
+ * matching Classic Blockly games (thinka-blockly.css / thinka-blockly.js).
+ *
+ * Palette (Signal & Paper):
+ *   paper #FBF6EC · ink #241C35 · ember #FF5A1F · sun #FFC233
+ *   tidepool #0E8A7D / #14B8A6 · jacaranda #8B6CF6 (mistakes: NEVER red)
+ *   fynbos #1FA463 · sky #3FA9F5 · deep sky #1E7FCB
+ * 100% offline — zero external fonts or URLs.
+ */
+
+:root {
+  --tb-ink: #241C35;
+  --tb-paper: #FBF6EC;
+  --tb-pill: #FFFDF8;
+  --tb-move: #3FA9F5;
+  --tb-turn: #1E7FCB;
+  --tb-action: #1FA463;
+  --tb-loop: #8B6CF6;
+  --tb-logic: #0E8A7D;
+  --tb-event: #FF5A1F;
+  --tb-value: #FFC233;
+  --tb-bg: var(--tb-move);
+  --tb-fg: var(--tb-ink);
+  --tb-notch-bg: var(--tb-paper);
+}
+
+/* ---------- Category fills & high-contrast ink ---------- */
+.tb-cat--move   { --tb-bg: var(--tb-move);   --tb-fg: #241C35; }
+.tb-cat--turn   { --tb-bg: var(--tb-turn);   --tb-fg: #FFFFFF; }
+.tb-cat--action { --tb-bg: var(--tb-action); --tb-fg: #FFFFFF; }
+.tb-cat--loop   { --tb-bg: var(--tb-loop);   --tb-fg: #FFFFFF; }
+.tb-cat--logic  { --tb-bg: var(--tb-logic);  --tb-fg: #FFFFFF; }
+.tb-cat--event  { --tb-bg: var(--tb-event);  --tb-fg: #FFFFFF; }
+.tb-cat--value  { --tb-bg: var(--tb-value);  --tb-fg: #241C35; }
+
+/* ---------- Palette container: breathing room for puzzle tabs ---------- */
+.tt-palette.tb-palette {
+  gap: 7px 6px !important;
+  padding: 3px 2px 6px !important;
+  grid-auto-rows: max-content;
+  overflow-x: visible;
+}
+
+/* ---------- Interlocking puzzle-piece block (palette & stacked) ---------- */
+.tb-block {
+  position: relative !important;
+  background: var(--tb-bg) !important;
+  color: var(--tb-fg) !important;
+  border: 2px solid var(--tb-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 3px 0 var(--tb-ink) !important;
+  font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
+  font-weight: 800;
+  box-sizing: border-box;
+  overflow: visible !important;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+/* Top puzzle notch cutout */
+.tb-block::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 16px;
+  width: 22px;
+  height: 6px;
+  background: var(--tb-notch-bg, #FBF6EC);
+  border: 2px solid var(--tb-ink);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Bottom puzzle tab connector */
+.tb-block::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 16px;
+  width: 22px;
+  height: 7px;
+  background: var(--tb-bg);
+  border: 2px solid var(--tb-ink);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Palette chip tweaks: keep compact, crisp, and tappable */
+.tt-palette > button.tb-block::after {
+  bottom: 0;
+  height: 4px;
+  border-bottom: 0;
+  border-top: 2px solid var(--tb-ink);
+  border-radius: 5px 5px 0 0;
+  background: rgba(36, 28, 53, 0.16);
+}
+.tt-palette > button.tb-block {
+  min-height: 40px;
+  padding: 7px 10px 6px 12px !important;
+  border-left: 2px solid var(--tb-ink) !important;
+  cursor: grab;
+  text-align: left;
+  line-height: 1.15;
+}
+.tt-palette > button.tb-block:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.36), 0 4px 0 var(--tb-ink) !important;
+}
+.tt-palette > button.tb-block:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 var(--tb-ink) !important;
+}
+.tt-palette > button.tb-block.tb-is-dragging {
+  opacity: 0.55;
+  cursor: grabbing;
+}
+
+/* Hat / Start / Event blocks: rounded dome cap, no top notch */
+.tb-block.tb-block--hat {
+  border-radius: 18px 18px 10px 10px !important;
+  padding-top: 8px !important;
+}
+.tb-block.tb-block--hat::before {
+  display: none !important;
+}
+
+/* ---------- Stacked program workspace: zero awkward gaps, tabs interlock ---------- */
+.tt-program.tb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+  padding-top: 6px !important;
+  padding-bottom: 14px !important;
+}
+
+.tb-stack > .tb-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 7px 10px !important;
+  border-left: 2px solid var(--tb-ink) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.26), 0 2px 0 var(--tb-ink) !important;
+  cursor: grab;
+  user-select: none;
+}
+
+/* Interlock: bottom tab of block N sits inside top notch of block N+1 */
+.tb-stack > .tb-block + .tb-block {
+  margin-top: -2px !important;
+}
+
+.tb-stack > .tb-block.tb-block--hat + .tb-block {
+  margin-top: -2px !important;
+}
+
+/* C-shaped container blocks (Repeat / For Each / If / Define) */
+.tb-stack > .tb-block.tb-block--c,
+.tb-block.tb-block--c {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 8px 10px 10px !important;
+  gap: 4px;
+}
+.tb-block.tb-block--c > .fb-nested,
+.tb-block.tb-block--c > .cb-nested,
+.tb-block.tb-block--c > .tb-nested,
+.tb-block.tb-block--c > .tb-c-body,
+.tb-block.tb-block--c > .tb-block-body,
+.tb-block.tb-block--c > .cb-block-body {
+  flex: 1 0 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.tb-block.tb-block--c > .tb-c-head,
+.tb-block.tb-block--c > .fb-block-row,
+.tb-block.tb-block--c > .cb-block-row,
+.tb-block.tb-block--c > .tb-block-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Nested C-block cavity with thick colored left spine + bottom closing jaw */
+.tb-block.tb-block--c .fb-nested,
+.tb-block.tb-block--c .cb-nested,
+.tb-block.tb-block--c .tb-nested,
+.tb-block.tb-block--c .tb-c-body,
+.tb-block.tb-block--c .tb-block-body,
+.tb-block.tb-block--c .cb-block-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+  margin: 4px 0 4px 10px !important;
+  padding: 8px 6px 12px 8px !important;
+  min-height: 36px;
+  background: var(--tb-paper) !important;
+  color: var(--tb-ink);
+  border: 2px solid var(--tb-ink) !important;
+  border-right: 0 !important;
+  border-radius: 8px 0 0 8px !important;
+  box-shadow: inset 0 2px 4px rgba(36, 28, 53, 0.08);
+}
+
+.tb-block.tb-block--c .fb-nested > .tb-block + .tb-block,
+.tb-block.tb-block--c .cb-nested > .tb-block + .tb-block,
+.tb-block.tb-block--c .tb-nested > .tb-block + .tb-block,
+.tb-block.tb-block--c .tb-c-body > .tb-block + .tb-block,
+.tb-block.tb-block--c .tb-block-body > .tb-block + .tb-block,
+.tb-block.tb-block--c .cb-block-body > .tb-block + .tb-block {
+  margin-top: -2px !important;
+}
+
+/* Inline control blocks (like Bot Factory single-row repeat / if_else) get a C-spine accent */
+.tb-block.tb-block--ctrl-inline {
+  box-shadow: inset 8px 0 0 rgba(36, 28, 53, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.26), 0 2px 0 var(--tb-ink) !important;
+}
+
+/* ---------- Drag grip, step number, inline pills & remove button ---------- */
+.tb-grip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: -2px;
+  opacity: 0.72;
+  cursor: grab;
+  user-select: none;
+  color: inherit;
+}
+
+.tb-block .tt-step-num {
+  background: var(--tb-pill) !important;
+  color: var(--tb-ink) !important;
+  border: 2px solid var(--tb-ink) !important;
+  min-width: 22px;
+  height: 22px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* Rounded inline value pills / dropdowns (matches Blockly dropdowns) */
+.tb-block select,
+.tb-block input[type="number"],
+.tb-block input[type="text"],
+.tb-block .tb-pill {
+  background: var(--tb-pill) !important;
+  color: var(--tb-ink) !important;
+  border: 2px solid var(--tb-ink) !important;
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  min-height: 28px;
+  font-family: inherit;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 1px 0 var(--tb-ink);
+  cursor: pointer;
+}
+.tb-block input[type="number"] {
+  width: 54px;
+  text-align: center;
+  padding: 2px 4px !important;
+}
+.tb-block select:focus-visible,
+.tb-block input:focus-visible {
+  outline: 3px solid var(--tb-value);
+  outline-offset: 1px;
+}
+
+/* Inner action buttons inside blocks ("+ Add inside", target toggles, etc.) */
+.tb-block .fb-target-btn,
+.tb-block .cb-target-btn,
+.tb-block .tb-target-btn {
+  background: var(--tb-pill) !important;
+  color: var(--tb-ink) !important;
+  border: 2px solid var(--tb-ink) !important;
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+}
+.tb-block .fb-target-btn.is-active,
+.tb-block .cb-target-btn.is-active,
+.tb-block .tb-target-btn.is-active {
+  background: var(--tb-value) !important;
+}
+
+/* Crisp remove (x) button readable on every block colour */
+.tb-block button[class$="-rm"],
+.tb-block button[class$="-del"],
+.tb-block button.tb-rm,
+.tb-block button.rt-bx {
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--tb-pill) !important;
+  color: var(--tb-ink) !important;
+  border: 2px solid var(--tb-ink) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 1px 0 var(--tb-ink) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+.tb-block button[class$="-rm"]:hover,
+.tb-block button[class$="-del"]:hover,
+.tb-block button.tb-rm:hover,
+.tb-block button.rt-bx:hover {
+  background: #EFE9FF !important;
+  border-color: #8B6CF6 !important;
+}
+
+/* Up / down / reorder buttons if a game renders them */
+.tb-block button[class*="-up"],
+.tb-block button[class*="-dn"],
+.tb-block button[class*="-down"],
+.tb-block button[class*="-mv"] {
+  background: var(--tb-pill) !important;
+  color: var(--tb-ink) !important;
+  border: 2px solid var(--tb-ink) !important;
+  border-radius: 8px !important;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px !important;
+  font-weight: 800;
+}
+
+/* ---------- Drag-and-drop snap feedback ---------- */
+.tb-block.tb-is-dragging {
+  opacity: 0.45 !important;
+  transform: scale(0.98);
+  cursor: grabbing !important;
+}
+
+.tb-drop-slot {
+  flex: 0 0 auto;
+  height: 10px;
+  margin: 2px 4px;
+  border-radius: 999px;
+  background: var(--tb-value);
+  border: 2px solid var(--tb-event);
+  box-shadow: 0 0 0 3px rgba(255, 194, 51, 0.45);
+  pointer-events: none;
+  position: relative;
+  z-index: 200;
+}
+
+.tb-stack.tb-drop-active {
+  outline: 2.5px dashed var(--tb-event);
+  outline-offset: 2px;
+  background: rgba(255, 244, 214, 0.45);
+}
+
+/* Dragging out to remove: jacaranda cue (never red) */
+.tb-block.tb-is-removing {
+  outline: 3px dashed #8B6CF6 !important;
+  outline-offset: 2px;
+  opacity: 0.5 !important;
+}
+
+/* ---------- Active step glow & Jacaranda failure highlight ---------- */
+.tb-block.is-running-step,
+.tb-block.is-active-step {
+  outline: 3.5px solid #FF5A1F !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px rgba(255, 194, 51, 0.88), 0 3px 0 var(--tb-ink) !important;
+  z-index: 160 !important;
+}
+
+.tb-block.is-failed-step {
+  outline: 3.5px solid #8B6CF6 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 6px rgba(139, 108, 246, 0.38), 0 3px 0 var(--tb-ink) !important;
+  z-index: 160 !important;
+}
+
+/* ---------- Lesson Studio Blocks (Weeks 5-8: route, planner, tides, launch) ---------- */
+.rt-palette .rt-chip.tb-block {
+  border-radius: 9px !important;
+  padding: 5px 8px 4px 10px !important;
+}
+.rt-palette .rt-chip.tb-block::before {
+  left: 12px; width: 16px; height: 4px; top: -2px;
+}
+.rt-palette .rt-chip.tb-block::after {
+  left: 12px; width: 16px; height: 5px; bottom: -5px;
+}
+.rt-blocks > .rt-palette.tb-palette {
+  gap: 8px 6px !important;
+}
+
+.rt-program.tb-stack:not(.is-two) {
+  gap: 0 !important;
+  padding-bottom: 2px !important;
+}
+.rt-program.tb-stack:not(.is-two) > .rt-block.tb-block {
+  padding: 1px 6px 1px 8px !important;
+  min-height: 0;
+}
+.ln-program.tb-stack > .ln-row.tb-block {
+  padding: 2px 6px 2px 8px !important;
+}
+.rt-program.tb-stack:not(.is-two) > .rt-block.tb-block::before,
+.ln-program.tb-stack > .ln-row.tb-block::before {
+  left: 12px; width: 16px; height: 4px; top: -2px;
+}
+.rt-program.tb-stack:not(.is-two) > .rt-block.tb-block::after,
+.ln-program.tb-stack > .ln-row.tb-block::after {
+  left: 12px; width: 16px; height: 5px; bottom: -5px;
+}
+.rt-program.is-two > .rt-block.tb-block::before,
+.rt-program.is-two > .rt-block.tb-block::after {
+  left: 10px; width: 14px; height: 4px;
+}
+.rt-program.is-two > .rt-block.tb-block::after { bottom: -4px; }
+
+/* Gap placeholder in Route stays dashed paper, no puzzle tab */
+.rt-block--gap.tb-block {
+  background: var(--paper-0, #FBF6EC) !important;
+  color: var(--ink-2, #5B5170) !important;
+  border-style: dashed !important;
+  box-shadow: none !important;
+}
+.rt-block--gap.tb-block::before,
+.rt-block--gap.tb-block::after {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-block { transition: none !important; }
+}

@@ -183,3 +183,24 @@ body.thinka-blocks #runButton img,
 body.thinka-blocks #checkButton img {
   filter: brightness(0) invert(1);
 }
+
+/* Unified Thinka Code Blocks alignment */
+body.thinka-blocks .blocklyPath.thinka-running-path,
+body.thinka-blocks g.is-running-step > .blocklyPath {
+  stroke: #FF5A1F !important;
+  stroke-width: 4.5px !important;
+  filter: drop-shadow(0 0 6px rgba(255, 194, 51, 0.95));
+}
+body.thinka-blocks g.is-failed-step > .blocklyPath {
+  stroke: #8B6CF6 !important;
+  stroke-width: 4.5px !important;
+  filter: drop-shadow(0 0 6px rgba(139, 108, 246, 0.85));
+}
+body.thinka-blocks .blocklyEditableText > rect,
+body.thinka-blocks .blocklyDropdownRect {
+  fill: #FFFDF8 !important;
+  stroke: #241C35 !important;
+  stroke-width: 2px !important;
+  rx: 9px;
+  ry: 9px;
+}

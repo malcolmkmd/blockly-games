@@ -468,6 +468,10 @@
   }
 
   function renderWorkspace() {
+    if (window.ThinkaBlocks && !renderWorkspace._tbWired) {
+      renderWorkspace._tbWired = true;
+      window.ThinkaBlocks.register({ palette: "#ppPalette", program: "#ppWorkspace", getList: function() { return state.blocks; }, render: renderWorkspace });
+    }
     var ws = $('ppWorkspace');
     if (!ws) return;
     ws.innerHTML = '';

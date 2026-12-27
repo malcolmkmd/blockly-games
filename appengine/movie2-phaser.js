@@ -985,6 +985,10 @@
   }
 
   function renderProgram() {
+    if (window.ThinkaBlocks && !renderProgram._tbWired) {
+      renderProgram._tbWired = true;
+      window.ThinkaBlocks.register({ palette: "#m2Palette", program: "#m2Program", getList: function() { return studio.program; }, render: renderProgram });
+    }
     var el = $('m2Program');
     var cnt = $('m2StepCount');
     if (cnt) cnt.textContent = String(studio.program.length);

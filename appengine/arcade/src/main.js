@@ -112,7 +112,8 @@ function initHome() {
   document.body.innerHTML = Arcade.html.home(
       {lang: BlocklyGames.LANG, html: BlocklyGames.IS_HTML},
       gameTitle(true),
-      `<a class="arcade-link" id="arcadeChampionsLink" href="${arcadeUrl({champions: 1})}">Champions</a>`);
+      `<a class="arcade-link" id="arcadeChampionsLink" href="${arcadeUrl({champions: 1})}">Champions</a>` +
+          homeLinkHtml());
   document.body.classList.add('arcade-app');
   BlocklyGames.init(gameTitle(false));
   wireChrome();
@@ -129,7 +130,8 @@ function initChampions() {
   document.body.innerHTML = Arcade.html.champions(
       {lang: BlocklyGames.LANG, html: BlocklyGames.IS_HTML},
       gameTitle(true),
-      `<a class="arcade-link" id="arcadeBackLink" href="${arcadeUrl({})}">Games</a>`);
+      `<a class="arcade-link" id="arcadeBackLink" href="${arcadeUrl({})}">← Arcade</a>` +
+          homeLinkHtml());
   document.body.classList.add('arcade-app');
   BlocklyGames.init(gameTitle(false));
   wireChrome();
@@ -162,7 +164,8 @@ function initPlay(zone) {
       },
       gameTitle(true),
       zone,
-      `<a class="arcade-link" id="arcadeBackLink" href="${arcadeUrl({})}">Games</a>`);
+      `<a class="arcade-link" id="arcadeBackLink" href="${arcadeUrl({})}">← Arcade</a>` +
+          homeLinkHtml());
   document.body.classList.add('arcade-app', 'arcade-app--' + zone.id);
   BlocklyGames.init(gameTitle(false));
   wireChrome();
@@ -208,6 +211,15 @@ function gameTitle(escape) {
     return BlocklyGames.getMsg('Games.arcade', escape);
   }
   return 'Arcade';
+}
+
+/**
+ * Plain "← Home" header button back to the Student Hub.
+ * @returns {string} HTML.
+ */
+function homeLinkHtml() {
+  const file = BlocklyGames.IS_HTML ? 'index.html' : './';
+  return `<a class="arcade-link" id="arcadeHomeLink" href="${file}?lang=${BlocklyGames.LANG}">← Home</a>`;
 }
 
 /**

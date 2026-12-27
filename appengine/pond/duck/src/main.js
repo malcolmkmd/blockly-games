@@ -65,7 +65,7 @@ const tabIndex = {
  * Initialize Ace and the pond.  Called on page load.
  */
 function init() {
-  duckData = window['DUCKS'];
+  duckData = window['DUCKS'] || [];
   Pond.Blocks.init();
 
   // Render the HTML.
@@ -286,12 +286,32 @@ function setBlocksDisabled(disabled) {
 }
 
 
+// common/boot.js loads this bundle late and re-fires "load" straight away,
+// often before default-ducks.js has arrived. Start only once both are in,
+// or init() reads an undefined DUCKS list.
 (function() {
-  //<script type="text/javascript" src="pond/duck/default-ducks.js"></script>
-  const script = document.createElement('script');
-  script.type = 'text/javascript';
-  script.src = 'pond/duck/default-ducks.js';
-  document.head.appendChild(script);
+  let ducksReady = !!window['DUCKS'];
+  let pageReady = false;
+  let started = false;
+  function maybeInit() {
+    if (ducksReady && pageReady && !started) {
+      started = true;
+      init();
+    }
+  }
+  if (!ducksReady) {
+    //<script type="text/javascript" src="pond/duck/default-ducks.js"></script>
+    const script = document.createElement('script');
+    script.type = 'text/javascript';
+    script.src = 'pond/duck/default-ducks.js';
+    script.onload = script.onerror = function() {
+      ducksReady = true;
+      maybeInit();
+    };
+    document.head.appendChild(script);
+  }
+  BlocklyGames.callWhenLoaded(function() {
+    pageReady = true;
+    maybeInit();
+  });
 })();
-
-BlocklyGames.callWhenLoaded(init);

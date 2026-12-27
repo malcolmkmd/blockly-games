@@ -345,9 +345,15 @@
         '</h2><ol>' + items + '</ol></section>';
   }
 
+  // The thinka. wordmark plus a plain "← Home" button on every race screen.
+  function brandHtml(title) {
+    return '<span class="race-brand"><a class="race-logo" href="index.html">thinka<span>.</span>' + title + '</a>' +
+        '<a class="race-home" href="index.html">← Home</a></span>';
+  }
+
   function setupHtml() {
     return '<div class="race-gate race-setup" id="raceSetup">' +
-        '<a class="race-logo" href="index.html">thinka<span>.</span></a>' +
+        brandHtml('') +
         '<h1>Host a class race</h1>' +
         '<p class="race-lead">To host a class, close this page and double-click <strong>Start Class</strong> in the Thinka folder.</p>' +
         '<div class="race-steps">' +
@@ -396,7 +402,7 @@
     }
     if (!state || !state.you) {
       if (teacherSeat) {
-        app.innerHTML = '<div class="race-gate" id="raceOpening"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
+        app.innerHTML = '<div class="race-gate" id="raceOpening">' + brandHtml('') +
             '<h1>Opening the class</h1>' +
             '<p class="race-lead">The Teacher page is connecting. Students will use the address that appears next.</p>' +
             '<p class="race-error">' + esc(errorText) + '</p></div>';
@@ -405,12 +411,12 @@
       if (signedName && !autoJoinSent && !errorText) {
         autoJoinSent = true;
         send({type: 'join', name: nameDraft || signedName});
-        app.innerHTML = '<div class="race-gate" id="raceJoin"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
+        app.innerHTML = '<div class="race-gate" id="raceJoin">' + brandHtml('') +
             '<h1>Joining the race</h1>' +
             '<p class="race-lead">You are racing as <strong>' + esc(nameDraft || signedName) + '</strong>. Your Teacher starts the race.</p></div>';
         return;
       }
-      app.innerHTML = '<div class="race-gate" id="raceJoin"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
+      app.innerHTML = '<div class="race-gate" id="raceJoin">' + brandHtml('') +
           '<h1>Join the race</h1>' +
           '<p class="race-lead">Type your name. Your Teacher starts the race.</p>' +
           '<label>Your name<input id="nameInput" type="text" maxlength="16" autocomplete="off" value="' +
@@ -488,7 +494,7 @@
         '<button type="button" id="startBtn"' +
         ((state.players && state.players.length) ? '' : ' disabled') +
         '>Start</button>' : '';
-    app.innerHTML = '<div class="race-lobby"><div class="race-top"><a class="race-logo" href="index.html">thinka<span>.</span></a></div>' +
+    app.innerHTML = '<div class="race-lobby"><div class="race-top">' + brandHtml('') + '</div>' +
         '<h1>' + (teacher ? 'Host the class' : 'You are in') + '</h1>' +
         (teacher ? '<p class="race-lead">Students on this Wi-Fi open this address, or scan the code:</p>' +
             '<div class="race-joinbox"><div class="race-url" id="joinAddress">' +
@@ -540,7 +546,7 @@
             '<div class="gp-bottom"><p class="race-lead" style="margin:0">Thinka Grand Prix: watch the cars zoom! Racers who type 3 letters right in a row get a Turbo Boost.</p></div>';
         app.innerHTML = '<div class="race-board race-board--gp">' +
             '<div class="gp-topbar">' +
-              '<a class="race-logo" href="index.html">thinka<span>.</span> Grand Prix</a>' +
+              brandHtml(' Grand Prix') +
               '<div class="gp-controls">' + themeControlsHtml() + '</div>' +
               '<div class="gp-clock-pill" id="gpClock">' + seconds + 's</div>' +
             '</div>' +
@@ -575,7 +581,7 @@
           promptHtml(state.line, player.pos) + '</div><p class="race-rules">' +
           esc(rulesLine()) + '</p>';
     }
-    app.innerHTML = '<div class="race-board"><div class="race-top"><a class="race-logo" href="index.html">thinka<span>.</span></a>' +
+    app.innerHTML = '<div class="race-board"><div class="race-top">' + brandHtml('') +
         '<div class="race-clock">' + seconds + '</div></div>' +
         lineBanner() + lanes(state.players) + typing + '</div>';
   }
@@ -613,7 +619,7 @@
         gpMountedPhase = 'podium';
         app.innerHTML = '<div class="race-board race-board--gp">' +
             '<div class="gp-topbar">' +
-              '<a class="race-logo" href="index.html">thinka<span>.</span> Grand Prix</a>' +
+              brandHtml(' Grand Prix') +
               '<div class="gp-controls">' + themeControlsHtml() + '</div>' +
               (teacher ? '<button type="button" id="againBtn">New race</button>' :
                 '<span class="gp-clock-pill">FINISH</span>') +

@@ -189,8 +189,8 @@
   function load() {
     var from = param('from');
     if (from === 'live') {
-      $('boardBack').href = 'live.html';
-      $('boardBack').textContent = 'Back to the Teacher Dashboard';
+      $('boardBack').setAttribute('href', 'live.html');
+      $('boardBack').textContent = '← Teacher Dashboard';
     }
     paintPick();
     if (window.ThinkaClass && ThinkaClass.server) {

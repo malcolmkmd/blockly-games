@@ -136,7 +136,7 @@
           '<div class="hud-xp">★ ' + xpTotal() + '</div>' +
           '<button type="button" class="tk-btn tk-btn--help" id="depotHelp">Need help</button>' +
           '<button type="button" class="tk-btn" id="depotMusic">Music off</button>' +
-          '<a class="tk-btn" href="index.html">Hub</a>' +
+          '<a class="tk-btn" href="index.html">← Home</a>' +
         '</header>' +
         '<main class="depot-main" id="depotMain"></main>' +
         '<div class="depot-bot" id="depotBot"></div>' +
@@ -465,7 +465,7 @@
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<button type="button" id="repairToMap" class="tk-btn" style="padding:6px 12px;font-size:14px;">Job map</button>' +
-          '<a class="tk-btn" href="index.html" style="padding:6px 12px;font-size:14px;">Hub</a>' +
+          '<a class="tk-btn" href="index.html" style="padding:6px 12px;font-size:14px;">← Home</a>' +
         '</div>' +
       '</header>' +
       '<main id="repairStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';

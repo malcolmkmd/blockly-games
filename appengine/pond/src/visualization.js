@@ -434,7 +434,7 @@ Pond.Visualization.preloadAudio_ = function() {
   for (const sound of Pond.Visualization.SOUNDS_.values()) {
     sound.volume = 0.01;
     try {
-      sound.play();
+      Pond.Visualization.quietPlay_(sound);
     } catch(e) {
       // Sound API can be flaky.  And IE doesn't support the promise chain.
     }
@@ -460,5 +460,19 @@ Pond.Visualization.playAudio_ = function(name, volume) {
     mySound = sound.cloneNode();
   }
   mySound.volume = volume;
-  mySound.play();
+  Pond.Visualization.quietPlay_(mySound);
+};
+
+/**
+ * Play a sound, ignoring the promise rejection browsers raise before the
+ * child has tapped the page (autoplay policy). Otherwise every page load
+ * logs an uncaught NotAllowedError.
+ * @param {!HTMLAudioElement} sound Audio node.
+ * @private
+ */
+Pond.Visualization.quietPlay_ = function(sound) {
+  const played = sound.play();
+  if (played && typeof played.catch === 'function') {
+    played.catch(function() {});
+  }
 };

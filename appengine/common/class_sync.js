@@ -368,6 +368,8 @@
    * per round per tab, so a child who goes back to the hub is not pulled
    * in again until the next round.
    */
+  var EXPLAINER_STAY = /(^|\/)(lesson-play|live|class|report|projector|teacher|facilitator|playswap|leaderboard|lessons)\.html$/;
+
   function openPlaySwap(swap) {
     var page = location.pathname || '';
     var seen = '';
@@ -422,10 +424,11 @@
       if (openPlaySwap(data && data.playswap)) {
         return;
       }
+      // Teacher pages (reports, projector, dashboard and its old shims) and
+      // pages a child browses on purpose (lessons list, leaderboard,
+      // Play-Swap) never get pulled into the explainer.
       if (data && data.today && data.today.part === 'explainer' &&
-          location.pathname.indexOf('lesson-play.html') === -1 &&
-          location.pathname.indexOf('live.html') === -1 &&
-          location.pathname.indexOf('class.html') === -1) {
+          !EXPLAINER_STAY.test(location.pathname || '')) {
         var week = data.today.week || 1;
         var band = '';
         var finished = false;

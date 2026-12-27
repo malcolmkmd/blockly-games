@@ -12,5 +12,11 @@
 
 (function() {
   // Offline-first: always use the HTML filename (file:// and static hosts).
-  document.getElementById('back').href = 'index.html' + location.search;
+  // Relative hrefs only (setAttribute, so the link never turns absolute).
+  ['back', 'aboutHome'].forEach(function(id) {
+    var link = document.getElementById(id);
+    if (link) {
+      link.setAttribute('href', 'index.html' + location.search);
+    }
+  });
 })();

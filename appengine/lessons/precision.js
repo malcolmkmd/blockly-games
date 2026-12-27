@@ -134,7 +134,7 @@
         esc(s.value) + '</b></div>';
     }).join('');
     return '<header class="pr-hud">' +
-      '<a class="pr-back" href="index.html">Lessons</a>' +
+      '<a class="pr-back" href="lessons.html">← Lessons</a>' +
       '<span class="pr-title">Week 2 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">CAT Desk · Files</span>' : '') +

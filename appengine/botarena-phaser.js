@@ -170,6 +170,12 @@
     document.documentElement.style.cssText = 'height:100%;overflow:hidden;';
     document.body.style.cssText = 'margin:0;padding:0;height:100vh;overflow:hidden;background:#FBF6EC;color:#241C35;font-family:"Andika","Thinka Nunito","Segoe UI",system-ui,sans-serif;';
 
+    // Level pills keep ?lang= so a translated session stays translated.
+    function levelHref(n) {
+      var m = /[?&]lang=([^&#]*)/.exec(location.search);
+      return '?level=' + n + (m && m[1] ? '&lang=' + m[1] : '');
+    }
+
     var shell = document.createElement('div');
     shell.id = 'botArenaShell';
     shell.style.cssText = 'display:flex;flex-direction:column;width:100vw;height:100vh;overflow:hidden;background:#FBF6EC;';
@@ -182,13 +188,12 @@
         var bg = isCur ? '#FF5A1F' : '#FFFFFF';
         var fg = isCur ? '#FFFFFF' : '#241C35';
         arr.push(
-          '<a href="?level=' + lv + '" data-ba-level="' + lv + '" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:11.5px;text-decoration:none;">' + lv + '</a>'
+          '<a href="' + levelHref(lv) + '" data-ba-level="' + lv + '" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:11.5px;text-decoration:none;">' + lv + '</a>'
         );
       }
       levelPills = '<div style="display:flex;align-items:center;gap:4px;">' + arr.join('') + '</div>';
     }
 
-    var classicHref = (tutor ? 'pond-tutor.html?level=' + levelNum + '&phaser=0' : 'pond-duck.html?phaser=0');
     var headerHtml = tourneyMode
       ? '<header style="height:50px;flex:0 0 50px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#1B1530;color:#FBF6EC;border-bottom:2px solid #14B8A6;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
@@ -202,14 +207,13 @@
         '</header>'
       : '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Games</a>' +
+            '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Home</a>' +
             '<span style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:18px;color:#241C35;white-space:nowrap;">🤖 Bot Arena' + (tutor ? ' Tutor' : '') + '</span>' +
             levelPills +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
             '<button type="button" id="baToggleJsBtn" class="tk-p-dark" style="height:32px;padding:0 10px;border-radius:10px;border:2px solid #241C35;background:#1B1530;color:#14B8A6;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">&lt;/&gt; Hide JavaScript</button>' +
             '<button type="button" id="baSubmitBtn" class="tk-p-fyn" style="height:32px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">🏆 Submit Bot to Tournament</button>' +
-            '<a href="' + classicHref + '" style="display:inline-flex;align-items:center;height:32px;padding:0 10px;border-radius:10px;border:2px solid #E6DBC6;background:#FBF6EC;color:#5B5170;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;">Classic Pond</a>' +
           '</div>' +
         '</header>';
 

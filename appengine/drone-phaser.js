@@ -522,6 +522,12 @@
     document.documentElement.style.cssText = 'height:100%;overflow:hidden;';
     document.body.style.cssText = 'margin:0;padding:0;height:100vh;overflow:hidden;background:#FBF6EC;color:#241C35;font-family:"Andika","Thinka Nunito","Segoe UI",system-ui,sans-serif;';
 
+    // Level pills keep ?lang= so a translated session stays translated.
+    function levelHref(n) {
+      var m = /[?&]lang=([^&#]*)/.exec(location.search);
+      return '?level=' + n + (m && m[1] ? '&lang=' + m[1] : '');
+    }
+
     var shell = document.createElement('div');
     shell.id = 'dronePhaserShell';
     shell.style.cssText = 'display:flex;flex-direction:column;width:100vw;height:100vh;overflow:hidden;background:#FBF6EC;';
@@ -531,7 +537,7 @@
       var done = isLevelCompleted(lv.level);
       var bg = isCur ? '#FF5A1F' : (done ? '#1FA463' : '#FFFFFF');
       var fg = (isCur || done) ? '#FFFFFF' : '#241C35';
-      return '<a href="?level=' + lv.level + '" data-dr-level="' + lv.level + '" ' +
+      return '<a href="' + levelHref(lv.level) + '" data-dr-level="' + lv.level + '" ' +
         'style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:12px;text-decoration:none;">' +
         lv.level + '</a>';
     }).join('');
@@ -546,13 +552,12 @@
     shell.innerHTML = '<style>#dronePhaserShell button:not(.tt-run) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#dronePhaserShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#dronePhaserShell #blockly, #dronePhaserShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
       '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Games</a>' +
+          '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Home</a>' +
           '<span style="font-family:Bricolage Grotesque,Thinka Nunito,sans-serif;font-weight:800;font-size:18px;color:#241C35;white-space:nowrap;">🚁 Sky Drone Rescue</span>' +
           '<div style="display:flex;align-items:center;gap:4px;" id="drLevelPills">' + levelPillsHtml + '</div>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:6px;">' +
           landBtnsHtml +
-          '<a href="?level=' + levelNum + '&phaser=0" style="display:inline-flex;align-items:center;height:32px;padding:0 10px;border-radius:10px;border:2px solid #E6DBC6;background:#FBF6EC;color:#5B5170;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;">Classic Bird</a>' +
         '</div>' +
       '</header>' +
       '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +

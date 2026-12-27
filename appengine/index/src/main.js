@@ -202,7 +202,7 @@ function decorateFeatured(levelsDone, levelsTotal) {
   if (blurb) {
     blurb.textContent = startCard.getAttribute('data-blurb') || '';
   }
-  playNow.href = startCard.href;
+  playNow.setAttribute('href', startCard.getAttribute('href'));
 
   const i = APPS.indexOf(startApp);
   const denom = levelsTotal[i];

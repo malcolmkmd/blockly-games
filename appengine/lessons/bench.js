@@ -112,7 +112,7 @@
       pips += '<i class="bn-pip' + (i < ticketNo ? ' is-done' : (i === ticketNo ? ' is-now' : '')) + '"></i>';
     }
     return '<header class="bn-hud">' +
-      '<a class="bn-back" href="index.html">Lessons</a>' +
+      '<a class="bn-back" href="lessons.html">← Lessons</a>' +
       '<span class="bn-title">Fix-it Bench</span>' +
       '<span class="bn-chip">Grade ' + grade + ' · ' + crew(grade) + '</span>' +
       (grade >= 8 ? '<span class="bn-chip bn-chip--cat">CAT Desk · Systems</span>' : '') +

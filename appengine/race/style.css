@@ -29,6 +29,29 @@ html, body {
 
 .race-logo span { color: var(--thinka-orange); }
 
+.race-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.race-home {
+  font-family: "Thinka Fredoka", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--thinka-text-strong);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 4px 14px;
+  border: 2px solid var(--thinka-text-strong);
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+
+.race-home:hover,
+.race-home:focus { color: var(--thinka-orange); }
+
 h1, h2 {
   font-family: "Thinka Fredoka", sans-serif;
   font-weight: 700;
@@ -373,6 +396,7 @@ input[type="text"] {
 /* Embedded in the Teacher Dashboard (live.html Step 2): compact host view. */
 html.race-embed body { background: transparent; }
 html.race-embed .race-top { display: none; }
+html.race-embed .race-home { display: none; }
 html.race-embed .race-gate, html.race-embed .race-lobby, html.race-embed .race-board { margin: 0 auto; padding: 12px 18px; }
 html.race-embed h1 { margin: 0 0 4px; font-size: 1.6rem; }
 html.race-embed h2 { margin: 10px 0 4px; font-size: 1.15rem; }

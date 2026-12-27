@@ -47,7 +47,7 @@
     <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
     <p class="hub-tag">Firefly Veld · Keep going</p>
     <div class="hub-tools">
-      <a class="tk-btn" href="index.html">Hub</a>
+      <a class="tk-btn" href="index.html">← Home</a>
     </div>
   </header>
   <main>
@@ -89,9 +89,12 @@
       var week = params.get('week') || '2';
       var band = params.get('band') || '';
       var q = '&lesson=' + encodeURIComponent(week) + (band ? '&band=' + encodeURIComponent(band) : '');
-      document.getElementById('bonusPop').href += q;
-      document.getElementById('bonusDrag').href += q;
-      document.getElementById('bonusCombo').href += q;
+      // Append with getAttribute, never `a.href += q`: reading .href back
+      // returns an absolute URL (server or file path), not the relative one.
+      ['bonusPop', 'bonusDrag', 'bonusCombo'].forEach(function(id) {
+        var a = document.getElementById(id);
+        a.setAttribute('href', a.getAttribute('href') + q);
+      });
       if (window.ThinkaBot) {
         ThinkaBot.mount(document.getElementById('bonusBot'), {pose: 'wave'});
       }
@@ -166,7 +169,7 @@
           seen[p.id] = true;
           var a = document.createElement('a');
           a.className = 'card';
-          a.href = 'arcade.html?zone=pop&level=1&bonus=1&pattern=' + encodeURIComponent(p.id) + q;
+          a.setAttribute('href', 'arcade.html?zone=pop&level=1&bonus=1&pattern=' + encodeURIComponent(p.id) + q);
           a.textContent = (p.displayName ? p.displayName + ' · ' : '') +
               (p.prompt || 'Firefly pattern') + ' · play';
           box.appendChild(a);

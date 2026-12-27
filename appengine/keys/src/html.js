@@ -49,7 +49,8 @@ Keys.html.HOME_ZONE = {
  */
 Keys.html.picker = function(ij, appName) {
   return `
-${BlocklyGames.html.headerBar(ij, appName, '', false, true, '')}
+${BlocklyGames.html.headerBar(ij, appName, '', false, true,
+      `<a class="keys-modes-link" id="keysHomeLink" href="${ij.html ? 'index.html' : './'}?lang=${ij.lang}">← Home</a>`)}
 <div class="keys-page keys-page--picker">
   <p class="keys-intro" id="keysIntro">Pick a way to play. Lessons teach. Race is a sprint. Code types the words you will see in Maze.</p>
   <div class="keys-modes" id="keysModes"></div>

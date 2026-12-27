@@ -608,7 +608,7 @@
     shell.innerHTML =
       '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#241C35;border-bottom:3px solid #14B8A6;color:#FBF6EC;box-sizing:border-box;gap:8px;">' +
         '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-          '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;background:#FFC233;">← Hub</a>' +
+          '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;background:#FFC233;">← Home</a>' +
           '<strong style="font-size:16px;color:#FBF6EC;white-space:nowrap;">Maze Worlds</strong>' +
           playerChip +
         '</div>' +
@@ -616,7 +616,6 @@
         '<div id="mwLevelBar" style="display:flex;align-items:center;gap:3px;flex-wrap:nowrap;">' + levelPillsHtml + '</div>' +
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
           '<button type="button" id="mwMakerToggle" style="height:30px;padding:0 10px;border-radius:8px;border:2px solid #FFC233;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:11.5px;cursor:pointer;white-space:nowrap;">🛠 Build Your Own Maze</button>' +
-          '<a href="maze.html?phaser=0" style="color:#E6DBC6;text-decoration:none;font-weight:700;font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid #5B5170;">Classic</a>' +
         '</div>' +
       '</header>' +
       '<main style="flex:1;min-height:0;display:flex;width:100%;overflow:hidden;box-sizing:border-box;padding:12px;gap:12px;">' +

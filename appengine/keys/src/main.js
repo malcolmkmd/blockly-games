@@ -93,10 +93,10 @@ function initMeteorType_() {
         playerChip +
       '</div>' +
       '<nav style="display:flex;align-items:center;gap:8px;">' +
-        '<a href="' + modeUrl('lessons', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Lessons</a>' +
+        '<a href="' + modeUrl('lessons', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Typing lessons</a>' +
         '<a href="' + modeUrl('race', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Race</a>' +
         '<a href="' + modeUrl('code', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Code</a>' +
-        '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 14px;border-radius:10px;background:#FFC233;">Hub</a>' +
+        '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 14px;border-radius:10px;background:#FFC233;">← Home</a>' +
       '</nav>' +
     '</header>' +
     '<main id="meteorStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
@@ -152,7 +152,8 @@ function initPlay(mode) {
     return;
   }
 
-  const modesHtml = `<a class="keys-modes-link" id="keysModesLink" href="${modeUrl('')}">Modes</a>`;
+  const modesHtml = `<a class="keys-modes-link" id="keysModesLink" href="${modeUrl('')}">Modes</a>` +
+      `<a class="keys-modes-link" id="keysHomeLink" href="${BlocklyGames.IS_HTML ? 'index.html' : './'}?lang=${BlocklyGames.LANG}">← Home</a>`;
   document.body.innerHTML = Keys.html.play(
       {
         lang: BlocklyGames.LANG,

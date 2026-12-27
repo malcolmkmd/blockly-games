@@ -195,7 +195,7 @@
       return '<div class="pr-stat"><small>' + esc(s.label) + '</small><b id="' + s.id + '">' + esc(s.value) + '</b></div>';
     }).join('');
     return '<header class="kl-hud rt-hud">' +
-      '<a class="pr-back" href="index.html">Lessons</a>' +
+      '<a class="pr-back" href="lessons.html">← Lessons</a>' +
       '<span class="pr-title">Week 5 · ' + esc(opts.title) + '</span>' +
       '<span class="pr-chip" id="rtCrew">Gr ' + grade + ' · ' + crew(grade) + '</span>' +
       (opts.cat ? '<span class="pr-chip pr-chip--cat">' + ART().icon('net', 'rt-chipico') + 'CAT Desk · Network Lab</span>' : '') +

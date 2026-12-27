@@ -232,7 +232,7 @@
     if (blurb) {
       blurb.textContent = startCard.getAttribute('data-blurb') || '';
     }
-    playNow.href = startCard.href;
+    playNow.setAttribute('href', startCard.getAttribute('href'));
 
     var i = APPS.indexOf(startApp);
     var denom = denomFor(startApp);
@@ -323,6 +323,10 @@
     var logo = document.querySelector('.thinka-logo');
     if (logo) {
       logo.href = withLang(logo.getAttribute('href') || 'index.html');
+    }
+    var allLessons = $('todayAllLessons');
+    if (allLessons) {
+      allLessons.setAttribute('href', withLang(allLessons.getAttribute('href') || 'lessons.html'));
     }
     decorateFeatured(levelsDone);
     paintPond();
@@ -855,7 +859,7 @@
     data.badges.forEach(function(id) { earned[id] = true; });
     var got = all.filter(function(b) { return earned[b.id]; }).length;
     var spot = data.spot;
-    var spotText = !data.grade ? 'Sign in to join your grade board' :
+    var spotText = !data.grade ? 'View grade leaderboard' :
         (spot && spot[0] ? '#' + spot[0] + ' on the Grade ' + data.grade + ' board' :
           'Earn points to join the Grade ' + data.grade + ' board');
     var html = '<div class="mp-stats">' +

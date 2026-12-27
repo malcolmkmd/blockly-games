@@ -122,6 +122,26 @@ body.is-student .thinka-teacher-link {
   filter: drop-shadow(0 4px 0 rgba(36, 28, 53, 0.18));
 }
 
+.today-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.today-all {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.today-all:hover,
+.today-all:focus {
+  color: var(--ember);
+}
+
 #thinkaPlayNow {
   justify-self: start;
   align-self: start;

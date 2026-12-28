@@ -90,7 +90,28 @@
  *       cheer: 'Awesome! You solved Level 3!', durationMs: 2800,
  *       onNext: function() { selectLevel(3); }, onReplay: function() {}});
  *   ThinkaTutorial.cancelAutoAdvance();
- *   ThinkaTutorial.autoAdvanceState(); // {open, active, remainingMs, totalMs, level, nextLevel, isFinal, cancelled}
+ *   ThinkaTutorial.autoAdvanceState(); // {open, active, remainingMs, totalMs, level, nextLevel, isFinal, cancelled,
+ *                                      //  stars, starLine, firstTry, buttonLabel, whatsNextHref}
+ *
+ * One star rule (Cycle 4): stars come from blocks used against the level's
+ * fewest-blocks target (par), the same in every game:
+ *
+ *   ThinkaTutorial.efficiencyStars(blocks, par);   // 3: blocks <= par, 2: <= par + 2, 1: more
+ *   ThinkaTutorial.nextStarLine(blocks, par);      // "Use 1 fewer block for 3 stars!"
+ *
+ * Pass `blocks` and `par` (and `measure: {one: 'try', many: 'tries'}` for a
+ * game that counts something else) to showWinAutoAdvance and the card works
+ * out the stars and the next-star line itself. `app` saves the best stars so
+ * far (ThinkaTutorial.bestStars(app, level); never lowered).
+ *
+ * First-try badge: ThinkaTutorial.levelVisit(level) when a level is
+ * (re)loaded, ThinkaTutorial.noteRun(pass, level) on every Run press. The
+ * card shows "First try!" when the first run of the visit solved it (or pass
+ * `firstTry` yourself). It never changes the stars.
+ *
+ * Final level: the one button is "What's next →" and goes to the Games page
+ * (keeps ?lang=). `finalLabel` + `onWhatsNext` send it somewhere else inside
+ * the game instead (Maze bonus levels, Movie 2 Free Studio).
  *
  * `?autoadvance=0` keeps the card but never starts the countdown. A tap on a
  * level pill or Reset, or opening another level, cancels it.
@@ -1173,10 +1194,92 @@
     };
   }
 
-  /* ---------- Win card: stars, cheer, 2.8 s countdown, one button (Next level; Play again on the final card) ---------- */
+  /* ---------- One star rule + first-try runs (Cycle 4) ---------- */
+
+  // Stars for a solved level: blocks used against the fewest-blocks target.
+  var STAR_SLACK = 2;
+
+  function efficiencyStars(blocks, par) {
+    var used = Number(blocks);
+    var target = Number(par);
+    if (!(target > 0) || !isFinite(used)) return 3;   // nothing to beat
+    if (used <= target) return 3;
+    if (used <= target + STAR_SLACK) return 2;
+    return 1;
+  }
+
+  function measureWords(m) {
+    if (!m) return {one: 'block', many: 'blocks'};
+    if (typeof m === 'string') return {one: m, many: m + 's'};
+    return {one: m.one || 'block', many: m.many || (m.one ? m.one + 's' : 'blocks')};
+  }
+
+  /** One short line: how to earn the next star (or a proud line at 3). */
+  function nextStarLine(blocks, par, stars, measure) {
+    var w = measureWords(measure);
+    var s = stars == null ? efficiencyStars(blocks, par) : stars;
+    if (s >= 3) return 'You used the fewest ' + w.many + '. 3 stars!';
+    var goal = s === 2 ? Number(par) : Number(par) + STAR_SLACK;
+    var fewer = Math.max(1, Math.round(Number(blocks) - goal));
+    return 'Use ' + fewer + ' fewer ' + (fewer === 1 ? w.one : w.many) + ' for ' + (s + 1) + ' stars!';
+  }
+
+  // Runs on this level visit: the First-try badge needs the first Run to win.
+  var tries = {key: null, runs: 0, firstTry: false};
+
+  function keyOf(k) { return k == null ? null : String(k); }
+
+  function levelVisit(key) {
+    tries = {key: keyOf(key), runs: 0, firstTry: false};
+    return tryInfo();
+  }
+
+  function noteRun(pass, key) {
+    if (key !== undefined && keyOf(key) !== tries.key) levelVisit(key);
+    tries.runs++;
+    tries.firstTry = !!pass && tries.runs === 1;
+    return tries.firstTry;
+  }
+
+  function tryInfo() {
+    return {key: tries.key, runs: tries.runs, firstTry: !!tries.firstTry};
+  }
+
+  /** Best stars so far for a game's level (saved progress; never lowered). */
+  function bestStarsMap(app) {
+    try {
+      var raw = root.localStorage && root.localStorage.getItem('thinkaBestStars_' + app);
+      var map = raw ? JSON.parse(raw) : {};
+      return map && typeof map === 'object' ? map : {};
+    } catch (e) { return {}; }
+  }
+
+  function bestStars(app, level) {
+    return Number(bestStarsMap(app)[level]) || 0;
+  }
+
+  function saveBestStars(app, level, stars) {
+    if (!app || level == null) return stars;
+    var map = bestStarsMap(app);
+    var prev = Number(map[level]) || 0;
+    if (stars > prev) {
+      map[level] = stars;
+      try { root.localStorage.setItem('thinkaBestStars_' + app, JSON.stringify(map)); } catch (e) {}
+    }
+    return Math.max(prev, stars);
+  }
+
+  /** The Games page, keeping ?lang= when the page has one. */
+  function gamesHref() {
+    var m = /[?&]lang=([^&#]+)/.exec(String((root.location && root.location.search) || ''));
+    return 'games.html' + (m ? '?lang=' + m[1] : '');
+  }
+
+  /* ---------- Win card: stars, next-star line, First try!, 2.8 s countdown, one button ---------- */
 
   var adv = {el: null, open: false, active: false, timer: null, start: 0, total: 2800, remaining: 0,
-    level: null, nextLevel: null, isFinal: false, cancelled: false, advanced: false, opts: null, sig: null};
+    level: null, nextLevel: null, isFinal: false, cancelled: false, advanced: false, opts: null, sig: null,
+    stars: null, starLine: '', firstTry: false};
 
   function autoAdvanceAllowed() {
     var qs = String((root.location && root.location.search) || '');
@@ -1195,9 +1298,19 @@
     c.setAttribute('aria-label', 'Level complete');
     c.hidden = true;
     var bot = botSlot('tt-win-bot', 'cheer');
+    var medal = el('div', 'tt-win-medal');
     var stars = el('div', 'tt-win-stars');
+    // First-try badge: its own sticker under the stars (never a star).
+    var badge = el('div', 'tt-win-first');
+    badge.innerHTML = '<svg class="tt-win-first-ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">' +
+        '<circle cx="8" cy="8" r="7.2"/><path d="M4.6 8.4l2.2 2.2 4.6-5"/></svg><span>First try!</span>';
+    badge.hidden = true;
+    medal.appendChild(stars);
+    medal.appendChild(badge);
     var body = el('div', 'tt-win-body');
     var cheer = el('div', 'tt-win-cheer');
+    var tip = el('div', 'tt-win-tip');
+    tip.hidden = true;
     var count = el('div', 'tt-win-count');
     var bar = el('div', 'tt-win-bar');
     var fill = el('i', 'tt-win-fill');
@@ -1206,6 +1319,7 @@
     count.appendChild(bar);
     count.appendChild(text);
     body.appendChild(cheer);
+    body.appendChild(tip);
     body.appendChild(count);
     var acts = el('div', 'tt-win-actions');
     var replay = el('button', 'tt-win-btn tt-win-btn--replay', '↺ Replay');
@@ -1217,13 +1331,13 @@
     acts.appendChild(replay);
     acts.appendChild(next);
     c.appendChild(bot);
-    c.appendChild(stars);
+    c.appendChild(medal);
     c.appendChild(body);
     c.appendChild(acts);
     replay.addEventListener('click', function(ev) { ev.stopPropagation(); advReplay(); });
     next.addEventListener('click', function(ev) { ev.stopPropagation(); advNext(); });
     c.__bot = bot; c.__stars = stars; c.__cheer = cheer; c.__count = count; c.__bar = bar; c.__fill = fill;
-    c.__text = text; c.__next = next; c.__replay = replay;
+    c.__text = text; c.__next = next; c.__replay = replay; c.__badge = badge; c.__tip = tip;
     doc.body.appendChild(c);
     return c;
   }
@@ -1263,8 +1377,9 @@
   function advReadyText() {
     var c = adv.el;
     c.__bar.hidden = true;
-    c.__text.textContent = adv.isFinal ? ((adv.opts && adv.opts.finalNote) || 'Every level done. You are a coding star!') :
-        'Tap Next level when you are ready.';
+    var o = adv.opts || {};
+    c.__text.textContent = adv.isFinal ? (o.finalNote || 'Every level done. You are a coding star!') :
+        (o.note || 'Tap Next level when you are ready.');
   }
 
   function advTick() {
@@ -1293,12 +1408,17 @@
   }
 
   function advNext() {
-    var fn = adv.opts && adv.opts.onNext;
+    var o = adv.opts || {};
+    var isFinal = adv.isFinal;
+    var fn = isFinal ? o.onWhatsNext : o.onNext;
     adv.remaining = 0;
     adv.advanced = true;
     closeAdv();
     if (typeof fn === 'function') {
       try { fn(); } catch (e) {}
+    } else if (isFinal && root.location) {
+      // Final level: "What's next →" goes back to the Games page.
+      root.location.href = gamesHref();
     }
   }
 
@@ -1328,7 +1448,18 @@
     adv.advanced = false;
     adv.sig = current ? current.progSig() : null;
     var maxStars = o.maxStars > 0 ? o.maxStars : 3;
-    var stars = o.stars == null ? maxStars : Math.max(0, Math.min(maxStars, Math.round(o.stars)));
+    var hasPar = o.par != null && o.blocks != null && Number(o.par) > 0;
+    var rawStars = o.stars != null ? o.stars : (hasPar ? efficiencyStars(o.blocks, o.par) : maxStars);
+    var stars = Math.max(0, Math.min(maxStars, Math.round(rawStars)));
+    // The next-star line: from blocks vs par, or the game's own words.
+    var starLine = typeof o.starLine === 'string' ? o.starLine :
+        (hasPar ? nextStarLine(o.blocks, o.par, stars, o.measure) : '');
+    var firstTry = o.firstTry != null ? !!o.firstTry :
+        (tries.runs === 1 && tries.firstTry && (tries.key == null || adv.level == null || tries.key === String(adv.level)));
+    adv.stars = stars;
+    adv.starLine = starLine;
+    adv.firstTry = firstTry;
+    if (o.app) saveBestStars(o.app, adv.level != null ? adv.level : 0, stars);
     var html = '';
     for (var s = 0; s < maxStars; s++) html += starSvg(s < stars);
     c.__stars.innerHTML = html;
@@ -1344,11 +1475,21 @@
       c.__bot.innerHTML = '';
       botPose(c.__bot, isFinal || stars >= maxStars ? 'proud' : 'cheer');
     }
-    c.__next.hidden = isFinal || typeof o.onNext !== 'function';
-    // One clear button: "Next level →". Replay shows only when there is no
-    // next level (the final card), so it never competes with Next. Level
-    // pills and Reset still let a child try a level again.
-    c.__replay.hidden = !c.__next.hidden;
+    c.__tip.textContent = starLine;
+    c.__tip.hidden = !starLine;
+    c.__tip.classList.toggle('is-top', stars >= maxStars);
+    c.__badge.hidden = !firstTry;
+    c.classList.toggle('has-first', firstTry);
+    // One clear button. "Next level →" on a normal card; on the final card
+    // "What's next →" back to the Games page (or the game's own next thing).
+    // Replay stays hidden so it never competes: level pills and Reset still
+    // let a child try a level again.
+    c.__next.hidden = !isFinal && typeof o.onNext !== 'function';
+    c.__next.textContent = isFinal ? (o.finalLabel || 'What\'s next →') : (o.nextLabel || 'Next level →');
+    if (isFinal && typeof o.onWhatsNext !== 'function') c.__next.setAttribute('data-href', gamesHref());
+    else c.__next.removeAttribute('data-href');
+    c.__next.setAttribute('data-tt-final', isFinal ? '1' : '0');
+    c.__replay.hidden = true;
     c.__replay.textContent = '↺ Play again';
     var auto = !isFinal && typeof o.onNext === 'function' && o.auto !== false && autoAdvanceAllowed();
     adv.open = true;
@@ -1384,7 +1525,10 @@
       open: !!adv.open, active: !!adv.active,
       remainingMs: adv.open ? Math.round(adv.active ? adv.remaining : 0) : 0,
       totalMs: adv.total, level: adv.level, nextLevel: adv.nextLevel,
-      isFinal: !!adv.isFinal, cancelled: !!adv.cancelled, advanced: !!adv.advanced
+      isFinal: !!adv.isFinal, cancelled: !!adv.cancelled, advanced: !!adv.advanced,
+      stars: adv.stars, starLine: adv.starLine || '', firstTry: !!adv.firstTry,
+      buttonLabel: adv.el ? adv.el.__next.textContent : '',
+      whatsNextHref: adv.el ? adv.el.__next.getAttribute('data-href') : null
     };
   }
 
@@ -1554,6 +1698,16 @@
     showWinAutoAdvance: showWinAutoAdvance,
     cancelAutoAdvance: cancelAutoAdvance,
     autoAdvanceState: advInfo,
+    // One star rule, next-star line, first-try runs, best stars (Cycle 4).
+    efficiencyStars: efficiencyStars,
+    nextStarLine: nextStarLine,
+    starSlack: STAR_SLACK,
+    levelVisit: levelVisit,
+    noteRun: noteRun,
+    tryState: tryInfo,
+    bestStars: bestStars,
+    saveBestStars: saveBestStars,
+    gamesHref: gamesHref,
     // "New block!" / "New rule!" explainer.
     mechanicState: function() {
       return current ? current.mechInfo() :
@@ -1573,4 +1727,6 @@
   };
   Object.defineProperty(api, 'current', {get: function() { return current; }});
   root.ThinkaTutorial = api;
+  // Node (level checks): the star rule without a page.
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : this);

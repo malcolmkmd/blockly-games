@@ -382,6 +382,7 @@
         TT.clearRunHighlights();
       }
       if (!shot) {
+        if (TT && TT.noteRun) TT.noteRun(false, 1);
         setBanner('Snap a cannon block into your plan first, then press Start Match.');
         TP.sfx('miss');
         if (TT && TT.showFailureNudge) {
@@ -433,10 +434,13 @@
           try { root.localStorage.setItem('pond-tutor1', extractWorkspaceCode()); } catch (e) {}
           if (root.ThinkaTutorial) root.ThinkaTutorial.win();
           var TTw = root.ThinkaTutorial;
+          if (TTw && TTw.noteRun) TTw.noteRun(true, 1);
           if (TTw && TTw.showWinAutoAdvance) {
             TTw.clearRunHighlights();
+            var e1 = effortFor();
             TTw.showWinAutoAdvance({
-              level: 1, nextLevel: 2, isFinal: false, stars: 3,
+              level: 1, nextLevel: 2, isFinal: false,
+              blocks: e1.used, par: e1.par, measure: e1.measure, app: 'botarena',
               cheer: 'Bullseye! You solved Level 1!',
               onNext: function() {
                 var params = new URLSearchParams(location.search);
@@ -447,6 +451,7 @@
           }
         } else {
           TP.sfx('miss');
+          if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(false, 1);
           setBanner('Close! The ring landed at x ' + Math.round(land.x) + ', y ' + Math.round(land.y) +
               '. Target Bot is at x 50, y 70: straight up ↑ (90°), 40 away.');
           var TTm = root.ThinkaTutorial;
@@ -481,6 +486,33 @@
       10: {player: {x: 10, y: 10, damage: 50}, foe: {name: 'Jumpy Bot', x: 40, y: 40, damage: 0, kind: 'jumpy'}}
     };
     var drillDef = tutor && !tourneyMode ? DRILLS[levelNum] || null : null;
+
+    /**
+     * One star rule (common/thinka-tutorial.js). Classic Pond Tutor has no
+     * par, so each target is a short worked solution: blocks on the block
+     * levels (odd), lines of code on the typed levels (even; lines that are
+     * only { } or else do not count). build/test_cycle4_stars.js runs each.
+     */
+    var ARENA_PAR = {1: 1, 2: 1, 3: 3, 4: 2, 5: 4, 6: 2, 7: 1, 8: 1, 9: 10, 10: 3};
+
+    function codeLines(src) {
+      return String(src || '').split('\n').filter(function(line) {
+        var t = line.replace(/\/\/.*$/, '').trim();
+        return t && !/^[{}\s;]*(else)?[{}\s;]*$/.test(t);
+      }).length;
+    }
+
+    function effortFor() {
+      var par = tutor && !tourneyMode ? ARENA_PAR[levelNum] || null : null;
+      if (!hasBlocklySvg) {
+        return {used: codeLines(root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : ''), par: par,
+          measure: {one: 'line', many: 'lines'}};
+      }
+      var b = root.ThinkaBlocklyBridge;
+      var n = 0;
+      try { n = b && b.blockCount ? b.blockCount() : 0; } catch (e) {}
+      return {used: n, par: par, measure: null};
+    }
     var drill = null;        // playback of the last Start Match
     var drillWon = false;
     var drillWait = 0;
@@ -781,6 +813,7 @@
         return;
       }
       drillWait = 0;
+      if (TT && TT.noteRun) TT.noteRun(res.outcome === 'win', levelNum);
       if (TT && TT.blockly && !textLevel && TT.blockly.tagProgram) TT.blockly.tagProgram();
       // Long matches play faster, so a run never drags on past ~6 seconds.
       drill = {res: res, idx: 0, per: Math.max(1, Math.ceil(res.frames.length / 360)), lastId: null, lastPd: -1, lastFd: -1};
@@ -833,9 +866,10 @@
         if (!TT || !TT.showWinAutoAdvance) return;
         TT.clearRunHighlights();
         var last = levelNum >= 10;
+        var eff = effortFor();
         TT.showWinAutoAdvance({
           level: levelNum, nextLevel: last ? null : levelNum + 1, isFinal: last,
-          stars: 3,
+          blocks: eff.used, par: eff.par, measure: eff.measure, app: 'botarena',
           cheer: last ? 'You finished Bot Arena Tutor! Your bot is ready for the arena.' : 'Tagged out! You solved Level ' + levelNum + '!',
           onNext: last ? null : function() { location.href = drillNextUrl(levelNum + 1); }
         });
@@ -1146,6 +1180,13 @@
       root.ThinkaBotArenaPhaser.current = {
         handle: handle,
         startMatch: initMatch,
+        // Test hook: the drill result for the child's code (no animation).
+        simulateDrill: function() {
+          if (!drillDef) return null;
+          var r = simulateDrill(drillDef);
+          var e = effortFor();
+          return {outcome: r.outcome, used: e.used, par: e.par};
+        },
         refreshJsPreview: refreshJsPreview,
         submitBot: function(name) {
           var res = submitBot(name || getSignedInStudentName(), extractWorkspaceCode());

@@ -505,6 +505,35 @@
     return b.type;
   }
 
+  /**
+   * One star rule (common/thinka-tutorial.js): what the child used against
+   * the level's worked solution. Pad levels count lit pads; code levels
+   * count blocks (blocks inside repeat / define / if count too).
+   */
+  function countBeatBlocks(list) {
+    var n = 0;
+    (list || []).forEach(function(b) {
+      n++;
+      if (b.body) n += countBeatBlocks(b.body);
+    });
+    return n;
+  }
+
+  function countPads(grid) {
+    var n = 0;
+    Object.keys(grid || {}).forEach(function(k) {
+      (grid[k] || []).forEach(function(v) { if (v) n++; });
+    });
+    return n;
+  }
+
+  function effortFor(lv, blocks, grid) {
+    if (lv.mode === 'grid') {
+      return {used: countPads(grid), par: countPads(cloneGrid(lv.solutionGrid, lv.steps)), measure: {one: 'pad', many: 'pads'}};
+    }
+    return {used: countBeatBlocks(blocks), par: countBeatBlocks(lv.solutionBlocks), measure: null};
+  }
+
   function verifyAllLevels() {
     return LEVELS.map(function(lv) {
       var grid = cloneGrid(lv.solutionGrid, lv.steps);
@@ -820,8 +849,10 @@
       return;
     }
     var last = idx >= LEVELS.length - 1;
+    var eff = effortFor(lv, state.blocks, state.grid);
     T.showWinAutoAdvance({
-      level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: 3,
+      level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+      blocks: eff.used, par: eff.par, measure: eff.measure, app: 'beatlab',
       cheer: last ? 'You beat every level! What a groove!' : 'Great groove! You solved Level ' + lv.id + '!',
       onNext: function() { selectLevel(idx + 1); }
     });
@@ -926,6 +957,7 @@
     state.mode = 'level';
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
+    if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     state.steps = lv.steps;
     state.bpm = lv.bpm;
     state.grid = cloneGrid(lv.startGrid, lv.steps);
@@ -1031,8 +1063,13 @@
     }
     var lv = LEVELS[state.levelIdx];
     var ok = !!lv.check(comp);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(ok, lv.id);
     if (ok) {
-      state.completed[lv.id] = 3;
+      // Best stars so far (one star rule), never lowered.
+      var eff = effortFor(lv, state.blocks, state.grid);
+      var T = root.ThinkaTutorial;
+      var earned = T && T.efficiencyStars ? T.efficiencyStars(eff.used, eff.par) : 3;
+      state.completed[lv.id] = Math.max(Number(state.completed[lv.id]) || 0, earned);
       saveProgress();
       renderDots();
       setFeedback('Great groove! Level ' + lv.id + ' done (' + lv.concept + ').', 'pass');

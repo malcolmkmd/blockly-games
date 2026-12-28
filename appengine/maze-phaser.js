@@ -868,7 +868,8 @@
       var blockCount = workspaceBlockCount();
       var par = activeLevelDef.parBlocks || 6;
       chipGoal.style.background = botState.won ? '#DAF5E6' : '#F2EADB';
-      chipStars.textContent = '2★ Stars ' + botState.starsGot + '/' + botState.totalStars;
+      // Collectibles are part of the trail; card stars come from blocks only (one star rule).
+      chipStars.textContent = '⭐ Collected ' + botState.starsGot + '/' + botState.totalStars;
       chipStars.style.background = (botState.totalStars === 0 || botState.starsGot >= botState.totalStars) && botState.won ? '#DAF5E6' : '#F2EADB';
       chipBudget.textContent = blockCount ? ('3★ ' + blockCount + ' of ' + par + ' blocks') : ('3★ Max ' + par + ' blocks');
       chipBudget.title = 'Use ' + par + ' blocks or fewer for the third star.';
@@ -1086,9 +1087,10 @@
         return 0;
       }
       botState.won = true;
-      var allStars = botState.totalStars === 0 || botState.starsGot >= botState.totalStars;
       var par = activeLevelDef.parBlocks || 6;
-      var stars = 1 + (allStars ? 1 : 0) + (allStars && blockCountUsed <= par ? 1 : 0);
+      // One star rule (common/thinka-tutorial.js): blocks used vs the level's target.
+      var TTs = root.ThinkaTutorial;
+      var stars = TTs && TTs.efficiencyStars ? TTs.efficiencyStars(blockCountUsed, par) : 3;
       botState.earnedStars = Math.max(botState.earnedStars, stars);
       if (activeLevelDef.level > 0) {
         starsMap[activeLevelDef.level] = Math.max(starsMap[activeLevelDef.level] || 0, stars);
@@ -1161,7 +1163,7 @@
         if (TT && TT.clearRunHighlights) {
           if (stars) {
             TT.clearRunHighlights();
-            showWinCard(lvNum, stars);
+            showWinCard(lvNum, stars, blockCountUsed);
           } else {
             if (TT.blockly) TT.blockly.highlight(null);
             TT.setRunningStep(null);
@@ -1216,22 +1218,31 @@
     }
 
     /** Rodocodo-style win card: stars, cheer, 2.8 s countdown to the next level. */
-    function showWinCard(lvNum, stars) {
+    function showWinCard(lvNum, stars, blockCountUsed) {
       var TT = root.ThinkaTutorial;
       if (!TT || !TT.showWinAutoAdvance) return;
       var custom = !(lvNum > 0);
       var lastMain = lvNum === 10;
       var lastBonus = lvNum === 15;
       var isFinal = custom || lastMain || lastBonus;
+      var preview = custom && activeLevelDef.id === 'custom-preview';
       TT.showWinAutoAdvance({
         level: custom ? null : lvNum,
         nextLevel: isFinal ? null : lvNum + 1,
         isFinal: isFinal,
         stars: stars,
+        blocks: blockCountUsed, par: activeLevelDef.parBlocks || 6,
+        // Level 10 ends the main trail: its one button opens the gold bonus
+        // levels. A Maze Maker test goes back to the maker. Level 15 and
+        // Play-Swap mazes: "What's next →" to the Games page.
+        finalLabel: lastMain ? 'Bonus levels →' : (preview ? 'Back to Maze Maker →' : null),
+        onWhatsNext: lastMain ? function() { selectLevel(11); } :
+          (preview ? function() { setMode('maker'); } : null),
         cheer: custom ? 'You solved this maze! Thinka Bot reached the flag.' :
           (lastMain ? 'You beat all 10 Maze Worlds levels!' :
             (lastBonus ? 'You beat every bonus level! Maze master!' : 'Awesome! You solved Level ' + lvNum + '!')),
-        finalNote: lastMain ? 'Try the gold ★ bonus levels next!' : null,
+        finalNote: lastMain ? 'Try the gold ★ bonus levels next!' :
+          (preview ? 'Your maze works! Change it or publish it.' : (lastBonus ? 'Every level done. Pick a new game next!' : null)),
         onNext: isFinal ? null : function() { selectLevel(lvNum + 1); }
       });
     }
@@ -1250,6 +1261,7 @@
       var stacks = [];
       try { stacks = bridge && bridge.program ? bridge.program() : []; } catch (e) { stacks = []; }
       if (!stacks || !stacks.length) {
+        if (TT && TT.noteRun) TT.noteRun(false, activeLevelDef.level);
         // Gentle jacaranda hint (never red!)
         document.getElementById('mwPrompt').textContent = 'Drag a Move Forward block into the white space on the right (or tap ⚡ Demo to watch Thinka Bot)!';
         TP.sfx('miss');
@@ -1366,6 +1378,7 @@
       if (stepsGuard >= 120 && !bumped && !atGoal()) looped = true;
       var totalBlocks = workspaceBlockCount();
       var won = atGoal();
+      if (TT && TT.noteRun) TT.noteRun(won, activeLevelDef.level);
       var run = {
         frames: frames,
         path: path,
@@ -1473,6 +1486,7 @@
       }
       var before = activeLevelDef.level;
       activeLevelDef = getLevelDef(levelNum);
+      if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(activeLevelDef.level);
       activeWorldId = activeLevelDef.world || activeWorldId;
       if (activeLevelDef.level !== before) {
         applyLevelBlocks(activeLevelDef.level, true);
@@ -1546,6 +1560,7 @@
         grid: cloneGrid(makerGrid)
       };
       applyLevelBlocks(0, false);
+      if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(0);
       setMode('play');
     });
 

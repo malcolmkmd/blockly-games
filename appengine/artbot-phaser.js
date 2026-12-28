@@ -297,6 +297,24 @@
    * The mission picture for each Turtle level, drawn the way Classic
    * Turtle's sample answers draw it (turtle/src/main.js answer()).
    */
+  /**
+   * Fewest-blocks target per level (one star rule, common/thinka-tutorial.js):
+   * the block count of Classic Turtle's own answer for that picture, built
+   * from this level's toolbox (answerOps below draws the same picture).
+   * build/test_cycle4_stars.js paints each one. Level 10 is free drawing:
+   * no target, so any picture earns 3 stars.
+   */
+  var ART_PAR = {1: 3, 2: 3, 3: 4, 4: 8, 5: 9, 6: 15, 7: 18, 8: 18, 9: 25};
+
+  function parFor(n) {
+    return ART_PAR[n] || null;
+  }
+
+  function blockCount() {
+    var b = root.ThinkaBlocklyBridge;
+    try { return b && b.blockCount ? b.blockCount() : 0; } catch (e) { return 0; }
+  }
+
   function answerOps(level) {
     var ops = [{t: 'color', c: '#14B8A6'}, {t: 'jump', x: 0, y: 0}];
     var x = 0, y = 0, heading = 0, pen = true;
@@ -616,9 +634,12 @@
         if (!TT || !TT.showWinAutoAdvance) return;
         TT.clearRunHighlights();
         var last = levelNum >= 10;
+        var par = parFor(levelNum);
         TT.showWinAutoAdvance({
           level: levelNum, nextLevel: last ? null : levelNum + 1, isFinal: last,
-          stars: 3,
+          blocks: blockCount(), par: par, app: 'artbot',
+          // Free drawing (Level 10) has no fewest-blocks target.
+          stars: par ? null : 3, starLine: par ? null : 'Your own picture, your own way. 3 stars!',
           cheer: last ? 'You finished every Art Bot mission!' : 'Masterpiece! You solved Level ' + levelNum + '!',
           onNext: last ? null : function() { location.href = nextLevelUrl(levelNum + 1); }
         });
@@ -771,6 +792,7 @@
       }
       var check = checkArt(levelNum, ops);
       if (levelNum === 1 && isSquare(ops)) check.pass = true;
+      if (TT && TT.noteRun) TT.noteRun(check.pass, levelNum);
       var units = 0;
       ops.forEach(function(op) { units += op.t === 'line' || op.t === 'jump' ? 1 : 0.45; });
       opQueue = ops;
@@ -931,6 +953,13 @@
         setSymmetry: setSymmetry,
         playTemplate: playTemplate,
         runBlockly: runBlocklyProgram,
+        // Test hook: is the child's drawing the mission picture (no animation)?
+        check: function() {
+          var ops = runBlocklyToOps(root.BlocklyInterface && root.BlocklyInterface.workspace);
+          var c = checkArt(levelNum, ops);
+          if (levelNum === 1 && isSquare(ops)) c.pass = true;
+          return {pass: !!c.pass, blocks: blockCount(), par: parFor(levelNum)};
+        },
         clear: clearCanvas,
         saveToShowcase: saveToShowcase,
         getState: function() {

@@ -414,7 +414,7 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: var(--sun) !imp
 .tt-nudge-tip { font-size: 14px; font-weight: 700; line-height: 1.2; color: var(--oops-ink); }
 .tt-nudge-tip[hidden] { display: none !important; }
 
-/* ---------- Win card: stars, cheer, countdown, Next level / Replay ---------- */
+/* ---------- Win card: stars, next-star line, First try!, countdown, one button ---------- */
 .tt-win {
   position: fixed; z-index: 8985; left: 0; top: 0; box-sizing: border-box;
   display: flex; align-items: center; gap: 12px; padding: 10px 12px;
@@ -445,7 +445,25 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: var(--sun) !imp
 .tt-win.is-narrow .tt-win-bot {
   position: absolute; left: 12px; top: -40px; width: 34px; height: 44px; margin: 0;
 }
+.tt-win-medal { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 0 0 auto; }
 .tt-win-stars { display: flex; gap: 1px; flex: 0 0 auto; }
+/* First try! sticker (Cycle 4): sunshine with a teal tick, separate from the stars. */
+.tt-win-first {
+  display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+  padding: 1px 7px 1px 3px; border-radius: 999px;
+  background: var(--sun-tint, #FFF1C9); border: 2px solid var(--sun, #FFC233);
+  box-shadow: 0 2px 0 rgba(226, 154, 18, 0.35);
+  color: var(--tide-deep, #0E7C70); font-size: 14px; font-weight: 900; line-height: 1.1; white-space: nowrap;
+  animation: tt-first-in 0.45s 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.tt-win-first[hidden] { display: none !important; }
+.tt-win-first-ico { flex: 0 0 auto; display: block; }
+.tt-win-first-ico circle { fill: var(--play, #14B8A6); }
+.tt-win-first-ico path { fill: none; stroke: #FFFFFF; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes tt-first-in {
+  from { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
 .tt-win-star path { fill: var(--paper-2); stroke: var(--line-soft); stroke-width: 1.6; stroke-linejoin: round; }
 .tt-win-star.is-on path { fill: var(--sun); stroke: #E29A12; }
 .tt-win-star.is-on { filter: drop-shadow(0 2px 0 rgba(226, 154, 18, 0.45)); }
@@ -457,11 +475,15 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: var(--sun) !imp
   70% { transform: scale(1.18) rotate(6deg); }
   100% { transform: none; }
 }
-.tt-win-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tt-win-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .tt-win-cheer {
   font-family: var(--f-display);
   font-size: 18px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em;
 }
+/* Next-star line: how to earn the next star (teal-ink proud line at 3 stars). */
+.tt-win-tip { font-size: 14px; font-weight: 800; line-height: 1.2; color: var(--ink); }
+.tt-win-tip[hidden] { display: none !important; }
+.tt-win-tip.is-top { color: var(--tide-deep, #0E7C70); }
 .tt-win-count { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tt-win-bar {
   flex: 1 1 auto; min-width: 50px; height: 10px; border-radius: 999px; overflow: hidden;
@@ -490,7 +512,7 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: var(--sun) !imp
 
 @media (prefers-reduced-motion: reduce) {
   .tt-pointer-hand, .tt-hint-hand, .tt-hint-hand-ico, .tt-spotlight, .tt-mech, .tt-nudge,
-  .is-running-step, .tt-win, .tt-win-star,
+  .is-running-step, .tt-win, .tt-win-star, .tt-win-first,
   g.is-running-step > .blocklyPath, g.tt-spotlight > .blocklyPath { animation: none !important; }
 }
 /* Blockly pages paint every button ember and 48px tall with !important

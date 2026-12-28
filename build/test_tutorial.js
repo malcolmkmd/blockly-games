@@ -28,7 +28,7 @@
  *
  * Pass 2 (guided flow, Rodocodo-style) adds, across Wave 3-4 and Classic:
  *   - auto-proceed: a win shows the card (stars, cheer, 2.8 s countdown bar,
- *     one "Next level" button; "Play again" on the final card only) and opens the next level by itself (Traffic Boss,
+ *     one "Next level" button; "What's next →" on the final card, Cycle 4) and opens the next level by itself (Traffic Boss,
  *     Maze Worlds, Sky Drone, Puzzle), keeping ?lang=; Replay / Reset / a level
  *     pill cancel it; ?autoadvance=0 shows the card with no timer; the final
  *     level celebrates without a countdown;
@@ -740,8 +740,8 @@ async function testAutoProceed(cdp, base) {
   assert.ok(!c.open && c.advanced, 'Traffic Boss: card closes after moving on ' + JSON.stringify(c));
   ok('Traffic Boss: Level 1 win shows stars + cheer + 2.8 s countdown, then opens Level 2 by itself');
 
-  // Replay (the handler behind the final card's "Play again"; hidden on
-  // other cards) cancels the timer and stays.
+  // Replay (an API handler; the button stays hidden since Cycle 4 so it never
+  // competes with the one button) cancels the timer and stays.
   await tbWin(cdp, 0);
   await chrome.evaluate(cdp, `document.querySelector('.tt-win [data-tt-action="replay"]').click()`);
   await chrome.sleep(3300);
@@ -764,8 +764,10 @@ async function testAutoProceed(cdp, base) {
   const last = await chrome.evaluate(cdp, 'ThinkaTrafficBoss.LEVELS.length - 1');
   await tbWin(cdp, last);
   c = await winCard(cdp);
-  assert.ok(c.open && c.isFinal && !c.active && !c.bar && !c.nextShown, 'Traffic Boss final level: celebration with no countdown ' + JSON.stringify(c));
-  assert.ok(c.replayShown && /Play again/.test(c.text), 'Traffic Boss final level: the one button is "Play again" ' + JSON.stringify(c));
+  assert.ok(c.open && c.isFinal && !c.active && !c.bar, 'Traffic Boss final level: celebration with no countdown ' + JSON.stringify(c));
+  // Cycle 4: the final card's one button is "What's next →" (to the Games page), not "Play again".
+  assert.ok(c.nextShown && !c.replayShown && /What's next →/.test(c.text) && c.whatsNextHref === 'games.html',
+      'Traffic Boss final level: the one button is "What\'s next →" to games.html ' + JSON.stringify(c));
   assert.ok(c.starsOn >= 1, 'Traffic Boss final level: stars on the card');
   await shot(cdp, 'guided-trafficboss-final.png');
   await chrome.sleep(3300);
@@ -836,7 +838,9 @@ async function testAutoProceed(cdp, base) {
   await mazeRun(cdp, MAZE_L10_WIN);
   await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 12000);
   c = await winCard(cdp);
-  assert.ok(c.open && c.isFinal && !c.active && !c.bar && !c.nextShown, 'Maze Worlds L10: final celebration without a countdown ' + JSON.stringify(c));
+  assert.ok(c.open && c.isFinal && !c.active && !c.bar, 'Maze Worlds L10: final celebration without a countdown ' + JSON.stringify(c));
+  // Cycle 4: the main trail's last card has one button to the gold bonus levels.
+  assert.ok(c.nextShown && !c.replayShown && /Bonus levels →/.test(c.text), 'Maze Worlds L10: one "Bonus levels →" button ' + JSON.stringify(c));
   assert.ok(c.starsOn >= 1 && c.sh <= c.ch, 'Maze Worlds L10: stars, zero scroll');
   await shot(cdp, 'guided-maze-final.png');
   await chrome.sleep(3300);
@@ -868,7 +872,8 @@ async function testAutoProceed(cdp, base) {
   await chrome.evaluate(cdp, 'ThinkaPuzzlePhaser.current.completeRound()');
   await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 5000);
   c = await winCard(cdp);
-  assert.ok(c.isFinal && !c.active && !c.nextShown, 'Puzzle round 5: final card, no countdown ' + JSON.stringify(c));
+  assert.ok(c.isFinal && !c.active && !c.bar, 'Puzzle round 5: final card, no countdown ' + JSON.stringify(c));
+  assert.ok(c.nextShown && !c.replayShown && /What's next →/.test(c.text), 'Puzzle round 5: one "What\'s next →" button ' + JSON.stringify(c));
   await chrome.sleep(3300);
   assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaPuzzlePhaser.current.getState().roundIdx'), 4, 'Puzzle round 5: stays on the last round');
   ok('Puzzle Warm-Up: round 1 win counts down into round 2; round 5 celebrates with no auto-advance');

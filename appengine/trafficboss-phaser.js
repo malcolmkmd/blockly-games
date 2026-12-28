@@ -891,7 +891,8 @@
 
   function saveProgress(id, bonus) {
     try {
-      localStorage.setItem('trafficboss' + id, bonus ? '2' : '1');
+      // Best so far: a later win with more blocks never lowers a '2' (bonus).
+      if (bonus || localStorage.getItem('trafficboss' + id) !== '2') localStorage.setItem('trafficboss' + id, bonus ? '2' : '1');
       var done = countDone();
       var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ? ('Grade ' + ThinkaClass.session.grade) : 'Grade 7';
       var name = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.name) ? ThinkaClass.session.name : 'City Planner';
@@ -956,6 +957,7 @@
     }
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
+    if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     state.blocks = deepClone(lv.starter || []);
     state.targetContainer = null;
     state.sim = createSim(lv);
@@ -1228,7 +1230,7 @@
         if (!res.pass || state.levelIdx !== idx) return;
         T.showWinAutoAdvance({
           level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
-          stars: res.bonus ? 3 : 2,
+          blocks: res.used, par: lv.par, app: 'trafficboss',
           cheer: last ? 'You beat every level! Joburg traffic is safe.' : 'Awesome! You solved Level ' + lv.id + '!',
           onNext: function() { selectLevel(idx + 1); }
         });
@@ -1303,11 +1305,13 @@
     var lv = LEVELS[state.levelIdx];
     if (!state.blocks || state.blocks.length === 0) {
       state.wobble = 1;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(false, lv.id);
       setFeedback('Add at least one block first, then press Run Traffic.', 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
       return;
     }
     var res = simulate(lv, state.blocks);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.sim = res.sim;
     if (res.pass) {
       state.wobble = 0;

@@ -12,6 +12,14 @@
     root.ThinkaBotFactory = factory(root);
   }
 }(typeof self !== 'undefined' ? self : this, function(win) {
+
+  // One star rule for every game (common/thinka-tutorial.js): fewest blocks
+  // against the level's target. Node level checks load the same file.
+  function starsFor(blocks, par) {
+    var T = (win && win.ThinkaTutorial) ||
+        (typeof require === 'function' ? require('./common/thinka-tutorial.js') : null);
+    return T && T.efficiencyStars ? T.efficiencyStars(blocks, par) : 3;
+  }
   var STAGE_W = 1366;
   var STAGE_H = 768;
 
@@ -328,7 +336,7 @@
     var pass = diffs.length === 0 && !ruleMissing;
     var stars = 0;
     if (pass) {
-      stars = blocks <= level.par ? 3 : blocks <= level.par + 2 ? 2 : 1;
+      stars = starsFor(blocks, level.par);
     }
     return {
       pass: pass,
@@ -677,7 +685,8 @@
       onDone: function() {
         if (!res.pass || game.freeBuild || game.levelIdx !== idx) return;
         T.showWinAutoAdvance({
-          level: lvl.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.stars,
+          level: lvl.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+          blocks: res.blocks, par: lvl.par, app: 'botfactory',
           cheer: last ? 'You beat every order! Top factory boss!' : 'Order matched! You solved Level ' + lvl.id + '!',
           onNext: function() { loadLevel(idx + 1, false); }
         });
@@ -752,6 +761,7 @@
       $('bfOrderText').textContent = 'Make your own bot! Run the belt, then save it to My Bots.';
     } else {
       var lvl = LEVELS[idx];
+      if (win.ThinkaTutorial && win.ThinkaTutorial.levelVisit) win.ThinkaTutorial.levelVisit(lvl.id);
       game.bots = lvl.inputs.map(function(b) { return Object.assign({}, b); });
       game.targets = lvl.targets.map(function(b) { return Object.assign({}, b); });
       game.program = lvl.preloaded ? JSON.parse(JSON.stringify(lvl.preloaded)) : [];
@@ -779,6 +789,7 @@
     }
     var lvl = LEVELS[game.levelIdx];
     var res = simulateLevel(lvl, game.program);
+    if (win.ThinkaTutorial && win.ThinkaTutorial.noteRun) win.ThinkaTutorial.noteRun(res.pass, lvl.id);
     game.bots = res.bots;
     game.diffs = res.diffs;
     game.armActive = res.trace.length ? res.trace[res.trace.length - 1].action : 'paint';

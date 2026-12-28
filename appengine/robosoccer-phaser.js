@@ -11,6 +11,20 @@
 (function(root) {
   'use strict';
 
+  // One star rule for every game (common/thinka-tutorial.js): fewest blocks
+  // against the level's target. Node level checks load the same file.
+  function starsFor(blocks, par) {
+    var T = (typeof window !== 'undefined' && window.ThinkaTutorial) ||
+        (typeof require === 'function' ? require('./common/thinka-tutorial.js') : null);
+    return T && T.efficiencyStars ? T.efficiencyStars(blocks, par) : 3;
+  }
+
+  // Fewest-blocks target: the level's par, but never below its own worked
+  // solution (some pars counted top-level blocks only), so 3 stars can be won.
+  function parFor(lv) {
+    return Math.max(lv.parBlocks || 0, countBlocks(lv.solution || [])) || 99;
+  }
+
   var PITCH = {
     W: 880, H: 660,
     left: 60, right: 820, top: 70, bottom: 590,
@@ -248,7 +262,7 @@
     }
     var pass = outcome === 'goal' && !ruleMissing;
     var blkCount = countBlocks(blocks);
-    var stars = pass ? (blkCount <= (level.parBlocks || 99) ? 3 : 2) : (outcome === 'box' ? 1 : 0);
+    var stars = pass ? starsFor(blkCount, parFor(level)) : (outcome === 'box' ? 1 : 0);
 
     return {
       pass: pass,
@@ -807,7 +821,8 @@
       onDone: function() {
         if (!res.pass || state.levelIdx !== idx) return;
         T.showWinAutoAdvance({
-          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.stars,
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+          blocks: res.blockCount, par: parFor(lv), app: 'robosoccer',
           cheer: last ? 'You beat every level! Champion striker!' : 'GOAL! You solved Level ' + lv.id + '!',
           onNext: function() { selectLevel(idx + 1); }
         });
@@ -869,6 +884,7 @@
     state.animTick = 0;
     state.showMissTrace = false;
     var lv = LEVELS[state.levelIdx];
+    if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     if ($('rsGradeBadge')) $('rsGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
     if ($('rsGoalTitle')) $('rsGoalTitle').textContent = 'Level ' + lv.id + ': ' + lv.title;
     if ($('rsGoalText')) $('rsGoalText').textContent = lv.goal;
@@ -888,6 +904,7 @@
     if (root.ThinkaSynth) root.ThinkaSynth.unlock();
     var lv = LEVELS[state.levelIdx];
     var sim = simulateLevel(lv, state.blocks);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(sim.pass, lv.id);
     state.sim = sim;
     state.animTick = 0;
     state.playing = true;

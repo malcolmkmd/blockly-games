@@ -392,7 +392,7 @@
       else if (missed > 0) reason = missed + (missed === 1 ? ' patch still needs care!' : ' patches still need care!') + ' Check your repeats and If blocks.';
       else reason = 'Add blocks and press Run Rover to tend the Karoo farm!';
     }
-    return { pass: pass, bonusStar: bonusStar, missed: missed, mistakes: mistakes, reason: reason, grid: grid, rover: rover, trace: trace, ran: ran, failAt: failAt };
+    return { pass: pass, bonusStar: bonusStar, blocks: blkCount, missed: missed, mistakes: mistakes, reason: reason, grid: grid, rover: rover, trace: trace, ran: ran, failAt: failAt };
   }
 
   function verifyAllLevels() {
@@ -449,7 +449,8 @@
 
   function saveProgress(id, bonus) {
     try {
-      localStorage.setItem('farmbot' + id, bonus ? '2' : '1');
+      // Best so far: a later win with more blocks never lowers a '2' (bonus).
+      if (bonus || localStorage.getItem('farmbot' + id) !== '2') localStorage.setItem('farmbot' + id, bonus ? '2' : '1');
       var done = countDone();
       var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ? ('Grade ' + ThinkaClass.session.grade) : 'Grade 4';
       var name = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.name) ? ThinkaClass.session.name : 'Farm Coder';
@@ -680,7 +681,8 @@
       onDone: function() {
         if (!res.pass || state.levelIdx !== idx) return;
         T.showWinAutoAdvance({
-          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonusStar ? 3 : 2,
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+          blocks: res.blocks, par: lv.par, app: 'farmbot',
           cheer: last ? 'You beat every level! The Karoo farm is happy.' : 'Lekker! You solved Level ' + lv.id + '!',
           onNext: function() { selectLevel(idx + 1); }
         });
@@ -768,6 +770,7 @@
     }
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
     var lv = LEVELS[state.levelIdx];
+    if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     state.blocks = deepClone(lv.starter || []);
     state.targetContainer = null;
     state.grid = lv.buildGrid();
@@ -786,6 +789,7 @@
   function runProgram() {
     var lv = LEVELS[state.levelIdx];
     var res = simulateLevel(lv, state.blocks);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.grid = res.grid;
     state.rover = res.rover;
     if (res.pass) {

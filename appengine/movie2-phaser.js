@@ -1199,8 +1199,14 @@
       failAt: nd ? nd.failAt : null, nudge: nd,
       onDone: function() {
         if (!res.pass || studio.freeStudio || studio.tier !== tier || studio.missionIdx !== idx) return;
+        var mission = list[idx];
         T.showWinAutoAdvance({
-          level: idx + 1, unit: 'Mission', nextLevel: last ? null : idx + 2, isFinal: last, stars: 3,
+          level: idx + 1, unit: 'Mission', nextLevel: last ? null : idx + 2, isFinal: last,
+          // One star rule: blocks in the movie vs the mission's worked solution.
+          blocks: studio.program.length, par: (mission.solution || []).length, app: 'movie2' + tier,
+          // The last mission's one button opens Free Studio (the game's own next step).
+          finalLabel: 'Free Studio →',
+          onWhatsNext: function() { selectMission(list.length, true); },
           cheer: last ? 'You finished every mission! Time for Free Studio.' : 'Awesome! Mission ' + (idx + 1) + ' done!',
           finalNote: 'Every mission done. Make your own movie in Free Studio!',
           onNext: function() { selectMission(idx + 1, false); }
@@ -1310,6 +1316,7 @@
     }
     studio.freeStudio = !!isFree;
     studio.missionIdx = idx;
+    if (win.ThinkaTutorial && win.ThinkaTutorial.levelVisit) win.ThinkaTutorial.levelVisit(isFree ? null : idx + 1);
     studio.playing = false;
     studio.time = 0;
     var kicker = $('m2GoalKicker');
@@ -1359,6 +1366,7 @@
       return {pass: true, free: true};
     }
     var res = checkMission(studio.tier, studio.missionIdx, studio.program);
+    if (win.ThinkaTutorial && win.ThinkaTutorial.noteRun) win.ThinkaTutorial.noteRun(res.pass, studio.missionIdx + 1);
     if (res.pass) {
       markCompleted(res.mission.id, studio.missionIdx);
       renderDots();

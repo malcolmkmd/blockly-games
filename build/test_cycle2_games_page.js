@@ -13,7 +13,7 @@
  *   - the offline packer copies games.html and games/ (no src/ folder);
  *   - no student Skip / "Not now" / "Maybe later" buttons; Arcade, Keys and
  *     Reboot result cards have no competing second button; the shared win
- *     card hides Replay unless it is the final card.
+ *     card hides Replay (Cycle 4: the final card's one button is "What's next →").
  *
  * Browser checks at 1366x768 on a static server (offline, every request
  * stays on the local server):
@@ -156,7 +156,8 @@ function sourceChecks() {
   }
   assert.ok(!/jobAgain/.test(read('appengine/reboot/main.js')), 'Reboot job card has one button');
   const tut = read('appengine/common/thinka-tutorial.js');
-  assert.ok(/c\.__replay\.hidden = !c\.__next\.hidden;/.test(tut), 'win card: Replay only when there is no Next');
+  // Cycle 4: the final card's one button is "What's next →", so Replay never shows.
+  assert.ok(/c\.__replay\.hidden = true;/.test(tut), 'win card: Replay never competes with the one button');
   ok('no Skip / Not now / Maybe later on student screens (' + student.length + ' files); Arcade, Keys, Reboot and the win card show one button');
 }
 
@@ -526,7 +527,7 @@ async function singleCtaChecks(cdp, base) {
   await chrome.sleep(200);
   assert.strictEqual(await chrome.evaluate(cdp, "getComputedStyle(document.getElementById('fbNextBtn')).visibility"), 'visible',
       'the panel Next button is back once the card closes');
-  ok('win card: one "Next level →" button (Replay only on the final card; the panel\'s duplicate Next steps aside), no Skip, zero scroll');
+  ok('win card: one "Next level →" button (no Replay; the panel\'s duplicate Next steps aside), no Skip, zero scroll');
 }
 
 async function main() {

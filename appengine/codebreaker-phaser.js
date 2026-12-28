@@ -475,7 +475,8 @@
 
   function saveProgress(id, bonus) {
     try {
-      localStorage.setItem('codebreaker' + id, bonus ? '2' : '1');
+      // Best so far: a later win with more blocks never lowers a '2' (bonus).
+      if (bonus || localStorage.getItem('codebreaker' + id) !== '2') localStorage.setItem('codebreaker' + id, bonus ? '2' : '1');
       var done = countDone();
       var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ? ('Grade ' + ThinkaClass.session.grade) : 'Grade 8';
       var name = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.name) ? ThinkaClass.session.name : 'Cyber Coder';
@@ -540,6 +541,7 @@
     }
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     var lv = LEVELS[state.levelIdx];
+    if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     state.blocks = deepClone(lv.starter || []);
     state.targetContainer = null;
     state.sim = createSim(lv);
@@ -771,7 +773,8 @@
       onDone: function() {
         if (!res.pass || state.levelIdx !== idx) return;
         T.showWinAutoAdvance({
-          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonus ? 3 : 2,
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+          blocks: res.used, par: lv.par, app: 'codebreaker',
           cheer: last ? 'You beat every level! The Master Vault is open.' : 'Awesome! You cracked Level ' + lv.id + '!',
           onNext: function() { selectLevel(idx + 1); }
         });
@@ -870,11 +873,13 @@
     var lv = LEVELS[state.levelIdx];
     if (!state.blocks || state.blocks.length === 0) {
       state.wobble = 1;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(false, lv.id);
       setFeedback('Add at least one block first, then press Crack Code.', 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
       return;
     }
     var res = simulate(lv, state.blocks);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.sim = res.sim;
     if (res.pass) {
       state.wobble = 0;

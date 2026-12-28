@@ -311,7 +311,7 @@
       else if (!sparkOk) reason = 'Add "Every 4th beat → Sparkle" to light up every 4th beat!';
     }
     return {
-      pass: pass, bonusStar: bonusStar, speed: speed, cleared: cleared,
+      pass: pass, bonusStar: bonusStar, blocks: blocks ? blocks.length : 0, speed: speed, cleared: cleared,
       bumps: bumps, sparkles: sparkles, repeatBonus: repeatBonus,
       reason: reason, events: events,
       firstBump: firstBump, speedOk: speedOk, sparkOk: sparkOk,
@@ -375,7 +375,8 @@
 
   function saveProgress(id, bonus) {
     try {
-      localStorage.setItem('rhythmrunner' + id, bonus ? '2' : '1');
+      // Best so far: a later win with more blocks never lowers a '2' (bonus).
+      if (bonus || localStorage.getItem('rhythmrunner' + id) !== '2') localStorage.setItem('rhythmrunner' + id, bonus ? '2' : '1');
       var done = countDone();
       var grade = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ? ('Grade ' + ThinkaClass.session.grade) : 'Grade 3';
       var name = (window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.name) ? ThinkaClass.session.name : 'Beat Runner';
@@ -553,7 +554,8 @@
     }
     var last = idx >= LEVELS.length - 1;
     T.showWinAutoAdvance({
-      level: lv.id, unit: 'Course', nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonusStar ? 3 : 2,
+      level: lv.id, unit: 'Course', nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+      blocks: res.blocks, par: lv.par, app: 'rhythmrunner',
       cheer: last ? 'You beat every course! Champion runner!' : 'Sharp! You cleared Course ' + lv.id + '!',
       onNext: function() { selectLevel(idx + 1); }
     });
@@ -640,6 +642,7 @@
     }
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
     var lv = LEVELS[state.levelIdx];
+    if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     state.blocks = deepClone(lv.starter || []);
     state.beatPos = 0;
     state.runnerPose = 'run';
@@ -662,6 +665,7 @@
     var lv = LEVELS[state.levelIdx];
     var runIdx = state.levelIdx;
     var res = simulateCourse(lv, state.blocks);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.lastResult = res;
     state.speed = res.speed;
     state.beatPos = 0;

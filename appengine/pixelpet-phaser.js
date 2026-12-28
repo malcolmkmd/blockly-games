@@ -320,7 +320,7 @@
     }
     var pass = !!(blocks && blocks.length > 0 && level.check(st, meta));
     var bonusStar = pass && blocks.length <= level.par;
-    return { pass: pass, bonusStar: bonusStar, finalStats: st, meta: meta, history: history, ran: meta.ran };
+    return { pass: pass, bonusStar: bonusStar, blocks: blocks ? blocks.length : 0, finalStats: st, meta: meta, history: history, ran: meta.ran };
   }
 
   function verifyAllLevels() {
@@ -388,7 +388,8 @@
 
   function saveLevelDone(id, bonus) {
     try {
-      localStorage.setItem('pixelpet' + id, bonus ? '2' : '1');
+      // Best so far: a later win with more blocks never lowers a '2' (bonus).
+      if (bonus || localStorage.getItem('pixelpet' + id) !== '2') localStorage.setItem('pixelpet' + id, bonus ? '2' : '1');
     } catch (e) {}
     saveReport();
   }
@@ -635,7 +636,8 @@
       onDone: function() {
         if (!res.pass || state.mode !== 'level' || state.levelIdx !== idx) return;
         T.showWinAutoAdvance({
-          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last, stars: res.bonusStar ? 3 : 2,
+          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+          blocks: res.blocks, par: lv.par, app: 'pixelpet',
           cheer: last ? 'You beat every level! You are a Master Pet Keeper.' : 'Awesome! You solved Level ' + lv.id + '!',
           onNext: function() { selectLevel(idx + 1); }
         });
@@ -747,6 +749,7 @@
     state.mode = 'level';
     state.levelIdx = clamp(idx, 0, LEVELS.length - 1);
     var lv = LEVELS[state.levelIdx];
+    if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     state.blocks = cloneBlocks(lv.starter || []);
     state.stats = Object.assign({}, lv.init);
     state.tick = 0;
@@ -803,6 +806,7 @@
 
     var lv = LEVELS[state.levelIdx];
     var res = simulateLevel(lv, state.blocks);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.stats = Object.assign({}, res.finalStats);
     state.tick = lv.ticks;
 

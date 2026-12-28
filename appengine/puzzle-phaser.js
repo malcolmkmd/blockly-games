@@ -482,6 +482,23 @@
       }
     }
 
+    /**
+     * One star rule (common/thinka-tutorial.js), counted in tries: the fewest
+     * is one try per piece (or question). Each wrong drop, and in the speed
+     * round each question left when the clock ends, is one more try.
+     */
+    function roundTries() {
+      var par = state.totalCount || 1;
+      var extra = (state.mistakes || 0) + Math.max(0, par - (state.matchedCount || 0));
+      return {blocks: par + extra, par: par};
+    }
+
+    function roundStars() {
+      var t = roundTries();
+      var TT = root.ThinkaTutorial;
+      return TT && TT.efficiencyStars ? TT.efficiencyStars(t.blocks, t.par) : 3;
+    }
+
     function showRoundCompleteBanner(scene, round, earnedStars, extraMsg) {
       progress = saveProgress(round.id, earnedStars, state.speedScore);
       state.completedRounds = Object.keys(progress.completed).length;
@@ -499,12 +516,15 @@
         var last = idx >= ROUNDS.length - 1;
         TT.clearRunHighlights();
         cheerBot(round.shortTitle + ' complete! ' + (extraMsg || 'Awesome matching!'));
+        var tr = roundTries();
         TT.showWinAutoAdvance({
           level: round.num, nextLevel: last ? null : ROUNDS[idx + 1].num, isFinal: last, unit: 'Round',
-          stars: earnedStars,
+          stars: earnedStars, blocks: tr.blocks, par: tr.par, measure: {one: 'try', many: 'tries'},
+          // No Run button here: First try! means every piece went in right the first time.
+          firstTry: tr.blocks <= tr.par,
           cheer: last ? 'You finished every warm-up round! ' + (extraMsg || '') :
             'Awesome! You finished Round ' + round.num + '!',
-          finalNote: last ? 'Every round done. Tap a round to play it again.' : null,
+          finalNote: last ? 'Every round done. Pick a new game next!' : null,
           onNext: last ? null : function() { buildRound(idx + 1); }
         });
         return;
@@ -596,7 +616,7 @@
         notifyHeader();
         if (state.matchedCount >= state.totalCount) {
           if (roundIdx === 0 && root.ThinkaTutorial) root.ThinkaTutorial.win();
-          var earned = state.mistakes === 0 ? 3 : (state.mistakes <= 2 ? 2 : 1);
+          var earned = roundStars();
           scene.time.delayedCall(320, function() {
             showRoundCompleteBanner(scene, ROUNDS[roundIdx], earned);
           });
@@ -664,7 +684,7 @@
         }
         notifyHeader();
         if (state.matchedCount >= state.totalCount) {
-          var earned = state.mistakes === 0 ? 3 : (state.mistakes <= 2 ? 2 : 1);
+          var earned = roundStars();
           scene.time.delayedCall(320, function() {
             showRoundCompleteBanner(scene, ROUNDS[roundIdx], earned, 'You know Inputs (Sensing) from Outputs (Acting)!');
           });
@@ -951,7 +971,7 @@
         if (!state.speedActive) return;
         state.speedActive = false;
         if (speedTimerEvent) { speedTimerEvent.remove(false); speedTimerEvent = null; }
-        var earned = state.speedScore >= 6 ? 3 : (state.speedScore >= 3 ? 2 : 1);
+        var earned = roundStars();
         showRoundCompleteBanner(scene, round, earned, 'Speed round: ' + state.speedScore + ' / ' + round.questions.length + ' right!');
       }
 

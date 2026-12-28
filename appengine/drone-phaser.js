@@ -247,6 +247,23 @@
     return LEVELS[Math.max(0, Math.min(LEVELS.length - 1, (n || 1) - 1))];
   }
 
+  /**
+   * Fewest-blocks target per level (one star rule, common/thinka-tutorial.js).
+   * Classic Bird has no par, so each is the block count of a short worked
+   * solution (the starting "if" block counts; the number inside an x / y
+   * check is its own block). build/test_cycle4_stars.js flies every one.
+   */
+  var DRONE_PAR = {1: 1, 2: 4, 3: 4, 4: 6, 5: 6, 6: 8, 7: 8, 8: 12, 9: 14, 10: 24};
+
+  function parFor(n) {
+    return DRONE_PAR[n] || null;
+  }
+
+  function blockCount() {
+    var b = root.ThinkaBlocklyBridge;
+    try { return b && b.blockCount ? b.blockCount() : 0; } catch (e) { return 0; }
+  }
+
   function isLevelCompleted(n) {
     try {
       if (root.localStorage.getItem('bird' + n)) return true;
@@ -1002,6 +1019,7 @@
       resetDrone();
       var ws = root.BlocklyInterface && root.BlocklyInterface.workspace;
       var sim = simulateFlight(ws, activeLevel);
+      if (TT && TT.noteRun) TT.noteRun(sim.outcome === 'win', levelNum);
       lastSim = sim;
       lastStepId = null;
       if (TT && TT.blockly && TT.blockly.tagProgram) TT.blockly.tagProgram();
@@ -1053,7 +1071,7 @@
         var last = levelNum >= LEVELS.length;
         TT.showWinAutoAdvance({
           level: levelNum, nextLevel: last ? null : levelNum + 1, isFinal: last,
-          stars: 3,
+          blocks: blockCount(), par: parFor(levelNum), app: 'drone',
           cheer: last ? 'You mastered all 10 Sky Drone rescues!' : 'Rescue complete! You solved Level ' + levelNum + '!',
           onNext: last ? null : function() { location.href = nextLevelUrl(levelNum + 1); }
         });
@@ -1206,6 +1224,11 @@
       root.ThinkaDronePhaser.current = {
         handle: handle,
         launch: launchDrone,
+        // Test hook: how the child's blocks would fly, without the animation.
+        simulate: function() {
+          var sim = simulateFlight(root.BlocklyInterface && root.BlocklyInterface.workspace, activeLevel);
+          return {outcome: sim.outcome, blocks: blockCount(), par: parFor(levelNum)};
+        },
         reset: resetDrone,
         setLandscape: setLandscape,
         refreshRadarZones: refreshRadarZones,

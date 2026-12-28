@@ -136,7 +136,7 @@
           '<div class="hud-xp">★ ' + xpTotal() + '</div>' +
           '<button type="button" class="tk-btn tk-btn--help" id="depotHelp">Need help</button>' +
           '<button type="button" class="tk-btn" id="depotMusic">Music off</button>' +
-          '<a class="tk-btn" href="index.html">← Home</a>' +
+          '<a class="tk-btn" href="games.html">← Games</a>' +
         '</header>' +
         '<main class="depot-main" id="depotMain"></main>' +
         '<div class="depot-bot" id="depotBot"></div>' +
@@ -354,9 +354,9 @@
         (result.stars >= 3 ? '★' : '') + '</div>' +
         '<p>Fixed with ' + result.hints + ' hint' + (result.hints === 1 ? '' : 's') +
         (result.rush ? '. Rush ribbon earned.' : '.') + '</p>' +
+        // One button forward. The job map still lets a child redo a job.
         '<button type="button" class="tk-btn tk-btn--go" id="jobNext">' +
-        (next ? 'Next job' : 'Back to the map') + '</button> ' +
-        '<button type="button" class="tk-btn" id="jobAgain">Try again</button></div></div>';
+        (next ? 'Next job' : 'Back to the map') + '</button></div></div>';
     $('jobNext').onclick = function() {
       if (job.id === '10.3') {
         certificate();
@@ -368,7 +368,6 @@
         map();
       }
     };
-    $('jobAgain').onclick = function() { startJob(job.id); };
     $('jobNext').focus();
   }
 
@@ -465,7 +464,7 @@
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<button type="button" id="repairToMap" class="tk-btn" style="padding:6px 12px;font-size:14px;">Job map</button>' +
-          '<a class="tk-btn" href="index.html" style="padding:6px 12px;font-size:14px;">← Home</a>' +
+          '<a class="tk-btn" href="games.html" style="padding:6px 12px;font-size:14px;">← Games</a>' +
         '</div>' +
       '</header>' +
       '<main id="repairStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';

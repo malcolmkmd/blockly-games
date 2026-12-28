@@ -207,7 +207,7 @@
         '</header>'
       : '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap;">← Home</a>' +
+            '<a href="games.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap;">← Games</a>' +
             '<span style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:18px;color:#241C35;white-space:nowrap;">🤖 Bot Arena' + (tutor ? ' Tutor' : '') + '</span>' +
             levelPills +
           '</div>' +

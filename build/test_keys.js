@@ -134,8 +134,9 @@ test('stars prefer accuracy, with a race speed bonus', () => {
 test('hub and Makefile register Keys as a first-class game', () => {
   const hub = fs.readFileSync(
       path.join(__dirname, '..', 'appengine', 'index', 'hub.js'), 'utf8');
+  // Game cards live on the Games page (games.html).
   const index = fs.readFileSync(
-      path.join(__dirname, '..', 'appengine', 'index.html'), 'utf8');
+      path.join(__dirname, '..', 'appengine', 'games.html'), 'utf8');
   const page = fs.readFileSync(
       path.join(__dirname, '..', 'appengine', 'keys.html'), 'utf8');
   assert.match(hub, /keys_lessons/);

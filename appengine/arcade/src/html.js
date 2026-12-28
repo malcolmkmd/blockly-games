@@ -65,7 +65,7 @@ Arcade.html.veldHeader_ = function(ij, zone) {
   ${levels}
   <div class="hub-tools">
     <a class="tk-btn" href="arcade.html">← Arcade</a>
-    <a class="tk-btn" href="index.html">← Home</a>
+    <a class="tk-btn" href="games.html">← Games</a>
   </div>
 </header>`;
 };

@@ -1236,7 +1236,7 @@
     document.body.innerHTML =
       '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#241C35;border-bottom:3px solid #FF5A1F;color:#FBF6EC;box-sizing:border-box;gap:10px;">' +
         '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">' +
-          '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:13px;padding:6px 12px;border-radius:10px;background:#FFC233;">← Home</a>' +
+          '<a href="games.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:13px;padding:6px 12px;border-radius:10px;background:#FFC233;">← Games</a>' +
           '<strong style="font-size:18px;color:#FBF6EC;">🧩 Puzzle Warm-Up</strong>' +
           playerChip +
         '</div>' +

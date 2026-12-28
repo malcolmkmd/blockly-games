@@ -82,16 +82,21 @@ test('each badge has its own illustrated icon', () => {
   assert.notStrictEqual(rewards.icon('first-lamp', true), rewards.icon('typing-speed', true));
 });
 
-test('hub groups lesson, practice and free play tiles', () => {
+test('hub shows the lesson and one Games link; the Games page groups the games', () => {
   const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
+  const games = fs.readFileSync(path.join(ROOT, 'appengine/games.html'), 'utf8');
   const js = fs.readFileSync(path.join(ROOT, 'appengine/index/hub.js'), 'utf8');
   assert.match(hub, /This week's lesson/);
   assert.match(hub, /id="hubTeacher"/);
   assert.match(hub, /id="teacherGate"/);
   assert.doesNotMatch(hub, /id="lessonHeading"/);
-  assert.match(hub, /Practice games/);
-  assert.match(hub, /Free play/);
-  assert.match(hub, /id="card-pond"/);
+  assert.doesNotMatch(hub, /Practice games|Free play|class="thinka-card/);
+  assert.match(hub, /id="homeGames"/);
+  for (const group of ['Clicks &amp; Keys', 'Logic &amp; Puzzles', 'Bots &amp; Loops', 'Create &amp; Code']) {
+    assert.ok(games.indexOf(group) !== -1, group);
+  }
+  assert.match(games, /id="card-pond-tutor"/);
+  assert.match(games, /id="card-pond-duck"/);
   assert.match(hub, /id="lessonDots"/);
   assert.doesNotMatch(js, /Start Class/);
   assert.match(js, /Not tried yet/);

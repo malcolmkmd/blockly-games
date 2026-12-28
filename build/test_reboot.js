@@ -80,8 +80,8 @@ test('progress keys match what the hub reads', () => {
   assert.match(read('appengine/live.js'), /clearStudentProgress\(\)/);
 });
 
-test('the hub links to the game and ships its art', () => {
-  const index = read('appengine/index.html');
+test('the Games page links to the game and ships its art', () => {
+  const index = read('appengine/games.html');
   assert.match(index, /href="reboot\.html"/);
   assert.match(read('appengine/index/art/reboot.svg'), /<svg/);
 });

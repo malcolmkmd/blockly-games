@@ -283,21 +283,6 @@ html[dir="RTL"] #pegmanButton>span {
 #dialog:has(#dialogExplain) {
   max-width: calc(100vw - 2em);
 }
-.mazeExplainSkip {
-  background: none;
-  border: none;
-  box-shadow: none;
-  color: var(--thinka-muted);
-  float: right;
-  font-size: 90%;
-  min-width: 0;
-  padding: 0 0.4em;
-}
-.mazeExplainSkip:hover {
-  background: none;
-  box-shadow: none;
-  color: var(--thinka-text-strong);
-}
 .mazeExplainTitle {
   font-size: 120%;
   padding: 0 0.2em 0.4em;
@@ -366,6 +351,28 @@ html[dir="RTL"] #pegmanButton>span {
 }
 .mazeExplainDotOn {
   background: #f9a825;
+}
+/* Page dots stay small dots on Thinka Blockly pages (common/thinka-blockly.css
+   paints every button as a big ember pill), so Next is the one clear button. */
+body.thinka-blocks button.mazeExplainDot {
+  flex: none;
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 2px solid var(--ink, #241C35) !important;
+  border-radius: 50% !important;
+  box-shadow: none;
+  background: var(--paper-2, #F2EADB) !important;
+}
+body.thinka-blocks button.mazeExplainDot.mazeExplainDotOn {
+  background: var(--sun, #FFC233) !important;
+}
+.mazeExplainNav #explainNext {
+  margin-left: auto;
+  min-width: 7em;
 }
 .mazeFakeBlock,
 .mazeFakeC {
@@ -448,9 +455,6 @@ html[dir="RTL"] #pegmanButton>span {
 .mazeExplainOpen:hover {
   background: #f5f5f5;
   box-shadow: none;
-}
-html[dir="RTL"] .mazeExplainSkip {
-  float: left;
 }
 html[dir="RTL"] .mazeExplainOpen {
   margin-left: 0;

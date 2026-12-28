@@ -11,8 +11,11 @@
  *   - no child-facing trap links: "Classic" / "Classics", ?phaser=0,
  *     ?classic=1, blockly.games, gallery.html, facilitator.html;
  *   - a link that says "Lessons" goes to lessons.html, never index.html;
- *   - game pages show a visible "← Home" link to index.html, and clicking it
- *     lands on index.html;
+ *   - game pages show a visible "← Games" link to games.html (the Games
+ *     page), and clicking it lands there; other child pages (Lessons, About,
+ *     Leaderboard, Bonus, Play-Swap, the Games page) show "← Home" to
+ *     index.html, and clicking it lands on index.html;
+ *   - a link that says "Games" goes to games.html;
  *   - teacher subpages (report, projector, leaderboard?from=live) link back
  *     to live.html;
  *   - no navigation link is clipped at 1366x768 (cut text, off-screen, or
@@ -194,12 +197,17 @@ for (let week = 1; week <= 8; week++) {
 }
 
 const HOME_SEL = "Array.prototype.some.call(document.querySelectorAll('a[href]'), function(a){ return /^\\s*←\\s*Home\\s*$/.test(a.textContent) && a.getBoundingClientRect().width > 0; })";
+const GAMES_SEL = "Array.prototype.some.call(document.querySelectorAll('a[href]'), function(a){ return /^\\s*←\\s*Games\\s*$/.test(a.textContent) && a.getBoundingClientRect().width > 0; })";
 
 const PAGES = [
   {name: 'Student Hub (locked)', url: '/index.html', setup: 'locked',
     ready: "document.body.getAttribute('data-hub') === 'locked' && document.querySelector('.mp-board')"},
   {name: 'Student Hub (unlocked)', url: '/index.html', setup: 'unlocked',
-    ready: "document.body.getAttribute('data-hub') && document.body.getAttribute('data-hub') !== 'locked' && document.getElementById('card-pond-duck').getBoundingClientRect().width > 0"},
+    ready: "document.body.getAttribute('data-hub') && document.body.getAttribute('data-hub') !== 'locked' && document.getElementById('homeGames').getAttribute('data-locked') === 'no'"},
+  {name: 'Games page (locked)', url: '/games.html', setup: 'locked', home: true,
+    ready: "document.body.getAttribute('data-hub') === 'locked' && !document.getElementById('hubLock').hidden"},
+  {name: 'Games page (unlocked)', url: '/games.html', setup: 'unlocked', home: true,
+    ready: "document.body.getAttribute('data-hub') && document.body.getAttribute('data-hub') !== 'locked' && document.getElementById('card-maze').getAttribute('data-state')"},
   {name: 'Lessons', url: '/lessons.html', ready: "document.querySelector('.lesson-back')", home: true},
   ...LESSON_PAGES,
   {name: 'Leaderboard', url: '/leaderboard.html', ready: "document.getElementById('boardBack')", home: true},
@@ -208,29 +216,29 @@ const PAGES = [
   {name: 'Bonus', url: '/bonus.html?week=2&band=foundation', home: true, ready: "document.getElementById('bonusPop')"},
   {name: 'Play-Swap', url: '/playswap.html', home: true, ready: "document.querySelector('.ps-back')"},
   {name: 'About', url: '/about.html', home: true, ready: "document.getElementById('aboutHome')"},
-  {name: 'Arcade hub', url: '/arcade.html', home: true, ready: "document.getElementById('arcadeHomeLink')"},
-  {name: 'Arcade active zone (Pop)', url: '/arcade.html?zone=pop&level=1', home: true, ready: HOME_SEL},
-  {name: 'Arcade zone (Drag)', url: '/arcade.html?zone=drag&level=1', home: true, ready: HOME_SEL},
-  {name: 'Keys (Meteor Type)', url: '/keys.html', home: true, ready: HOME_SEL},
-  {name: 'Keys (typing lessons)', url: '/keys.html?mode=lessons&level=1', home: true, ready: HOME_SEL},
-  {name: 'Reboot', url: '/reboot.html', home: true, ready: HOME_SEL},
-  {name: 'Race', url: '/race.html', home: true, ready: "document.querySelector('.race-home')"},
-  {name: 'Puzzle', url: '/puzzle.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Maze Worlds', url: '/maze.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Sky Drone (Bird)', url: '/bird.html?level=1', home: true, ready: HOME_SEL, game: true},
-  {name: 'Art Bot (Turtle)', url: '/turtle.html?level=1', home: true, ready: HOME_SEL, game: true},
-  {name: 'Bot Arena Tutor (Pond Tutor)', url: '/pond-tutor.html?level=1', home: true, ready: HOME_SEL, game: true},
-  {name: 'Bot Arena (Pond Duck)', url: '/pond-duck.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Movie 2.0', url: '/movie2.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Beat Lab', url: '/beatlab.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Bot Factory', url: '/botfactory.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Robo-Soccer', url: '/robosoccer.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Laser Vault', url: '/laservault.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Pixel Pet Lab', url: '/pixelpet.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Farm Bot', url: '/farmbot.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Rhythm Runner', url: '/rhythmrunner.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Traffic Boss', url: '/trafficboss.html', home: true, ready: HOME_SEL, game: true},
-  {name: 'Code Breaker', url: '/codebreaker.html', home: true, ready: HOME_SEL, game: true},
+  {name: 'Arcade hub', url: '/arcade.html', games: true, ready: "document.getElementById('arcadeHomeLink')"},
+  {name: 'Arcade active zone (Pop)', url: '/arcade.html?zone=pop&level=1', games: true, ready: GAMES_SEL},
+  {name: 'Arcade zone (Drag)', url: '/arcade.html?zone=drag&level=1', games: true, ready: GAMES_SEL},
+  {name: 'Keys (Meteor Type)', url: '/keys.html', games: true, ready: GAMES_SEL},
+  {name: 'Keys (typing lessons)', url: '/keys.html?mode=lessons&level=1', games: true, ready: GAMES_SEL},
+  {name: 'Reboot', url: '/reboot.html', games: true, ready: GAMES_SEL},
+  {name: 'Race', url: '/race.html', games: true, ready: "document.querySelector('.race-home')"},
+  {name: 'Puzzle', url: '/puzzle.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Maze Worlds', url: '/maze.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Sky Drone (Bird)', url: '/bird.html?level=1', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Art Bot (Turtle)', url: '/turtle.html?level=1', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Bot Arena Tutor (Pond Tutor)', url: '/pond-tutor.html?level=1', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Bot Arena (Pond Duck)', url: '/pond-duck.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Movie 2.0', url: '/movie2.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Beat Lab', url: '/beatlab.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Bot Factory', url: '/botfactory.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Robo-Soccer', url: '/robosoccer.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Laser Vault', url: '/laservault.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Pixel Pet Lab', url: '/pixelpet.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Farm Bot', url: '/farmbot.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Rhythm Runner', url: '/rhythmrunner.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Traffic Boss', url: '/trafficboss.html', games: true, ready: GAMES_SEL, game: true},
+  {name: 'Code Breaker', url: '/codebreaker.html', games: true, ready: GAMES_SEL, game: true},
   {name: 'Teacher Dashboard (gate)', url: '/live.html', setup: 'teacherOut', home: true,
     ready: "!document.getElementById('liveGate').hidden"},
   {name: 'Teacher Dashboard (open)', url: '/live.html', setup: 'teacherIn',
@@ -318,6 +326,9 @@ async function auditPage(cdp, port, base, events, page) {
     if (/^home$|^back to home$/i.test(label) && !/\/index\.html$/.test(link.abs.split('?')[0].split('#')[0])) {
       problems.push('"Home" link does not go to index.html: ' + where);
     }
+    if (/^games( →)?$/i.test(label) && !/\/games\.html$/.test(link.abs.split('?')[0].split('#')[0])) {
+      problems.push('"Games" link does not go to games.html: ' + where);
+    }
     if (link.clip) problems.push('clipped nav link ' + where + ' (' + link.clip + ')');
   }
   for (const text of inv.buttons) {
@@ -325,9 +336,11 @@ async function auditPage(cdp, port, base, events, page) {
   }
 
   let homeLink = null;
-  if (page.home) {
-    homeLink = inv.links.find((l) => /^←\s*Home$/.test(l.text) && /\/index\.html$/.test(l.abs.split('?')[0]));
-    if (!homeLink) problems.push('no visible "← Home" link to index.html');
+  const back = page.games ? {label: 'Games', file: 'games'} : (page.home ? {label: 'Home', file: 'index'} : null);
+  if (back) {
+    homeLink = inv.links.find((l) => new RegExp('^←\\s*' + back.label + '$').test(l.text) &&
+        new RegExp('/' + back.file + '\\.html$').test(l.abs.split('?')[0]));
+    if (!homeLink) problems.push('no visible "← ' + back.label + '" link to ' + back.file + '.html');
   }
   if (page.lessons) {
     const back = inv.links.find((l) => /^←\s*Lessons$/.test(l.text));
@@ -343,20 +356,20 @@ async function auditPage(cdp, port, base, events, page) {
 
   assert.deepStrictEqual(problems, [], page.name + ' (' + page.url + '):\n    ' + problems.join('\n    '));
 
-  // Click Home for real and make sure we land on the hub.
+  // Click the back link for real and make sure we land on the right page.
   if (homeLink) {
     events.errors.length = 0;
     await chrome.evaluate(cdp, `(function(){
       var a = Array.prototype.find.call(document.querySelectorAll('a[href]'), function(x){
-        return /^\\s*←\\s*Home\\s*$/.test(x.textContent) && x.getBoundingClientRect().width > 0;
+        return /^\\s*←\\s*${back.label}\\s*$/.test(x.textContent) && x.getBoundingClientRect().width > 0;
       });
       a.click();
       return 1;
     })()`);
-    await chrome.waitFor(cdp, "/\\/index\\.html$/.test(location.pathname) && document.readyState === 'complete'", 10000)
+    await chrome.waitFor(cdp, `/\\/${back.file}\\.html$/.test(location.pathname) && document.readyState === 'complete'`, 10000)
         .catch(async () => {
           const at = await chrome.evaluate(cdp, 'location.href');
-          throw new Error(page.name + ': clicking "← Home" landed on ' + at);
+          throw new Error(page.name + ': clicking "← ' + back.label + '" landed on ' + at);
         });
   }
   return inv;
@@ -431,8 +444,9 @@ async function hubChecks(cdp, base) {
     hiddenCard: !!document.getElementById('card-lessons'),
     teacher: document.getElementById('teacherGate').textContent.trim(),
     teacherHref: document.getElementById('teacherGate').getAttribute('href'),
-    duck: document.getElementById('card-pond-duck').textContent.trim(),
-    tutor: document.getElementById('card-pond-tutor').textContent.trim(),
+    games: document.getElementById('homeGames').getAttribute('href'),
+    gamesText: document.getElementById('homeGames').textContent.replace(/\\s+/g, ' ').trim(),
+    gameCards: document.querySelectorAll('.thinka-card, [id^="card-"]:not(#card-lessons)').length,
     passwords: document.querySelectorAll('input[type=password]').length,
     facilitator: /facilitator/i.test(document.body.innerText)
   })`);
@@ -444,13 +458,30 @@ async function hubChecks(cdp, base) {
   assert.strictEqual(hub.hiddenCard, true, '#card-lessons is still there for older scripts');
   assert.strictEqual(hub.teacher, 'Teacher');
   assert.strictEqual(hub.teacherHref, 'live.html');
-  assert.strictEqual(hub.duck, 'Battle Arena');
-  assert.strictEqual(hub.tutor, 'Learn');
+  assert.match(hub.games, /^games\.html/, 'Home has one link to the Games page');
+  assert.match(hub.gamesText, /Games →/);
+  assert.strictEqual(hub.gameCards, 0, 'no game cards are stacked under the lesson on Home');
   assert.strictEqual(hub.passwords, 0, 'no password fields (no autofill prompts)');
   assert.strictEqual(hub.facilitator, false);
   await chrome.evaluate(cdp, "document.getElementById('todayAllLessons').click();1");
   await chrome.waitFor(cdp, "/\\/lessons\\.html$/.test(location.pathname) && document.readyState === 'complete'", 8000);
-  ok('Hub: "View grade leaderboard" goes to leaderboard.html, "All lessons" lands on lessons.html, Bot Arena says Learn / Battle Arena, Teacher stays "Teacher"');
+  ok('Hub: "View grade leaderboard" goes to leaderboard.html, "All lessons" lands on lessons.html, one "Games →" link and no game cards, Teacher stays "Teacher"');
+
+  // Games page: Bot Arena School and Bot Arena are two cards, one action each.
+  await setup(cdp, base, 'unlocked');
+  await chrome.go(cdp, base + '/games.html?cat=bots');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open' && !document.getElementById('cat-bots').hidden", 10000);
+  const arena = await chrome.evaluate(cdp, `({
+    tutor: document.querySelector('#card-pond-tutor .thinka-card-name').textContent,
+    tutorHref: document.getElementById('card-pond-tutor').getAttribute('href'),
+    duck: document.querySelector('#card-pond-duck .thinka-card-name').textContent,
+    duckHref: document.getElementById('card-pond-duck').getAttribute('href')
+  })`);
+  assert.strictEqual(arena.tutor, 'Bot Arena School');
+  assert.match(arena.tutorHref, /^pond-tutor\.html/);
+  assert.strictEqual(arena.duck, 'Bot Arena');
+  assert.match(arena.duckHref, /^pond-duck\.html/);
+  ok('Games page: Bot Arena School (pond-tutor.html) and Bot Arena (pond-duck.html) are separate cards');
 
   // Bonus links stay relative after the page appends its query.
   await chrome.go(cdp, base + '/bonus.html?week=2&band=foundation');
@@ -495,6 +526,7 @@ async function main() {
       const inv = await auditPage(cdp, port, base, events, page);
       ok(page.name + ': ' + inv.links.length + ' visible links, all relative and live' +
           (page.home ? ', "← Home" lands on the hub' : '') +
+          (page.games ? ', "← Games" lands on the Games page' : '') +
           (page.lessons ? ', "← Lessons" goes to lessons.html' : '') +
           (page.teacher ? ', links back to the Teacher Dashboard' : ''));
     }

@@ -469,6 +469,7 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: #FFC233 !import
 }
 .tt-win-btn[hidden] { display: none !important; }
 .tt-win-btn--next { background: #1FA463; color: #FFFFFF; }
+.tt-win.is-final .tt-win-btn--replay { background: #FFC233; }
 .tt-win-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #241C35; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -491,8 +492,18 @@ body.thinka-blocks .tt-win button.tt-win-btn {
   border-radius: 11px !important; box-shadow: 0 3px 0 #241C35 !important; min-height: 40px !important;
 }
 body.thinka-blocks .tt-win button.tt-win-btn--next { background: #1FA463 !important; color: #FFFFFF !important; }
+body.thinka-blocks .tt-win.is-final button.tt-win-btn--replay { background: #FFC233 !important; }
 
 /* Blockly games + Puzzle: the card / nudge sits in the coach slot, inset
    like the strip beside it. */
 .tt-coach--inset ~ .tt-mech, .tt-coach--inset ~ .tt-nudge { margin: 8px 8px 0; }
 .tt-coach--bar ~ .tt-mech, .tt-coach--bar ~ .tt-nudge { margin: 8px 16px 0; }
+
+/* Single primary (Cycle 2): while the win card shows "Next level →", the
+   game panel's own Next button steps aside (its space stays, so nothing
+   jumps). It comes back as soon as the card closes. */
+body.tt-win-open #fbNextBtn, body.tt-win-open #cbNextBtn, body.tt-win-open #lvNextBtn,
+body.tt-win-open #rrNextBtn, body.tt-win-open #rsNextBtn, body.tt-win-open #ppNextBtn,
+body.tt-win-open #tbNextBtn {
+  visibility: hidden !important;
+}

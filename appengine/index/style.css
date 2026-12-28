@@ -752,3 +752,98 @@ body[data-catchup]:not([data-catchup=""]) #featuredKicker {
     grid-template-columns: 1fr;
   }
 }
+
+/* -------------------------------------------------------------------
+   Home: one Games link. The games have their own page (games.html);
+   this banner never competes with the lesson's Start button. */
+.home-games {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 8px 28px 12px;
+  padding: 14px 18px 14px 22px;
+  border: var(--stroke, 2.5px) solid var(--ink);
+  border-radius: var(--r-card, 16px);
+  background: var(--sky-tint) radial-gradient(rgba(36, 28, 53, 0.12) 1.6px, transparent 1.8px) 0 0 / 18px 18px;
+  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--t-quick, 120ms) var(--ease-out, ease-out);
+}
+
+.home-games:hover { transform: translateY(-1px); }
+.home-games:active { transform: translateY(var(--lift, 4px)); box-shadow: none; }
+.home-games:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+
+.home-games-art {
+  display: flex;
+  flex: none;
+}
+
+.home-games-art img {
+  width: 56px;
+  height: 56px;
+  margin-right: -10px;
+  padding: 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper-1);
+  box-sizing: border-box;
+  transform: rotate(-5deg);
+}
+
+.home-games-art img:nth-child(even) { transform: rotate(5deg) translateY(4px); }
+
+.home-games-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-left: 12px;
+}
+
+.home-games-copy strong {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.home-games-state {
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ink-2);
+}
+
+.home-games-lock {
+  display: none;
+  flex: none;
+}
+
+.home-games[data-locked="yes"] .home-games-lock {
+  display: inline-flex;
+}
+
+.home-games[data-locked="yes"] {
+  background-color: var(--paper-2);
+  border-style: dashed;
+}
+
+.home-games-go {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border: var(--stroke, 2.5px) solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--sun);
+  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
+  font-weight: 800;
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.home-games[data-locked="yes"] .home-games-go {
+  background: var(--paper-1);
+}

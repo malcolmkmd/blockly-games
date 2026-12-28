@@ -700,8 +700,9 @@ test('Clear data lives on the Teacher Dashboard only and removes the leaderboard
   assert.deepStrictEqual(Object.keys(data), ['thinkaTeacherPassword']);
 });
 
-test('Arcade is a first-class game in the hub and the build', () => {
-  const index = read('appengine/index.html');
+test('Arcade is a first-class game on the Games page and the build', () => {
+  // Game cards live on the Games page (games.html), not the home page.
+  const index = read('appengine/games.html');
   assert.match(index, /id="card-arcade"/);
   assert.match(index, /arcade\.html/);
   assert.match(index, /index\/art\/arcade\.svg/);

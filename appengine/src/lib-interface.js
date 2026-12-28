@@ -528,11 +528,10 @@ BlocklyInterface.saveToLocalStorage = function() {
 };
 
 /**
- * Go to the index page.
+ * Go back to the Games page (games are listed there, not on the home page).
  */
 BlocklyInterface.indexPage = function() {
-  window.location = (BlocklyGames.IS_HTML ? 'index.html' : './') +
-      '?lang=' + BlocklyGames.LANG;
+  window.location = 'games.html?lang=' + BlocklyGames.LANG;
 };
 
 /**

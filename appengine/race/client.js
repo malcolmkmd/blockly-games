@@ -345,10 +345,10 @@
         '</h2><ol>' + items + '</ol></section>';
   }
 
-  // The thinka. wordmark plus a plain "← Home" button on every race screen.
+  // The thinka. wordmark plus a plain "← Games" button on every race screen.
   function brandHtml(title) {
     return '<span class="race-brand"><a class="race-logo" href="index.html">thinka<span>.</span>' + title + '</a>' +
-        '<a class="race-home" href="index.html">← Home</a></span>';
+        '<a class="race-home" href="games.html">← Games</a></span>';
   }
 
   function setupHtml() {

@@ -132,7 +132,8 @@ async function testCodeBreaker(cdp, base) {
 }
 
 async function testHub(cdp, base) {
-  await chrome.go(cdp, base + '/index.html');
+  // Game cards live on the Games page (games.html), not the home page.
+  await chrome.go(cdp, base + '/games.html');
   await chrome.waitFor(cdp, '!!document.getElementById("card-trafficboss") && !!document.getElementById("card-codebreaker")', 10000);
   const hubCheck = await chrome.evaluate(cdp, '({tb: !!document.getElementById("card-trafficboss"), cb: !!document.getElementById("card-codebreaker")})');
   assert.ok(hubCheck.tb && hubCheck.cb, 'Hub should show Traffic Boss and Code Breaker cards');

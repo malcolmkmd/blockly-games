@@ -32,7 +32,7 @@
   </script>
   <script src="src/thinka.config.js?v=signal-paper"></script>
   <script src="common/teacher_code.js?v=no-autofill"></script>
-  <script src="index/hub.js?v=my-progress"></script>
+  <script src="index/hub.js?v=cycle2"></script>
 </head>
 <body class="thinka-hub" data-band="foundation" data-world="workshop">
 <div class="thinka-page">
@@ -78,208 +78,24 @@
   <span id="stars-lessons" hidden></span>
   <span id="progress-lessons" hidden></span>
 
-  <section class="hub-more" id="hubMore" aria-labelledby="hubMoreTitle">
-  <div class="hub-more-head">
-    <h2 class="shelf-title" id="hubMoreTitle">More games</h2>
-    <span class="hub-open-chip" id="hubOpenChip" hidden></span>
-    <a class="tk-btn tk-btn--ghost hub-board-link" id="hubBoardLink" href="leaderboard.html">Leaderboard</a>
-  </div>
-  <div class="hub-lock tk-card" id="hubLock" hidden>
-    <svg class="hub-lock-icon" viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="9" y="21" width="30" height="22" rx="5" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="3"/>
-      <path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="24" cy="31" r="3.5" fill="var(--ember)" stroke="var(--ink)" stroke-width="2"/>
-      <path d="M24 34.5v4" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>
-    <div class="hub-lock-copy">
-      <strong id="hubLockTitle">Lesson first</strong>
-      <span id="hubLockSub">Then the games open.</span>
-      <p class="hub-pass-msg" id="hubPassMsg" role="status"></p>
-    </div>
-    <div class="hub-lock-strip" aria-hidden="true">
-      <img src="index/art/arcade.svg" width="40" height="40" alt="">
-      <img src="index/art/keys.svg" width="40" height="40" alt="">
-      <img src="index/art/maze.svg" width="40" height="40" alt="">
-      <img src="index/art/reboot.svg" width="40" height="40" alt="">
-      <img src="index/art/race.svg" width="40" height="40" alt="">
-      <img src="index/art/puzzle.svg" width="40" height="40" alt="">
-      <img src="index/art/bird.svg" width="40" height="40" alt="">
-      <img src="index/art/turtle.svg" width="40" height="40" alt="">
-      <img src="index/art/movie.svg" width="40" height="40" alt="">
-      <img src="index/art/beatlab.svg" width="40" height="40" alt="">
-      <img src="index/art/robosoccer.svg" width="40" height="40" alt="">
-      <img src="index/art/laservault.svg" width="40" height="40" alt="">
-      <img src="index/art/pixelpet.svg" width="40" height="40" alt="">
-      <img src="index/art/farmbot.svg" width="40" height="40" alt="">
-      <img src="index/art/rhythmrunner.svg" width="40" height="40" alt="">
-      <img src="index/art/trafficboss.svg" width="40" height="40" alt="">
-      <img src="index/art/codebreaker.svg" width="40" height="40" alt="">
-      <img src="index/art/pond-duck.svg" width="40" height="40" alt="">
-    </div>
-    <div class="hub-pass">
-      <button type="button" class="tk-btn" id="hubPassOpen">Teacher pass</button>
-      <!-- A div, never a form, and a masked text box: no "Save password". -->
-      <div class="hub-pass-form" id="hubPassForm" role="dialog" aria-label="Teacher pass" hidden>
-        <label for="hubPassCode">Teacher code</label>
-        <input id="hubPassCode" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
-        <button type="button" class="tk-btn tk-btn--go" id="hubPassGo">Unlock</button>
-        <button type="button" class="tk-btn tk-btn--ghost" id="hubPassCancel">Cancel</button>
-      </div>
-    </div>
-  </div>
-  <div class="hub-games" id="hubGames">
-  <h2 class="shelf-title">Practice games</h2>
-  <main class="thinka-grid" id="thinkaPractice">
-    <a class="thinka-card thinka-card--arcade" id="card-arcade" href="arcade.html" data-app="arcade" data-blurb="Aim, drag and type.">
-      <img class="thinka-card-icon" src="index/art/arcade.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Arcade</span>
-      <span class="thinka-stars" id="stars-arcade"></span>
-      <span class="thinka-card-progress-bar" id="progress-arcade"></span>
-      <span class="thinka-card-progress-label" id="progress-label-arcade"></span>
-    </a>
-    <a class="thinka-card thinka-card--keys" id="card-keys" href="keys.html" data-app="keys" data-blurb="Type to learn.">
-      <img class="thinka-card-icon" src="index/art/keys.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Keys</span>
-      <span class="thinka-stars" id="stars-keys"></span>
-      <span class="thinka-card-progress-bar" id="progress-keys"></span>
-      <span class="thinka-card-progress-label" id="progress-label-keys"></span>
-    </a>
-    <a class="thinka-card thinka-card--maze" id="card-maze" href="maze.html" data-app="maze" data-blurb="Find the path.">
-      <img class="thinka-card-icon" src="index/art/maze.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Maze</span>
-      <span class="thinka-stars" id="stars-maze"></span>
-      <span class="thinka-card-progress-bar" id="progress-maze"></span>
-      <span class="thinka-card-progress-label" id="progress-label-maze"></span>
-    </a>
-    <a class="thinka-card thinka-card--reboot" id="card-reboot" href="reboot.html" data-app="reboot" data-blurb="Wake two old computers.">
-      <img class="thinka-card-icon" src="index/art/reboot.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Reboot</span>
-      <span class="thinka-stars" id="stars-reboot"></span>
-      <span class="thinka-card-progress-bar" id="progress-reboot"></span>
-      <span class="thinka-card-progress-label" id="progress-label-reboot"></span>
-    </a>
-  </main>
-
-  <h2 class="shelf-title">Free play</h2>
-  <main class="thinka-grid" id="thinkaGames">
-    <a class="thinka-card thinka-card--race" id="card-race" href="race.html" data-app="race" data-blurb="Race your class on the same Wi-Fi. Your Teacher starts the race.">
-      <img class="thinka-card-icon" src="index/art/race.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Race</span>
-      <span class="thinka-stars" id="stars-race"></span>
-      <span class="thinka-card-progress-bar" id="progress-race"></span>
-      <span class="thinka-card-progress-label" id="progress-label-race"></span>
-    </a>
-    <a class="thinka-card thinka-card--puzzle" id="card-puzzle" href="puzzle.html" data-app="puzzle" data-blurb="Snap the pieces.">
-      <img class="thinka-card-icon" src="index/art/puzzle.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Puzzle</span>
-      <span class="thinka-stars" id="stars-puzzle"></span>
-      <span class="thinka-card-progress-bar" id="progress-puzzle"></span>
-      <span class="thinka-card-progress-label" id="progress-label-puzzle"></span>
-    </a>
-    <a class="thinka-card thinka-card--bird" id="card-bird" href="bird.html" data-app="bird" data-blurb="Fly home.">
-      <img class="thinka-card-icon" src="index/art/bird.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Bird</span>
-      <span class="thinka-stars" id="stars-bird"></span>
-      <span class="thinka-card-progress-bar" id="progress-bird"></span>
-      <span class="thinka-card-progress-label" id="progress-label-bird"></span>
-    </a>
-    <a class="thinka-card thinka-card--turtle" id="card-turtle" href="turtle.html" data-app="turtle" data-blurb="Draw with loops.">
-      <img class="thinka-card-icon" src="index/art/turtle.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Turtle</span>
-      <span class="thinka-stars" id="stars-turtle"></span>
-      <span class="thinka-card-progress-bar" id="progress-turtle"></span>
-      <span class="thinka-card-progress-label" id="progress-label-turtle"></span>
-    </a>
-    <a class="thinka-card thinka-card--botfactory" id="card-botfactory" href="botfactory.html" data-app="botfactory" data-blurb="Code a conveyor-belt bot factory.">
-      <img class="thinka-card-icon" src="index/art/botfactory.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Bot Factory</span>
-      <span class="thinka-stars" id="stars-botfactory"></span>
-      <span class="thinka-card-progress-bar" id="progress-botfactory"></span>
-      <span class="thinka-card-progress-label" id="progress-label-botfactory"></span>
-    </a>
-    <a class="thinka-card thinka-card--movie" id="card-movie" href="movie2.html" data-app="movie" data-blurb="Make an animated movie.">
-      <img class="thinka-card-icon" src="index/art/movie.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Movie 2.0</span>
-      <span class="thinka-stars" id="stars-movie"></span>
-      <span class="thinka-card-progress-bar" id="progress-movie"></span>
-      <span class="thinka-card-progress-label" id="progress-label-movie"></span>
-    </a>
-    <a class="thinka-card thinka-card--music" id="card-music" href="beatlab.html" data-app="music" data-blurb="Code beats and grooves.">
-      <img class="thinka-card-icon" src="index/art/beatlab.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Beat Lab</span>
-      <span class="thinka-stars" id="stars-music"></span>
-      <span class="thinka-card-progress-bar" id="progress-music"></span>
-      <span class="thinka-card-progress-label" id="progress-label-music"></span>
-    </a>
-    <a class="thinka-card thinka-card--robosoccer" id="card-robosoccer" href="robosoccer.html" data-app="robosoccer" data-blurb="Code a striker bot to score.">
-      <img class="thinka-card-icon" src="index/art/robosoccer.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Robo-Soccer</span>
-      <span class="thinka-stars" id="stars-robosoccer"></span>
-      <span class="thinka-card-progress-bar" id="progress-robosoccer"></span>
-      <span class="thinka-card-progress-label" id="progress-label-robosoccer"></span>
-    </a>
-    <a class="thinka-card thinka-card--laservault" id="card-laservault" href="laservault.html" data-app="laservault" data-blurb="Aim laser beams to unlock vaults.">
-      <img class="thinka-card-icon" src="index/art/laservault.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Laser Vault</span>
-      <span class="thinka-stars" id="stars-laservault"></span>
-      <span class="thinka-card-progress-bar" id="progress-laservault"></span>
-      <span class="thinka-card-progress-label" id="progress-label-laservault"></span>
-    </a>
-    <a class="thinka-card thinka-card--pixelpet" id="card-pixelpet" href="pixelpet.html" data-app="pixelpet" data-blurb="Code care rules that keep your robot pet happy.">
-      <img class="thinka-card-icon" src="index/art/pixelpet.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Pixel Pet Lab</span>
-      <span class="thinka-stars" id="stars-pixelpet"></span>
-      <span class="thinka-card-progress-bar" id="progress-pixelpet"></span>
-      <span class="thinka-card-progress-label" id="progress-label-pixelpet"></span>
-    </a>
-    <a class="thinka-card thinka-card--farmbot" id="card-farmbot" href="farmbot.html" data-app="farmbot" data-blurb="Code a solar farm rover across Karoo fields.">
-      <img class="thinka-card-icon" src="index/art/farmbot.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Farm Bot</span>
-      <span class="thinka-stars" id="stars-farmbot"></span>
-      <span class="thinka-card-progress-bar" id="progress-farmbot"></span>
-      <span class="thinka-card-progress-label" id="progress-label-farmbot"></span>
-    </a>
-    <a class="thinka-card thinka-card--rhythmrunner" id="card-rhythmrunner" href="rhythmrunner.html" data-app="rhythmrunner" data-blurb="Run and dodge to the beat with your own rules.">
-      <img class="thinka-card-icon" src="index/art/rhythmrunner.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Rhythm Runner</span>
-      <span class="thinka-stars" id="stars-rhythmrunner"></span>
-      <span class="thinka-card-progress-bar" id="progress-rhythmrunner"></span>
-      <span class="thinka-card-progress-label" id="progress-label-rhythmrunner"></span>
-    </a>
-    <a class="thinka-card thinka-card--trafficboss" id="card-trafficboss" href="trafficboss.html" data-app="trafficboss" data-blurb="Code the traffic lights at a busy city crossing.">
-      <img class="thinka-card-icon" src="index/art/trafficboss.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Traffic Boss</span>
-      <span class="thinka-stars" id="stars-trafficboss"></span>
-      <span class="thinka-card-progress-bar" id="progress-trafficboss"></span>
-      <span class="thinka-card-progress-label" id="progress-label-trafficboss"></span>
-    </a>
-    <a class="thinka-card thinka-card--codebreaker" id="card-codebreaker" href="codebreaker.html" data-app="codebreaker" data-blurb="Crack secret number and letter codes to open vaults.">
-      <img class="thinka-card-icon" src="index/art/codebreaker.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Code Breaker</span>
-      <span class="thinka-stars" id="stars-codebreaker"></span>
-      <span class="thinka-card-progress-bar" id="progress-codebreaker"></span>
-      <span class="thinka-card-progress-label" id="progress-label-codebreaker"></span>
-    </a>
-    <article class="thinka-card thinka-card--pond" id="card-pond">
-      <img class="thinka-card-icon" src="index/art/pond-duck.svg" width="72" height="72" alt="">
-      <span class="thinka-card-name">Bot Arena</span>
-      <span class="pond-modes">
-        <a id="card-pond-tutor" href="pond-tutor.html" data-app="pond-tutor">Learn</a>
-        <a id="card-pond-duck" href="pond-duck.html" data-app="pond-duck">Battle Arena</a>
-      </span>
-      <span class="thinka-stars" id="stars-pond"></span>
-      <span class="thinka-card-progress-bar" id="progress-pond"></span>
-      <span class="thinka-card-progress-label" id="progress-label-pond"></span>
-      <span id="stars-pond-tutor" hidden></span>
-      <span id="progress-pond-tutor" hidden></span>
-      <span id="progress-label-pond-tutor" hidden></span>
-      <span id="stars-pond-duck" hidden></span>
-      <span id="progress-pond-duck" hidden></span>
-      <span id="progress-label-pond-duck" hidden></span>
-    </article>
-  </main>
-  </div>
-  </section>
+  <!-- Games live on their own page (games.html). Home keeps one link. -->
+  <a class="home-games" id="homeGames" href="games.html" data-locked="no">
+    <span class="home-games-art" aria-hidden="true">
+      <img src="index/art/arcade.svg" width="56" height="56" alt="">
+      <img src="index/art/maze.svg" width="56" height="56" alt="">
+      <img src="index/art/robosoccer.svg" width="56" height="56" alt="">
+      <img src="index/art/beatlab.svg" width="56" height="56" alt="">
+      <img src="index/art/laservault.svg" width="56" height="56" alt="">
+    </span>
+    <span class="home-games-copy">
+      <strong>Games</strong>
+      <span class="home-games-state" id="homeGamesState">20 games in 4 groups</span>
+    </span>
+    <span class="home-games-lock" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34"><rect x="9" y="21" width="30" height="22" rx="5" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="3"/><path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="31" r="3.5" fill="var(--ember)" stroke="var(--ink)" stroke-width="2"/></svg>
+    </span>
+    <span class="home-games-go">Games →</span>
+  </a>
 
   <footer class="thinka-foot">
     <p class="thinka-foot-meta">Thinka.org.za

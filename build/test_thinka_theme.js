@@ -90,9 +90,12 @@ test('hub markup is a static game menu with featured play path', () => {
   assert.match(html, /thinka-stars/);
   assert.doesNotMatch(html, /title\.svg/);
   const index = read('appengine/index.html');
+  // Game cards live on the Games page (games.html); Home links to it once.
+  const games = read('appengine/games.html');
   assert.match(index, /Thinka Games/);
-  assert.match(index, /thinka-card--keys/);
-  assert.match(index, /thinka-card--maze/);
+  assert.match(games, /thinka-card--keys/);
+  assert.match(games, /thinka-card--maze/);
+  assert.match(index, /id="homeGames" href="games\.html"/);
   assert.match(index, /thinkaFeatured|thinkaToday|Start Today/);
   assert.match(index, /index\/hub\.js/);
   assert.doesNotMatch(index, /boot\.js/);

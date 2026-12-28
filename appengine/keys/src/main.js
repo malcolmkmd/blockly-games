@@ -96,7 +96,7 @@ function initMeteorType_() {
         '<a href="' + modeUrl('lessons', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Typing lessons</a>' +
         '<a href="' + modeUrl('race', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Race</a>' +
         '<a href="' + modeUrl('code', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Code</a>' +
-        '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 14px;border-radius:10px;background:#FFC233;">← Home</a>' +
+        '<a href="games.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 14px;border-radius:10px;background:#FFC233;">← Games</a>' +
       '</nav>' +
     '</header>' +
     '<main id="meteorStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
@@ -153,7 +153,7 @@ function initPlay(mode) {
   }
 
   const modesHtml = `<a class="keys-modes-link" id="keysModesLink" href="${modeUrl('')}">Modes</a>` +
-      `<a class="keys-modes-link" id="keysHomeLink" href="${BlocklyGames.IS_HTML ? 'index.html' : './'}?lang=${BlocklyGames.LANG}">← Home</a>`;
+      `<a class="keys-modes-link" id="keysHomeLink" href="games.html?lang=${BlocklyGames.LANG}">← Games</a>`;
   document.body.innerHTML = Keys.html.play(
       {
         lang: BlocklyGames.LANG,
@@ -630,17 +630,15 @@ function finishLevel() {
     title: hasNext ? 'Nice typing!' : 'Mode complete!',
     copy: copy,
     stars: stars,
+    // One button: on to the next level. The level list is still there to
+    // try a level again.
     primary: hasNext ? 'Next' : 'Modes',
-    secondary: 'Try again',
     onPrimary: function() {
       if (hasNext) {
         window.location = modeUrl(Keys.mode.id, next);
       } else {
         window.location = modeUrl('');
       }
-    },
-    onSecondary: function() {
-      window.location = modeUrl(Keys.mode.id, BlocklyGames.LEVEL);
     },
   });
 }

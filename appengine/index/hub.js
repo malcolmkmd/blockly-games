@@ -192,7 +192,8 @@
     var lit = done ? Math.max(1, Math.floor(done / total * slots)) : 0;
     for (var i = 0; i < slots; i++) {
       var star = document.createElement('i');
-      if (i < done) {
+      // Light the share of levels done (10 levels of 59 is 2 of 10 stars).
+      if (i < lit) {
         star.className = 'is-lit';
       }
       el.appendChild(star);
@@ -305,14 +306,19 @@
           }
         }
       }
+      var games = card && card.classList.contains('gm-card');
       if (label) {
-        label.textContent = done ? (done + (done === 1 ? ' star' : ' stars')) : 'Not tried yet';
+        label.textContent = games ? cardLabel(app, done, denom) :
+            (done ? (done + (done === 1 ? ' star' : ' stars')) : 'Not tried yet');
       }
       if (card) {
         card.href = withLang(card.getAttribute('href') || (app + '.html'));
         if (done === 0) {
           card.classList.add('thinka-card--fresh');
         }
+      }
+      if (games) {
+        paintCta(app, card, done, denom);
       }
       renderStars('stars-' + app, done, denom);
     }
@@ -334,6 +340,47 @@
     // "Clear data" is not on any student screen. It lives on the Teacher
     // Dashboard (live.html), behind the teacher code.
     return any;
+  }
+
+  /** Race keeps no levels, only how many races a child ran. */
+  function raceCount() {
+    try {
+      return Math.max(0, Number((JSON.parse(window.localStorage.getItem('thinkaGame_race') || '{}') || {}).races) || 0);
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  /** Games page card label: "3 of 12 levels", or "Not tried yet". */
+  function cardLabel(app, done, denom) {
+    if (app === 'race') {
+      var races = raceCount();
+      return races ? races + (races === 1 ? ' race' : ' races') : 'Not tried yet';
+    }
+    if (!done) {
+      return 'Not tried yet';
+    }
+    if (done >= denom) {
+      return denom === 1 ? 'Done' : 'All ' + denom + ' levels done';
+    }
+    return done + ' of ' + denom + ' levels';
+  }
+
+  /**
+   * Games page: each card has one action. Start (never played), Continue
+   * (part way) or Play again (every level done).
+   */
+  function paintCta(app, card, done, denom) {
+    var cta = $('cta-' + app);
+    var started = app === 'race' ? raceCount() > 0 : done > 0;
+    var finished = app === 'race' ? started : (denom > 0 && done >= denom);
+    var state = finished ? 'done' : (started ? 'going' : 'fresh');
+    card.setAttribute('data-state', state);
+    card.setAttribute('data-done', String(done));
+    card.setAttribute('data-total', String(denom));
+    if (cta) {
+      cta.textContent = state === 'done' ? 'Play again' : (state === 'going' ? 'Continue' : 'Start');
+    }
   }
 
   function lessonBand() {
@@ -708,6 +755,9 @@
     if (play) {
       play.href = lessonHref(week, band, behind ? now : 0);
     }
+    if ($('gamesLessonGo')) {
+      $('gamesLessonGo').setAttribute('href', lessonHref(week, band, behind ? now : 0));
+    }
     if (key !== lastToday) {
       // Repaint the picture only when the week or world changes.
       lastToday = key;
@@ -1004,10 +1054,38 @@
           (band === 'intermediate' ? 'Then all the games open.' :
             'Then the practice games and free play open.');
     }
+    paintGamesLinks(locked);
     if (!locked) {
       closePassForm();
     }
     return reason;
+  }
+
+  /**
+   * Home: the one Games link says whether the games are open yet.
+   * Games page (locked): "Go to this week's lesson" opens the lesson.
+   */
+  function paintGamesLinks(locked) {
+    var home = $('homeGames');
+    var state = $('homeGamesState');
+    var lessonGo = $('gamesLessonGo');
+    if (home) {
+      home.setAttribute('data-locked', locked ? 'yes' : 'no');
+      home.setAttribute('href', withLang('games.html'));
+    }
+    if (state) {
+      state.textContent = locked ? 'Open after this week\'s lesson' : '20 games in 4 groups';
+    }
+    if (lessonGo) {
+      lessonGo.setAttribute('href', playHref());
+    }
+  }
+
+  /** The lesson a child should play now (catch-up first). */
+  function playHref() {
+    var now = currentWeek();
+    var behind = catchUpWeek();
+    return lessonHref(behind || now, lessonBand(), behind ? now : 0);
   }
 
   function openPassForm() {
@@ -1157,6 +1235,8 @@
 
   window.ThinkaHub = {
     catchUpWeek: catchUpWeek,
+    lockReason: lockReason,
+    playHref: playHref,
     paintMyProgress: paintMyProgress,
     progressData: progressData
   };

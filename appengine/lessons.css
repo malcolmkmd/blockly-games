@@ -40,6 +40,27 @@
   align-items: center;
 }
 
+/* One link to the Games page (games are not listed under the lessons). */
+.lesson-games {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 2.5px solid #241C35;
+  border-radius: 999px;
+  background: #FFC233;
+  box-shadow: 0 3px 0 #241C35;
+  color: #241C35;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lesson-games:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
 .lesson-wrap {
   width: min(1100px, calc(100% - 28px));
   margin: 0 auto 48px;

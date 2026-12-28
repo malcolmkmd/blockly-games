@@ -140,7 +140,8 @@ async function testLaserVault(cdp, base) {
 }
 
 async function testHubAndLive(cdp, base) {
-  await chrome.go(cdp, base + '/index.html');
+  // Game cards live on the Games page (games.html), not the home page.
+  await chrome.go(cdp, base + '/games.html');
   await chrome.sleep(250);
   const hubCheck = await chrome.evaluate(cdp, '({musicHref: document.getElementById("card-music") && document.getElementById("card-music").getAttribute("href"), rs: !!document.getElementById("card-robosoccer"), lv: !!document.getElementById("card-laservault")})');
   assert.ok(hubCheck.musicHref && hubCheck.musicHref.startsWith('beatlab.html'), 'Hub music card should launch beatlab.html');

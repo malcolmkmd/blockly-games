@@ -1173,7 +1173,7 @@
     };
   }
 
-  /* ---------- Win card: stars, cheer, 2.8 s countdown, Next level / Replay ---------- */
+  /* ---------- Win card: stars, cheer, 2.8 s countdown, one button (Next level; Play again on the final card) ---------- */
 
   var adv = {el: null, open: false, active: false, timer: null, start: 0, total: 2800, remaining: 0,
     level: null, nextLevel: null, isFinal: false, cancelled: false, advanced: false, opts: null, sig: null};
@@ -1281,6 +1281,7 @@
     adv.active = false;
     adv.open = false;
     if (adv.el) adv.el.hidden = true;
+    if (doc && doc.body) doc.body.classList.remove('tt-win-open');
   }
 
   function pauseAdv() {
@@ -1344,10 +1345,18 @@
       botPose(c.__bot, isFinal || stars >= maxStars ? 'proud' : 'cheer');
     }
     c.__next.hidden = isFinal || typeof o.onNext !== 'function';
+    // One clear button: "Next level →". Replay shows only when there is no
+    // next level (the final card), so it never competes with Next. Level
+    // pills and Reset still let a child try a level again.
+    c.__replay.hidden = !c.__next.hidden;
+    c.__replay.textContent = '↺ Play again';
     var auto = !isFinal && typeof o.onNext === 'function' && o.auto !== false && autoAdvanceAllowed();
     adv.open = true;
     adv.active = auto;
     c.hidden = false;
+    // The card is the one "Next level" button: game panels hide their own
+    // duplicate Next button while it is open (thinka-tutorial.css).
+    doc.body.classList.add('tt-win-open');
     if (auto) {
       c.__bar.hidden = false;
       c.__fill.style.width = '0%';

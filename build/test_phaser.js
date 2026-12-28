@@ -829,13 +829,13 @@ async function canvasSurvivalAndHub(cdp, base) {
   await chrome.screenshot(cdp, path.join(SHOTS, 'v12-robo-soccer.png'));
   ok('Robo-Soccer survives >8.6s boot timer with live canvas');
 
-  // 3. Index Free Play cards: zero text overlap & zero right-edge clipping (Grade 6 shows all Wave 3/4 cards)
-  await chrome.go(cdp, base + '/index.html');
-  await chrome.waitFor(cdp, "document.getElementById('hubMore') !== null", 8000);
+  // 3. Games page cards (games.html): zero text overlap & zero right-edge clipping in every group (Grade 6)
+  await chrome.go(cdp, base + '/games.html');
+  await chrome.waitFor(cdp, "document.getElementById('hubGames') !== null", 8000);
   await chrome.evaluate(cdp, "localStorage.setItem('thinka_grade', '6'); for (var w=1;w<=8;w++) localStorage.setItem('thinkaHubPass_t1w'+w, '1');");
-  await chrome.go(cdp, base + '/index.html');
+  await chrome.go(cdp, base + '/games.html');
   await dismissSignInIfShown(cdp);
-  await chrome.waitFor(cdp, "document.getElementById('hubMore') !== null", 8000);
+  await chrome.waitFor(cdp, "document.getElementById('hubGames') !== null", 8000);
   const locked = await chrome.evaluate(cdp, "document.getElementById('hubGames').hidden");
   if (locked) {
     await chrome.evaluate(cdp, "document.getElementById('hubPassOpen').scrollIntoView({block: 'center'})");
@@ -846,34 +846,38 @@ async function canvasSurvivalAndHub(cdp, base) {
     await chrome.click(cdp, '#hubPassGo');
     await chrome.waitFor(cdp, "!document.getElementById('hubGames').hidden", 6000);
   }
-  await chrome.evaluate(cdp, "document.getElementById('hubGames').scrollIntoView({block: 'start'})");
   await new Promise((r) => setTimeout(r, 300));
   const hubCheck = await chrome.evaluate(cdp, `(function(){
-    var cards = Array.prototype.slice.call(document.querySelectorAll('#hubGames .thinka-card')).filter(function(el){
-      return !el.hidden && el.offsetWidth > 0;
-    });
+    var cards = [];
     var overlaps = [];
     var clipped = [];
+    var scrollH = 0;
+    // One group on screen at a time: walk every group pill.
+    window.ThinkaGames.CATS.forEach(function(cat) {
+      window.ThinkaGames.show(cat, false);
+      scrollH = Math.max(scrollH, document.documentElement.scrollHeight);
+      Array.prototype.forEach.call(document.querySelectorAll('#cat-' + cat + ' .thinka-card'), function(el) {
+        if (el.offsetWidth > 0) cards.push({el: el, r: el.getBoundingClientRect(),
+          n: el.querySelector('.thinka-card-name').getBoundingClientRect(),
+          p: el.querySelector('.thinka-card-progress-label').getBoundingClientRect()});
+      });
+    });
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i];
-      var cr = c.getBoundingClientRect();
-      if (cr.right > window.innerWidth + 1) clipped.push(c.id + ':' + Math.round(cr.right));
-      var name = c.querySelector('.thinka-card-name');
-      var prog = c.querySelector('.thinka-card-progress-label');
-      if (name && prog && prog.offsetHeight > 0) {
-        var nr = name.getBoundingClientRect();
-        var pr = prog.getBoundingClientRect();
-        if (nr.bottom > pr.top + 1) overlaps.push(c.id + ':' + Math.round(nr.bottom) + '>' + Math.round(pr.top));
-      }
+      if (c.r.right > window.innerWidth + 1) clipped.push(c.el.id + ':' + Math.round(c.r.right));
+      if (c.r.bottom > window.innerHeight + 1) clipped.push(c.el.id + ' bottom:' + Math.round(c.r.bottom));
+      if (c.n.bottom > c.p.top + 1) overlaps.push(c.el.id + ':' + Math.round(c.n.bottom) + '>' + Math.round(c.p.top));
     }
-    return { count: cards.length, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, overlaps: overlaps, clipped: clipped };
+    return { count: cards.length, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, scrollH: scrollH, overlaps: overlaps, clipped: clipped };
   })()`);
-  assert.ok(hubCheck.count >= 10, 'Free Play cards visible: ' + hubCheck.count);
+  assert.strictEqual(hubCheck.count, 20, 'every game has a card on the Games page: ' + hubCheck.count);
+  assert.ok(hubCheck.scrollH <= H + 1, 'Games page does not scroll in any group: ' + hubCheck.scrollH);
   assert.deepStrictEqual(hubCheck.overlaps, [], 'Zero title/status overlaps on Free Play cards');
   assert.deepStrictEqual(hubCheck.clipped, [], 'Zero right-edge clipped Free Play cards');
   assert.ok(hubCheck.scrollW <= hubCheck.innerW + 1, 'No horizontal overflow on hub: ' + hubCheck.scrollW + ' <= ' + hubCheck.innerW);
+  await chrome.evaluate(cdp, "window.ThinkaGames.show('bots', false)");
   await chrome.screenshot(cdp, path.join(SHOTS, 'v12-free-play.png'));
-  ok('Hub Free Play cards: ' + hubCheck.count + ' cards, zero title/status overlap, zero right-edge clipping');
+  ok('Games page cards: ' + hubCheck.count + ' cards in 4 groups, zero title/status overlap, zero clipping, no scroll');
 }
 /**
  * Pass 3 copy guard: every student-visible string in the 10 Wave 3 & 4 games

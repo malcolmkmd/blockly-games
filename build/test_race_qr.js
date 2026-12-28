@@ -47,7 +47,8 @@ test('the SVG is self-contained', () => {
 test('the race page tells teachers to double-click Start Class', () => {
   const client = fs.readFileSync(path.join(ROOT, 'appengine/race/client.js'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'appengine/race.html'), 'utf8');
-  const hub = fs.readFileSync(path.join(ROOT, 'appengine/index.html'), 'utf8');
+  // Game cards live on the Games page (games.html), not the home page.
+  const hub = fs.readFileSync(path.join(ROOT, 'appengine/games.html'), 'utf8');
   assert.match(client, /double-click <strong>Start Class<\/strong>/);
   assert.match(client, /Start Class \(Mac\)/);
   assert.match(client, /Start Class \(Windows\)/);

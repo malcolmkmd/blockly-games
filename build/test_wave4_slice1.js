@@ -153,7 +153,8 @@ async function testRhythmRunner(cdp, base) {
 }
 
 async function testHub(cdp, base) {
-  await chrome.go(cdp, base + '/index.html');
+  // Game cards live on the Games page (games.html), not the home page.
+  await chrome.go(cdp, base + '/games.html');
   await chrome.waitFor(cdp, '!!document.getElementById("card-pixelpet")', 10000);
   const hubCheck = await chrome.evaluate(cdp, '({pp: !!document.getElementById("card-pixelpet"), fb: !!document.getElementById("card-farmbot"), rr: !!document.getElementById("card-rhythmrunner")})');
   assert.ok(hubCheck.pp && hubCheck.fb && hubCheck.rr, 'Hub should show Pixel Pet Lab, Farm Bot, and Rhythm Runner cards');

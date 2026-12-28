@@ -24,7 +24,8 @@
  *   - Live board: Step 1 → 2 → 3. With no class (or none picked), Start
  *     Today's Lesson guides to Step 1 with a visible note and never posts.
  *     The first class is made from the UI (no terminal).
- *   - Student hub: only this week's lesson is open. Other games unlock when
+ *   - Student hub: only this week's lesson is open. The games (games.html,
+ *     one Games link on Home) unlock when
  *     the lesson is finished, with the teacher code on the child's screen,
  *     or with a games pass from the live board (one child or everyone).
  *   - Extra games award stars and trophies; the parent report shows them in
@@ -323,20 +324,31 @@ async function hubState(cdp) {
       open: document.body.getAttribute('data-hub-open'),
       lock: shown('hubLock'),
       games: shown('hubGames'),
-      maze: !!document.getElementById('card-maze') && document.getElementById('card-maze').getBoundingClientRect().height > 0,
+      // One group shows at a time; Maze can be opened when the games are shown.
+      maze: !!document.getElementById('card-maze') && shown('hubGames'),
       chip: (document.getElementById('hubOpenChip') || {}).textContent || '',
-      start: document.getElementById('thinkaPlayNow').getAttribute('href') || '',
-      startVisible: shown('thinkaPlayNow')
+      start: document.getElementById('thinkaPlayNow') ? document.getElementById('thinkaPlayNow').getAttribute('href') || '' : '',
+      startVisible: shown('thinkaPlayNow'),
+      homeGames: document.getElementById('homeGames') ? document.getElementById('homeGames').getAttribute('data-locked') : null,
+      cards: document.querySelectorAll('.thinka-card').length
     };
   })()`);
 }
 
+// Home (index.html): this week's lesson, My Progress and one Games link.
 const HUB_LAYOUT = {
-  within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '#myProgress', '#hubLock', '#hubPassOpen, #hubPassForm', '.hub-lock-strip'],
-  apart: [['.hub-top', '#thinkaToday'], ['#thinkaToday', '#hubLock'], ['#thinkaToday', '.hub-more-head'], ['.hub-more-head', '#hubLock'],
-    ['.hub-lock-copy', '.hub-pass'], ['.hub-lock-strip', '.hub-pass'], ['.hub-lock-icon', '.hub-lock-copy'], ['#myProgress', '.hub-more-head'],
-    ['#thinkaToday', '#myProgress'], ['.mp-stat', '.mp-stat'], ['.mp-badge', '.mp-badge']],
-  text: ['#thinkaPlayNow', '#hubPassOpen', '#hubPassGo', '.hub-lock-copy strong', '.hub-board-link', '#featuredName', '.mp-stat b', '.mp-board'],
+  within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '#myProgress', '#homeGames'],
+  apart: [['.hub-top', '#thinkaToday'], ['#thinkaToday', '#homeGames'], ['#myProgress', '#homeGames'],
+    ['#thinkaToday', '#myProgress'], ['.mp-stat', '.mp-stat'], ['.mp-badge', '.mp-badge'], ['.home-games-copy', '.home-games-go']],
+  text: ['#thinkaPlayNow', '#featuredName', '.mp-stat b', '.mp-board', '.home-games-go', '.home-games-copy strong'],
+};
+
+// Games page (games.html) while locked: the lock card and the Teacher pass.
+const GAMES_LOCK_LAYOUT = {
+  within: ['.hub-top', '#hubLock', '#gamesLessonGo', '#hubPassOpen, #hubPassForm', '.hub-lock-strip'],
+  apart: [['.hub-top', '#hubLock'], ['.hub-lock-copy', '.hub-pass'], ['.hub-lock-strip', '.hub-pass'], ['.hub-lock-icon', '.hub-lock-copy'],
+    ['.hub-lock-copy', '#gamesLessonGo'], ['#gamesLessonGo', '.hub-lock-strip']],
+  text: ['#gamesLessonGo', '#hubPassOpen', '#hubPassGo', '.hub-lock-copy strong'],
 };
 
 /** The page never scrolls at 1366×768. */
@@ -717,12 +729,10 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   await signIn(cdp, base, CLASS, 'Amahle');
   await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked'");
   let s = await hubState(cdp);
-  assert.strictEqual(s.lock, true, 'the lock card shows');
-  assert.strictEqual(s.games, false, 'the other games are hidden');
-  assert.strictEqual(s.maze, false, 'Maze cannot be opened from the hub');
+  assert.strictEqual(s.cards, 0, 'no game cards are stacked under the lesson on Home');
+  assert.strictEqual(s.homeGames, 'yes', 'the one Games link shows the games are locked');
   assert.strictEqual(s.startVisible, true);
   assert.match(s.start, /^lesson-play\.html\?week=1&band=foundation&grade=2/, 'this week\'s lesson is the open path');
-  assert.match(await chrome.evaluate(cdp, "document.getElementById('hubLockTitle').textContent"), /Lesson first/);
   // Extra-game progress for the boards and the report (as if played on another day).
   await chrome.evaluate(cdp, "(function(){for(var i=1;i<=10;i++)localStorage.setItem('bird'+i,'<xml/>');" +
     "['maze_g1_sequence1','maze_g1_sequence2','maze_g1_sequence3'].forEach(function(k){localStorage.setItem(k,'<xml/>');});" +
@@ -767,7 +777,22 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   assert.deepStrictEqual(await chrome.evaluate(cdp, "[window.__mpMutations, document.getElementById('myProgressBody').__keep === true]"), [0, true],
       'My Progress was not rebuilt across a today poll, lock checks and a hover');
   await shot(cdp, 'ux-student-locked.png');
-  ok('student hub (Grade 2): this week\'s lesson is the one open path; every other game waits behind one calm lock card with a Teacher pass button');
+  ok('student home (Grade 2): this week\'s lesson is the one open path; one Games link says the games are locked');
+
+  // The Games page: the same lock, a way back to the lesson, the Teacher pass.
+  await go(cdp, base + '/games.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'locked'", 8000);
+  s = await hubState(cdp);
+  assert.strictEqual(s.lock, true, 'the lock card shows');
+  assert.strictEqual(s.games, false, 'the other games are hidden');
+  assert.strictEqual(s.maze, false, 'Maze cannot be opened from the Games page');
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('hubLockTitle').textContent"), /Lesson first/);
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('gamesLessonGo').getAttribute('href')"),
+      /^lesson-play\.html\?week=1&band=foundation&grade=2/, 'the locked Games page sends the child to this week\'s lesson');
+  await layoutCheck(cdp, 'games page locked', GAMES_LOCK_LAYOUT);
+  await noScroll(cdp, 'games page locked');
+  await shot(cdp, 'ux-student-games-locked.png');
+  ok('Games page (Grade 2): every game waits behind one calm lock card with "Go to this week\'s lesson" and a Teacher pass button');
 
   // (c) The teacher code on the child's screen.
   await realClick(cdp, '#hubPassOpen');
@@ -777,7 +802,7 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   await realClick(cdp, '#hubPassGo');
   assert.match(await chrome.evaluate(cdp, "document.getElementById('hubPassMsg').textContent"), /Try again/);
   assert.strictEqual((await hubState(cdp)).hub, 'locked', 'a wrong code keeps the games locked');
-  await layoutCheck(cdp, 'student hub code box', HUB_LAYOUT);
+  await layoutCheck(cdp, 'games page code box', GAMES_LOCK_LAYOUT);
   await typeInto(cdp, '#hubPassCode', 'thinka');
   if (process.env.UX_DEBUG) {
     console.log(await chrome.evaluate(cdp, "JSON.stringify({v: document.getElementById('hubPassCode').value, pw: localStorage.getItem('thinkaTeacherPassword'), ok: ThinkaConfig.checkTeacherPassword(document.getElementById('hubPassCode').value), form: document.getElementById('hubPassForm').hidden, go: document.getElementById('hubPassGo').getBoundingClientRect().toJSON()})"));
@@ -796,16 +821,22 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   assert.strictEqual(await flush(cdp), true);
   assert.strictEqual(studentOf(dataDir, 'Amahle').progress.thinkaHubPass_t1w1, '1', 'the pass follows the child to the class hub');
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
-  await layoutCheck(cdp, 'student hub unlocked', {
-    within: ['.hub-top', '#thinkaToday', '#thinkaPlayNow', '.hub-more-head'],
-    apart: [['.hub-top', '#thinkaToday'], ['#thinkaToday', '.hub-more-head'], ['.thinka-card', '.thinka-card'], ['.hub-open-chip', '.hub-board-link']],
-    text: ['#thinkaPlayNow', '.hub-open-chip', '.thinka-card-name', '.hub-board-link'],
+  await layoutCheck(cdp, 'games page unlocked', {
+    within: ['.hub-top', '.gm-head', '.gm-pills', '#hubGames'],
+    apart: [['.hub-top', '.gm-head'], ['.thinka-card', '.thinka-card'], ['.hub-open-chip', '.gm-pills'], ['.gm-pill', '.gm-pill']],
+    text: ['.hub-open-chip', '.thinka-card-name', '.gm-pill', '.gm-cta'],
   });
+  await noScroll(cdp, 'games page unlocked');
   await shot(cdp, 'ux-student-unlocked.png');
-  // Reloading keeps it open for the week.
-  await go(cdp, base + '/index.html');
+  // Reloading keeps it open for the week, on the Games page and at Home.
+  await go(cdp, base + '/games.html');
   await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'");
   assert.strictEqual((await hubState(cdp)).open, 'code');
+  await go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'");
+  s = await hubState(cdp);
+  assert.strictEqual(s.open, 'code');
+  assert.strictEqual(s.homeGames, 'no', 'the Games link on Home is open too');
   ok('teacher code "thinka" typed on the child\'s screen opens the games (a wrong code does not), and it stays open for the week');
   await signOut(cdp);
 
@@ -815,13 +846,13 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   await chrome.evaluate(cdp, "localStorage.setItem('puzzle1','<xml/>');1");
   await playWeek1Exercise(cdp, base);
   assert.strictEqual(await flush(cdp), true);
-  await go(cdp, base + '/index.html');
+  await go(cdp, base + '/games.html');
   await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'");
   s = await hubState(cdp);
   assert.strictEqual(s.open, 'lesson');
   assert.match(s.chip, /Lesson done · games open/);
   assert.strictEqual(s.games, true);
-  ok('Thabo plays the Week 1 Workshop Hunt to the end (drag and tap rounds) and the hub opens every game: Lesson done');
+  ok('Thabo plays the Week 1 Workshop Hunt to the end (drag and tap rounds) and the Games page opens every game: Lesson done');
   await signOut(cdp);
 
   // (b) A games pass from the live board.
@@ -1054,7 +1085,8 @@ function autofillAudit() {
   });
   assert.deepStrictEqual(offenders, [], 'no password fields and no prompt() anywhere: ' + offenders.join(' | '));
   const boxes = [
-    ['appengine/index.html', 'hubPassCode'], ['appengine/live.html', 'liveGateCode'], ['appengine/live.html', 'liveNewCode'],
+    // The games lock and its Teacher pass live on the Games page (Cycle 2).
+    ['appengine/games.html', 'hubPassCode'], ['appengine/live.html', 'liveGateCode'], ['appengine/live.html', 'liveNewCode'],
     ['appengine/live.html', 'liveNewCode2'], ['appengine/lessons.html', 'notesPassword'], ['appengine/src/html.js', 'teacherUnlockPassword'],
   ];
   boxes.forEach(([rel, id]) => {
@@ -1161,8 +1193,11 @@ async function leaderboards(cdp, base, port, dataDir, ids) {
   assert.strictEqual(await chrome.evaluate(cdp, "document.querySelector('.board-tab.is-on').getAttribute('data-grade')"), '2', 'opens on the child\'s own grade');
   assert.strictEqual(await chrome.evaluate(cdp, "document.querySelector('.board-row.is-you .board-name').textContent"), 'You');
   await go(cdp, base + '/index.html');
-  await chrome.waitFor(cdp, "document.getElementById('hubBoardLink') && document.getElementById('hubBoardLink').getBoundingClientRect().height > 0");
-  ok('signed in, the leaderboard opens on the child\'s grade and marks their row "You"; the hub links to it from More games');
+  // The old "More games" shelf (and its Leaderboard link) moved off Home;
+  // My Progress links to the grade board.
+  await chrome.waitFor(cdp, "document.getElementById('myProgressBoard') && document.getElementById('myProgressBoard').getBoundingClientRect().height > 0");
+  assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('myProgressBoard').getAttribute('href')"), 'leaderboard.html');
+  ok('signed in, the leaderboard opens on the child\'s grade and marks their row "You"; the hub links to it from My Progress');
   await signOut(cdp);
 }
 

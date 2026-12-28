@@ -214,12 +214,11 @@ function gameTitle(escape) {
 }
 
 /**
- * Plain "← Home" header button back to the Student Hub.
+ * Plain "← Games" header button back to the Games page.
  * @returns {string} HTML.
  */
 function homeLinkHtml() {
-  const file = BlocklyGames.IS_HTML ? 'index.html' : './';
-  return `<a class="arcade-link" id="arcadeHomeLink" href="${file}?lang=${BlocklyGames.LANG}">← Home</a>`;
+  return `<a class="arcade-link" id="arcadeHomeLink" href="games.html?lang=${BlocklyGames.LANG}">← Games</a>`;
 }
 
 /**
@@ -982,15 +981,12 @@ function askName(current, callback) {
     copy: 'Type your name so your scores land on the Champions board.',
     form: true,
     formValue: current || '',
-    primary: 'Save',
-    secondary: 'Not now',
+    // One button. An empty name just plays on without the board.
+    primary: 'Play',
     onPrimary: function() {
       const input = BlocklyGames.getElementById('arcadeNameInput');
       const saved = Arcade.Board.setPlayer(storage(), input ? input.value : '');
       callback(saved);
-    },
-    onSecondary: function() {
-      callback('');
     },
   });
 }
@@ -1031,23 +1027,20 @@ function showResult(stats) {
     primary = 'Next level';
     go = arcadeUrl({zone: Arcade.zone.id, level: nextInZone});
   } else if (mastered) {
-    primary = 'Games';
+    primary = 'All zones';
     go = home;
   }
-  const replaySecondary = mastered && !next;
 
+  // One button: the way forward (or Play again). "← Games" in the header is
+  // still there for a child who wants to stop.
   showOverlay({
     title: title,
     copy: copy,
     stars: stats.stars,
     board: Arcade.Board.top(Arcade.Board.load(storage()), levelId()),
     primary: primary,
-    secondary: replaySecondary ? 'Play again' : 'Games',
     onPrimary: function() {
       window.location = go;
-    },
-    onSecondary: function() {
-      window.location = replaySecondary ? again : home;
     },
   });
   paintPopResult_(stats);

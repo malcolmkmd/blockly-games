@@ -182,7 +182,8 @@ async function testBotFactory(cdp, base) {
 }
 
 async function testHubAndLiveWiring(cdp, base) {
-  await chrome.go(cdp, base + '/index.html');
+  // Game cards live on the Games page (games.html), not the home page.
+  await chrome.go(cdp, base + '/games.html');
   await chrome.sleep(200);
   const links = await chrome.evaluate(cdp, '({movie: document.getElementById("card-movie").getAttribute("href"), bf: document.getElementById("card-botfactory").getAttribute("href")})');
   assert.ok(links.movie.startsWith('movie2.html'), 'Hub Movie card should open movie2.html: ' + links.movie);

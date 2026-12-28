@@ -687,7 +687,7 @@
     shell.innerHTML =
       '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#241C35;border-bottom:3px solid #14B8A6;color:#FBF6EC;box-sizing:border-box;gap:8px;">' +
         '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-          '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 10px;border-radius:8px;background:#FFC233;white-space:nowrap;">← Home</a>' +
+          '<a href="games.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 10px;border-radius:8px;background:#FFC233;white-space:nowrap;">← Games</a>' +
           '<strong style="font-size:16px;color:#FBF6EC;white-space:nowrap;">Maze Worlds</strong>' +
           playerChip +
         '</div>' +

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Thinka Games — every game in four groups.">
+  <title>Games — Thinka Games</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <link rel="stylesheet" href="common/thinka_bonus.css?v=signal-paper">
+  <link rel="stylesheet" href="index/style.css?v=signal-paper">
+  <link rel="stylesheet" href="games/games.css?v=cycle2">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/lesson_gate.js?v=thinka-gate"></script>
+  <script src="common/thinka-bot.js?v=signal-paper"></script>
+  <script src="common/thinka_metrics.js?v=thinka-lessons"></script>
+  <script src="common/thinka_rewards.js?v=thinka-rewards"></script>
+  <script src="common/term-calendar.js?v=thinka-lessons"></script>
+  <script src="lessons/outline.js?v=thinka-lessons"></script>
+  <script>
+    // src/thinka.config.js is a Closure file; this page loads it uncompiled.
+    var goog = window.goog || {};
+    goog.provide = goog.provide || function(name) {
+      var obj = window;
+      name.split('.').forEach(function(part) {
+        obj[part] = obj[part] || {};
+        obj = obj[part];
+      });
+    };
+    goog.require = goog.require || function() {};
+  </script>
+  <script src="src/thinka.config.js?v=signal-paper"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
+  <!-- The same hub script as index.html: progress, the games lock and the
+       Teacher pass work exactly the same way on both pages. -->
+  <script src="index/hub.js?v=cycle2"></script>
+  <script src="games/games.js?v=cycle2"></script>
+</head>
+<body class="thinka-hub thinka-games-page" data-band="foundation" data-world="workshop">
+<div class="thinka-page">
+  <header class="hub-top">
+    <a class="tk-wordmark" href="index.html">thinka<i>.</i></a>
+    <p class="hub-tag">Coding club</p>
+    <div class="thinka-bar-tools hub-tools">
+      <div class="hub-teacher" id="hubTeacher" hidden>
+        <a class="tk-btn tk-btn--ghost" href="live.html">Teacher Dashboard</a>
+      </div>
+      <a class="gm-home" id="gamesHome" href="index.html">← Home</a>
+    </div>
+  </header>
+
+  <main class="gm-page" id="gamesPage">
+    <div class="gm-head">
+      <h1 class="gm-title">Games</h1>
+      <span class="hub-open-chip" id="hubOpenChip" hidden></span>
+      <nav class="gm-pills" id="gamesPills" role="tablist" aria-label="Game groups">
+        <button type="button" class="gm-pill" id="pill-clicks" data-cat="clicks" role="tab" aria-controls="cat-clicks" aria-selected="true">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="15" rx="3" fill="#fff" stroke="currentColor" stroke-width="2.5"/><path d="M8 14h2M13 14h2M18 14h2M23 14h1M10 19h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <span>Clicks &amp; Keys</span><b class="gm-pill-count" data-count="clicks">5</b>
+        </button>
+        <button type="button" class="gm-pill" id="pill-logic" data-cat="logic" role="tab" aria-controls="cat-logic" aria-selected="false">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h7a3 3 0 1 1 6 0h7v7a3 3 0 1 0 0 6v5H5v-6a3 3 0 1 0 0-6z" fill="#fff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+          <span>Logic &amp; Puzzles</span><b class="gm-pill-count" data-count="logic">5</b>
+        </button>
+        <button type="button" class="gm-pill" id="pill-bots" data-cat="bots" role="tab" aria-controls="cat-bots" aria-selected="false">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="4" r="2" fill="currentColor"/><rect x="6" y="8" width="20" height="16" rx="5" fill="#fff" stroke="currentColor" stroke-width="2.5"/><circle cx="12" cy="16" r="2.2" fill="currentColor"/><circle cx="20" cy="16" r="2.2" fill="currentColor"/><path d="M10 28h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <span>Bots &amp; Loops</span><b class="gm-pill-count" data-count="bots">6</b>
+        </button>
+        <button type="button" class="gm-pill" id="pill-create" data-cat="create" role="tab" aria-controls="cat-create" aria-selected="false">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L16 21.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#fff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+          <span>Create &amp; Code</span><b class="gm-pill-count" data-count="create">4</b>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Locked: the same lock as the old hub shelf. Lesson first, then the
+         games open; the Teacher pass opens them for this week. -->
+    <section class="hub-lock gm-lock tk-card" id="hubLock" hidden>
+      <svg class="hub-lock-icon" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="9" y="21" width="30" height="22" rx="5" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="3"/>
+        <path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="24" cy="31" r="3.5" fill="var(--ember)" stroke="var(--ink)" stroke-width="2"/>
+        <path d="M24 34.5v4" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div class="hub-lock-copy">
+        <strong id="hubLockTitle">Lesson first</strong>
+        <span id="hubLockSub">Then the games open.</span>
+        <p class="hub-pass-msg" id="hubPassMsg" role="status"></p>
+      </div>
+      <a class="gm-lesson-go" id="gamesLessonGo" href="index.html">Go to this week's lesson</a>
+      <div class="gm-lock-bot" id="gamesLockBot" aria-hidden="true"></div>
+      <div class="hub-lock-strip" aria-hidden="true">
+        <img src="index/art/arcade.svg" width="44" height="44" alt="">
+        <img src="index/art/keys.svg" width="44" height="44" alt="">
+        <img src="index/art/puzzle.svg" width="44" height="44" alt="">
+        <img src="index/art/reboot.svg" width="44" height="44" alt="">
+        <img src="index/art/race.svg" width="44" height="44" alt="">
+        <img src="index/art/maze.svg" width="44" height="44" alt="">
+        <img src="index/art/laservault.svg" width="44" height="44" alt="">
+        <img src="index/art/codebreaker.svg" width="44" height="44" alt="">
+        <img src="index/art/trafficboss.svg" width="44" height="44" alt="">
+        <img src="index/art/pixelpet.svg" width="44" height="44" alt="">
+        <img src="index/art/bird.svg" width="44" height="44" alt="">
+        <img src="index/art/farmbot.svg" width="44" height="44" alt="">
+        <img src="index/art/botfactory.svg" width="44" height="44" alt="">
+        <img src="index/art/robosoccer.svg" width="44" height="44" alt="">
+        <img src="index/art/pond-tutor.svg" width="44" height="44" alt="">
+        <img src="index/art/pond-duck.svg" width="44" height="44" alt="">
+        <img src="index/art/turtle.svg" width="44" height="44" alt="">
+        <img src="index/art/movie.svg" width="44" height="44" alt="">
+        <img src="index/art/beatlab.svg" width="44" height="44" alt="">
+        <img src="index/art/rhythmrunner.svg" width="44" height="44" alt="">
+      </div>
+      <div class="hub-pass">
+        <button type="button" class="tk-btn" id="hubPassOpen">Teacher pass</button>
+        <!-- A div, never a form, and a masked text box: no "Save password". -->
+        <div class="hub-pass-form" id="hubPassForm" role="dialog" aria-label="Teacher pass" hidden>
+          <label for="hubPassCode">Teacher code</label>
+          <input id="hubPassCode" class="tk-code-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
+          <button type="button" class="tk-btn tk-btn--go" id="hubPassGo">Unlock</button>
+          <button type="button" class="tk-btn tk-btn--ghost" id="hubPassCancel">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="hub-games gm-games" id="hubGames">
+    <section class="gm-cat" id="cat-clicks" data-cat="clicks" role="tabpanel" aria-labelledby="pill-clicks">
+      <p class="gm-cat-intro">Mouse, keyboard and quick hands.</p>
+      <div class="gm-grid">
+        <a class="thinka-card gm-card thinka-card--arcade" id="card-arcade" href="arcade.html" data-app="arcade" data-cat="clicks" data-blurb="Aim, drag and type in five zones.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/arcade.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Arcade</span>
+            <span class="gm-blurb">Aim, drag and type in five zones.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-arcade"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-arcade">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-arcade"></span>
+          </span>
+          <span class="gm-cta" id="cta-arcade">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--keys" id="card-keys" href="keys.html" data-app="keys" data-cat="clicks" data-blurb="Type the letters before they land.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/keys.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Meteor Type</span>
+            <span class="gm-blurb">Type the letters before they land.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-keys"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-keys">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-keys"></span>
+          </span>
+          <span class="gm-cta" id="cta-keys">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--puzzle" id="card-puzzle" href="puzzle.html" data-app="puzzle" data-cat="clicks" data-blurb="Drag and snap the pieces.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/puzzle.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Puzzle Warm-Up</span>
+            <span class="gm-blurb">Drag and snap the pieces.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-puzzle"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-puzzle">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-puzzle"></span>
+          </span>
+          <span class="gm-cta" id="cta-puzzle">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--reboot" id="card-reboot" href="reboot.html" data-app="reboot" data-cat="clicks" data-blurb="Wake up two old computers.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/reboot.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Reboot</span>
+            <span class="gm-blurb">Wake up two old computers.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-reboot"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-reboot">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-reboot"></span>
+          </span>
+          <span class="gm-cta" id="cta-reboot">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--race" id="card-race" href="race.html" data-app="race" data-cat="clicks" data-blurb="Race your class on the same Wi-Fi. Your Teacher starts the race.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/race.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Race</span>
+            <span class="gm-blurb">Race your class on the same Wi-Fi. Your Teacher starts the race.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-race"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-race">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-race"></span>
+          </span>
+          <span class="gm-cta" id="cta-race">Start</span>
+        </a>
+      </div>
+    </section>
+    <section class="gm-cat" id="cat-logic" data-cat="logic" role="tabpanel" aria-labelledby="pill-logic">
+      <p class="gm-cat-intro">Think it through, step by step.</p>
+      <div class="gm-grid">
+        <a class="thinka-card gm-card thinka-card--maze" id="card-maze" href="maze.html" data-app="maze" data-cat="logic" data-blurb="Plan the path to the goal.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/maze.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Maze Worlds</span>
+            <span class="gm-blurb">Plan the path to the goal.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-maze"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-maze">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-maze"></span>
+          </span>
+          <span class="gm-cta" id="cta-maze">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--laservault" id="card-laservault" href="laservault.html" data-app="laservault" data-cat="logic" data-blurb="Aim laser beams to open vaults.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/laservault.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Laser Vault</span>
+            <span class="gm-blurb">Aim laser beams to open vaults.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-laservault"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-laservault">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-laservault"></span>
+          </span>
+          <span class="gm-cta" id="cta-laservault">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--codebreaker" id="card-codebreaker" href="codebreaker.html" data-app="codebreaker" data-cat="logic" data-blurb="Crack secret number and letter codes.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/codebreaker.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Code Breaker</span>
+            <span class="gm-blurb">Crack secret number and letter codes.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-codebreaker"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-codebreaker">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-codebreaker"></span>
+          </span>
+          <span class="gm-cta" id="cta-codebreaker">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--trafficboss" id="card-trafficboss" href="trafficboss.html" data-app="trafficboss" data-cat="logic" data-blurb="Run the lights at a busy crossing.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/trafficboss.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Traffic Boss</span>
+            <span class="gm-blurb">Run the lights at a busy crossing.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-trafficboss"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-trafficboss">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-trafficboss"></span>
+          </span>
+          <span class="gm-cta" id="cta-trafficboss">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--pixelpet" id="card-pixelpet" href="pixelpet.html" data-app="pixelpet" data-cat="logic" data-blurb="Code care rules for your robot pet.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/pixelpet.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Pixel Pet Lab</span>
+            <span class="gm-blurb">Code care rules for your robot pet.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-pixelpet"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-pixelpet">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-pixelpet"></span>
+          </span>
+          <span class="gm-cta" id="cta-pixelpet">Start</span>
+        </a>
+      </div>
+    </section>
+    <section class="gm-cat" id="cat-bots" data-cat="bots" role="tabpanel" aria-labelledby="pill-bots">
+      <p class="gm-cat-intro">Code a bot, then watch it go.</p>
+      <div class="gm-grid">
+        <a class="thinka-card gm-card thinka-card--bird" id="card-bird" href="bird.html" data-app="bird" data-cat="bots" data-blurb="Fly the drone to the crates.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/bird.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Sky Drone</span>
+            <span class="gm-blurb">Fly the drone to the crates.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-bird"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-bird">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-bird"></span>
+          </span>
+          <span class="gm-cta" id="cta-bird">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--farmbot" id="card-farmbot" href="farmbot.html" data-app="farmbot" data-cat="bots" data-blurb="Drive a solar rover across Karoo fields.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/farmbot.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Farm Bot</span>
+            <span class="gm-blurb">Drive a solar rover across Karoo fields.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-farmbot"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-farmbot">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-farmbot"></span>
+          </span>
+          <span class="gm-cta" id="cta-farmbot">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--botfactory" id="card-botfactory" href="botfactory.html" data-app="botfactory" data-cat="bots" data-blurb="Code a conveyor-belt bot factory.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/botfactory.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Bot Factory</span>
+            <span class="gm-blurb">Code a conveyor-belt bot factory.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-botfactory"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-botfactory">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-botfactory"></span>
+          </span>
+          <span class="gm-cta" id="cta-botfactory">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--robosoccer" id="card-robosoccer" href="robosoccer.html" data-app="robosoccer" data-cat="bots" data-blurb="Code a striker bot to score.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/robosoccer.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Robo-Soccer</span>
+            <span class="gm-blurb">Code a striker bot to score.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-robosoccer"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-robosoccer">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-robosoccer"></span>
+          </span>
+          <span class="gm-cta" id="cta-robosoccer">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--pond-tutor" id="card-pond-tutor" href="pond-tutor.html" data-app="pond-tutor" data-cat="bots" data-blurb="Learn to code an arena bot.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/pond-tutor.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Bot Arena School</span>
+            <span class="gm-blurb">Learn to code an arena bot.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-pond-tutor"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-pond-tutor">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-pond-tutor"></span>
+          </span>
+          <span class="gm-cta" id="cta-pond-tutor">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--pond-duck" id="card-pond-duck" href="pond-duck.html" data-app="pond-duck" data-cat="bots" data-blurb="Send your bot into the battle arena.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/pond-duck.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Bot Arena</span>
+            <span class="gm-blurb">Send your bot into the battle arena.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-pond-duck"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-pond-duck">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-pond-duck"></span>
+          </span>
+          <span class="gm-cta" id="cta-pond-duck">Start</span>
+        </a>
+      </div>
+    </section>
+    <section class="gm-cat" id="cat-create" data-cat="create" role="tabpanel" aria-labelledby="pill-create">
+      <p class="gm-cat-intro">Make art, movies and music.</p>
+      <div class="gm-grid">
+        <a class="thinka-card gm-card thinka-card--turtle" id="card-turtle" href="turtle.html" data-app="turtle" data-cat="create" data-blurb="Draw shapes and patterns with loops.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/turtle.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Art Bot</span>
+            <span class="gm-blurb">Draw shapes and patterns with loops.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-turtle"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-turtle">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-turtle"></span>
+          </span>
+          <span class="gm-cta" id="cta-turtle">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--movie" id="card-movie" href="movie2.html" data-app="movie" data-cat="create" data-blurb="Make an animated movie.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/movie.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Movie 2.0</span>
+            <span class="gm-blurb">Make an animated movie.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-movie"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-movie">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-movie"></span>
+          </span>
+          <span class="gm-cta" id="cta-movie">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--music" id="card-music" href="beatlab.html" data-app="music" data-cat="create" data-blurb="Code beats and grooves.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/beatlab.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Beat Lab</span>
+            <span class="gm-blurb">Code beats and grooves.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-music"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-music">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-music"></span>
+          </span>
+          <span class="gm-cta" id="cta-music">Start</span>
+        </a>
+        <a class="thinka-card gm-card thinka-card--rhythmrunner" id="card-rhythmrunner" href="rhythmrunner.html" data-app="rhythmrunner" data-cat="create" data-blurb="Run and dodge to the beat.">
+          <span class="gm-banner" aria-hidden="true"><i></i><img class="thinka-card-icon" src="index/art/rhythmrunner.svg" width="76" height="76" alt=""></span>
+          <span class="gm-body">
+            <span class="thinka-card-name">Rhythm Runner</span>
+            <span class="gm-blurb">Run and dodge to the beat.</span>
+            <span class="gm-progress">
+              <span class="thinka-card-progress-track"><span class="thinka-card-progress-bar" id="progress-rhythmrunner"></span></span>
+              <span class="thinka-card-progress-label" id="progress-label-rhythmrunner">Not tried yet</span>
+            </span>
+            <span class="thinka-stars" id="stars-rhythmrunner"></span>
+          </span>
+          <span class="gm-cta" id="cta-rhythmrunner">Start</span>
+        </a>
+      </div>
+    </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -28,7 +28,7 @@
  *
  * Pass 2 (guided flow, Rodocodo-style) adds, across Wave 3-4 and Classic:
  *   - auto-proceed: a win shows the card (stars, cheer, 2.8 s countdown bar,
- *     Next level, Replay) and opens the next level by itself (Traffic Boss,
+ *     one "Next level" button; "Play again" on the final card only) and opens the next level by itself (Traffic Boss,
  *     Maze Worlds, Sky Drone, Puzzle), keeping ?lang=; Replay / Reset / a level
  *     pill cancel it; ?autoadvance=0 shows the card with no timer; the final
  *     level celebrates without a countdown;
@@ -580,7 +580,9 @@ async function winCard(cdp) {
 function assertCountdownCard(c, tag) {
   assert.ok(c.open && c.card, tag + ': win card shows ' + JSON.stringify(c));
   assert.ok(c.active && c.bar && c.remainingMs > 0 && c.remainingMs <= 2800, tag + ': countdown bar is running ' + JSON.stringify(c));
-  assert.ok(c.nextShown && c.replayShown, tag + ': card has "Next level" and "Replay" buttons');
+  // Single-primary rule (Cycle 2): "Next level →" is the one button; Replay
+  // only shows on the final card. Level pills / Reset still replay a level.
+  assert.ok(c.nextShown && !c.replayShown, tag + ': card has one button, "Next level" (no competing Replay) ' + JSON.stringify(c));
   assert.ok(c.stars === 3 && c.starsOn >= 1, tag + ': card shows earned stars (' + c.starsOn + ' of ' + c.stars + ')');
   assert.ok(c.card[0] >= 0 && c.card[1] >= 0 && c.card[2] <= W && c.card[3] <= H, tag + ': card on screen ' + c.card);
   assert.ok(c.sh <= c.ch + 1 && c.sw <= c.cw + 1, tag + ': page does not scroll with the card (' + c.sw + 'x' + c.sh + ')');
@@ -738,7 +740,8 @@ async function testAutoProceed(cdp, base) {
   assert.ok(!c.open && c.advanced, 'Traffic Boss: card closes after moving on ' + JSON.stringify(c));
   ok('Traffic Boss: Level 1 win shows stars + cheer + 2.8 s countdown, then opens Level 2 by itself');
 
-  // Replay cancels the timer and stays.
+  // Replay (the handler behind the final card's "Play again"; hidden on
+  // other cards) cancels the timer and stays.
   await tbWin(cdp, 0);
   await chrome.evaluate(cdp, `document.querySelector('.tt-win [data-tt-action="replay"]').click()`);
   await chrome.sleep(3300);
@@ -762,6 +765,7 @@ async function testAutoProceed(cdp, base) {
   await tbWin(cdp, last);
   c = await winCard(cdp);
   assert.ok(c.open && c.isFinal && !c.active && !c.bar && !c.nextShown, 'Traffic Boss final level: celebration with no countdown ' + JSON.stringify(c));
+  assert.ok(c.replayShown && /Play again/.test(c.text), 'Traffic Boss final level: the one button is "Play again" ' + JSON.stringify(c));
   assert.ok(c.starsOn >= 1, 'Traffic Boss final level: stars on the card');
   await shot(cdp, 'guided-trafficboss-final.png');
   await chrome.sleep(3300);

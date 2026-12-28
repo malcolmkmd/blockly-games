@@ -120,6 +120,7 @@ test: test-levels
 	node build/test_lesson_gating.js
 	node build/test_unified_blocks.js
 	node build/test_cycle1_childfriendly.js
+	node build/test_cycle2_games_page.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves

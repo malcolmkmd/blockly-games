@@ -9,8 +9,9 @@
  *
  * Each authored unit can name a few slides.  The first visit to a topic
  * opens them automatically; afterwards a child can reopen them from the
- * topic list or from the maze breadcrumb.  Skip still counts as seen, so
- * the book does not nag.
+ * topic list or from the maze breadcrumb.  There is one button (Next, then
+ * Play); closing early with Escape still counts as seen, so the book does
+ * not nag.
  */
 'use strict';
 
@@ -67,7 +68,6 @@ Maze.Explain.has = function(unit) {
 Maze.Explain.shell = function() {
   return `
 <div id="dialogExplain" class="dialogHiddenContent">
-  <button type="button" id="explainSkip" class="mazeExplainSkip"></button>
   <div id="explainTitle" class="mazeExplainTitle"></div>
   <div class="mazeExplainBody">
     <div class="mazeExplainTalk">
@@ -77,7 +77,6 @@ Maze.Explain.shell = function() {
     <div id="explainDoodle" class="mazeExplainDoodle"></div>
   </div>
   <div class="mazeExplainNav">
-    <button type="button" id="explainBack" class="secondary"></button>
     <div id="explainDots" class="mazeExplainDots"></div>
     <button type="button" id="explainNext" class="primary"></button>
   </div>
@@ -89,12 +88,12 @@ Maze.Explain.shell = function() {
  * Bind the dialog's buttons once.  Safe to call from both screens.
  */
 Maze.Explain.init = function() {
-  if (bound_ || !BlocklyGames.getElementById('explainSkip')) {
+  if (bound_ || !BlocklyGames.getElementById('explainNext')) {
     return;
   }
   bound_ = true;
-  BlocklyGames.bindClick('explainSkip', onSkip_);
-  BlocklyGames.bindClick('explainBack', onBack_);
+  // One clear button (Next, then Play). No Skip and no Back: the dots
+  // let a child look at an earlier page, and Escape still closes the book.
   BlocklyGames.bindClick('explainNext', onNext_);
   document.body.addEventListener('keydown', onKey_, true);
 };
@@ -117,10 +116,6 @@ Maze.Explain.show = function(stage, unit, origin, onClose) {
   onClose_ = onClose || null;
 
   BlocklyGames.getElementById('explainTitle').textContent = unit.name;
-  BlocklyGames.getElementById('explainSkip').textContent =
-      BlocklyGames.getMsg('Maze.explainSkip', false);
-  BlocklyGames.getElementById('explainBack').textContent =
-      BlocklyGames.getMsg('Maze.explainBack', false);
   render_();
 
   const style = {
@@ -156,7 +151,7 @@ function onKey_(e) {
   }
   e.preventDefault();
   e.stopPropagation();
-  onSkip_();
+  close_();
 }
 
 /**
@@ -193,8 +188,6 @@ function render_() {
   BlocklyGames.getElementById('explainDoodle').innerHTML =
       doodle_(slide.doodle);
 
-  const back = BlocklyGames.getElementById('explainBack');
-  back.disabled = explainIndex_ === 0;
   BlocklyGames.getElementById('explainNext').textContent = last ?
       BlocklyGames.getMsg('Maze.explainPlay', false) :
       BlocklyGames.getMsg('Maze.explainNext', false);
@@ -226,23 +219,12 @@ function onDot_(e) {
 }
 
 /**
- * Close without reading the rest.  Still counts as seen.
+ * Escape: close without reading the rest.  Still counts as seen.
  * @private
  */
-function onSkip_() {
+function close_() {
   markSeen_(explainStage_, explainUnit_);
   BlocklyDialogs.hideDialog(false);
-}
-
-/**
- * Previous page.
- * @private
- */
-function onBack_() {
-  if (explainIndex_ > 0) {
-    explainIndex_--;
-    render_();
-  }
 }
 
 /**

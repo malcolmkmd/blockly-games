@@ -11,7 +11,8 @@
  *     games' strings, game pages or Blockly game messages;
  *   - shared coach / nudge / win labels are 14px or more;
  *   - Farm Bot Level 8 does not print the full answer, and no Level 2+ hint
- *     in the six Wave 3-4 games spells out a block-by-block solution.
+ *     in the six Wave 3-4 games spells out a block-by-block solution (each
+ *     level now has 3 hints, Cycle 5: build/test_cycle5_hints.js).
  *
  * Browser checks at 1366x768 (Farm Bot, Puzzle Warm-Up, Maze Worlds):
  *   - the coach strip shows the real Thinka Bot SVG pointing (tb--point),
@@ -20,7 +21,8 @@
  *     show the jacaranda nudge with Thinka Bot encouraging (tb--encourage),
  *     gentle words and no red;
  *   - a win shows the card with Thinka Bot cheering (tb--cheer / tb--proud);
- *   - Farm Bot Level 8's Hint is a guiding question, not the answer;
+ *   - Farm Bot Level 8's Hint opens Thinka Bot's hint bubble with a guiding
+ *     question, not the answer;
  *   - zero page scroll throughout.
  * With THINKA_SHOTS set, saves cycle1-coach-bot.png, cycle1-nudge-bot.png,
  * cycle1-win-bot.png, cycle1-farmbot-l8-hint.png and cycle1-labels.png.
@@ -141,17 +143,23 @@ function sourceChecks() {
 
   // 4. No spoiler hints.
   const fb = require('../appengine/farmbot-phaser.js').LEVELS;
-  const l8 = fb[7].hint;
-  assert.ok(!/Repeat \d times/i.test(l8) && !/\[/.test(l8) && !(/Move forward/.test(l8) && /Plant seed/.test(l8)),
-      'Farm Bot L8 hint gives the full answer: ' + l8);
+  const hintSay = (h) => (typeof h === 'string' ? h : (h && h.say) || '');
+  for (const h of fb[7].hints) {
+    const t = hintSay(h);
+    assert.ok(!/Repeat \d times/i.test(t) && !/\[/.test(t) && !(/Move forward/.test(t) && /Plant seed/.test(t)),
+        'Farm Bot L8 hint gives the full answer: ' + t);
+  }
+  const l8 = hintSay(fb[7].hints[0]);
   assert.ok(/\?/.test(l8), 'Farm Bot L8 hint asks the child a question: ' + l8);
   for (const g of ['farmbot', 'trafficboss', 'botfactory', 'codebreaker', 'pixelpet', 'rhythmrunner']) {
     require('../appengine/' + g + '-phaser.js').LEVELS.forEach((lv, i) => {
       if (i === 0) return;   // Level 1: the coach walks every step anyway.
-      const h = lv.hint || '';
-      const quoted = (h.match(/["“][^"”]+["”]/g) || []).length;
-      const arrows = (h.match(/→/g) || []).length;
-      assert.ok(quoted < 2 && arrows < 2 && !/\[/.test(h), g + ' L' + (i + 1) + ' hint spells out the blocks: ' + h);
+      assert.strictEqual((lv.hints || []).length, 3, g + ' L' + (i + 1) + ' has 3 hints');
+      for (const h of lv.hints.map(hintSay)) {
+        const quoted = (h.match(/["“][^"”]+["”]/g) || []).length;
+        const arrows = (h.match(/→/g) || []).length;
+        assert.ok(quoted < 2 && arrows < 2 && !/\[/.test(h), g + ' L' + (i + 1) + ' hint spells out the blocks: ' + h);
+      }
     });
   }
   ok('Farm Bot L8 hint is a guiding question; no Level 2+ hint in 6 games lists the block-by-block answer');
@@ -291,9 +299,9 @@ async function browserChecks(cdp, base) {
   await chrome.sleep(600);
   await chrome.evaluate(cdp, "document.getElementById('fbHintBtn').click()");
   await chrome.sleep(300);
-  const hint = await chrome.evaluate(cdp, `(function(){var f=document.getElementById('fbFeedback');var de=document.documentElement;
-    return {text:f.textContent,cut:f.scrollHeight>f.clientHeight+1,sh:de.scrollHeight,sw:de.scrollWidth};})()`);
-  assert.ok(/^\s*Hint: /.test(hint.text) && /\?/.test(hint.text), 'L8 shows the hint: ' + hint.text);
+  const hint = await chrome.evaluate(cdp, `(function(){var f=document.querySelector('.tt-hb-text');var de=document.documentElement;
+    return {text:f?f.textContent:'',label:ThinkaTutorial.hintState().label,cut:f?f.scrollHeight>f.clientHeight+1:true,sh:de.scrollHeight,sw:de.scrollWidth};})()`);
+  assert.ok(hint.label === 'Hint 1 of 3' && /\?/.test(hint.text), 'L8 shows the hint: ' + JSON.stringify(hint));
   assert.ok(!/Repeat \d times/i.test(hint.text) && !/\[/.test(hint.text), 'L8 hint is not the answer: ' + hint.text);
   assert.ok(!hint.cut && hint.sh <= H && hint.sw <= W, 'L8 hint fits with zero scroll ' + JSON.stringify(hint));
   await shot(cdp, 'cycle1-farmbot-l8-hint.png');

@@ -29,7 +29,7 @@
       hints: [
         'Look at the glowing part, then try the step once.',
         'Watch the ghost hand. It shows the next move.',
-        'Thinka Bot does the next step with you. Then you try it.'
+        'Thinka Bot shows the next step. Now you try it.'
       ]
     };
     var key;
@@ -45,7 +45,7 @@
   var JOBS = [
     job('1.1', 'Power up', 'Click', 'power', 'GSF', {
       copy: 'Click the big power button on PATCH.',
-      hints: ['The round power button is waiting.', 'Watch the ghost tap Power.', 'Thinka Bot presses Power with you.']
+      hints: ['The round power button is waiting.', 'Watch the ghost tap Power.', 'Thinka Bot points at Power. Now you press it!']
     }),
     job('1.2', 'Tighten the bolts', 'Aim and click', 'bolts', 'GS', {
       count: 6, copy: 'Click each bolt. It spins tight.',

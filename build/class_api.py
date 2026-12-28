@@ -92,14 +92,38 @@ def _first(query, name, default=''):
   return default
 
 
-def handle(method, path, query, raw, store=None):
+def _teacher_code_ok(store, headers):
+  # Check the teacher code the dashboard sends (same server copy as updates).
+  try:
+    import updater  # noqa: WPS433  Local import keeps the roster API standalone.
+  except ImportError:
+    return False
+  code = ''
+  for name in ('X-Thinka-Teacher-Code', 'x-thinka-teacher-code'):
+    try:
+      value = headers.get(name) if headers is not None else None
+    except AttributeError:
+      value = None
+    if value is not None:
+      code = value
+      break
+  data_dir = os.path.dirname(os.path.abspath(store.path))
+  return bool(updater.TeacherCode(data_dir).check(code or ''))
+
+
+def handle(method, path, query, raw, store=None, headers=None):
   """Return (status, content_type, body, extra_headers)."""
   store = store or get_store()
   query = query or {}
   method = (method or 'GET').upper()
   try:
     if path == '/class/api/ping' and method == 'GET':
-      return _json(200, {'ok': True, 'version': 1, 'animals': list(ANIMALS)})
+      return _json(200, {'ok': True, 'version': 1, 'animals': list(ANIMALS),
+                         'progressResetAt': store.progress_reset_at()})
+    if path == '/class/api/progress/reset' and method == 'POST':
+      if not _teacher_code_ok(store, headers):
+        return _error(403, 'Not that code. Nothing was reset.')
+      return _json(200, store.reset_all_progress())
     if path == '/class/api/classes' and method == 'GET':
       return _json(200, {'ok': True, 'classes': store.list_classes()})
     if path == '/class/api/classes' and method == 'POST':
@@ -320,7 +344,8 @@ def handle(method, path, query, raw, store=None):
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade'),
                          'openWeeks': info.get('openWeeks') or [1],
-                         'playswap': info.get('playswap'), 'hubPass': bool(info.get('hubPass'))})
+                         'playswap': info.get('playswap'), 'hubPass': bool(info.get('hubPass')),
+                         'progressResetAt': info.get('progressResetAt') or 0})
     if path == '/class/api/puzzles' and method == 'GET':
       token = ''
       lesson = 't1w1'
@@ -379,7 +404,8 @@ def handle(method, path, query, raw, store=None):
       if progress is None:
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'progress': progress,
-                         'openWeeks': store.open_weeks_for_token(token) or [1]})
+                         'openWeeks': store.open_weeks_for_token(token) or [1],
+                         'progressResetAt': store.progress_reset_at()})
     if path == '/class/api/progress' and method == 'PUT':
       body = _read_json(raw)
       result, err = store.put_progress(body.get('token') or '', body.get('changes') or {})

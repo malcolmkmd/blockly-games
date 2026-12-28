@@ -13,6 +13,8 @@
   var SESSION_KEY = 'thinkaStudentSession';
   var QUEUE_KEY = 'thinkaSyncQueue';
   var WEEKS_KEY = 'thinkaOpenWeeks';
+  var RESET_KEY = 'thinkaProgressResetAt';
+  var resetReloading = false;
   var suppressing = false;
   var originals = null;
   var session = null;
@@ -79,6 +81,8 @@
   window.ThinkaClass.server = true;
   window.ThinkaClass.mode = 'class';
   window.ThinkaClass.animals = ping.data.animals || [];
+  // Unsigned laptops (and signed-in ones) learn about a teacher reset here.
+  applyProgressReset(ping.data.progressResetAt);
 
   function readSession() {
     var raw;
@@ -99,6 +103,74 @@
       // Ignore a broken session and ask who is playing.
     }
     return null;
+  }
+
+  function seenReset() {
+    try {
+      return parseInt(store.getItem(RESET_KEY) || '0', 10) || 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function rememberReset(n) {
+    suppressing = true;
+    try {
+      originalsSet(RESET_KEY, String(n));
+    } catch (e) {
+      // Without storage the next load simply checks again.
+    }
+    suppressing = false;
+  }
+
+  function originalsSet(key, value) {
+    if (originals) {
+      originals.setItem.call(store, key, value);
+    } else {
+      store.setItem(key, value);
+    }
+  }
+
+  function originalsRemove(key) {
+    if (originals) {
+      originals.removeItem.call(store, key);
+    } else {
+      store.removeItem(key);
+    }
+  }
+
+  /**
+   * A teacher pressed "Reset all student progress" on the Teacher Dashboard.
+   * Drop this browser's saved games, stars, scores, lessons, unlocks and
+   * rewards, and the unsent sync queue, but keep the sign-in, the teacher
+   * code and other private keys. Returns true when the marker was newer.
+   */
+  function applyProgressReset(marker) {
+    var n = parseInt(marker, 10) || 0;
+    var keys;
+    var i;
+    if (n <= seenReset()) {
+      return false;
+    }
+    keys = snapshotKeys();
+    suppressing = true;
+    for (i = 0; i < keys.length; i++) {
+      if (keys[i] && !core.isPrivateKey(keys[i])) {
+        try {
+          originalsRemove(keys[i]);
+        } catch (e) {
+          // Keep going.
+        }
+      }
+    }
+    try {
+      originalsRemove(QUEUE_KEY);
+    } catch (e2) {
+      // Nothing queued.
+    }
+    suppressing = false;
+    rememberReset(n);
+    return true;
   }
 
   function snapshotKeys() {
@@ -338,6 +410,22 @@
       }
       flushing = false;
       if (xhr.status === 200) {
+        var reply = null;
+        try {
+          reply = JSON.parse(xhr.responseText);
+        } catch (e) {
+          reply = null;
+        }
+        if (reply && reply.stale) {
+          // The server refused saves from before a teacher reset.
+          writeQueue({});
+          if (applyProgressReset(reply.progressResetAt) && !resetReloading) {
+            resetReloading = true;
+            location.reload();
+          }
+          if (done) done(false);
+          return;
+        }
         current = readQueue();
         writeQueue(core.ackQueue(current, sent));
         if (done) done(true);
@@ -471,6 +559,12 @@
       } catch (e) {
         return;
       }
+      if (data && applyProgressReset(data.progressResetAt) && !resetReloading) {
+        // Teacher reset while this page was open: start fresh.
+        resetReloading = true;
+        location.reload();
+        return;
+      }
       applyWeeks(data && data.openWeeks, false);
       applyToday(data && data.today);
       window.ThinkaClass.hubPass = !!(data && data.hubPass);
@@ -531,6 +625,7 @@
     if (remote.status === 401) {
       forgetSession(false);
     } else if (remote.data && remote.data.ok) {
+      applyProgressReset(remote.data.progressResetAt);
       var merged = core.overlay(remote.data.progress || {}, readQueue());
       applyMap(merged);
       applyWeeks(remote.data.openWeeks, true);

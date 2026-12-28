@@ -46,7 +46,11 @@
       id: 1, grades: '1–2', concept: 'sequencing', par: 1,
       title: 'First Coat',
       goal: 'Paint one bot orange.',
-      hint: 'Tap Paint and pick orange. Then press Run Belt.',
+      hints: [
+        'Look at the Order Card. What colour is the bot?',
+        'The Paint block changes the bot’s colour.',
+        {say: 'Tap Paint. Then pick the colour on the card.', glow: 'paint'}
+      ],
       inputs: [blankBot()],
       targets: [blankBot({colour: 'ember'})],
       solution: [{type: 'paint', colour: 'ember'}]
@@ -55,7 +59,11 @@
       id: 2, grades: '1–2', concept: 'sequencing', par: 2,
       title: 'Paint & Pack',
       goal: 'Paint the bot teal, then pack it in a box.',
-      hint: 'What colour does the bot need? And where does it go when it is done?',
+      hints: [
+        'What colour does this bot need? Where does it go after?',
+        'Paint first. A box keeps the bot safe.',
+        {say: 'Start with Paint and pick teal.', glow: 'paint'}
+      ],
       inputs: [blankBot()],
       targets: [blankBot({colour: 'teal', box: 'standard'})],
       solution: [{type: 'paint', colour: 'teal'}, {type: 'pack', box: 'standard'}]
@@ -64,7 +72,11 @@
       id: 3, grades: '1–2', concept: 'sequencing', par: 3,
       title: 'Golden Star Eyes',
       goal: 'Paint it gold, give it star eyes, and put it in a box.',
-      hint: 'Read the goal one part at a time: which colour, which eyes, and where does the bot go at the end?',
+      hints: [
+        'What three things does the Order Card ask for?',
+        'Do one job at a time, from top to bottom.',
+        {say: 'Start with Paint and pick gold.', glow: 'paint'}
+      ],
       inputs: [blankBot()],
       targets: [blankBot({colour: 'gold', eyes: 'star', box: 'standard'})],
       solution: [
@@ -77,7 +89,11 @@
       id: 4, grades: '1–2', concept: 'order', par: 4,
       title: 'Order Matters!',
       goal: 'Add a bolt FIRST, then paint the bot orange, so the bolt gets painted too. Then add a heart sticker and pack it.',
-      hint: 'Think about the bolt: if you paint first, will the bolt be orange too?',
+      hints: [
+        'If you paint first, will the bolt be orange?',
+        'Order matters! Some jobs must come first.',
+        {say: 'Start with Add bolt. Then paint over it.', glow: 'bolt'}
+      ],
       inputs: [blankBot()],
       targets: [blankBot({colour: 'ember', bolts: 1, coatedBolts: 1, sticker: 'heart', box: 'standard'})],
       solution: [
@@ -91,7 +107,11 @@
       id: 5, grades: '1–2', concept: 'planning', par: 4,
       title: 'Four Steps',
       goal: 'Make the bot on the Order Card: teal paint, happy eyes, a circle sticker, then pack it.',
-      hint: 'Read the Order Card from top to bottom. Which step comes first?',
+      hints: [
+        'Read the Order Card. Which job comes first?',
+        'Do the jobs from the top of the card down.',
+        {say: 'Start with Paint and pick teal.', glow: 'paint'}
+      ],
       inputs: [blankBot()],
       targets: [blankBot({colour: 'teal', eyes: 'happy', sticker: 'circle', box: 'standard'})],
       solution: [
@@ -105,7 +125,11 @@
       id: 6, grades: '3', concept: 'loops', par: 2, requireRepeat: true,
       title: 'Triple Bolts',
       goal: 'Use Repeat 3 times to add 3 bolts.',
-      hint: 'Tap Repeat. It adds a bolt 3 times.',
+      hints: [
+        'How many bolts does the bot need?',
+        'A Repeat block does the same job again.',
+        {say: 'Try the Repeat block. How many times?', glow: 'repeat'}
+      ],
       inputs: [blankBot({colour: 'teal'})],
       targets: [blankBot({colour: 'teal', bolts: 3})],
       solution: [{type: 'repeat', count: 3, body: [{type: 'bolt'}]}]
@@ -114,7 +138,11 @@
       id: 7, grades: '3', concept: 'loops', par: 4, requireRepeat: true,
       title: 'Three Bots in a Row',
       goal: 'Use Repeat 3 times. Paint each bot teal, add a star sticker, and move the belt.',
-      hint: 'What does one bot need? Put those steps inside the repeat. How does the next bot arrive?',
+      hints: [
+        'How many bots are coming? What does each one need?',
+        'Put one bot’s jobs inside a Repeat.',
+        {say: 'Move belt brings the next bot. Put it last.', glow: 'move'}
+      ],
       inputs: [blankBot(), blankBot(), blankBot()],
       targets: [
         blankBot({colour: 'teal', sticker: 'star'}),
@@ -134,7 +162,11 @@
       id: 8, grades: '3', concept: 'debugging', par: 3,
       title: 'Fix It: Find the Bug',
       goal: 'One step has a bug! Fix it so the bot is teal, has happy eyes, and is packed.',
-      hint: 'Look at the bot and the Order Card side by side. Which colour is not right yet?',
+      hints: [
+        'Look at the bot and the Order Card. What is different?',
+        'One step needs a different colour.',
+        'Tap the colour in the Paint step and change it.'
+      ],
       inputs: [blankBot()],
       targets: [blankBot({colour: 'teal', eyes: 'happy', box: 'standard'})],
       preloaded: [
@@ -152,7 +184,11 @@
       id: 9, grades: '4', concept: 'if-else', par: 4, requireIf: true,
       title: 'Check the Colour',
       goal: 'Two bots come. Teal bots get a star sticker. Orange bots get a circle sticker.',
-      hint: 'Each bot needs a check. Which block can choose between two stickers? How does the next bot arrive?',
+      hints: [
+        'Two bots come. Do they need the same sticker?',
+        'An If… otherwise… block can choose between two stickers.',
+        {say: 'Check if the bot is teal. Then pick its sticker.', glow: 'if_else'}
+      ],
       inputs: [blankBot({colour: 'teal'}), blankBot({colour: 'ember'})],
       targets: [
         blankBot({colour: 'teal', sticker: 'star'}),
@@ -170,7 +206,11 @@
       id: 10, grades: '4', concept: 'if-else', par: 4, requireIf: true,
       title: 'Sort the Boxes',
       goal: 'Sort 4 bots: teal bots go in gold boxes, orange bots go in teal boxes.',
-      hint: 'Same idea as Check the Colour, but with boxes. How many bots are coming this time?',
+      hints: [
+        'How many bots are coming? Which box does each colour get?',
+        'It is like Check the Colour, but with boxes.',
+        {say: 'Use If… otherwise… to pick the box.', glow: 'if_else'}
+      ],
       inputs: [
         blankBot({colour: 'teal'}),
         blankBot({colour: 'ember'}),
@@ -195,7 +235,11 @@
       id: 11, grades: '4', concept: 'loop-if', par: 4, requireRepeat: true, requireIf: true,
       title: 'Eye Check',
       goal: 'Check all 3 bots. If a bot has no eyes, give it star eyes.',
-      hint: 'Only some bots have no eyes. Which block checks first? How many bots are on the belt?',
+      hints: [
+        'Do all the bots need new eyes?',
+        'An If block can check for a bot with no eyes.',
+        {say: 'Check for no eyes first. Otherwise, do nothing.', glow: 'if_else'}
+      ],
       inputs: [
         blankBot({colour: 'gold', eyes: 'none'}),
         blankBot({colour: 'teal', eyes: 'happy'}),
@@ -217,8 +261,12 @@
     {
       id: 12, grades: '4', concept: 'efficiency', par: 5, requireRepeat: true, requireIf: true,
       title: 'Big 5-Bot Order',
-      goal: 'Finish 5 bots! Teal bots get a star sticker, the others get a heart. Give happy eyes to any bot with no eyes, and pack them all. Use few blocks for a bonus star!',
-      hint: 'You need two checks: one for colour and one for eyes. What happens to every bot, no matter what?',
+      goal: 'Finish 5 bots! Teal bots get a star sticker, the others get a heart. Give happy eyes to any bot with no eyes, and pack them all. Try to use 5 blocks or fewer for 3 stars!',
+      hints: [
+        'What does every bot need, no matter what?',
+        'You need two checks: one for colour and one for eyes.',
+        {say: 'Every bot gets packed. Put that near the end.', glow: 'pack'}
+      ],
       inputs: [
         blankBot({colour: 'teal', eyes: 'none'}),
         blankBot({colour: 'ember', eyes: 'sleepy'}),
@@ -474,7 +522,7 @@
     var par = $('bfParStat');
     if (par) {
       if (game.freeBuild) par.textContent = 'Free Build';
-      else par.textContent = 'Target: ' + LEVELS[game.levelIdx].par + ' blocks for 3 stars';
+      else par.textContent = 'Target: ' + LEVELS[game.levelIdx].par + (LEVELS[game.levelIdx].par === 1 ? ' block' : ' blocks') + ' for 3 stars';
     }
   }
 
@@ -651,12 +699,18 @@
     return '';
   }
 
+  /** Words of a level's hint i (0-based; hints can be {say, glow}). */
+  function hintSay(lvl, i) {
+    var h = lvl && lvl.hints ? lvl.hints[i] : null;
+    return h ? (typeof h === 'string' ? h : h.say) : '';
+  }
+
   function nudgeFor(lvl, res) {
     if (res.ruleMissing) {
       return {message: 'The bots match, but this order wants a special block.', tip: res.ruleMissing, failAt: false};
     }
     var d = res.diffs[0];
-    if (!d) return {message: 'Check the Order Card!', tip: lvl.hint, failAt: false};
+    if (!d) return {message: 'Check the Order Card!', tip: hintSay(lvl, 1), failAt: false};
     var field = d.fields[0];
     var type = stepFor(field);
     var at = false;
@@ -1012,17 +1066,14 @@
       renderProgram();
       setFeedback('All clear! Add new blocks to try again.', '');
     };
-    $('bfStarterBtn').onclick = function() {
-      if (game.freeBuild) return;
-      var lvl = LEVELS[game.levelIdx];
-      game.program = JSON.parse(JSON.stringify(lvl.solution));
-      renderProgram();
-      setFeedback('Here is one way to do it! Press Run Belt to watch.', '');
-    };
-    $('bfHelpBtn').onclick = function() {
-      if (game.freeBuild) setFeedback('Mix any colours, eyes, bolts and stickers, then Save to My Bots!', '');
-      else setFeedback('Hint: ' + LEVELS[game.levelIdx].hint, '');
-    };
+    // Three-step hints (Cycle 5): question, idea, small nudge. The old
+    // "Hint" button that filled in the whole answer is gone.
+    if (win.ThinkaTutorial && win.ThinkaTutorial.hintButton) {
+      win.ThinkaTutorial.hintButton({button: '#bfHelpBtn', glowFor: chip,
+        level: function() { return game.freeBuild ? 'free' : LEVELS[game.levelIdx].id; },
+        hints: function() { return game.freeBuild ? [] : LEVELS[game.levelIdx].hints; },
+        fallback: 'Mix any colours, eyes, bolts and stickers, then Save to My Bots!'});
+    }
     $('bfResetBtn').onclick = function() {
       loadLevel(game.levelIdx, game.freeBuild);
     };

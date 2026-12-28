@@ -1508,6 +1508,83 @@
     });
   };
 
+  function clearThisBrowser() {
+    var ok = !!(window.ThinkaConfig && ThinkaConfig.clearStudentProgress());
+    try {
+      // The dashboard stays open in this tab.
+      sessionStorage.setItem('thinkaTeacherDash', '1');
+    } catch (e) {}
+    return ok;
+  }
+
+  function pingHub(done) {
+    if (!serverHere()) {
+      done(false);
+      return;
+    }
+    request('GET', '/class/api/ping', null, function(status, data) {
+      done(status === 200 && !!(data && data.ok));
+    });
+  }
+
+  function postResetAll(code, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/class/api/progress/reset', true);
+    xhr.timeout = 8000;
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('X-Thinka-Teacher-Code', code || '');
+    xhr.onreadystatechange = function() {
+      var data = null;
+      if (xhr.readyState !== 4) {
+        return;
+      }
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (e) {
+        data = null;
+      }
+      done(xhr.status, data);
+    };
+    xhr.onerror = function() { done(0, null); };
+    xhr.ontimeout = function() { done(0, null); };
+    xhr.send('{}');
+  }
+
+  $('liveResetAll').onclick = function() {
+    TC.ask({
+      title: 'Reset all student progress?',
+      copy: 'Every student starts again from the beginning: saved games, stars, scores, lessons, rewards and unlocks are cleared for every child, and this laptop is cleared too. Student names, classes and the teacher code stay. Type the teacher code to reset.',
+      action: 'Reset all progress',
+      confirmOnly: true,
+      onOk: function(code) {
+        pingHub(function(hub) {
+          if (!hub) {
+            var local = clearThisBrowser();
+            note('liveResetAllNote', local ?
+                'Done. Student progress on this laptop is cleared. There is no class hub here, so other laptops keep their own saved progress. The teacher code is unchanged.' :
+                'Could not clear data in this browser.');
+            return;
+          }
+          postResetAll(code, function(status, data) {
+            if (status === 200 && data && data.ok) {
+              clearThisBrowser();
+              try {
+                localStorage.setItem('thinkaProgressResetAt', String(data.progressResetAt || 0));
+              } catch (e) {}
+              note('liveResetAllNote', 'Done. All student progress is reset. Student names, classes and the teacher code are unchanged. Signed-in laptops clear their saved progress the next time they connect.');
+              return;
+            }
+            if (status === 403) {
+              note('liveResetAllNote', 'Not that code for the class laptop. Nothing was reset.');
+              return;
+            }
+            note('liveResetAllNote', 'Could not reset progress on the class laptop. Nothing was reset.');
+          });
+        });
+      }
+    });
+  };
+
   // -------------------------------------------------------------------
   // Check for updates. serve.py answers /api/update/* (build/updater.py).
   // Status is read-only and offline-safe; installing runs on the teacher

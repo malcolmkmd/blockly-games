@@ -43,8 +43,10 @@
     }
   }
 
-  function starsFor(wrong, hints) {
-    if (wrong <= 1 && hints <= 1) {
+  // Stars follow slips only. Hints never cost a star (Cycle 5: kids stay
+  // unafraid to ask); the hint count still goes to the Teacher's report.
+  function starsFor(wrong) {
+    if (wrong <= 1) {
       return 3;
     }
     if (wrong <= 4) {
@@ -236,10 +238,10 @@
       }
       finished = true;
       clearPlay();
-      pose(starsFor(wrong, hints) === 3 ? 'proud' : 'cheer');
+      pose(starsFor(wrong) === 3 ? 'proud' : 'cheer');
       hooks.onDone({
         ok: true,
-        stars: starsFor(wrong, hints),
+        stars: starsFor(wrong),
         wrong: wrong,
         hints: hints,
         timeSec: Math.round((Date.now() - started) / 1000),
@@ -271,12 +273,14 @@
       if (hooks.onHint) {
         hooks.onHint(rung, text);
       }
+      // Hint 3 shows the "with me" helper and points at it, but never taps
+      // it for the child: they still make the move themselves.
       if (rung === 3 && bench.dataset.assist !== '1') {
         bench.dataset.assist = '1';
         bench.classList.add('is-assist');
         var go = bench.querySelector('[data-assist]');
         if (go) {
-          go.click();
+          go.classList.add('is-hint-target');
         }
       }
     }

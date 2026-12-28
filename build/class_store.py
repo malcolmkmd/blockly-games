@@ -1411,12 +1411,66 @@ class ClassStore(object):
       info['lastSeen'] = int(time.time())
     return info
 
+  def progress_reset_at(self, data=None):
+    # Counter bumped each time a teacher resets all student progress.
+    if data is None:
+      return self._view(lambda d: self.progress_reset_at(d))
+    try:
+      return int(data.get('progressResetAt') or 0)
+    except (TypeError, ValueError):
+      return 0
+
+  def reset_all_progress(self):
+    # Teacher reset: clear every student's saved progress.
+
+    # Clears stars, scores, lessons, unlocks, rewards, launched carts and the
+    # frozen showcase on each student, plus class patterns and the Arcade
+    # plays / reports children left. Keeps classes, student names, grades,
+    # secrets, sign-in sessions and the teacher code. Bumps progressResetAt so
+    # student laptops drop their old local copies instead of uploading them.
+
+    def change(data):
+      students = 0
+      for student in (data.get('students') or {}).values():
+        if student.get('progress') or student.get('showcase'):
+          students += 1
+        student['progress'] = {}
+        student.pop('showcase', None)
+      for record in (data.get('classes') or {}).values():
+        record.pop('unlocks', None)
+        arcade = record.get('arcade')
+        if isinstance(arcade, dict):
+          for key in ('plays', 'minis', 'players', 'reports'):
+            arcade.pop(key, None)
+      data['patterns'] = {}
+      # Milliseconds, always increasing, so the marker stays newer than any
+      # marker a laptop saw even if the roster is restored from a backup.
+      now_ms = int(time.time() * 1000)
+      reset_at = max(self.progress_reset_at(data) + 1, now_ms)
+      data['progressResetAt'] = reset_at
+      data['progressResetTime'] = int(time.time())
+      return {'ok': True, 'progressResetAt': reset_at, 'students': students,
+              'classes': len(data.get('classes') or {})}
+    return self._mutate(change)
+
+  def _reset_pending(self, data, token):
+    # True when a teacher reset happened since this session last loaded progress.
+    info = data['tokens'].get(token or '')
+    if not info:
+      return False
+    try:
+      seen = int(info.get('progressResetSeen') or 0)
+    except (TypeError, ValueError):
+      seen = 0
+    return seen < self.progress_reset_at(data)
+
   def get_progress(self, token):
     def read(data):
       student = self._student_for_token(data, token)
       if not student:
         return None
       self._touch(data, token)
+      data['tokens'][token]['progressResetSeen'] = self.progress_reset_at(data)
       return dict(student.get('progress') or {})
     return self._mutate(read)
 
@@ -1428,6 +1482,11 @@ class ClassStore(object):
       student = self._student_for_token(data, token)
       if not student:
         return None, 'sign-in'
+      if self._reset_pending(data, token):
+        # A teacher reset all progress after this laptop last loaded it.
+        # Old saves from that laptop must not come back.
+        return {'ok': True, 'saved': 0, 'stale': True,
+                'progressResetAt': self.progress_reset_at(data)}, None
       progress = student.setdefault('progress', {})
       saved = 0
       for key, value in changes.items():
@@ -1627,6 +1686,7 @@ class ClassStore(object):
           'today': record.get('today'),
           'openWeeks': open_weeks_of(record),
           'hubPass': hub_pass_on(record, student, week_now),
+          'progressResetAt': self.progress_reset_at(data),
           'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0),
                        'ready': self._launched_count(data, record.get('id')) >= PLAYSWAP_MIN},
       }
@@ -2332,8 +2392,10 @@ class ClassStore(object):
     }
 
     def replace(_data):
+      keep_reset = {k: _data[k] for k in ('progressResetAt', 'progressResetTime') if k in _data}
       _data.clear()
       _data.update(cleaned)
+      _data.update(keep_reset)
       return {
           'ok': True,
           'classes': len(classes),

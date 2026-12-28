@@ -82,7 +82,8 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
       return
     raw = self.rfile.read(length) if length else b''
     status, content_type, body, extra = class_api.handle(
-        self.command, parsed.path, parse_qs(parsed.query), raw)
+        self.command, parsed.path, parse_qs(parsed.query), raw,
+        headers=self.headers)
     if parsed.path == '/class/api/ping' and status == 200:
       try:
         payload = json.loads(body.decode('utf-8'))

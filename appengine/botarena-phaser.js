@@ -236,6 +236,7 @@
               '<div style="display:flex;align-items:center;gap:8px;">' +
                 '<button type="button" id="baStartBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Start Match</button>' +
                 '<button type="button" id="baResetBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
+                (tutor ? '<button type="button" id="baHintBtn" class="tk-p-sun" style="white-space:nowrap;height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' : '') +
               '</div>' +
               '<span id="baStatusBanner" style="flex:1;text-align:right;font-size:14px;line-height:1.2;font-weight:800;color:#5B5170;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">Arena ready! Press ▶ Start Match to watch your bot play.</span>' +
             '</div>' +
@@ -494,6 +495,60 @@
      * only { } or else do not count). build/test_cycle4_stars.js runs each.
      */
     var ARENA_PAR = {1: 1, 2: 1, 3: 3, 4: 2, 5: 4, 6: 2, 7: 1, 8: 1, 9: 10, 10: 3};
+
+    // Three-step hints (Cycle 5, ThinkaTutorial.hintButton): a question, the idea, then a small nudge. Never the whole answer.
+    var ARENA_HINTS = {
+      1: [
+        'Where is Target Bot? Which way is it, and how far?',
+        'The cannon needs two numbers: the angle (which way) and the range (how far).',
+        {say: 'Target Bot is straight up ↑. That is 90°.', glow: 'Pond'}
+      ],
+      2: [
+        'Target Bot is to the left. Which angle points left?',
+        'Type cannon(angle, range); the angle is which way, the range is how far.',
+        'Left ← is 180°. Now work out how far away it is.'
+      ],
+      3: [
+        'Target Bot needs lots of hits. Will one shot be enough?',
+        'A “repeat while true” loop keeps doing something forever.',
+        {say: 'Put your cannon inside the loop. It points up and right ↗.', glow: 'Loops'}
+      ],
+      4: [
+        'How many times does your cannon need to fire?',
+        'while (true) { … } runs the code inside again and again.',
+        'Target Bot is straight down ↓. Which angle is that?'
+      ],
+      5: [
+        'Swing Bot moves. How can you know how far away it is each time?',
+        'scan(angle) gives back the distance to a bot in that direction.',
+        {say: 'Use scan as the range in your cannon, inside a loop.', glow: 'Pond'}
+      ],
+      6: [
+        'Swing Bot is to the right. Which angle is that?',
+        'cannon(angle, scan(angle)) aims and measures at the same time.',
+        'Right → is 0°. Keep it firing with while (true).'
+      ],
+      7: [
+        'Target Bot is too far for the cannon. How else can you reach it?',
+        'swim(angle) moves your bot that way. Bumping into a bot tags it.',
+        {say: 'Target Bot is down and to the right ↘. Find that angle.', glow: 'Pond'}
+      ],
+      8: [
+        'Swing Bot is far below. Can the cannon reach it?',
+        'swim(angle) keeps your bot moving until it bumps.',
+        'Straight down ↓ is 270°.'
+      ],
+      9: [
+        'Bumping this bot would knock you out. When should you stop?',
+        'Check getX() while you swim. Stop when you are close enough.',
+        {say: 'Swim right → while x is less than 50. Then stop.', glow: 'Logic'}
+      ],
+      10: [
+        'Jumpy Bot moves when it is hit. How will you find it again?',
+        'scan tells you how far away it is. Swim closer when it is far.',
+        'If scan says more than 70, swim towards it. Else, fire.'
+      ]
+    };
 
     function codeLines(src) {
       return String(src || '').split('\n').filter(function(line) {
@@ -1094,6 +1149,19 @@
       initMatch();
       TP.sfx('click');
     });
+    // Three-step hints (Cycle 5): a question, the idea, then a glow on the
+    // toolbox group that holds the useful block. Never the whole program.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.hintButton && tutor && document.getElementById('baHintBtn')) {
+      root.ThinkaTutorial.hintButton({button: '#baHintBtn',
+        level: function() { return levelNum; },
+        hints: function() { return ARENA_HINTS[levelNum] || []; },
+        glowFor: function(name) {
+          return function() {
+            var TT = root.ThinkaTutorial;
+            return TT && TT.blockly ? TT.blockly.category(name) : null;
+          };
+        }});
+    }
     document.getElementById('baResetBtn').addEventListener('click', function() {
       if (practice) initPractice(false);
       else if (drillDef) initDrill(false);

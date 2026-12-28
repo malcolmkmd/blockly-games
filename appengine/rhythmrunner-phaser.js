@@ -45,7 +45,11 @@
       id: 1,
       title: 'Hurdle Hop',
       desc: 'Jump over all 3 hurdles! Add "When hurdle ahead → Jump" and press Run Track.',
-      hint: 'Tap "When hurdle ahead → Jump", then press Run Track.',
+      hints: [
+        'What is in the runner’s way on this track?',
+        'A “When … ahead” rule tells the runner what to do.',
+        {say: 'Look for the hurdle rule. It glows now!', glow: 'when'}
+      ],
       par: 1, beats: 12, reqSpeed: null, reqSparkles: 0,
       track: [{ beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'hurdle' }, { beat: 9, kind: 'hurdle' }],
       solution: [{ type: 'when', hazard: 'hurdle', action: 'jump' }]
@@ -54,7 +58,11 @@
       id: 2,
       title: 'Drone Duck',
       desc: 'Three buzzing drones fly low ahead! Add "When low drone ahead → Duck" to slide under them.',
-      hint: 'Drones fly low. Which move gets the runner under them? Pick it in a "When … ahead" block.',
+      hints: [
+        'Drones fly low. How can the runner get under them?',
+        'A “When … ahead” block can pick drone.',
+        {say: 'Which move goes low: jump, duck or dash?', glow: 'when'}
+      ],
       par: 1, beats: 12, reqSpeed: null, reqSparkles: 0,
       track: [{ beat: 3, kind: 'drone' }, { beat: 7, kind: 'drone' }, { beat: 10, kind: 'drone' }],
       solution: [{ type: 'when', hazard: 'drone', action: 'duck' }]
@@ -63,7 +71,11 @@
       id: 3,
       title: 'Jump and Duck Groove',
       desc: 'Hurdles and low drones are both on the Joburg track! Add two rules: jump over hurdles and duck under drones.',
-      hint: 'Two things are on this track. Does each one have its own rule?',
+      hints: [
+        'Two things are on this track. What are they?',
+        'Each thing on the track needs its own rule.',
+        {say: 'Start with your hurdle rule. Then add one for drones.', glow: 'when'}
+      ],
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
@@ -78,7 +90,11 @@
       id: 4,
       title: 'Gold Coin Super-Hop',
       desc: 'Gold coins float high above the track! Add "When gold coin ahead → Super hop" as well as your hurdle jump.',
-      hint: 'Gold coins float up high. Which move goes highest? Keep your hurdle rule too.',
+      hints: [
+        'The gold coins float up high. How can the runner reach them?',
+        'Some moves go higher than a jump.',
+        {say: 'Keep your hurdle rule. Add a rule for gold coins.', glow: 'when'}
+      ],
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'coin' }, { beat: 6, kind: 'hurdle' },
@@ -93,7 +109,11 @@
       id: 5,
       title: 'Turbo Pad Streak',
       desc: 'Dash over every glowing turbo pad to zoom ahead, and jump the hurdles!',
-      hint: 'Which move zooms over a glowing turbo pad? Keep your hurdle rule too.',
+      hints: [
+        'What glows on this track? What else is there?',
+        'One move zooms over turbo pads.',
+        {say: 'Keep your hurdle rule. Which move is fast and low?', glow: 'when'}
+      ],
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'hurdle' },
@@ -108,7 +128,11 @@
       id: 6,
       title: 'Bridge Gaps & Hurdles',
       desc: 'Wide gaps in the road need a Super hop! Super hop over gaps and jump over hurdles.',
-      hint: 'Gaps are wide. Which move goes the furthest? Keep your hurdle rule too.',
+      hints: [
+        'Gaps in the road are wide. Can a small jump cross them?',
+        'Pick the move that goes the furthest.',
+        {say: 'Keep your hurdle rule. Add a rule for gaps.', glow: 'when'}
+      ],
       par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'gap' }, { beat: 7, kind: 'hurdle' },
@@ -123,7 +147,11 @@
       id: 7,
       title: 'Fix It: Mixed-Up Rules',
       desc: 'Uh-oh! Thinka Runner ducks at hurdles and jumps at drones! Swap the two moves to fix it.',
-      hint: 'Watch the runner: what should it do at a hurdle? And under a low drone?',
+      hints: [
+        'Watch the runner. What happens at a hurdle?',
+        'The two rules have their moves mixed up.',
+        'Change the move in the hurdle rule first.'
+      ],
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       starter: [
         { type: 'when', hazard: 'hurdle', action: 'duck' },
@@ -142,7 +170,11 @@
       id: 8,
       title: 'Double-Hurdle Combo',
       desc: 'Watch out for 2 hurdles in a row! Add "2 hurdles in a row → Double jump" and your normal hurdle jump.',
-      hint: 'One hurdle needs one jump. What does the runner need for 2 hurdles in a row?',
+      hints: [
+        'Two hurdles come close together. Is one jump enough?',
+        'There is a special rule for 2 hurdles in a row.',
+        {say: 'Add the double rule. Keep a rule for single hurdles too.', glow: 'double_hurdle'}
+      ],
       par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 7, kind: 'double_hurdle' },
@@ -157,7 +189,11 @@
       id: 9,
       title: 'Sparkle on Every 4th Beat',
       desc: 'Count 1, 2, 3, SPARKLE! Add "Every 4th beat → Sparkle", and handle the hurdles and gold coins too.',
-      hint: 'Count 1, 2, 3, 4. Which rule happens on every 4th beat? Then look at what else is on the track.',
+      hints: [
+        'Count 1, 2, 3, 4. What happens on beat 4?',
+        'An “Every 4th beat” rule makes the sparkle.',
+        {say: 'Add the sparkle rule. Then look: what else is on the track?', glow: 'on_beat4'}
+      ],
       par: 3, beats: 16, reqSpeed: null, reqSparkles: 4,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'coin' },
@@ -173,7 +209,11 @@
       id: 10,
       title: 'City Mix Track',
       desc: 'Four things on one Table Mountain track: hurdles, drones, gaps and gold coins!',
-      hint: 'Name the 4 things on this track. Does each one have a rule?',
+      hints: [
+        'What 4 things are on this track?',
+        'Every thing on the track needs its own rule.',
+        {say: 'Start with hurdles and drones. Then gaps and coins.', glow: 'when'}
+      ],
       par: 4, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
@@ -190,7 +230,11 @@
       id: 11,
       title: 'Medium Speed Run',
       desc: 'Set your running speed to medium (groove), then clear hurdles, low drones, turbo pads and double hurdles!',
-      hint: 'Start with the speed. Then look along the track: which things still need a rule?',
+      hints: [
+        'How fast should the runner go? What is on the track?',
+        'A “Set running speed” block goes first.',
+        {say: 'Set the speed to medium first. Then add your rules.', glow: 'speed'}
+      ],
       par: 5, beats: 16, reqSpeed: 'groove', reqSparkles: 0,
       track: [
         { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'drone' },
@@ -207,8 +251,12 @@
     {
       id: 12,
       title: 'Championship Sunset Sprint',
-      desc: 'Fast speed, a sparkle every 4th beat, and the whole sunset track! Use 8 blocks or fewer for a bonus star!',
-      hint: 'You know every rule from earlier tracks! Which speed does this sprint need, and which beat sparkles?',
+      desc: 'Fast speed, a sparkle every 4th beat, and the whole sunset track! Try to use 8 blocks or fewer for 3 stars!',
+      hints: [
+        'Which speed does this sprint need? Which beat sparkles?',
+        'You know every rule from the earlier tracks.',
+        {say: 'Start with the speed and the sparkle. Then one rule per thing.', glow: 'speed'}
+      ],
       par: 8, beats: 16, reqSpeed: 'turbo', reqSparkles: 4,
       track: [
         { beat: 2, kind: 'turbo' }, { beat: 5, kind: 'hurdle' }, { beat: 7, kind: 'drone' },
@@ -679,8 +727,7 @@
         root.ThinkaSynth.kick(null, 0.5);
         root.ThinkaSynth.marimba(null, 'G5', 0.35);
       }
-      var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
-      setFeedback('Sharp! Course ' + lv.id + ' cleared on the beat!' + bonusTxt, 'pass');
+      setFeedback('Sharp! Course ' + lv.id + ' cleared on the beat!', 'pass');
       if ($('rrNextBtn') && state.levelIdx < LEVELS.length - 1) $('rrNextBtn').hidden = false;
       if (root.ThinkaTutorial) root.ThinkaTutorial.win();
     } else {
@@ -936,9 +983,12 @@
       renderWorkspace();
     });
     if ($('rrNextBtn')) $('rrNextBtn').addEventListener('click', function() { selectLevel(state.levelIdx + 1); });
-    if ($('rrHintBtn')) $('rrHintBtn').addEventListener('click', function() {
-      setFeedback('Hint: ' + LEVELS[state.levelIdx].hint, '');
-    });
+    if ($('rrHintBtn') && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      // Three-step hints (Cycle 5): question, idea, small nudge; never the answer.
+      root.ThinkaTutorial.hintButton({button: '#rrHintBtn', glowFor: chip,
+        level: function() { return LEVELS[state.levelIdx].id; },
+        hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
   }
 
   root.ThinkaRhythmRunner = {

@@ -50,7 +50,11 @@
       id: 1,
       title: 'L1 · Light Up the Number 5',
       goal: 'Each lamp has a number above it: 8, 4, 2, 1. Turn on lamps that add up to 5. Example: 4 + 1 = 5, so switch on lamp 4 and lamp 1, then read the number. Counting with on/off lamps is called binary.',
-      hint: 'Add "switch lamp 4 on", then "switch lamp 1 on", then "read the number".',
+      hints: [
+        'Which lamps add up to 5? Look at the numbers above them.',
+        'Each “switch a lamp” block turns one lamp on. You can use it more than once.',
+        {say: 'Start with lamp 4. What do you still need to make 5?', glow: 'set_bit'}
+      ],
       mode: '4bit',
       par: 3,
       startByte: 0,
@@ -68,7 +72,11 @@
       id: 2,
       title: 'L2 · Make 13',
       goal: 'Turn on the lamps that add up to 13, then read the number. Tip: start with the biggest lamp that fits (8), then see what is left.',
-      hint: 'Start with the biggest lamp that fits in 13. What is left over? Keep going until nothing is left.',
+      hints: [
+        'What is the biggest lamp that fits inside 13?',
+        'Switch on the biggest lamp that fits, then look at what is left over.',
+        {say: 'Start with lamp 8. Now 5 is left. Which lamps make 5?', glow: 'set_bit'}
+      ],
       mode: '4bit',
       par: 4,
       startByte: 0,
@@ -87,7 +95,11 @@
       id: 3,
       title: 'L3 · All 8 Lamps: Make 42',
       goal: 'Now there are 8 lamps: 128, 64, 32, 16, 8, 4, 2, 1. Turn on lamps that add up to 42, then read the number. A row of 8 lamps is called a byte.',
-      hint: 'Which is the biggest lamp that fits in 42? Take it away, look at what is left, and keep going until you reach 0.',
+      hints: [
+        'There are 8 lamps now. Which is the biggest one that fits in 42?',
+        'Take away the biggest lamp that fits, then do the same with what is left.',
+        {say: 'Start with lamp 32. That leaves 10. Keep going!', glow: 'set_bit'}
+      ],
       mode: '8bit',
       par: 4,
       startByte: 0,
@@ -106,7 +118,11 @@
       id: 4,
       title: 'L4 · Fix-It: Fix the Lamp',
       goal: 'The lamps show 43 (00101011), but the answer must be 42. One lamp needs fixing! Change the program so it flips the right lamp.',
-      hint: 'The answer is 1 less than the lamps show. Which lamp is worth 1? Is that the lamp your program flips?',
+      hints: [
+        'The lamps show 43, but you need 42. How far off is that?',
+        'A “flip a lamp” block turns one lamp on or off.',
+        {say: 'Which lamp is worth exactly 1? That is the one to flip.', glow: 'flip_bit'}
+      ],
       mode: '8bit',
       par: 2,
       startByte: 43,
@@ -126,7 +142,11 @@
       id: 5,
       title: 'L5 · Numbers Become Letters (ASCII)',
       goal: 'Computers keep letters as numbers. The code is called ASCII: 65 is "A", 66 is "B", 67 is "C", and so on. The message is [72, 73]. Turn each number into a letter to spell "HI".',
-      hint: 'You need to do the same thing to every number. Which block goes through the message one number at a time?',
+      hints: [
+        'The message has 2 numbers. What should happen to each one?',
+        'A “for each number” block does the same job to every number.',
+        {say: 'Start with “for each number”. What goes inside it?', glow: 'for_each'}
+      ],
       mode: 'packet',
       par: 2,
       startByte: 72,
@@ -146,7 +166,11 @@
       id: 6,
       title: 'L6 · Make Your Own Block (Function)',
       goal: 'Make a block called "Decode Letter". A function is a group of blocks with a name that you can use again. Use it on each number in [67, 79, 68, 69] to spell "CODE".',
-      hint: 'First fill your "Decode Letter" block: what turns a number into a letter? Then use your new block on every number.',
+      hints: [
+        'What is the same job you do to every number?',
+        'Make a block once, give it a name, then use it again and again.',
+        {say: 'Fill “make Decode Letter” first. What turns a number into a letter?', glow: 'define_decodeByte'}
+      ],
       mode: 'packet',
       par: 4,
       startByte: 67,
@@ -171,7 +195,11 @@
       id: 7,
       title: 'L7 · Secret Code: Shift Forward 3',
       goal: 'Hide the word "BOT" by moving every letter 3 places forward in the alphabet: B → E, O → R, T → W. This secret code is called a Caesar cipher. The answer is "ERW".',
-      hint: 'Do the letters move forward or back in the alphabet? Find the shift block that matches.',
+      hints: [
+        'B becomes E. How many letters forward is that?',
+        'One block moves every letter forward in the alphabet.',
+        {say: 'Count on your fingers: B, C, D, E. That is your number.', glow: 'shift_letter'}
+      ],
       mode: 'cipher',
       par: 1,
       startByte: 66,
@@ -187,7 +215,11 @@
       id: 8,
       title: 'L8 · Crack the Secret Message',
       goal: 'A secret message "WKLQND" arrived. Every letter was moved 3 places forward. Move each letter 3 places back to read it: W → T, K → H, and so on.',
-      hint: 'The letters were moved forward. Which way do you need to move them to read the message?',
+      hints: [
+        'The letters were moved forward. Which way do you move them to read it?',
+        'One block moves every letter back. It undoes the secret code.',
+        {say: 'W goes back to T. Count: W, V, U, T. How many steps?', glow: 'uncaesar'}
+      ],
       mode: 'cipher',
       par: 1,
       startByte: 84,
@@ -203,7 +235,11 @@
       id: 9,
       title: 'L9 · A Longer Message',
       goal: 'Turn the 6 numbers [83, 65, 70, 69, 84, 89] into letters (ASCII) to spell "SAFETY".',
-      hint: 'This is just like Level 5, with a longer message.',
+      hints: [
+        'There are 6 numbers this time. Does each one need the same job?',
+        'You solved a message like this in Level 5. The same idea works.',
+        {say: 'Start with “for each number”. Then think about what goes inside.', glow: 'for_each'}
+      ],
       mode: 'packet',
       par: 2,
       startByte: 83,
@@ -223,7 +259,11 @@
       id: 10,
       title: 'L10 · Even Check: Find the Mistakes (Parity)',
       goal: 'Noise broke 2 numbers in [76, 65, 82, 75]. A good number here always has an EVEN count of lamps that are on (1s). If the count is odd, it is broken. The even check fixes it. Then spell "MASK".',
-      hint: 'Only broken numbers need fixing. Which "if" spots a broken number? What should happen to every number after that?',
+      hints: [
+        'Some numbers are broken. How can you tell which ones?',
+        'An “if …” block can check each number. Only broken ones get fixed.',
+        {say: 'Inside “for each number”, check first. Make the letter after.', glow: 'if_cond'}
+      ],
       mode: 'parity',
       par: 4,
       startByte: 76,
@@ -248,7 +288,11 @@
       id: 11,
       title: 'L11 · Flip Switches with a Key (XOR)',
       goal: 'Each number in [77, 86, 91, 74] was locked with key 15. XOR means: wherever the key has a lamp on, flip that lamp. Flip with key 15 again to unlock, then spell "BYTE".',
-      hint: 'The key that locked each number also unlocks it. What should happen to each number before it becomes a letter?',
+      hints: [
+        'Each number was locked with key 15. How do you unlock a lock?',
+        'Flipping the same switches twice puts them back. Use the same key again.',
+        {say: 'Unlock a number before it becomes a letter. Which comes first?', glow: 'xor_byte'}
+      ],
       mode: 'xor',
       par: 3,
       startByte: 77,
@@ -269,7 +313,11 @@
       id: 12,
       title: 'L12 · Master Code Vault',
       goal: 'Unlock the Thinka Vault! For each number in [93, 89, 79, 95, 69]: fix it with the even check, flip switches with key 10, and turn it into a letter. Then shift the word back by 3 to get "SPARK".',
-      hint: 'You know every step from earlier levels! Which steps happen to each number, and which step happens once, to the whole word, at the end?',
+      hints: [
+        'Which jobs happen to every number, and which happen once at the end?',
+        'You learned every step in earlier levels. The order matters!',
+        {say: 'The shift back happens once, after “for each number” is done.', glow: 'uncaesar'}
+      ],
       mode: 'vault',
       par: 6,
       startByte: 93,
@@ -886,7 +934,7 @@
       saveProgress(lv.id, res.bonus);
       renderLevels();
       spawnConfetti();
-      var bonusTxt = res.bonus ? ' ★ Bonus star: you hit the target!' : '';
+      var bonusTxt = res.bonus ? ' You hit the target: 3 stars!' : '';
       setFeedback('Vault unlocked! You got "' + res.sim.output + '" using ' + res.used + ' blocks.' + bonusTxt, 'pass');
       if ($('cbNextBtn') && state.levelIdx < LEVELS.length - 1) $('cbNextBtn').hidden = false;
       if (root.ThinkaTutorial) root.ThinkaTutorial.win();
@@ -1106,9 +1154,12 @@
       renderWorkspace();
     });
     if ($('cbNextBtn')) $('cbNextBtn').addEventListener('click', function() { selectLevel(state.levelIdx + 1); });
-    if ($('cbHintBtn')) $('cbHintBtn').addEventListener('click', function() {
-      setFeedback('Hint: ' + LEVELS[state.levelIdx].hint, '');
-    });
+    if ($('cbHintBtn') && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      // Three-step hints (Cycle 5): question, idea, small nudge; never the answer.
+      root.ThinkaTutorial.hintButton({button: '#cbHintBtn', glowFor: chip,
+        level: function() { return LEVELS[state.levelIdx].id; },
+        hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
   }
 
   root.ThinkaCodeBreaker = {

@@ -386,7 +386,11 @@
       {
         id: 'A1', title: 'Pick a stage',
         goal: 'Choose the Safari backdrop for your movie.',
-        hint: 'Tap the Backdrop block and pick Safari.',
+        hints: [
+          'Where should your movie happen?',
+          'A Backdrop block picks the stage.',
+          {say: 'Tap Backdrop. It starts on Safari.', glow: 'backdrop'}
+        ],
         solution: [{type: 'backdrop', backdrop: 'safari'}],
         check: function(samples) {
           return samples[0].s.backdrop === 'safari' && !!samples[0].s.usedBlocks.backdrop;
@@ -395,7 +399,11 @@
       {
         id: 'A2', title: 'Stamp a friend',
         goal: 'Add the Lion to the Middle spot.',
-        hint: 'Tap Add Character, choose Lion and Middle.',
+        hints: [
+          'Who should be in your movie?',
+          'Add Character puts a friend on the stage.',
+          {say: 'Tap Add Character. Then pick Lion and Middle.', glow: 'add'}
+        ],
         solution: [{type: 'backdrop', backdrop: 'safari'}, {type: 'add', actor: 'lion', spot: 'middle'}],
         check: function(samples) {
           var a = samples[0].s.actors.lion;
@@ -405,7 +413,11 @@
       {
         id: 'A3', title: 'Glide!',
         goal: 'Make the Lion glide to the right.',
-        hint: 'Add the Lion, then tap Glide and pick right.',
+        hints: [
+          'Who moves, and which way?',
+          'Glide moves a friend across the stage.',
+          {say: 'First add the Lion. Then make it move.', glow: 'add'}
+        ],
         solution: [{type: 'add', actor: 'lion', spot: 'middle-left'}, {type: 'glide', actor: 'lion', dir: 'right', dist: 'medium'}],
         check: function(samples) {
           var a0 = samples[0].s.actors.lion;
@@ -416,7 +428,11 @@
       {
         id: 'A4', title: 'Bounce',
         goal: 'Make the Soccer Ball bounce up and down.',
-        hint: 'Add the Soccer Ball, then tap Bounce.',
+        hints: [
+          'What should bounce up and down?',
+          'The Bounce block makes things go up and down.',
+          {say: 'First add the Soccer Ball to the stage.', glow: 'add'}
+        ],
         solution: [{type: 'add', actor: 'ball', spot: 'bottom-middle'}, {type: 'bounce', actor: 'ball'}],
         check: function(samples) {
           var ys = samples.map(function(x) { return x.s.actors.ball ? x.s.actors.ball.y : null; }).filter(function(v) { return v !== null; });
@@ -428,7 +444,11 @@
       {
         id: 'A5', title: 'Spin the rocket',
         goal: 'Make the Rocket spin around.',
-        hint: 'Add the Rocket, then tap Spin.',
+        hints: [
+          'What should spin around?',
+          'The Spin block turns a friend round and round.',
+          {say: 'First add the Rocket. Then pick a move for it.', glow: 'add'}
+        ],
         solution: [{type: 'backdrop', backdrop: 'space'}, {type: 'add', actor: 'rocket', spot: 'middle'}, {type: 'spin', actor: 'rocket'}],
         check: function(samples) {
           var a0 = samples[0].s.actors.rocket;
@@ -439,7 +459,11 @@
       {
         id: 'A6', title: 'Grow',
         goal: 'Make the Star grow bigger.',
-        hint: 'Add the Star, then tap Grow.',
+        hints: [
+          'What should get bigger?',
+          'The Grow block makes a friend bigger.',
+          {say: 'First add the Star to the stage.', glow: 'add'}
+        ],
         solution: [{type: 'backdrop', backdrop: 'space'}, {type: 'add', actor: 'star', spot: 'middle'}, {type: 'grow', actor: 'star'}],
         check: function(samples) {
           var a0 = samples[0].s.actors.star;
@@ -450,7 +474,11 @@
       {
         id: 'A7', title: 'Again and again',
         goal: 'Use Repeat so Thinka Bot hops three times.',
-        hint: 'Add Thinka Bot, then tap Repeat and pick three times and hop.',
+        hints: [
+          'How many times should Thinka Bot hop?',
+          'Repeat does the same move again and again.',
+          {say: 'First add Thinka Bot to the stage.', glow: 'add'}
+        ],
         solution: [{type: 'add', actor: 'bot', spot: 'bottom-middle'}, {type: 'repeat', actor: 'bot', count: 3, action: 'hop'}],
         check: function(samples) {
           var s = samples[samples.length - 1].s;
@@ -460,7 +488,11 @@
       {
         id: 'A8', title: 'All together',
         goal: 'Use Play Together so the Lion glides while the Sun spins.',
-        hint: 'Add the Lion and the Sun, then tap Play together.',
+        hints: [
+          'Which two friends move at the same time?',
+          'Play together makes two moves happen at once.',
+          {say: 'Add the Lion and the Sun first.', glow: 'add'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'safari'},
           {type: 'add', actor: 'lion', spot: 'bottom-left'},
@@ -479,7 +511,11 @@
       {
         id: 'B1', title: 'Layers',
         goal: 'Put Mountains on the back layer and Thinka Bot on the front layer.',
-        hint: 'Use Layer blocks: Mountains at the back, Thinka Bot at the front.',
+        hints: [
+          'What should be far away, and what should be close?',
+          'A Layer block puts a character at the back or the front.',
+          {say: 'Start with the Mountains on the back layer.', glow: 'layer'}
+        ],
         solution: [
           {type: 'add', actor: 'mountains', spot: 'middle', layer: 'back'},
           {type: 'layer', actor: 'mountains', layer: 'back'},
@@ -494,7 +530,11 @@
       {
         id: 'B2', title: 'Grid target',
         goal: 'Turn on Show grid, then move the Rocket to the gold marker: x = 70 (across), y = 30 (down).',
-        hint: 'Tap Show grid, add the Rocket, then Move to x, y with 70 and 30.',
+        hints: [
+          'Where is the gold marker? Can you read its x and y?',
+          '“Show grid” draws numbers so you can find spots.',
+          {say: 'Turn on the grid first. Then add the Rocket.', glow: 'show_grid'}
+        ],
         marker: {x: 70, y: 30},
         solution: [
           {type: 'show_grid'},
@@ -510,7 +550,11 @@
       {
         id: 'B3', title: 'Move with time',
         goal: 'Make the Soccer Player walk across the pitch. The more time passes, the further they go.',
-        hint: 'Add the Soccer Player, then tap Move with time (x = time × speed).',
+        hints: [
+          'Who walks across the pitch? What makes them go further?',
+          '“Move with time” moves a character further as time passes.',
+          {say: 'Add the Soccer Player first.', glow: 'add'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'soccer', spot: 'bottom-left'},
@@ -524,7 +568,11 @@
       {
         id: 'B4', title: 'Double speed',
         goal: 'Make the Soccer Ball move twice as fast (speed 2).',
-        hint: 'Use Move with time for the Soccer Ball, and pick speed 2.',
+        hints: [
+          'How much faster should the ball go?',
+          'In “Move with time”, a bigger speed number goes faster.',
+          {say: 'Add the Soccer Ball, then give it a speed.', glow: 'time_move'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'ball', spot: 'bottom-left'},
@@ -538,7 +586,11 @@
       {
         id: 'B5', title: 'Loop a background',
         goal: 'Make Clouds scroll across the sky in a loop.',
-        hint: 'Add the Clouds, then tap Scroll round and round.',
+        hints: [
+          'What should drift across the sky again and again?',
+          '“Scroll round and round” keeps moving in a loop.',
+          {say: 'Add the Clouds first.', glow: 'add'}
+        ],
         solution: [
           {type: 'add', actor: 'clouds', spot: 'top-left'},
           {type: 'loop_scroll', actor: 'clouds'}
@@ -551,7 +603,11 @@
       {
         id: 'B6', title: 'Launch time',
         goal: 'When more than 5 seconds have passed, launch the Rocket up.',
-        hint: 'Add the Rocket at Bottom Middle, then tap "If time is more than…" and pick 5 seconds.',
+        hints: [
+          'When should the Rocket take off?',
+          '“If time is more than…” waits for the right moment.',
+          {say: 'Add the Rocket at Bottom Middle first.', glow: 'add'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'add', actor: 'rocket', spot: 'bottom-middle'},
@@ -566,7 +622,11 @@
       {
         id: 'B7', title: 'Speech bubble',
         goal: 'Make Thinka Bot say "Goal!".',
-        hint: 'Add Thinka Bot, then tap Say and type "Goal!".',
+        hints: [
+          'What should Thinka Bot say?',
+          'A Say block shows a speech bubble.',
+          {say: 'Add Thinka Bot first. Then give it words.', glow: 'say'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'bot', spot: 'middle'},
@@ -580,7 +640,11 @@
       {
         id: 'B8', title: 'Weather',
         goal: 'Pick the Skate Park backdrop and add Rain.',
-        hint: 'Tap Backdrop and pick Skate Park. Then tap Weather and pick rain.',
+        hints: [
+          'Which place, and which weather?',
+          'Backdrop picks the place. Weather adds rain or sun.',
+          {say: 'Start with the Skate Park backdrop.', glow: 'backdrop'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'skate'},
           {type: 'weather', weather: 'rain'}
@@ -592,7 +656,11 @@
       {
         id: 'B9', title: 'Character kit pose',
         goal: 'Switch Thinka Bot into the Jump pose.',
-        hint: 'Add Thinka Bot, then tap Pose and pick jump.',
+        hints: [
+          'Which pose should Thinka Bot show?',
+          'A Pose block changes how Thinka Bot stands.',
+          {say: 'Add Thinka Bot first. Then pick a pose.', glow: 'pose'}
+        ],
         solution: [
           {type: 'add', actor: 'bot', spot: 'bottom-middle'},
           {type: 'pose', actor: 'bot', pose: 'jump'}
@@ -605,7 +673,11 @@
       {
         id: 'B10', title: 'A short 3-part story',
         goal: 'Build a mini story using at least 3 features (backdrop, weather, speech, time, or pose).',
-        hint: 'Combine a backdrop, weather, a moving character, and a speech bubble.',
+        hints: [
+          'What happens in your story? Where is it?',
+          'Mix at least 3 things: backdrop, weather, speech, time or pose.',
+          {say: 'Start with a backdrop. Then add a character who talks.', glow: 'backdrop'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'township'},
           {type: 'weather', weather: 'stars'},
@@ -629,7 +701,11 @@
       {
         id: 'C1', title: 'Ease-out stop',
         goal: 'Move the Soccer Ball across with ease-out, so it slows down gently at the end. (Easing means changing speed during a move.)',
-        hint: 'Add the Soccer Ball, tap Smooth move, and pick "slow down at the end (ease-out)".',
+        hints: [
+          'How should the ball move at the end of its trip?',
+          'Smooth move (easing) changes speed during a move.',
+          {say: 'Ease-out means slow at the end. Which ending fits?', glow: 'ease_move'}
+        ],
         solution: [
           {type: 'add', actor: 'ball', spot: 'middle-left'},
           {type: 'ease_move', actor: 'ball', ease: 'ease-out', axis: 'x'}
@@ -642,7 +718,11 @@
       {
         id: 'C2', title: 'Bounce landing',
         goal: 'Make Thinka Bot move up and down (y) and land with a bounce (bounce easing).',
-        hint: 'Use Smooth move. Which ending makes a landing bounce, and which way does Thinka Bot need to move?',
+        hints: [
+          'Which way does Thinka Bot move: across (x) or up and down (y)?',
+          'Smooth move has an ending that bounces.',
+          {say: 'Add Thinka Bot at the top. Move it on y.', glow: 'ease_move'}
+        ],
         solution: [
           {type: 'add', actor: 'bot', spot: 'top-middle'},
           {type: 'ease_move', actor: 'bot', ease: 'bounce', axis: 'y'}
@@ -655,7 +735,11 @@
       {
         id: 'C3', title: 'Gravity drop',
         goal: 'Let gravity (the pull towards the ground) make the Soccer Ball fall faster and faster until it lands.',
-        hint: 'Add the Soccer Ball at Top Middle, then tap Fall with gravity.',
+        hints: [
+          'Where should the ball start, so it can fall?',
+          '“Fall with gravity” makes things fall faster and faster.',
+          {say: 'Put the Soccer Ball at Top Middle first.', glow: 'add'}
+        ],
         solution: [
           {type: 'add', actor: 'ball', spot: 'top-middle'},
           {type: 'gravity', actor: 'ball', gravity: 18}
@@ -668,7 +752,11 @@
       {
         id: 'C4', title: 'Circle orbit (sin and cos)',
         goal: 'Make the Moon go round the Planet in a circle. Sin and cos work out where each point on the circle is.',
-        hint: 'Add the Planet, add the Moon, then tap Orbit in a circle.',
+        hints: [
+          'What goes round, and what is in the middle?',
+          '“Orbit in a circle” uses sin and cos to go round.',
+          {say: 'Add the Planet first, then the Moon.', glow: 'add'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'add', actor: 'planet', spot: 'middle'},
@@ -686,7 +774,11 @@
       {
         id: 'C5', title: 'Sparkle trail',
         goal: 'Fly the Rocket across Space leaving a Sparkle trail.',
-        hint: 'Pick the Space backdrop, then tap Trail and pick sparkle.',
+        hints: [
+          'Where does the Rocket fly? What does it leave behind?',
+          'A Trail block draws a line behind a moving character.',
+          {say: 'Start with the Space backdrop. Who flies across it?', glow: 'backdrop'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'add', actor: 'rocket', spot: 'bottom-left'},
@@ -700,7 +792,11 @@
       {
         id: 'C6', title: 'Parallax layers',
         goal: 'Make three layers scroll at different speeds: far away slow, close up fast. This is parallax, and it makes a flat scene look deep.',
-        hint: 'Use Parallax. Which layer is far away? Give it the slowest speed, and the closest layer the fastest.',
+        hints: [
+          'Which layer is far away? Which is close up?',
+          'Parallax: far layers move slowly, close layers move fast.',
+          {say: 'Give the back layer the smallest speed.', glow: 'parallax'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'fynbos'},
           {type: 'parallax', back: 1, middle: 2, front: 4}
@@ -713,7 +809,11 @@
       {
         id: 'C7', title: 'Touch trigger',
         goal: 'When the Soccer Ball touches the Goal, show celebration stars. (A trigger is a rule that waits for something to happen.)',
-        hint: 'The ball has to reach the Goal first. Which "When…" block waits for them to touch?',
+        hints: [
+          'What has to happen before the stars show?',
+          '“When one touches another” waits for two things to meet.',
+          {say: 'First make the ball move towards the Goal.', glow: 'ease_move'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'ball', spot: 'middle-left'},
@@ -728,7 +828,11 @@
       {
         id: 'C8', title: 'Key event',
         goal: 'Make Thinka Bot jump when the Space key is pressed.',
-        hint: 'Add Thinka Bot, then tap "When the Space key is pressed".',
+        hints: [
+          'Which key should make Thinka Bot jump?',
+          'A “When … key is pressed” block waits for a key.',
+          {say: 'Add Thinka Bot first.', glow: 'add'}
+        ],
         solution: [
           {type: 'add', actor: 'bot', spot: 'bottom-middle'},
           {type: 'key_jump', actor: 'bot'}
@@ -742,7 +846,11 @@
       {
         id: 'C9', title: 'Your own block: drawStar(size)',
         goal: 'Use drawStar(size) three times with different sizes. A function is a block you make once and use again. Size is the value you give it each time.',
-        hint: 'Tap drawStar(size) three times, and pick small, medium and big.',
+        hints: [
+          'How many stars, and what sizes?',
+          'Use your drawStar(size) block more than once.',
+          {say: 'Use it once with a small size. Then try bigger.', glow: 'draw_star_fn'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'space'},
           {type: 'draw_star_fn', size: 14},
@@ -757,7 +865,11 @@
       {
         id: 'C10', title: 'Showcase piece',
         goal: 'Make a showcase animation with easing (changing speed), a trigger (a rule that waits) and parallax (layers at different speeds).',
-        hint: 'Use Parallax, Smooth move and "When one touches another" together.',
+        hints: [
+          'Which three ideas must your movie show?',
+          'Easing changes speed. A trigger waits. Parallax adds depth.',
+          {say: 'Start with Parallax for the background.', glow: 'parallax'}
+        ],
         solution: [
           {type: 'backdrop', backdrop: 'township'},
           {type: 'parallax', back: 1, middle: 2, front: 4},
@@ -1161,6 +1273,12 @@
     return '';
   }
 
+  /** Words of a mission's hint i (0-based; hints can be {say, glow}). */
+  function hintSay(m, i) {
+    var h = m && m.hints ? m.hints[i] : null;
+    return h ? (typeof h === 'string' ? h : h.say) : '';
+  }
+
   function nudgeFor(res) {
     var m = res.mission;
     var have = {};
@@ -1168,7 +1286,7 @@
     var need = (m.solution || []).map(function(st) { return st.type; });
     for (var i = 0; i < need.length; i++) {
       if (!have[need[i]] && paletteLabel(need[i])) {
-        return {message: 'Your movie needs a “' + paletteLabel(need[i]) + '” block.', tip: m.hint, failAt: false};
+        return {message: 'Your movie needs a “' + paletteLabel(need[i]) + '” block.', tip: hintSay(m, 1), failAt: false};
       }
     }
     // All the blocks are there: one of them has the wrong choice picked.
@@ -1182,7 +1300,7 @@
       }
     }
     return {message: at ? 'Look at the purple block: one choice is not right yet.' : 'Nearly! Check the choices in your blocks.',
-            tip: m.hint, failAt: at};
+            tip: hintSay(m, 1), failAt: at};
   }
 
   function afterRun(res) {
@@ -1374,7 +1492,7 @@
       if (win.ThinkaTutorial) win.ThinkaTutorial.win();
       if (win.ThinkaSfx && win.ThinkaSfx.win) win.ThinkaSfx.win();
     } else {
-      setFeedback('Almost there! ' + res.mission.hint + ' (Try again — Thinka Bot is cheering for you!)', 'retry');
+      setFeedback('Almost there! ' + hintSay(res.mission, 1) + ' (Try again — Thinka Bot is cheering for you!)', 'retry');
       if (win.ThinkaSfx && win.ThinkaSfx.oops) win.ThinkaSfx.oops();
     }
     afterRun(res);
@@ -1723,13 +1841,6 @@
       $('m2PlayBtn').textContent = '▶ Play Movie';
       studio.time = (Number($('m2Scrubber').value) / 100) * DURATION;
     };
-    $('m2HintBtn').onclick = function() {
-      if (studio.freeStudio) return;
-      var m = MISSIONS[studio.tier][studio.missionIdx];
-      studio.program = JSON.parse(JSON.stringify(m.solution));
-      renderProgram();
-      setFeedback('Here are some starter blocks! Press Play Movie to watch and check.', '');
-    };
     $('m2ClearBtn').onclick = function() {
       studio.program = [];
       renderProgram();
@@ -1737,10 +1848,14 @@
     };
     $('m2SaveMovieBtn').onclick = function() { saveMovie(false); };
     $('m2ShowcaseBtn').onclick = function() { saveMovie(true); };
-    $('m2HelpBtn').onclick = function() {
-      var m = !studio.freeStudio && MISSIONS[studio.tier][studio.missionIdx];
-      setFeedback(m ? ('Hint: ' + m.hint) : 'Tap blocks on the left, press Play Movie, then Save Movie or Showcase!', '');
-    };
+    // Three-step hints (Cycle 5): question, idea, small nudge. The old
+    // "Starter" button that filled in the whole answer is gone.
+    if (win.ThinkaTutorial && win.ThinkaTutorial.hintButton) {
+      win.ThinkaTutorial.hintButton({button: '#m2HelpBtn', glowFor: chip,
+        level: function() { return studio.freeStudio ? 'free' : studio.tier + (studio.missionIdx + 1); },
+        hints: function() { return studio.freeStudio ? [] : MISSIONS[studio.tier][studio.missionIdx].hints; },
+        fallback: 'Tap blocks on the left, press Play Movie, then Save Movie or Showcase!'});
+    }
     $('m2SoundBtn').onclick = function() {
       if (win.ThinkaSfx && win.ThinkaSfx.toggleMute) {
         var muted = win.ThinkaSfx.toggleMute();

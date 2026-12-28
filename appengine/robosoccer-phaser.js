@@ -284,6 +284,11 @@
       id: 1, grades: 'Gr 3–4', concept: 'Move + kick', parBlocks: 2,
       title: 'Open Goal Striker',
       goal: 'Run forward 3 steps, then kick straight into the empty goal.',
+      hints: [
+        'How far is the goal? Which way is it?',
+        'Run forward blocks move the bot. Kick sends the ball.',
+        {say: 'Count the steps to the goal first.', glow: 'move_3'}
+      ],
       start: { x: 220, y: 330, heading: 0 },
       cones: [], defenders: [], goalie: null,
       palette: ['move_3', 'move_2', 'kick_ahead'],
@@ -293,6 +298,11 @@
       id: 2, grades: 'Gr 3–4', concept: 'Turns', parBlocks: 3,
       title: 'Turn and Shoot',
       goal: 'Your bot is facing the side of the field. Turn right (a quarter turn), run forward 3 steps, and kick!',
+      hints: [
+        'Which way is your bot facing? Where is the goal?',
+        'Turn blocks change which way the bot faces.',
+        {say: 'Turn to face the goal first.', glow: 'turn_right'}
+      ],
       start: { x: 240, y: 330, heading: -90 },
       cones: [], defenders: [], goalie: null,
       palette: ['turn_right', 'turn_left', 'move_3', 'kick_ahead'],
@@ -302,6 +312,11 @@
       id: 3, grades: 'Gr 3–4', concept: 'Path planning', parBlocks: 6,
       title: 'Cone in the Lane',
       goal: 'Steer around the orange cone in the middle and fire into the net.',
+      hints: [
+        'What is in the middle of the lane?',
+        'Turn, run past the cone, then turn back.',
+        {say: 'Start by turning left, away from the cone.', glow: 'turn_left'}
+      ],
       start: { x: 180, y: 330, heading: 0 },
       cones: [{ x: 360, y: 330 }], defenders: [], goalie: null,
       palette: ['turn_left', 'turn_right', 'move_2', 'move_4', 'kick_ahead'],
@@ -320,6 +335,11 @@
       id: 4, grades: 'Gr 3–4', concept: 'Sequence of turns', parBlocks: 8,
       title: 'Three-Cone Zigzag',
       goal: 'Zigzag past 3 cones, then kick into the middle of the goal.',
+      hints: [
+        'Where are the cones? Can you see a path between them?',
+        'Zigzag: turn, run, turn back, again and again.',
+        {say: 'Start like Cone in the Lane: turn left first.', glow: 'turn_left'}
+      ],
       start: { x: 150, y: 420, heading: 0 },
       cones: [{ x: 290, y: 420 }, { x: 430, y: 270 }, { x: 580, y: 420 }],
       defenders: [], goalie: null,
@@ -342,6 +362,11 @@
       id: 5, grades: 'Gr 3–4', concept: 'Aiming', parBlocks: 2,
       title: 'Beat the Keeper',
       goal: 'The goalie is guarding the top corner. Run closer and kick into the bottom-right corner!',
+      hints: [
+        'Which corner is the goalie guarding?',
+        'Kick to the corner the goalie is not guarding.',
+        {say: 'Run closer first. Then pick a low kick.', glow: 'kick_right'}
+      ],
       start: { x: 280, y: 330, heading: 0 },
       cones: [], defenders: [],
       goalie: { x: 796, y: 262, moving: false },
@@ -352,6 +377,11 @@
       id: 6, grades: 'Gr 5–6', concept: 'Angles', parBlocks: 4,
       title: 'Slanted Shot',
       goal: 'Turn a little right (45°, half a quarter turn) to face the gap between the cones. Run forward 3 steps and kick!',
+      hints: [
+        'Where is the gap between the cones?',
+        'A little turn (45°) is half of a quarter turn.',
+        {say: 'Start with “Turn a little right”.', glow: 'turn_45'}
+      ],
       start: { x: 240, y: 170, heading: 0 },
       cones: [{ x: 430, y: 170 }, { x: 260, y: 330 }],
       defenders: [], goalie: null,
@@ -367,6 +397,11 @@
       id: 7, grades: 'Gr 5–6', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
       title: 'Weave Twice',
       goal: 'Use "Repeat 2 times: weave around a cone" to get past both cones, then kick!',
+      hints: [
+        'How many cones must you weave around?',
+        'A Repeat block can weave around a cone more than once.',
+        {say: 'Try the Repeat weave block first.', glow: 'repeat_2_slalom'}
+      ],
       start: { x: 140, y: 390, heading: 0 },
       cones: [{ x: 250, y: 390 }, { x: 490, y: 390 }],
       defenders: [], goalie: null,
@@ -391,6 +426,11 @@
       id: 8, grades: 'Gr 5–6', concept: 'Planning', parBlocks: 5,
       title: 'Outflank the Defender',
       goal: 'A defender is blocking the middle. Dribble out to the side, go around them, and kick into the top-left corner!',
+      hints: [
+        'Where is the defender? Which side is open?',
+        'Go out to the side, run past, then shoot.',
+        {say: 'Start by turning left, out to the side.', glow: 'turn_left'}
+      ],
       start: { x: 180, y: 330, heading: 0 },
       cones: [],
       defenders: [{ x: 440, y: 330 }],
@@ -408,6 +448,11 @@
       id: 9, grades: 'Gr 5–6', concept: 'Timing', parBlocks: 2,
       title: 'Moving Goalie Timing',
       goal: 'The goalie moves up and down! Run forward 4 steps so you kick at the right moment, into the top-left corner.',
+      hints: [
+        'The goalie moves. When is the top-left corner open?',
+        'More steps take more time. Timing matters.',
+        {say: 'Try a longer run before your kick.', glow: 'move_4'}
+      ],
       start: { x: 220, y: 330, heading: 0 },
       cones: [], defenders: [],
       goalie: { x: 796, y: 250, moving: true, minY: 246, maxY: 414, speed: 0.028, phase: 0.1 },
@@ -421,6 +466,11 @@
       id: 10, grades: 'Gr 7–9', concept: 'Conditionals', parBlocks: 3, requireRule: 'if_defender_near',
       title: 'Spot the Defender',
       goal: 'Run forward 2 steps. Then use "If a defender is close → dodge up" to get around them, and kick!',
+      hints: [
+        'Where is the defender? When do you need to dodge?',
+        'An If block lets your bot check for a defender.',
+        {say: 'Run forward a little first. Then check.', glow: 'move_2'}
+      ],
       start: { x: 180, y: 330, heading: 0 },
       cones: [],
       defenders: [{ x: 380, y: 330 }],
@@ -445,6 +495,11 @@
       id: 11, grades: 'Gr 7–9', concept: 'Functions', parBlocks: 4, requireRule: 'define_2x',
       title: 'Teach Your Bot to Dodge',
       goal: 'Make your own "Dodge" block once, then use it twice to get past both defenders and score!',
+      hints: [
+        'How many defenders are there? Do you dodge the same way?',
+        'Make a block once, then use it again and again.',
+        {say: 'Fill “Make Dodge” first. Then use Dodge.', glow: 'define_dodge'}
+      ],
       start: { x: 130, y: 390, heading: 0 },
       cones: [],
       defenders: [{ x: 250, y: 390 }, { x: 490, y: 390 }],
@@ -471,7 +526,12 @@
     {
       id: 12, grades: 'Gr 7–9', concept: 'Combining & efficiency', parBlocks: 4,
       title: 'Championship Final',
-      goal: 'Get past the cone, dodge the defender, and kick past the moving goalie! Use the fewest blocks for 3 stars.',
+      goal: 'Get past the cone, dodge the defender, and kick past the moving goalie! Try to use 4 blocks or fewer for 3 stars!',
+      hints: [
+        'What is in the way: a cone, a defender, or both?',
+        'Fewer, bigger blocks can do a lot. Look at Dribble.',
+        {say: 'Start by dribbling out to the side.', glow: 'dribble_wing'}
+      ],
       start: { x: 150, y: 390, heading: 0 },
       cones: [{ x: 270, y: 390 }],
       defenders: [{ x: 450, y: 270 }],
@@ -1154,6 +1214,12 @@
       selectLevel((state.levelIdx + 1) % LEVELS.length);
     };
     if ($('rsStartRaceBtn')) $('rsStartRaceBtn').onclick = function() { startRace(); };
+    if ($('rsHintBtn') && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      // Three-step hints (Cycle 5): question, idea, small nudge; never the answer.
+      root.ThinkaTutorial.hintButton({button: '#rsHintBtn', glowFor: chip,
+        level: function() { return LEVELS[state.levelIdx].id; },
+        hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
     if ($('rsSoundBtn')) {
       $('rsSoundBtn').onclick = function() {
         if (!root.ThinkaSynth) return;

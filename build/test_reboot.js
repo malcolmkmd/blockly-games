@@ -67,7 +67,8 @@ test('hub play does not write a lesson score, and stars follow slips', () => {
   assert.strictEqual(starsFor(0, 0), 3);
   assert.strictEqual(starsFor(2, 0), 2);
   assert.strictEqual(starsFor(5, 0), 1);
-  assert.strictEqual(starsFor(0, 2), 2);
+  assert.strictEqual(starsFor(0, 2), 3, 'hints never cost a star');
+  assert.strictEqual(starsFor(1, 3), 3, 'hints never cost a star');
 });
 
 test('progress keys match what the hub reads', () => {

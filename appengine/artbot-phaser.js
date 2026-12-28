@@ -45,6 +45,60 @@
     10: 'Free draw! Make anything you like with all the blocks.'
   };
 
+  // Three-step hints (Cycle 5, ThinkaTutorial.hintButton): a question, the idea, then a small nudge. Never the whole answer.
+  var ART_HINTS = {
+    1: [
+      'How many sides does a square have?',
+      'A repeat block can draw one side and turn, again and again.',
+      {say: 'Each corner of a square turns 90°.', glow: 'Loops'}
+    ],
+    2: [
+      'How many sides does a pentagon have?',
+      'Change your square: more sides, and a smaller turn.',
+      {say: 'Repeat once for each side. How many sides?', glow: 'Loops'}
+    ],
+    3: [
+      'What colour is the star? How many points does it have?',
+      'The “set colour” block picks the pen colour. Put it first.',
+      {say: 'A star has 5 points. Each turn is 144°.', glow: 'Colour'}
+    ],
+    4: [
+      'How can Art Bot move without drawing a line?',
+      'Pen up lifts the pen. Pen down starts drawing again.',
+      {say: 'Draw the small star first. Then lift the pen.', glow: 'Turtle'}
+    ],
+    5: [
+      'How many stars? Where does each one go?',
+      'Put your star inside another repeat, with a jump between stars.',
+      {say: 'Lift the pen before each jump to the next star.', glow: 'Loops'}
+    ],
+    6: [
+      'How many stars, and what colour is the line?',
+      'Change the colour before you draw the line.',
+      {say: 'Turn 120° after each star to space them out.', glow: 'Colour'}
+    ],
+    7: [
+      'Where do the four white lines start?',
+      'Forward, then back the same amount, makes one ray.',
+      {say: 'Turn a little after each ray, then draw the next one.', glow: 'Turtle'}
+    ],
+    8: [
+      'How many lines make a full moon?',
+      'A ray is forward and back. Do it many times.',
+      {say: 'Turn 1° after each ray. A repeat can count to 360.', glow: 'Loops'}
+    ],
+    9: [
+      'How can one moon cover part of another?',
+      'Black drawn on top hides what is under it.',
+      {say: 'Draw the white moon first. Then move a little and draw black.', glow: 'Colour'}
+    ],
+    10: [
+      'What would you like to draw today?',
+      'Try a repeat with a turn. Small changes make new shapes.',
+      {say: 'Try a repeat of 36: move forward, then turn 10°.', glow: 'Loops'}
+    ]
+  };
+
   var RAINBOW = ['#FF5A1F', '#FFC233', '#1FA463', '#14B8A6', '#3FA9F5', '#8B6CF6', '#FF6FA3'];
 
   var TEMPLATES = [
@@ -505,6 +559,7 @@
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<button type="button" id="abRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Paint It!</button>' +
               '<button type="button" id="abClearBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Clear</button>' +
+              '<button type="button" id="abHintBtn" class="tk-p-sun" style="white-space:nowrap;height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
             '</div>' +
             '<button type="button" id="abSaveBtn" class="tk-p-fyn" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">⭐ Save to Showcase</button>' +
           '</div>' +
@@ -918,6 +973,19 @@
       clearCanvas();
     });
     document.getElementById('abSaveBtn').addEventListener('click', saveToShowcase);
+    // Three-step hints (Cycle 5): a question, the idea, then a glow on the
+    // toolbox group that holds the useful block. Never the whole program.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      root.ThinkaTutorial.hintButton({button: '#abHintBtn',
+        level: function() { return levelNum; },
+        hints: function() { return ART_HINTS[levelNum] || []; },
+        glowFor: function(name) {
+          return function() {
+            var TT = root.ThinkaTutorial;
+            return TT && TT.blockly ? TT.blockly.category(name) : null;
+          };
+        }});
+    }
 
     TP.load(function() {
       var stageEl = document.getElementById('artBotPhaserStage');

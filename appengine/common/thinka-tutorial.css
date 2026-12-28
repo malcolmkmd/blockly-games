@@ -548,3 +548,86 @@ body.tt-win-open #rrNextBtn, body.tt-win-open #rsNextBtn, body.tt-win-open #ppNe
 body.tt-win-open #tbNextBtn {
   visibility: hidden !important;
 }
+
+/* ---------- Three-step hints (Cycle 5): Thinka Bot's hint bubble ----------
+   Sits beside the game's Hint button. One primary button ("Got it"); after
+   hints 1 and 2 a quiet "Another hint" text link. Sunshine glow ring for
+   the hint-3 block. Never red: hints are friends, not mistakes. */
+.tt-hb {
+  position: fixed; z-index: 8995; left: 0; top: 0; box-sizing: border-box;
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px 12px 10px;
+  background: var(--card, #FFFFFF); color: var(--ink, #241C35);
+  border: 3px solid var(--line, #241C35); border-radius: 22px; box-shadow: var(--shadow-card-lg, 0 6px 0 #241C35);
+  font-family: var(--f-text);
+  animation: tt-hb-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.tt-hb[hidden] { display: none !important; }
+.tt-hb::before {
+  content: ''; position: absolute; left: var(--tt-hb-tail, 40px); width: 16px; height: 16px; margin-left: -8px;
+  background: var(--card, #FFFFFF); border: 3px solid var(--line, #241C35); transform: rotate(45deg);
+  pointer-events: none;
+}
+.tt-hb[data-side="below"]::before { top: -11px; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
+.tt-hb[data-side="above"]::before { bottom: -11px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
+.tt-hb[data-side="none"]::before { display: none; }
+@keyframes tt-hb-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.tt-hb-bot {
+  flex: 0 0 auto; width: 50px; height: 64px; margin: -4px 0 -6px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1;
+}
+.tt-hb-bot .tb { width: 100%; height: 100%; display: block; }
+.tt-hb-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tt-hb-head { display: flex; align-items: center; gap: 8px; }
+.tt-hb-label { font-size: 14px; font-weight: 900; line-height: 1.15; color: var(--tide-deep, #0E7C70); white-space: nowrap; }
+.tt-hb-dots { display: inline-flex; gap: 4px; }
+.tt-hb-dot {
+  display: block; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box;
+  background: var(--paper-2, #F2EADB); border: 2px solid var(--line-soft, #C9B89A);
+}
+.tt-hb-dot.is-on { background: var(--sun, #FFC233); border-color: #E29A12; }
+.tt-hb-text { font-size: 17px; font-weight: 800; line-height: 1.3; color: var(--ink, #241C35); margin: 1px 0 6px; }
+.tt-hb-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tt-hb-got {
+  margin: 0; min-height: 42px; padding: 8px 20px;
+  background: var(--play-fill); background-color: var(--play, #14B8A6); color: var(--on-play, #FFFFFF);
+  border: 2px solid var(--play-line, #241C35); border-radius: 14px; box-shadow: var(--shadow-play, 0 3px 0 #241C35);
+  text-shadow: var(--text-shadow-btn); cursor: pointer;
+  font-family: inherit; font-size: 16px; font-weight: 900; line-height: 1.1; white-space: nowrap;
+}
+.tt-hb-got:active { transform: translateY(3px); box-shadow: var(--shadow-press); }
+.tt-hb-more {
+  margin: 0; min-height: 0; padding: 4px 2px; background: none; border: 0; box-shadow: none; cursor: pointer;
+  color: var(--tide-deep, #0E7C70); text-decoration: underline; text-underline-offset: 3px;
+  font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+}
+.tt-hb-more[hidden] { display: none !important; }
+.tt-hb-got:focus-visible, .tt-hb-more:focus-visible { outline: 3px solid var(--sun, #FFC233); outline-offset: 2px; }
+/* Hint 3 glow: a sunshine ring on the useful block (taps go straight through). */
+.tt-hb-ring {
+  position: fixed; z-index: 8994; pointer-events: none; box-sizing: border-box;
+  border: 4px solid var(--sun, #FFC233); border-radius: 14px;
+  box-shadow: 0 0 0 4px rgba(255, 194, 51, 0.32), 0 0 18px rgba(255, 194, 51, 0.55);
+  animation: tt-hb-glow 1.1s ease-in-out infinite;
+}
+.tt-hb-ring[hidden] { display: none !important; }
+@keyframes tt-hb-glow {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 194, 51, 0.28), 0 0 12px rgba(255, 194, 51, 0.45); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 194, 51, 0.18), 0 0 22px rgba(255, 194, 51, 0.65); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-hb, .tt-hb-ring { animation: none !important; }
+}
+/* Blockly pages paint every button ember and 48px tall (thinka-blockly.css). */
+body.thinka-blocks .tt-hb button.tt-hb-got {
+  background: var(--play-fill) !important; background-color: var(--play, #14B8A6) !important;
+  color: var(--on-play, #FFFFFF) !important; border: 2px solid var(--play-line, #241C35) !important;
+  border-radius: 14px !important; box-shadow: var(--shadow-play, 0 3px 0 #241C35) !important; min-height: 42px !important;
+  font-family: var(--f-text) !important;
+}
+body.thinka-blocks .tt-hb button.tt-hb-more {
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  min-height: 0 !important; color: var(--tide-deep, #0E7C70) !important; font-family: var(--f-text) !important;
+}

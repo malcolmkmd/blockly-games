@@ -314,6 +314,11 @@
       id: 1, grades: 'Gr 4–5', concept: 'Cause and effect', parBlocks: 2,
       title: 'First Reflection',
       goal: 'Turn mirror 1 right once so the orange laser bounces down into the vault door. Then fire!',
+      hints: [
+        'Where does the laser hit now? Where should it go?',
+        'Turning a mirror changes where the beam bounces.',
+        {say: 'Try turning mirror 1. Which way sends it down?', glow: 'rotate_m0_r'}
+      ],
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       mirrors: [{ x: 4, y: 1, angle: 2 }], // needs angle 3 ('\')
@@ -325,6 +330,11 @@
       id: 2, grades: 'Gr 4–5', concept: 'Sequence', parBlocks: 3,
       title: 'Double Bounce',
       goal: 'Turn mirror 1 right and mirror 2 right, so the laser bounces around the corner into the vault.',
+      hints: [
+        'How many mirrors does the beam touch on its way?',
+        'Each mirror can turn so the beam goes round the corner.',
+        {say: 'Turn mirror 1 first. Then look at mirror 2.', glow: 'rotate_m0_r'}
+      ],
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       mirrors: [{ x: 4, y: 1, angle: 2 }, { x: 4, y: 4, angle: 2 }], // M0->3('\'), M1->3('\') -> East
@@ -340,6 +350,11 @@
       id: 3, grades: 'Gr 4–5', concept: 'Moving the bot', parBlocks: 3,
       title: 'Power Plate',
       goal: 'Move Thinka Bot forward 2 squares onto the glowing plate. That switches the laser on!',
+      hints: [
+        'The laser is off. What turns it on?',
+        'Standing on the glowing plate switches the laser on.',
+        {say: 'How many squares away is the plate?', glow: 'move'}
+      ],
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
       plates: [{ x: 3, y: 4 }],
@@ -351,6 +366,11 @@
       id: 4, grades: 'Gr 4–5', concept: 'Putting steps together', parBlocks: 4,
       title: 'Power and Aim',
       goal: 'Move Thinka Bot onto the plate, then turn mirror 1 right to open the vault.',
+      hints: [
+        'What switches the laser on? Where should the beam go?',
+        'First power up, then aim.',
+        {say: 'Walk to the plate first.', glow: 'move'}
+      ],
       bot: { x: 2, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
       plates: [{ x: 4, y: 4 }],
@@ -367,6 +387,11 @@
       id: 5, grades: 'Gr 4–5', concept: 'Fixing mistakes', parBlocks: 2,
       title: 'Fix It: Wonky Mirror',
       goal: 'Mirrors 1 and 3 are fine, but mirror 2 is tilted the other way! Find the bug and turn mirror 2.',
+      hints: [
+        'Watch the beam. Which mirror sends it off course?',
+        'One mirror is tilted the other way. Turning it can fix it.',
+        {say: 'Look closely at mirror 2.', glow: 'rotate_m1_r'}
+      ],
       bot: { x: 1, y: 5, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       mirrors: [
@@ -386,6 +411,11 @@
       id: 6, grades: 'Gr 6–7', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
       title: 'Mirror Relay Loop',
       goal: 'All 4 mirrors need 1 turn right. Use "Repeat 4 times: turn the next mirror"!',
+      hints: [
+        'How many mirrors need a turn? Do they all turn the same way?',
+        'A Repeat block can turn one mirror after another.',
+        {say: 'Try the Repeat block. Which mirror turns each time?', glow: 'repeat_4_next'}
+      ],
       bot: { x: 0, y: 5, dir: 0 },
       emitter: { x: 0, y: 0, dir: 0, color: 'teal' },
       mirrors: [
@@ -405,6 +435,11 @@
       id: 7, grades: 'Gr 6–7', concept: 'Repeat until', parBlocks: 2, requireRule: 'repeat_until',
       title: 'Keep Turning Until It Hits',
       goal: 'Mirror 1 starts flat. Use "Keep turning mirror 1 until the beam hits the vault"!',
+      hints: [
+        'How many turns does mirror 1 need? Do you know yet?',
+        'A “keep turning until” block stops when the beam hits.',
+        {say: 'Try the “Keep turning mirror 1” block.', glow: 'repeat_until_m0'}
+      ],
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
       mirrors: [{ x: 5, y: 1, angle: 0 }], // needs 3('\') -> S to (5,5)
@@ -419,6 +454,11 @@
       id: 8, grades: 'Gr 6–7', concept: 'Planning', parBlocks: 2,
       title: 'Splitter Crystal',
       goal: 'Aim mirror 1 at the splitter crystal. It splits the beam up AND down to open both vault doors!',
+      hints: [
+        'Where is the splitter crystal? What does it do to the beam?',
+        'Aim the beam at the crystal, and it opens both doors.',
+        {say: 'Turn mirror 1 first. Is the beam on the crystal yet?', glow: 'rotate_m0_r'}
+      ],
       bot: { x: 1, y: 5, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
       mirrors: [{ x: 3, y: 1, angle: 2 }, { x: 3, y: 3, angle: 2 }], // M0->3('\') S, M1->3('\') E into splitter at (6,3)
@@ -435,6 +475,11 @@
       id: 9, grades: 'Gr 8–9', concept: 'If blocks', parBlocks: 3, requireRule: 'if_cond',
       title: 'Teal Vault Filter',
       goal: 'Move onto the plate. Then use "If the plate is pressed → make the beam teal" to open the teal vault door!',
+      hints: [
+        'What colour is the vault door? What colour is the beam?',
+        'An If block can change the beam when the plate is pressed.',
+        {say: 'Step onto the plate first.', glow: 'move'}
+      ],
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
       plates: [{ x: 2, y: 4 }],
@@ -450,6 +495,11 @@
       id: 10, grades: 'Gr 8–9', concept: 'Both at once (AND)', parBlocks: 4,
       title: 'Two Plates at Once (AND)',
       goal: 'Both plates must be pressed at the same time! Push the crate onto plate 1, then step onto plate 2.',
+      hints: [
+        'Two plates must be pressed. How can you press both at once?',
+        'Moving into the crate pushes it forward.',
+        {say: 'Push the crate onto plate 1 first.', glow: 'move'}
+      ],
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       crates: [{ x: 2, y: 4 }],
@@ -466,6 +516,11 @@
       id: 11, grades: 'Gr 8–9', concept: 'Making your own block', parBlocks: 4, requireRule: 'define_3x',
       title: 'Make Your Own Block',
       goal: 'Make an "Aim next mirror" block once, then use it 3 times to line up all 3 mirrors!',
+      hints: [
+        'How many mirrors need lining up? Is each job the same?',
+        'Make a block once, then use it again for each mirror.',
+        {say: 'Fill “Make Aim next mirror” first.', glow: 'define_align'}
+      ],
       bot: { x: 0, y: 5, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
       mirrors: [
@@ -486,6 +541,11 @@
       id: 12, grades: 'Gr 8–9', concept: 'Master vault', parBlocks: 5,
       title: 'The Grand Laser Vault',
       goal: 'Push the crate onto plate 1 (your bot ends up on plate 2). Make the beam gold, then aim mirror 1 at the splitter to open both gold doors!',
+      hints: [
+        'What colour are the doors? What switches the laser on?',
+        'You know every block here from earlier vaults.',
+        {say: 'Push the crate first. Your bot ends on plate 2.', glow: 'move'}
+      ],
       bot: { x: 1, y: 4, dir: 0 },
       emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
       crates: [{ x: 2, y: 4 }],
@@ -1080,6 +1140,12 @@
     if ($('lvNextBtn')) $('lvNextBtn').onclick = function() {
       selectLevel((state.levelIdx + 1) % LEVELS.length);
     };
+    if ($('lvHintBtn') && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      // Three-step hints (Cycle 5): question, idea, small nudge; never the answer.
+      root.ThinkaTutorial.hintButton({button: '#lvHintBtn', glowFor: chip,
+        level: function() { return LEVELS[state.levelIdx].id; },
+        hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
     if ($('lvSoundBtn')) {
       $('lvSoundBtn').onclick = function() {
         if (!root.ThinkaSynth) return;

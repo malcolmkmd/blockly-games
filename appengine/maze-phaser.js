@@ -286,6 +286,92 @@
     6: T_IF_LEFT, 7: T_IF_BOTH, 8: T_IF_BOTH, 9: T_IF_ELSE, 10: T_IF_ELSE
   };
 
+  // Three-step hints (Cycle 5, ThinkaTutorial.hintButton): a question, the idea, then a small nudge. Never the whole answer.
+  var LEVEL_HINTS = {
+    1: [
+      'Where is the flag? How many squares away?',
+      '“move forward” takes Thinka Bot one square.',
+      {say: 'One “move forward” is a start. Count the squares.', glow: 'move'}
+    ],
+    2: [
+      'Where does the path bend? Which way does it go?',
+      'Turn blocks make Thinka Bot face a new way.',
+      {say: 'Move to the first star. Then turn.', glow: 'left'}
+    ],
+    3: [
+      'Is the path straight? How many squares long?',
+      '“repeat until” keeps going until Thinka Bot reaches the flag.',
+      {say: 'Try the repeat block. Which step repeats?', glow: 'until'}
+    ],
+    4: [
+      'Look at the stairs. Which steps happen again and again?',
+      'Find the pattern. Put it inside “repeat until”.',
+      {say: 'One stair starts with “move forward”. Then a turn.', glow: 'until'}
+    ],
+    5: [
+      'Where does the hallway turn?',
+      'A repeat keeps Thinka Bot moving. Turns change the way.',
+      {say: 'Count the squares to the corner first.', glow: 'move'}
+    ],
+    6: [
+      'Where does the path turn? Which way?',
+      '“if path to the left” checks before Thinka Bot turns.',
+      {say: 'Inside the repeat: move, then check for a path on the left.', glow: 'ifleft'}
+    ],
+    7: [
+      'This time, which way does the path turn?',
+      'Check for a path to the right while you move.',
+      {say: 'Use “if path to the right” inside your repeat.', glow: 'ifright'}
+    ],
+    8: [
+      'The path zigzags. Which turns does it need?',
+      'You can use two if blocks: one for left, one for right.',
+      {say: 'Start with your repeat and “move forward” inside.', glow: 'ifleft'}
+    ],
+    9: [
+      'What should Thinka Bot do when a wall is ahead?',
+      '“if / else” does one thing, or the other thing.',
+      {say: 'If the path ahead is clear, move. Else, turn.', glow: 'ifelse'}
+    ],
+    10: [
+      'Which way does the maze turn most of the time?',
+      'Mix your repeat, if and else blocks from earlier levels.',
+      {say: 'Try: if the path ahead is clear, move forward. Else, check left.', glow: 'ifelse'}
+    ],
+    11: [
+      'What opens the locked door? Where is it?',
+      'Thinka Bot picks up a key just by walking onto it.',
+      {say: 'Plan the trip to the key first. Then the door.', glow: 'move'}
+    ],
+    12: [
+      'How can Thinka Bot get past the solid wall?',
+      'Step onto a Warp Pad to jump to its partner pad.',
+      {say: 'Head to the teal Warp Pad A first.', glow: 'move'}
+    ],
+    13: [
+      'Where is the key? Which pad takes you there?',
+      'Warp pads work both ways: you can warp back.',
+      {say: 'Warp to the lower deck first. Find the key.', glow: 'move'}
+    ],
+    14: [
+      'How many decks are there? Where are the stars?',
+      'Warp Pad A and Warp Pad B take you to new decks.',
+      {say: 'Collect the first star before your first warp.', glow: 'move'}
+    ],
+    15: [
+      'Where is each warp pad, the key and the door?',
+      'Do it in parts. Each part is a short trip.',
+      {say: 'Start with the trip to Warp A.', glow: 'move'}
+    ]
+  };
+
+  // Hint 3 glows: palette key -> flyout block [type, field value].
+  var MAZE_GLOW = {
+    move: ['maze_moveForward'], left: ['maze_turn', 'turnLeft'], right: ['maze_turn', 'turnRight'],
+    until: ['maze_forever'], ifleft: ['maze_if', 'isPathLeft'], ifright: ['maze_if', 'isPathRight'],
+    ifelse: ['maze_ifElse']
+  };
+
   function toolboxFor(levelNum) {
     var list = LEVEL_TOOLBOX[levelNum] || (levelNum >= 11 || levelNum === 0 ? T_IF_ELSE : T_MOVE);
     var xml = list.map(function(entry) {
@@ -645,7 +731,7 @@
         '#mazeWorldsShell #mwMakerToggle { background: #FF5A1F !important; color: #FFFFFF !important; border-color: #FFC233 !important; }' +
         '#mazeWorldsShell #mwPublishBtn { background: #1FA463 !important; color: #FFFFFF !important; border-color: #241C35 !important; }' +
         '#mazeWorldsShell #mwRunBtn { margin: 0 !important; padding: 0 18px 0 11px !important; min-height: 50px !important; font-size: 18px !important; border-radius: 14px !important; }' +
-        '#mazeWorldsShell #mwDemoBtn, #mazeWorldsShell #mwTestMyMaze { background: #FFC233 !important; color: #241C35 !important; border-color: #241C35 !important; }' +
+        '#mazeWorldsShell #mwHintBtn, #mazeWorldsShell #mwTestMyMaze { background: #FFC233 !important; color: #241C35 !important; border-color: #241C35 !important; }' +
         '#mazeWorldsShell #mwResetBtn { background: #F2EADB !important; color: #241C35 !important; }' +
         '#mazeWorldsShell [data-brush].mw-brush-on { background: #FFF3CC !important; border: 3px solid #FF5A1F !important; }' +
         '#mazeWorldsShell button:hover { filter: brightness(1.06); }' +
@@ -714,7 +800,7 @@
               '</div>' +
               '<div id="mwPlayBtns" style="display:flex;gap:6px;align-items:center;flex-shrink:0;">' +
                 '<button type="button" id="mwRunBtn" class="tt-run tt-run--go" style="cursor:pointer;">Run</button>' +
-                '<button type="button" id="mwDemoBtn" title="Watch Thinka Bot find the way" style="height:38px;padding:0 11px;border-radius:10px;border:2px solid #241C35;background:#FFC233;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">⚡ Demo</button>' +
+                '<button type="button" id="mwHintBtn" title="Get a hint from Thinka Bot" style="height:38px;padding:0 11px;border-radius:10px;border:2px solid #241C35;background:#FFC233;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
                 '<button type="button" id="mwResetBtn" style="height:38px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#F2EADB;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
               '</div>' +
             '</div>' +
@@ -872,7 +958,7 @@
       chipStars.textContent = '⭐ Collected ' + botState.starsGot + '/' + botState.totalStars;
       chipStars.style.background = (botState.totalStars === 0 || botState.starsGot >= botState.totalStars) && botState.won ? '#DAF5E6' : '#F2EADB';
       chipBudget.textContent = blockCount ? ('3★ ' + blockCount + ' of ' + par + ' blocks') : ('3★ Max ' + par + ' blocks');
-      chipBudget.title = 'Use ' + par + ' blocks or fewer for the third star.';
+      chipBudget.title = 'Use ' + par + ' blocks or fewer for 3 stars.';
       chipBudget.style.background = botState.won && blockCount <= par ? '#DAF5E6' : '#F2EADB';
 
       // Highlight active world button
@@ -1263,7 +1349,7 @@
       if (!stacks || !stacks.length) {
         if (TT && TT.noteRun) TT.noteRun(false, activeLevelDef.level);
         // Gentle jacaranda hint (never red!)
-        document.getElementById('mwPrompt').textContent = 'Drag a Move Forward block into the white space on the right (or tap ⚡ Demo to watch Thinka Bot)!';
+        document.getElementById('mwPrompt').textContent = 'Drag a Move Forward block into the white space on the right. Stuck? Tap 💡 Hint!';
         TP.sfx('miss');
         return;
       }
@@ -1507,11 +1593,25 @@
       setMode(mode === 'maker' ? 'play' : 'maker');
     });
     document.getElementById('mwRunBtn').addEventListener('click', runBlocklyProgram);
-    // Demo / Reset: the old run's highlight and nudge go too (the blocks stay).
+    // Reset: the old run's highlight and nudge go too (the blocks stay).
     function clearRun() {
       if (root.ThinkaTutorial && root.ThinkaTutorial.clearRunHighlights) root.ThinkaTutorial.clearRunHighlights();
     }
-    document.getElementById('mwDemoBtn').addEventListener('click', function() { clearRun(); runSmartDemo(); });
+    // Three-step hints (Cycle 5) instead of the old Demo, which walked the
+    // whole route: a question, the idea, then a glow on the useful block.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      root.ThinkaTutorial.hintButton({button: '#mwHintBtn',
+        level: function() { return mode === 'maker' ? 'maker' : activeLevelDef.level; },
+        hints: function() { return LEVEL_HINTS[activeLevelDef.level] || []; },
+        glowFor: function(key) {
+          var f = MAZE_GLOW[key];
+          return f ? function() {
+            var TT = root.ThinkaTutorial;
+            return TT && TT.blockly ? TT.blockly.flyoutSvg(f[0], f[1] || null) : null;
+          } : null;
+        },
+        fallback: 'Find the flag and the stars first. Then plan one short part at a time.'});
+    }
     document.getElementById('mwResetBtn').addEventListener('click', function() { clearRun(); resetBotToStart(); });
 
     // Wire Maker palette & templates

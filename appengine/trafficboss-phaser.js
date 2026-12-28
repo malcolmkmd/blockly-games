@@ -58,7 +58,11 @@
       id: 1,
       title: 'L1 · Green Light, Go!',
       goal: '4 cars are waiting on the Up-Down road. Turn the Up-Down light green, then wait 4 seconds. One car drives across each second.',
-      hint: 'Add "Up-Down road light: Green", then add "wait 4 seconds" (change the 2 to a 4).',
+      hints: [
+        'Which road has cars waiting? Which colour lets them go?',
+        'Cars drive while the light is green. A “wait” block gives them time.',
+        {say: 'Start with the Up-Down road light. Make it green.', glow: 'set_ns'}
+      ],
       aim: 'Goal: turn the UP-DOWN light green, then wait 4 seconds.',
       par: 2,
       maxTicks: 10,
@@ -75,7 +79,11 @@
       id: 2,
       title: 'L2 · Take Turns',
       goal: '3 cars wait on the Up-Down road and 3 on the Left-Right road. Let Up-Down go first, turn it red, then let Left-Right go. No bumps!',
-      hint: 'Always turn the Up-Down light red before you turn the Left-Right light green!',
+      hints: [
+        'Both roads have 3 cars. How can they take turns without bumping?',
+        'One road must turn red before the other road turns green.',
+        {say: 'Start like Level 1: Up-Down green, then wait for its 3 cars.', glow: 'wait'}
+      ],
       aim: 'Goal: Up-Down cars go first, then Left-Right cars. No bumps!',
       par: 5,
       maxTicks: 12,
@@ -98,7 +106,11 @@
       id: 3,
       title: 'L3 · Learners Crossing',
       goal: 'Let 2 Up-Down cars across, then let the 2 school learners cross the road, then let the last 2 Up-Down cars across.',
-      hint: '"Let learners cross" turns both lights red for 1 second so learners walk across safely. Then turn the Up-Down light green again.',
+      hints: [
+        'When is it safe for the learners to cross?',
+        '“let learners cross” stops all the cars for a moment.',
+        {say: 'Let 2 cars go first. Then the learners can cross.', glow: 'crosswalk'}
+      ],
       aim: 'Goal: 2 cars, then 2 learners cross, then 2 more cars.',
       par: 5,
       maxTicks: 12,
@@ -121,7 +133,11 @@
       id: 4,
       title: 'L4 · Count the Cars',
       goal: 'A road sensor counts the waiting cars. Repeat 6 times: if 3 or more cars wait on Left-Right, give Left-Right the green light. Otherwise give Up-Down green, or finish Left-Right when Up-Down is empty.',
-      hint: 'Count first: which road has the most cars waiting? Use if and otherwise inside the repeat, and turn one road red before the other goes green.',
+      hints: [
+        'Which road has more cars waiting? Does that change over time?',
+        'An if block can check the cars. Its otherwise part covers the rest.',
+        {say: 'Put your if inside the repeat, so it checks every second.', glow: 'if_ew_q'}
+      ],
       aim: 'Goal: give green to the road with more cars waiting.',
       par: 12,
       maxTicks: 12,
@@ -166,7 +182,11 @@
       id: 5,
       title: 'L5 · Ambulance First!',
       goal: 'An ambulance comes on the Left-Right road after 2 seconds! Whenever it is waiting, give Left-Right the green light straight away.',
-      hint: 'Inside the repeat, check for the ambulance first. What should the lights do when it is there, and when it is not?',
+      hints: [
+        'Where does the ambulance come from? What does it need?',
+        'An “if ambulance on Left-Right” block can spot it.',
+        {say: 'Inside the repeat, check for the ambulance first.', glow: 'if_amb_ew'}
+      ],
       aim: 'Goal: let the ambulance through first!',
       par: 8,
       maxTicks: 12,
@@ -201,7 +221,11 @@
       id: 6,
       title: 'L6 · Fix-It: Two Green Lights',
       goal: 'This plan has a bug: it turns BOTH roads green at the same time, so the cars would bump. Fix it so all 4 cars get across safely.',
-      hint: 'Find the two green lights that happen together. Which one should turn red first?',
+      hints: [
+        'Look at the plan. When are both lights green at once?',
+        'Before one road goes green, the other road needs a red light.',
+        'Find the second green light. What should happen just before it?'
+      ],
       aim: 'Goal: fix the plan so only one road is green at a time.',
       par: 5,
       maxTicks: 12,
@@ -228,7 +252,11 @@
       id: 7,
       title: 'L7 · Rush-Hour Taxis',
       goal: 'Joburg minibus taxis pour in on both roads! Inside a repeat block, use if and otherwise blocks to give the busy road its turn.',
-      hint: 'Which road is busier? Check the cars on one road and give the busy road its turn. Remember to wait between changes.',
+      hints: [
+        'Which road is busier right now? Keep watching both roads.',
+        'Inside a repeat, an if and an otherwise can pick the busy road.',
+        {say: 'Check the Up-Down cars first. Give the busy road its turn.', glow: 'if_ns_q'}
+      ],
       aim: 'Goal: share the green light between two busy roads.',
       par: 12,
       maxTicks: 14,
@@ -275,7 +303,11 @@
       id: 8,
       title: 'L8 · Load-Shedding: Solar Power',
       goal: 'The power goes off after 3 seconds (load-shedding)! When the power is off, turn on solar power so all 6 cars still get across.',
-      hint: 'What should happen first when the power goes off? Put that check near the top of your repeat.',
+      hints: [
+        'What happens to the lights when the power goes off?',
+        'An “if the power is off” block can switch on solar power.',
+        {say: 'Put the power check at the top, inside your repeat.', glow: 'if_power'}
+      ],
       aim: 'Goal: keep the lights working when the power goes off.',
       par: 10,
       maxTicks: 14,
@@ -315,7 +347,11 @@
       id: 9,
       title: 'L9 · Both Must Be True (AND)',
       goal: 'Let learners cross ONLY when a learner is waiting AND there is no ambulance. AND means both things must be true. Otherwise, keep the cars moving.',
-      hint: 'Which two things must both be true before learners cross? Put them together in one "and" block.',
+      hints: [
+        'Two things must both be true before learners cross. What are they?',
+        'An “and” block is only true when both parts are true.',
+        {say: 'Use the “and” block: a learner is waiting, and no ambulance.', glow: 'if_and'}
+      ],
       aim: 'Goal: learners cross only when it is safe.',
       par: 11,
       maxTicks: 14,
@@ -360,7 +396,11 @@
       id: 10,
       title: 'L10 · Either One Is True (OR)',
       goal: 'Ambulances come on BOTH roads! OR means at least one of the two things is true. If there is an ambulance on Up-Down OR on Left-Right, give that road green first.',
-      hint: 'One "or" block can spot an ambulance on either road. Once you know one is coming, which road should go green?',
+      hints: [
+        'Ambulances can come on either road. What must happen first?',
+        'An “or” block is true when at least one part is true.',
+        {say: 'Use the “or” block to spot an ambulance on either road.', glow: 'if_or'}
+      ],
       aim: 'Goal: whichever road has an ambulance goes first.',
       par: 16,
       maxTicks: 14,
@@ -417,7 +457,11 @@
       id: 11,
       title: 'L11 · My Traffic Plan (Function)',
       goal: 'Build your Traffic Plan once, then use it 20 times! A function is a group of blocks with a name that you can use again. The plan: ambulances first, then learners, then the road with cars.',
-      hint: 'Build the plan once, in this order: ambulances, then learners, then the road with cars. How many times should you use it?',
+      hints: [
+        'Which jobs does your plan do every second, and in what order?',
+        'Make your plan once, then a repeat can use it again and again.',
+        {say: 'Fill “make my Traffic Plan” first. Ambulances come first.', glow: 'define_priorityRule'}
+      ],
       aim: 'Goal: build a Traffic Plan, then use it 20 times.',
       par: 23,
       maxTicks: 24,
@@ -491,8 +535,12 @@
     {
       id: 12,
       title: 'L12 · Championship: Joburg Peak Hour',
-      goal: 'Peak hour in Joburg! Ambulances, minibus taxis, learners, and load-shedding after 4 seconds. Use 25 blocks or fewer for a bonus star!',
-      hint: 'Start from your Traffic Plan. What must it check first, now that the power can go off?',
+      goal: 'Peak hour in Joburg! Ambulances, minibus taxis, learners, and load-shedding after 4 seconds. Try to use 25 blocks or fewer for 3 stars!',
+      hints: [
+        'It is peak hour with load-shedding. What must the plan check first?',
+        'Your Traffic Plan is a great start. It needs one more check.',
+        {say: 'Put the power check at the very top of your plan.', glow: 'if_power'}
+      ],
       aim: 'Goal: ambulances, taxis, learners and load-shedding!',
       par: 25,
       maxTicks: 26,
@@ -1318,7 +1366,7 @@
       saveProgress(lv.id, res.bonus);
       renderLevels();
       spawnConfetti();
-      var bonusTxt = res.bonus ? ' ★ Bonus star: you hit the target!' : '';
+      var bonusTxt = res.bonus ? ' You hit the target: 3 stars!' : '';
       setFeedback('No bumps! ' + res.sim.clearedVehicles + ' cars and ' + res.sim.clearedPeds + ' learners got across safely, using ' + res.used + ' blocks.' + bonusTxt, 'pass');
       if ($('tbNextBtn') && state.levelIdx < LEVELS.length - 1) $('tbNextBtn').hidden = false;
       if (root.ThinkaTutorial) root.ThinkaTutorial.win();
@@ -1591,9 +1639,12 @@
       renderWorkspace();
     });
     if ($('tbNextBtn')) $('tbNextBtn').addEventListener('click', function() { selectLevel(state.levelIdx + 1); });
-    if ($('tbHintBtn')) $('tbHintBtn').addEventListener('click', function() {
-      setFeedback('Hint: ' + LEVELS[state.levelIdx].hint, '');
-    });
+    if ($('tbHintBtn') && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      // Three-step hints (Cycle 5): question, idea, small nudge; never the answer.
+      root.ThinkaTutorial.hintButton({button: '#tbHintBtn', glowFor: chip,
+        level: function() { return LEVELS[state.levelIdx].id; },
+        hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
   }
 
   root.ThinkaTrafficBoss = {

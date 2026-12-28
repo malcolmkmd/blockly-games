@@ -642,7 +642,8 @@ async function pop(cdp, base, port, classId) {
   await chrome.go(cdp, url);
   await chrome.waitFor(cdp, "document.querySelector('.pop-phaser-layer[data-phaser=\"ready\"]')", 15000);
   await chrome.click(cdp, '#arcadeStartButton');
-  await chrome.waitFor(cdp, "ThinkaPopPhaser.current.debug().active", 6000);
+  // 15 s like the other Phaser waits here: the round start timed out at 6 s on a busy machine.
+  await chrome.waitFor(cdp, "ThinkaPopPhaser.current.debug().active", 15000);
   assert.strictEqual(await chrome.evaluate(cdp, "document.querySelectorAll('canvas').length"), 1);
   await allLocal(cdp, 'Pop');
   await chrome.go(cdp, url + '&phaser=0');

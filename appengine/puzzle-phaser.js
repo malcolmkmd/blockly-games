@@ -11,7 +11,7 @@
  *   Round 2: Computer Parts (Camera, Mic, Keyboard, Speaker — g1w1 sprites)
  *   Round 3: Robots & Sensors (Light Sensor, Wheel Motor, Battery, Screen)
  *   Round 4: Inputs vs Outputs (sort into Sensing vs Acting bins)
- *   Round 5: Speed Round (45-second lightning mix for bonus stars)
+ *   Round 5: Speed Round (45-second lightning mix; answer them all for 3 stars)
  *
  * 100% offline, Canvas 2D renderer, Signal & Paper palette (jacaranda #8B6CF6
  * for gentle try-again — NEVER red). Fits 1366x768 with zero scrolling.
@@ -30,6 +30,11 @@
       shortTitle: 'SA Animals',
       mode: 'match',
       prompt: 'Tap or drag each South African animal onto its matching clue card!',
+      hints: [
+        'Read each clue. Which animal does it describe?',
+        'Look at the legs and the home on each card.',
+        'Start with the Lion. It has a loud roar.'
+      ],
       accent: 0xFF5A1F,
       accentCss: '#FF5A1F',
       items: [
@@ -82,6 +87,11 @@
       shortTitle: 'Computer Parts',
       mode: 'match',
       prompt: 'Match each computer part to what it helps you do!',
+      hints: [
+        'What does each computer part do?',
+        'Think: which part sees, hears, types or plays sound?',
+        'The camera has a round glass lens.'
+      ],
       accent: 0x3FA9F5,
       accentCss: '#3FA9F5',
       items: [
@@ -134,6 +144,11 @@
       shortTitle: 'Robots & Sensors',
       mode: 'match',
       prompt: 'Snap each robot part onto the job it does inside Thinka Bot!',
+      hints: [
+        'What job does each robot part do?',
+        'Sensors check the world. Motors move. Batteries give power.',
+        'Start with the battery. A robot needs power first.'
+      ],
       accent: 0x14B8A6,
       accentCss: '#14B8A6',
       items: [
@@ -186,6 +201,11 @@
       shortTitle: 'Inputs or Outputs',
       mode: 'sort',
       prompt: 'Sort each card: Inputs bring things IN (sensing). Outputs send things OUT (acting).',
+      hints: [
+        'Does the part take something in, or send something out?',
+        'Inputs bring things IN. Outputs send things OUT.',
+        'A microphone hears you. So it brings sound in.'
+      ],
       accent: 0x8B6CF6,
       accentCss: '#8B6CF6',
       bins: [
@@ -220,7 +240,12 @@
       shortTitle: 'Speed Round',
       mode: 'speed',
       durationSec: 45,
-      prompt: 'Speed round! Tap the right answer before the 45 seconds run out to win bonus stars!',
+      prompt: 'Speed round! Answer every question before the 45 seconds run out!',
+      hints: [
+        'What is the question asking? Read it first.',
+        'You learned these in Rounds 1 to 4.',
+        'Not sure? Think back to the matching cards.'
+      ],
       accent: 0xFFC233,
       accentCss: '#FFC233',
       questions: [
@@ -1261,7 +1286,7 @@
           playerChip +
         '</div>' +
         '<nav id="puzzleRoundNav" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">' + roundBtns + '</nav>' +
-        '<div style="width:1px;flex-shrink:0;"></div>' +
+        '<button type="button" id="pzHintBtn" style="flex-shrink:0;min-height:36px;padding:4px 14px;border-radius:10px;border:2px solid #FFC233;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
       '</header>' +
       '<main id="puzzlePhaserStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
 
@@ -1294,6 +1319,16 @@
       });
     });
     if (inst) mountRoundOneCoach(inst);
+    // Three-step hints (Cycle 5): a question, the idea, then one match to
+    // start with. Never every answer.
+    if (inst && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      var roundNow = function() {
+        try { var v = inst.tutorialView(); return v ? v.roundIdx : 0; } catch (e) { return 0; }
+      };
+      root.ThinkaTutorial.hintButton({button: '#pzHintBtn',
+        level: function() { return roundNow() + 1; },
+        hints: function() { return ROUNDS[roundNow()].hints; }});
+    }
 
     return true;
   }
@@ -1363,7 +1398,7 @@
           diagram: [{i: 'eye'}, {b: 'Inputs', c: '#3FA9F5'}, 'bring things IN', '+', {i: 'sun'}, {b: 'Outputs', c: '#1FA463'}, 'send things OUT'],
           target: sortBoxes, tip: 'Tap a card, then tap its box!'},
       5: {badge: 'New rule!', icon: 'clock', title: 'Beat the clock',
-          diagram: [{i: 'clock'}, '45 seconds', '→', 'tap the right answer', '= bonus stars'], target: null}
+          diagram: [{i: 'clock'}, '45 seconds', '→', 'tap the right answer', '= more stars'], target: null}
     };
     return TT.mount({
       id: 'puzzle',

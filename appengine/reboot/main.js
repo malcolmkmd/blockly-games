@@ -266,7 +266,7 @@
     }
     $('depotHelp').onclick = function() {
       $('depotHint').hidden = false;
-      $('depotHint').textContent = 'Pick a job ticket. Stuck? Tap Need help for a clue, then a ghost hand shows you, then Thinka Bot does it with you.';
+      $('depotHint').textContent = 'Pick a job ticket. Stuck? Tap Need help for a clue, then a ghost hand shows you, then a helper button you can tap.';
     };
   }
 

@@ -142,13 +142,15 @@
   /**
    * Ask for the teacher code in a dialog (never window.prompt).
    * @param {{title: string, copy: string, action: string, confirmOnly: boolean,
-   *   onOk: function(), onCancel: function()}} opts
+   *   onOk: function(code), onCancel: function()}} opts
+   *       onOk gets the typed code ('' when the code is off), so the page can
+   *       send it to the server for a server-checked action.
    */
   function ask(opts) {
     opts = opts || {};
     ensureCss();
     if (!codeOn() && !opts.confirmOnly && !opts.always) {
-      if (opts.onOk) opts.onOk();
+      if (opts.onOk) opts.onOk('');
       return;
     }
     var needCode = codeOn();
@@ -184,8 +186,9 @@
         box.focus();
         return;
       }
+      var typed = needCode ? value(box) : '';
       close();
-      if (opts.onOk) opts.onOk();
+      if (opts.onOk) opts.onOk(typed);
     }
     function cancel() {
       close();

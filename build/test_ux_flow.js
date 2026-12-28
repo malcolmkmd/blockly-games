@@ -1294,6 +1294,9 @@ async function buildIt(cdp, base) {
     band: document.body.getAttribute('data-band')
   })`);
   assert.deepStrictEqual(gate, {maybe: false, who: false, band: 'foundation'}, 'a direct lesson URL with a grade opens with no sign-in');
+  // The scene id is set before Phaser mounts the scene and its #xpWake
+  // tap target, so wait for the button itself (it lost the race under load).
+  await chrome.waitFor(cdp, "!!document.getElementById('xpWake')", 10000);
   await chrome.click(cdp, '#xpWake');
   await chrome.waitFor(cdp, "!document.getElementById('xpNext').hidden");
   await chrome.click(cdp, '#xpNext');
@@ -1394,6 +1397,9 @@ async function buildIt(cdp, base) {
   // Wrong slot: a gentle try-again, nothing placed.
   await go(cdp, base + '/lesson-play.html?week=1&grade=1&module=computer&fast=1&stay=1');
   await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-scene') === 'wake'", 8000);
+  // The scene id is set before Phaser mounts the scene and its #xpWake
+  // tap target, so wait for the button itself (it lost the race under load).
+  await chrome.waitFor(cdp, "!!document.getElementById('xpWake')", 10000);
   await chrome.click(cdp, '#xpWake');
   await chrome.waitFor(cdp, "!document.getElementById('xpNext').hidden");
   await chrome.click(cdp, '#xpNext');

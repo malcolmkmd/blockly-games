@@ -127,6 +127,20 @@
  *   ThinkaTutorial.runState();       // {runningStep, failedStep, nudge, playing}
  *
  * Misses are jacaranda #8B6CF6, never red. The child's blocks always stay.
+ *
+ * Three-step hints (Cycle 5): a level's `hints` are up to 3 gentle steps,
+ * never the whole answer: a question about the goal, the right kind of
+ * block or idea, then a small nudge ({say, glow} puts a sun ring on the
+ * useful palette block). Thinka Bot shows them in a bubble beside the Hint
+ * button with "Hint 1 of 3" dots, one "Got it" button and a quiet "Another
+ * hint" link. A new level starts at Hint 1; hints never change stars or
+ * the First-try badge.
+ *
+ *   ThinkaTutorial.hintButton({button: '#fbHintBtn', level: function() { return idx + 1; },
+ *       hints: function(lv) { return LEVELS[lv - 1].hints; }, glowFor: chip});
+ *   ThinkaTutorial.showHint(hints, 2, {level: 3, anchor: '#fbHintBtn'});
+ *   ThinkaTutorial.hintState();   // {open, level, step, total, seen, text, label, more, glow}
+ *   ThinkaTutorial.closeHint(); ThinkaTutorial.resetHints();
  */
 (function(root) {
   'use strict';
@@ -1230,11 +1244,18 @@
   function keyOf(k) { return k == null ? null : String(k); }
 
   function levelVisit(key) {
+    // A new level starts its hints again from Hint 1 (Cycle 5). Reloading
+    // the same level (Replay) only closes the bubble.
+    if (keyOf(key) !== tries.key) resetHints();
+    else closeHint();
     tries = {key: keyOf(key), runs: 0, firstTry: false};
     return tryInfo();
   }
 
   function noteRun(pass, key) {
+    // Run hides the hint bubble so the child can watch. Hints never touch
+    // stars or the First-try badge.
+    closeHint();
     if (key !== undefined && keyOf(key) !== tries.key) levelVisit(key);
     tries.runs++;
     tries.firstTry = !!pass && tries.runs === 1;
@@ -1532,6 +1553,307 @@
     };
   }
 
+  /* ---------- Three-step hints (Cycle 5): never the whole answer ---------- */
+
+  // One hint bubble per page. A level has up to 3 hints, gentlest first:
+  //   1. a question about the goal, 2. the right kind of block or idea,
+  //   3. a small nudge (the first step, or a glow on the useful block).
+  // "Got it" is the one button; "Another hint" is a quiet text link after
+  // hints 1 and 2. Hints never change stars or the First-try badge.
+  var HINT_MAX = 3;
+  var hint = {el: null, open: false, level: null, step: 0, seen: 0, list: [], opts: null,
+    ring: null, ringTarget: null, ringTimer: null, ringSticky: false, wire: null, poll: null};
+
+  /** Up to 3 hints as [{say, glow}] (strings or objects in, blanks dropped). */
+  function normHints(raw) {
+    var out = [];
+    (raw || []).forEach(function(h) {
+      if (out.length >= HINT_MAX || h == null) return;
+      var item = typeof h === 'string' ? {say: h} : {say: h.say || h.text || '', glow: h.glow || null};
+      item.say = String(item.say || '').trim();
+      if (item.say) out.push(item);
+    });
+    return out;
+  }
+
+  function buildHint() {
+    var c = el('div', 'tt-hb');
+    c.setAttribute('role', 'dialog');
+    c.setAttribute('aria-live', 'polite');
+    c.setAttribute('aria-label', 'Hint');
+    c.hidden = true;
+    var bot = botSlot('tt-hb-bot', 'hint');
+    var body = el('div', 'tt-hb-body');
+    var head = el('div', 'tt-hb-head');
+    var label = el('span', 'tt-hb-label', 'Hint 1 of 3');
+    var dots = el('span', 'tt-hb-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    head.appendChild(label);
+    head.appendChild(dots);
+    var text = el('div', 'tt-hb-text');
+    var acts = el('div', 'tt-hb-actions');
+    var got = el('button', 'tt-hb-got', 'Got it');
+    got.type = 'button';
+    got.setAttribute('data-tt-action', 'hint-got');
+    var more = el('button', 'tt-hb-more', 'Another hint');
+    more.type = 'button';
+    more.setAttribute('data-tt-action', 'hint-more');
+    acts.appendChild(got);
+    acts.appendChild(more);
+    body.appendChild(head);
+    body.appendChild(text);
+    body.appendChild(acts);
+    c.appendChild(bot);
+    c.appendChild(body);
+    got.addEventListener('click', function(ev) { ev.stopPropagation(); closeHint(true); });
+    more.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      if (hint.step < hint.list.length) showHint(hint.list, hint.step + 1, hint.opts);
+    });
+    // Taps inside the bubble never reach the game underneath.
+    c.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
+    c.__bot = bot; c.__label = label; c.__dots = dots; c.__text = text; c.__got = got; c.__more = more;
+    doc.body.appendChild(c);
+    doc.addEventListener('keydown', function(ev) {
+      if (hint.open && (ev.key === 'Escape' || ev.key === 'Esc')) closeHint(true);
+    });
+    // After "Got it" the glow stays on the useful block until the next tap.
+    doc.addEventListener('pointerdown', function() {
+      if (!hint.open && hint.ringSticky) clearHintGlow();
+    }, true);
+    root.addEventListener('resize', function() { if (hint.open) placeHint(); });
+    return c;
+  }
+
+  function anchorRect(o) {
+    var a = o && o.anchor ? find(o.anchor) : null;
+    if (!a && hint.wire) a = find(hint.wire.button);
+    if (a && visible(a)) return a.getBoundingClientRect();
+    return null;
+  }
+
+  /** Next to the Hint button (below it, or above when there is no room), never off screen. */
+  function placeHint() {
+    var c = hint.el;
+    if (!c || c.hidden) return;
+    var vw = root.innerWidth, vh = root.innerHeight;
+    var w = Math.max(260, Math.min(400, vw - 16));
+    c.style.width = Math.round(w) + 'px';
+    var h = c.offsetHeight;
+    var r = anchorRect(hint.opts);
+    var left, top, side = 'below';
+    if (r) {
+      var mid = r.left + r.width / 2;
+      left = mid > vw / 2 ? r.right - w : r.left;
+      if (r.bottom + 12 + h <= vh - 8) top = r.bottom + 12;
+      else { top = r.top - 12 - h; side = 'above'; }
+      left = Math.max(8, Math.min(vw - w - 8, left));
+      top = Math.max(8, Math.min(vh - h - 8, top));
+      var tail = Math.max(22, Math.min(w - 22, mid - left));
+      c.style.setProperty('--tt-hb-tail', Math.round(tail) + 'px');
+    } else {
+      left = Math.round((vw - w) / 2);
+      top = Math.max(8, Math.round(vh * 0.18));
+      side = 'none';
+    }
+    c.setAttribute('data-side', side);
+    c.style.left = Math.round(left) + 'px';
+    c.style.top = Math.round(top) + 'px';
+  }
+
+  function glowTarget(item, o) {
+    if (!item || !item.glow) return null;
+    var g = item.glow;
+    if (typeof g === 'string' && o && typeof o.glowFor === 'function') {
+      try { g = o.glowFor(g) || g; } catch (e) {}
+    }
+    return g;
+  }
+
+  function glowRect(t) {
+    var x = typeof t === 'function' ? t() : t;
+    if (typeof x === 'string') x = find(x);
+    if (!x) return null;
+    if (isElement(x) || (x && typeof x.getBoundingClientRect === 'function')) {
+      if (isElement(x) && !x.isConnected) return null;
+      var b = x.getBoundingClientRect();
+      return b.width > 0 && b.height > 0 ? b : null;
+    }
+    return x.width > 0 && x.height > 0 ? x : null;
+  }
+
+  function paintHintRing() {
+    var ring = hint.ring;
+    if (!ring || !hint.ringTarget) return;
+    var r = null;
+    try { r = glowRect(hint.ringTarget); } catch (e) { r = null; }
+    if (!r) { ring.hidden = true; return; }
+    ring.hidden = false;
+    ring.style.left = Math.round(r.left - 5) + 'px';
+    ring.style.top = Math.round(r.top - 5) + 'px';
+    ring.style.width = Math.round(r.width + 10) + 'px';
+    ring.style.height = Math.round(r.height + 10) + 'px';
+  }
+
+  function clearHintGlow() {
+    if (hint.ringTimer) root.clearInterval(hint.ringTimer);
+    hint.ringTimer = null;
+    hint.ringTarget = null;
+    hint.ringSticky = false;
+    if (hint.ring) hint.ring.hidden = true;
+  }
+
+  function setHintGlow(t) {
+    clearHintGlow();
+    if (!t) return;
+    if (!hint.ring) {
+      hint.ring = el('div', 'tt-hb-ring');
+      hint.ring.setAttribute('aria-hidden', 'true');
+      hint.ring.hidden = true;
+      doc.body.appendChild(hint.ring);
+    }
+    hint.ringTarget = t;
+    paintHintRing();
+    hint.ringTimer = root.setInterval(paintHintRing, 250);
+  }
+
+  /**
+   * Show hint `step` (1-based) of a level's hints in the bubble.
+   *   ThinkaTutorial.showHint(['Where does the rover need to end up?',
+   *       'A Repeat block can do the same steps many times.',
+   *       {say: 'Start with “Move forward”.', glow: '#fbPalette [data-add="drive"]'}], 1,
+   *     {level: 3, anchor: '#fbHintBtn', glowFor: function(key) { return chip(key); }});
+   */
+  function showHint(levelHints, step, o) {
+    o = o || {};
+    if (!doc || !doc.body) return hintInfo();
+    var list = normHints(levelHints);
+    if (!list.length) return hintInfo();
+    var key = o.level != null ? String(o.level) : hint.level;
+    if (key !== hint.level) hint.seen = 0;
+    hint.level = key;
+    hint.list = list;
+    hint.opts = o;
+    var n = Math.max(1, Math.min(list.length, Math.round(Number(step) || 1)));
+    hint.step = n;
+    hint.seen = Math.max(hint.seen, n);
+    if (!hint.el) hint.el = buildHint();
+    var c = hint.el;
+    var item = list[n - 1];
+    c.__label.textContent = 'Hint ' + n + ' of ' + list.length;
+    var dots = '';
+    for (var i = 1; i <= list.length; i++) dots += '<i class="tt-hb-dot' + (i <= n ? ' is-on' : '') + '"></i>';
+    c.__dots.innerHTML = dots;
+    c.__text.textContent = item.say;
+    c.__more.hidden = n >= list.length;
+    c.setAttribute('data-step', String(n));
+    c.classList.toggle('is-last', n >= list.length);
+    // Thinka Bot hops again on every new hint.
+    if (c.__bot) {
+      c.__bot.removeAttribute('data-pose');
+      c.__bot.innerHTML = '';
+      botPose(c.__bot, 'hint');
+    }
+    c.hidden = false;
+    hint.open = true;
+    doc.body.classList.add('tt-hint-open');
+    setHintGlow(glowTarget(item, o));
+    placeHint();
+    if (typeof o.onShow === 'function') { try { o.onShow(n, item); } catch (e) {} }
+    return hintInfo();
+  }
+
+  /** Close the bubble. After "Got it" a hint-3 glow stays until the next tap. */
+  function closeHint(keepGlow) {
+    hint.open = false;
+    if (hint.el) hint.el.hidden = true;
+    if (doc && doc.body) doc.body.classList.remove('tt-hint-open');
+    if (keepGlow && hint.ringTarget) hint.ringSticky = true;
+    else clearHintGlow();
+    return hintInfo();
+  }
+
+  /** Back to Hint 1 (a new level). */
+  function resetHints() {
+    closeHint();
+    hint.level = null;
+    hint.step = 0;
+    hint.seen = 0;
+    hint.list = [];
+    return hintInfo();
+  }
+
+  function wireLevel(w) {
+    var lv = null;
+    try { lv = typeof w.level === 'function' ? w.level() : w.level; } catch (e) { lv = null; }
+    return lv == null ? null : String(lv);
+  }
+
+  function wireHints(w, lv) {
+    var h = w.hints;
+    try { h = typeof h === 'function' ? h(lv) : (h && lv != null ? h[lv] : h); } catch (e) { h = null; }
+    return normHints(h);
+  }
+
+  /**
+   * Wire a game's Hint button: each tap opens the bubble (at the furthest
+   * hint seen on this level); with the bubble open a tap shows the next one.
+   * A new level starts again at Hint 1.
+   *   ThinkaTutorial.hintButton({button: '#fbHintBtn', level: () => idx + 1,
+   *     hints: (lv) => LEVELS[lv - 1].hints, glowFor: chip, anchor: optional,
+   *     fallback: () => 'words for a level with no hints (free play)'});
+   */
+  function hintButton(w) {
+    w = w || {};
+    hint.wire = w;
+    var btn = find(w.button);
+    if (btn && !btn.__ttHint) {
+      btn.__ttHint = true;
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.addEventListener('click', function(ev) {
+        if (ev) ev.stopPropagation();
+        openNextHint();
+      });
+    }
+    if (!hint.poll) {
+      // Level pills, auto-advance or a new round close the bubble and start
+      // the next level at Hint 1, even without a levelVisit call.
+      hint.poll = root.setInterval(function() {
+        if (!hint.wire || hint.level == null) return;
+        var lv = wireLevel(hint.wire);
+        if (lv !== hint.level) resetHints();
+        else if (hint.open) placeHint();
+      }, 400);
+    }
+    return api;
+  }
+
+  function openNextHint() {
+    var w = hint.wire;
+    if (!w) return hintInfo();
+    var lv = wireLevel(w);
+    if (lv !== hint.level) { resetHints(); hint.level = lv; }
+    var list = wireHints(w, lv);
+    if (!list.length) {
+      var words = typeof w.fallback === 'function' ? w.fallback(lv) : w.fallback;
+      if (!words) return hintInfo();
+      list = [{say: String(words)}];
+    }
+    var step = hint.open ? Math.min(list.length, hint.step + 1) : Math.max(1, hint.seen || 1);
+    return showHint(list, step, {level: lv, anchor: w.anchor || w.button, glowFor: w.glowFor});
+  }
+
+  function hintInfo() {
+    var c = hint.el;
+    var item = hint.list[hint.step - 1] || null;
+    return {
+      open: !!hint.open, level: hint.level, step: hint.step, total: hint.list.length, seen: hint.seen,
+      text: item ? item.say : '', label: c ? c.__label.textContent : '',
+      more: !!(c && hint.open && !c.__more.hidden),
+      glow: !!(hint.ringTarget && hint.ring && !hint.ring.hidden)
+    };
+  }
+
   /* ---------- Blockly helpers (read through window.ThinkaBlocklyBridge) ---------- */
 
   function bridge() {
@@ -1708,6 +2030,15 @@
     bestStars: bestStars,
     saveBestStars: saveBestStars,
     gamesHref: gamesHref,
+    // Three-step hints (Cycle 5).
+    showHint: showHint,
+    hintButton: hintButton,
+    openHint: openNextHint,
+    closeHint: function() { return closeHint(false); },
+    resetHints: resetHints,
+    hintState: hintInfo,
+    normHints: normHints,
+    hintMax: HINT_MAX,
     // "New block!" / "New rule!" explainer.
     mechanicState: function() {
       return current ? current.mechInfo() :

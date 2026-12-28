@@ -208,6 +208,11 @@
       id: 1, tier: 'A', grades: 'Gr 1–3', concept: 'Pattern',
       title: 'Four on the Floor',
       goal: 'Tap all 4 Kick drum pads, then press Play Beat.',
+      hints: [
+        'Which row is the Kick drum?',
+        'Tap a pad to switch it on. It lights up.',
+        'Start with the first Kick drum pad.'
+      ],
       steps: 4, bpm: 108, mode: 'grid',
       startGrid: {},
       startBlocks: [],
@@ -224,6 +229,11 @@
       id: 2, tier: 'A', grades: 'Gr 1–3', concept: 'Sequencing',
       title: 'Clap on 2 and 4',
       goal: 'Add Clap pads on beats 2 and 4, under the Kick drum.',
+      hints: [
+        'Which beats are 2 and 4? Count along the row.',
+        'The Clap row is just under the Kick drum.',
+        'Find beat 2 in the Clap row. Tap it.'
+      ],
       steps: 4, bpm: 108, mode: 'grid',
       startGrid: { kick: [1,0,1,0] },
       startBlocks: [],
@@ -243,6 +253,11 @@
       id: 3, tier: 'A', grades: 'Gr 1–3', concept: 'Steps in order',
       title: 'Code a Beat',
       goal: 'Add 4 blocks in order: Kick drum, Quiet beat, Clap, Quiet beat.',
+      hints: [
+        'How many blocks does this beat need?',
+        'Quiet beat is a gap with no sound.',
+        {say: 'Start with Kick drum. What comes after it?', glow: 'play_kick'}
+      ],
       steps: 4, bpm: 108, mode: 'blocks',
       startGrid: {},
       startBlocks: [],
@@ -265,6 +280,11 @@
       id: 4, tier: 'A', grades: 'Gr 1–3', concept: 'Loop',
       title: 'Loop the Bar',
       goal: 'Use "Repeat 4 times" to play your 4-beat pattern 4 times.',
+      hints: [
+        'How many times should your pattern play?',
+        'Repeat plays the same thing again and again.',
+        {say: 'Try the Repeat block.', glow: 'repeat_4_grid'}
+      ],
       steps: 4, bpm: 112, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1] },
       startBlocks: [],
@@ -281,6 +301,11 @@
       id: 5, tier: 'A', grades: 'Gr 1–3', concept: 'Listening and fixing',
       title: 'Copy Thinka Bot',
       goal: 'Press Hear Groove, then copy it: Kick drum on beats 1 and 3, Clap on 2 and 4, Hi-hat on every beat.',
+      hints: [
+        'Did you listen to the groove first?',
+        'Hear Groove plays it. Listen to one row at a time.',
+        'Start with the Kick drum. Which beats does it play?'
+      ],
       steps: 4, bpm: 110, mode: 'grid',
       startGrid: { kick: [1,0,0,0], snare: [0,1,0,0], hihat: [1,0,1,0] },
       startBlocks: [],
@@ -297,6 +322,11 @@
       id: 6, tier: 'B', grades: 'Gr 4–6', concept: 'Multiple tracks',
       title: 'Drop the Bass',
       goal: 'Add Log drum pads on beats 1 and 3, under the drums.',
+      hints: [
+        'Which row is the Log drum?',
+        'The bass goes on the strong beats.',
+        'Find beat 1 in the Log drum row. Which other beat matches it?'
+      ],
       steps: 4, bpm: 112, mode: 'grid',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], hihat: [1,1,1,1] },
       startBlocks: [],
@@ -315,6 +345,11 @@
       id: 7, tier: 'B', grades: 'Gr 4–6', concept: 'Loop of a longer pattern',
       title: 'Two-Bar Groove',
       goal: 'Use a Repeat block to play the 8-step (2-bar) Amapiano pattern 4 times.',
+      hints: [
+        'How long is the pattern now? How many times should it play?',
+        'There is a Repeat block for the 8-step pattern.',
+        {say: 'Try the 8-step Repeat block.', glow: 'repeat_4_grid8'}
+      ],
       steps: 8, bpm: 112, mode: 'blocks',
       startGrid: STARTER_KITS.amapiano.grid,
       startBlocks: [],
@@ -331,6 +366,11 @@
       id: 8, tier: 'B', grades: 'Gr 4–6', concept: 'A repeat inside a repeat',
       title: 'Repeat Inside a Repeat',
       goal: 'Put a Repeat inside a Repeat: 2 bars, and in each bar play Kick drum + Clap 2 times.',
+      hints: [
+        'How many bars? What plays in each bar?',
+        'A repeat inside a repeat plays a small loop many times.',
+        {say: 'Start with the double Repeat block.', glow: 'nested_repeat_2x2'}
+      ],
       steps: 8, bpm: 116, mode: 'blocks',
       startGrid: {},
       startBlocks: [],
@@ -355,6 +395,11 @@
       id: 9, tier: 'B', grades: 'Gr 4–6', concept: 'Making your own block',
       title: 'Make a Chorus Block',
       goal: 'Make a "chorus" block once, then use it twice so the chorus plays 2 times.',
+      hints: [
+        'How many times should the chorus play?',
+        'Make a block once, then use it again.',
+        {say: 'Fill “Make chorus” first.', glow: 'define_chorus'}
+      ],
       steps: 4, bpm: 114, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], marimba: [1,0,1,1] },
       startBlocks: [],
@@ -373,6 +418,11 @@
       id: 10, tier: 'C', grades: 'Gr 7–9', concept: 'Song structure',
       title: 'Full Track Arrangement',
       goal: 'Put your song in order: Intro → Verse → Chorus → Chorus, using your song-part blocks.',
+      hints: [
+        'What comes first in a song? What comes at the end?',
+        'Your song-part blocks play in order, top to bottom.',
+        {say: 'Start with “Play intro”.', glow: 'call_intro'}
+      ],
       steps: 4, bpm: 115, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], logdrum: [0,1,0,1], marimba: [1,1,0,1] },
       startBlocks: [
@@ -399,6 +449,11 @@
       id: 11, tier: 'C', grades: 'Gr 7–9', concept: 'Changing the speed',
       title: 'Speed Up the Chorus',
       goal: 'Play the verse at 105 beats a minute, then speed up to 126 beats a minute for the chorus.',
+      hints: [
+        'Which part is slower, and which part is faster?',
+        'A Speed block changes the beats a minute for what comes after it.',
+        {say: 'Set the speed before the verse plays.', glow: 'set_tempo_105'}
+      ],
       steps: 4, bpm: 105, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], logdrum: [1,0,1,1] },
       startBlocks: [
@@ -423,6 +478,11 @@
       id: 12, tier: 'C', grades: 'Gr 7–9', concept: 'If blocks',
       title: 'Fourth-Bar Drum Fill',
       goal: 'Repeat 4 bars, and use "if bar is 4" to add a Clap + Marimba fill on bar 4.',
+      hints: [
+        'Which bar gets the drum fill?',
+        'An “if bar is 4” check adds something only on bar 4.',
+        {say: 'Try the Repeat + If block.', glow: 'repeat_4_with_bar4_fill'}
+      ],
       steps: 4, bpm: 116, mode: 'blocks',
       startGrid: { kick: [1,0,1,0], snare: [0,1,0,1], hihat: [1,1,1,1] },
       startBlocks: [],
@@ -1379,6 +1439,13 @@
       state.bpm = Math.min(144, state.bpm + 6);
       if ($('blBpmVal')) $('blBpmVal').textContent = state.bpm + ' beats a minute';
     };
+    if ($('blHintBtn') && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      // Three-step hints (Cycle 5): question, idea, small nudge; never the answer.
+      root.ThinkaTutorial.hintButton({button: '#blHintBtn', glowFor: chip,
+        fallback: 'Tap pads or blocks, then press Play Beat. Save the beats you love!',
+        level: function() { return state.mode === 'free' ? 'free' : LEVELS[state.levelIdx].id; },
+        hints: function() { return state.mode === 'free' ? [] : LEVELS[state.levelIdx].hints; }});
+    }
     if ($('blSoundBtn')) {
       $('blSoundBtn').onclick = function() {
         if (!root.ThinkaSynth) return;

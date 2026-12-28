@@ -15,7 +15,9 @@
     'thinkaMigrated_t1': 1,
     // Lessons open to students: a class setting from the Teacher laptop,
     // never a child's own progress.
-    'thinkaOpenWeeks': 1
+    'thinkaOpenWeeks': 1,
+    // Last teacher "Reset all student progress" this browser has applied.
+    'thinkaProgressResetAt': 1
   };
 
   exp.PRIVATE_KEYS = PRIVATE;

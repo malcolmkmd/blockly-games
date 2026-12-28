@@ -73,7 +73,11 @@
       crate: {x: 50, y: 50},
       pad: {x: 80, y: 80},
       walls: [],
-      hint: 'Try 45°: halfway between right → and up ↑. That flies straight through the crate to the pad!'
+      hints: [
+        'Where is the crate? Where is the pad?',
+        'The angle picks the way: 0° right →, 90° up ↑.',
+        {say: 'The pad is up and to the right. Try an angle between 0° and 90°.', glow: 'heading'}
+      ]
     },
     {
       level: 2,
@@ -85,7 +89,11 @@
       crate: {x: 80, y: 20},
       pad: {x: 80, y: 80},
       walls: [{x0: 0, y0: 50, x1: 60, y1: 50}],
-      hint: 'Which way is the crate from the start? Which way is the pad from the crate? Give each part its own angle.'
+      hints: [
+        'Which way is the crate from the start? And the pad from the crate?',
+        'An “if … else” can pick one angle before the crate, and one after.',
+        {say: 'Before the drone has the crate, it flies right → (0°).', glow: 'crate'}
+      ]
     },
     {
       level: 3,
@@ -97,7 +105,11 @@
       crate: {x: 50, y: 20},
       pad: {x: 80, y: 70},
       walls: [{x0: 50, y0: 50, x1: 50, y1: 100}],
-      hint: 'The crate is down in the valley. Which way should the drone fly before it has the crate, and which way after?'
+      hints: [
+        'The crate is down in the valley. Which way first?',
+        'Use “has no crate yet” to choose the angle for each part.',
+        {say: 'Before the crate, fly down and right ↘. After it, think up.', glow: 'crate'}
+      ]
     },
     {
       level: 4,
@@ -109,7 +121,11 @@
       crate: null,
       pad: {x: 80, y: 20},
       walls: [{x0: 0, y0: 0, x1: 65, y1: 65}],
-      hint: 'Watch x (how far across). Which way should the drone fly until it is far enough across? Then where is the pad?'
+      hints: [
+        'Watch x (how far across). When should the drone stop flying right?',
+        'A check like “x < 80” can choose the angle.',
+        {say: 'While x is less than 80, fly right → (0°).', glow: 'compare'}
+      ]
     },
     {
       level: 5,
@@ -121,7 +137,11 @@
       crate: null,
       pad: {x: 20, y: 20},
       walls: [{x0: 0, y0: 100, x1: 65, y1: 35}],
-      hint: 'Watch y (how high). When is the drone low enough to turn? Which way is the pad from there?'
+      hints: [
+        'Watch y (how far up). When is it safe to turn?',
+        'A y check like “y > 20” can choose the angle.',
+        {say: 'While y is more than 20, fly down ↓ (270°).', glow: 'compare'}
+      ]
     },
     {
       level: 6,
@@ -133,7 +153,11 @@
       crate: {x: 80, y: 20},
       pad: {x: 20, y: 80},
       walls: [{x0: 0, y0: 59, x1: 50, y1: 59}],
-      hint: 'Split the trip into 3 parts: get the crate, climb, then head for the pad. Which angle does each part need?'
+      hints: [
+        'How many parts does this trip have?',
+        'Get the crate, climb, then head for the pad. Each part needs an angle.',
+        {say: 'First part: fly to the crate while it has no crate yet.', glow: 'crate'}
+      ]
     },
     {
       level: 7,
@@ -148,7 +172,11 @@
         {x0: 0, y0: 70, x1: 40, y1: 70},
         {x0: 70, y0: 50, x1: 100, y1: 50}
       ],
-      hint: 'Where is the crate from the start? Use a while check to keep flying until the drone is low enough.'
+      hints: [
+        'Where is the crate from the start? Which ridge is in the way?',
+        'A check keeps the drone flying one way until it is far enough.',
+        {say: 'First, fly down ↓ until the drone is low enough.', glow: 'compare'}
+      ]
     },
     {
       level: 8,
@@ -165,7 +193,11 @@
         {x0: 50, y0: 100, x1: 50, y1: 75},
         {x0: 0, y0: 50, x1: 25, y1: 50}
       ],
-      hint: 'Use the gap in the middle, near x 50 and y 50, to switch sides!'
+      hints: [
+        'Four storm walls! Where is the gap you can fly through?',
+        'Check x and y together to know which part of the trip you are on.',
+        {say: 'The gap is near x 50 and y 50. Head there first.', glow: 'and'}
+      ]
     },
     {
       level: 9,
@@ -181,7 +213,11 @@
         {x0: 40, y0: 50, x1: 71, y1: 0},
         {x0: 80, y0: 50, x1: 100, y1: 50}
       ],
-      hint: 'Put an x check and a y check inside one "and" block. Both must be true for that angle to fly.'
+      hints: [
+        'Which two things must be true to fly this way?',
+        'An “and” block checks two things at once.',
+        {say: 'Put an x check and a y check in one “and” block.', glow: 'and'}
+      ]
     },
     {
       level: 10,
@@ -197,7 +233,11 @@
         {x0: 40, y0: 60, x1: 60, y1: 30},
         {x0: 60, y0: 30, x1: 100, y1: 30}
       ],
-      hint: 'Break the trip into parts: up, across, then down. Which check tells the drone when each part is done?'
+      hints: [
+        'Where is the storm hook? Which way round is clear?',
+        'Break the trip into parts: up, across, then down.',
+        {say: 'First part: fly up ↑ until you are above the hook.', glow: 'compare'}
+      ]
     }
   ];
 
@@ -609,7 +649,7 @@
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<button type="button" id="drRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Launch Drone</button>' +
               '<button type="button" id="drResetBtn" class="tk-p-white" style="white-space:nowrap;height:44px;padding:0 14px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
-              '<button type="button" id="drHintBtn" class="tk-p-sun" style="white-space:nowrap;height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Tip</button>' +
+              '<button type="button" id="drHintBtn" class="tk-p-sun" style="white-space:nowrap;height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
             '</div>' +
             '<div id="drTelemetry" style="flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#241C35;">' +
               '<span id="drChipPos" style="white-space:nowrap;padding:4px 8px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
@@ -1105,9 +1145,20 @@
       if (root.ThinkaTutorial && root.ThinkaTutorial.clearRunHighlights) root.ThinkaTutorial.clearRunHighlights();
       resetDrone();
     });
-    document.getElementById('drHintBtn').addEventListener('click', function() {
-      document.getElementById('drPrompt').textContent = '💡 Tip: ' + activeLevel.hint;
-    });
+    // Three-step hints (Cycle 5): a question, the idea, then a glow on the
+    // useful flight block. Never the whole flight plan.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      root.ThinkaTutorial.hintButton({button: '#drHintBtn',
+        level: function() { return activeLevel.level; },
+        hints: function() { return activeLevel.hints; },
+        glowFor: function(key) {
+          var f = DRONE_GLOW[key];
+          return f ? function() {
+            var TT = root.ThinkaTutorial;
+            return TT && TT.blockly ? TT.blockly.flyoutSvg(f[0], f[1] || null) : null;
+          } : null;
+        }});
+    }
 
     TP.load(function() {
       var stageEl = document.getElementById('dronePhaserStage');
@@ -1277,6 +1328,10 @@
       return s ? [s] : [];
     };
   }
+  // Hint 3 glows: key -> flyout block [type, field value].
+  var DRONE_GLOW = {
+    heading: ['bird_heading'], crate: ['bird_noWorm'], compare: ['bird_compare'], and: ['bird_and']
+  };
   var DRONE_MECHANICS = {
     2: {badge: 'New block!', icon: 'box', title: 'If the drone has no crate yet',
         diagram: [{b: 'has no crate yet', c: C_CHECK}, '→', {b: 'fly at 0°', c: C_FLY}, {b: 'else', c: C_IF}, '→', {b: 'fly at 90°', c: C_FLY}],

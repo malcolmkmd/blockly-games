@@ -53,7 +53,11 @@
       id: 1,
       title: 'Feed Your Pixel Pet',
       desc: 'Pixel is very hungry! Feed Pixel to bring the hunger bar down from 80 to 45 or less.',
-      hint: 'Tap "Feed pet" once, then press Run Rules.',
+      hints: [
+        'Look at the bars. Which one is too high?',
+        'Pixel is hungry. A food block can help.',
+        {say: 'Look for the food block. It glows now!', glow: 'feed'}
+      ],
       ticks: 1,
       par: 1,
       init: { hunger: 80, energy: 75, happy: 65, clean: 80 },
@@ -67,7 +71,11 @@
       id: 2,
       title: 'Dinner and Bubble Bath',
       desc: 'Pixel is hungry (75) and muddy (clean is only 25). Feed Pixel and give a bath so hunger is 45 or less and clean is 60 or more.',
-      hint: 'Pixel is hungry and muddy. Which 2 jobs will fix both bars?',
+      hints: [
+        'Pixel is hungry and muddy. Which 2 bars need help?',
+        'Each job block fixes one bar. You need two jobs.',
+        {say: 'Start with food. What helps a muddy pet?', glow: 'feed'}
+      ],
       ticks: 1,
       par: 2,
       init: { hunger: 75, energy: 80, happy: 60, clean: 25 },
@@ -81,7 +89,11 @@
       id: 3,
       title: 'Joy Booster',
       desc: 'Pixel feels bored (happy is only 30). Get happy up to 80 or more. Try playing, or use a repeat!',
-      hint: 'How much does one play add? Could a repeat help you play more than once?',
+      hints: [
+        'Happy is only 30. How high does it need to go?',
+        'A Repeat block can do one job more than once.',
+        {say: 'Playing makes Pixel happy. How many plays?', glow: 'repeat'}
+      ],
       ticks: 1,
       par: 1,
       init: { hunger: 25, energy: 85, happy: 30, clean: 80 },
@@ -95,7 +107,11 @@
       id: 4,
       title: 'Auto-Feeder Rule',
       desc: 'For 6 hours, hunger goes up by 14 every hour. Add a rule: "If hunger is more than 60, feed pet", so hunger stays at 60 or less.',
-      hint: 'Which bar keeps going up? Use an If block so Pixel only eats when that bar gets too high.',
+      hints: [
+        'Which bar keeps going up every hour?',
+        'An If block checks a bar, then does a job only when it is needed.',
+        {say: 'Use “If… otherwise…” and pick hunger. When should Pixel eat?', glow: 'if'}
+      ],
       ticks: 6,
       par: 1,
       init: { hunger: 50, energy: 80, happy: 70, clean: 80 },
@@ -109,7 +125,11 @@
       id: 5,
       title: 'Keep Pixel Charged',
       desc: 'For 6 hours, energy goes down by 12 every hour. Keep energy at 40 or more, and never let it reach 0.',
-      hint: 'Energy drops every hour. Which rule charges Pixel before energy gets too low? Try a number and watch the bar.',
+      hints: [
+        'Energy goes down every hour. When should Pixel charge?',
+        'An If block can watch the energy bar for you.',
+        {say: 'Pick energy and “is less than”. Try a number, then watch.', glow: 'if'}
+      ],
       ticks: 6,
       par: 1,
       init: { hunger: 25, energy: 40, happy: 75, clean: 80 },
@@ -123,7 +143,11 @@
       id: 6,
       title: 'Food First, Then Fun',
       desc: 'For 6 hours, hunger goes up by 12 and happy goes down by 10 every hour. Use ONE "If… otherwise…" block: if hunger is more than 50, feed pet, otherwise play!',
-      hint: 'One "If… otherwise…" block can do two jobs. When should Pixel eat, and what should happen the rest of the time?',
+      hints: [
+        'When should Pixel eat? What should happen the rest of the time?',
+        'One “If… otherwise…” block can do two jobs.',
+        {say: 'Check hunger in the If part. What makes Pixel happy?', glow: 'if'}
+      ],
       ticks: 6,
       par: 1,
       init: { hunger: 60, energy: 90, happy: 45, clean: 85 },
@@ -137,7 +161,11 @@
       id: 7,
       title: 'A Routine Every 2 Hours',
       desc: 'For 8 hours, hunger goes up by 9 and clean goes down by 8 every hour. Feed Pixel and give a bath every 2 hours!',
-      hint: 'Look for the "Every … hours" block. Which two jobs does Pixel need, and how often?',
+      hints: [
+        'Which two bars change every hour?',
+        'An “Every few hours…” block does a job again and again.',
+        {say: 'Use “Every few hours…” for food first. Then think about clean.', glow: 'every'}
+      ],
       ticks: 8,
       par: 2,
       init: { hunger: 30, energy: 85, happy: 70, clean: 70 },
@@ -154,7 +182,11 @@
       id: 8,
       title: 'Fix It: Back-to-Front Rule',
       desc: 'Oops! Someone wrote "If energy is more than 80, Charge battery". That is back to front! Fix it so energy stays 50 or more and hunger stays 55 or less.',
-      hint: 'Read the rule out loud. Should Pixel charge when energy is high, or when it is low?',
+      hints: [
+        'Read the rule out loud. Does it make sense?',
+        'Pixel should charge when energy is low, not when it is high.',
+        'Change “is more than” in the energy rule. Hunger needs a rule too.'
+      ],
       ticks: 6,
       par: 2,
       init: { hunger: 55, energy: 35, happy: 75, clean: 80 },
@@ -175,7 +207,11 @@
       id: 9,
       title: 'When You Pet Pixel',
       desc: 'You will pet Pixel in hour 2 and hour 4! Add "When petted → Dance" and get happy up to 85 or more.',
-      hint: 'Dancing is a good start. What else could make Pixel happier when you pet it?',
+      hints: [
+        'Dancing helps. Is it enough to reach 85?',
+        'Dancing is not enough on its own. Another block can push a bar up.',
+        {say: 'Look at “Change a bar by…”. Which bar should go up?', glow: 'change'}
+      ],
       ticks: 4,
       par: 2,
       init: { hunger: 25, energy: 80, happy: 30, clean: 80 },
@@ -192,7 +228,11 @@
       id: 10,
       title: 'Three Bars to Watch',
       desc: 'For 8 hours, hunger, clean and energy all change! Keep hunger at 45 or less, clean at 60 or more, and energy at 60 or more.',
-      hint: 'Add three "If" rules: one for hunger, one for clean and one for energy.',
+      hints: [
+        'Which three bars change in these 8 hours?',
+        'Each bar can have its own If rule.',
+        {say: 'Start with a rule for hunger. Then do the same for the others.', glow: 'if'}
+      ],
       ticks: 8,
       par: 3,
       init: { hunger: 60, energy: 45, happy: 70, clean: 40 },
@@ -210,7 +250,11 @@
       id: 11,
       title: 'Healthy for 12 Hours',
       desc: 'Keep ALL 4 bars healthy for 12 hours: hunger 50 or less, and energy, happy and clean 50 or more.',
-      hint: 'Add four "If" rules, one for each bar!',
+      hints: [
+        'There are 4 bars now. Which ones need looking after?',
+        'Give every bar its own If rule, with a safe number.',
+        {say: 'Start with hunger: feed Pixel when it gets too high.', glow: 'if'}
+      ],
       ticks: 12,
       par: 4,
       init: { hunger: 45, energy: 55, happy: 55, clean: 55 },
@@ -228,8 +272,12 @@
     {
       id: 12,
       title: 'Master Pet Keeper',
-      desc: '12 hours, and you will pet Pixel in hour 4 and hour 8! Keep hunger at 45 or less and the other bars at 55 or more. Use 4 blocks or fewer for a bonus star!',
-      hint: 'Few blocks: one "If… otherwise…" can look after two bars. Which bars still need a rule, and what happens when you pet Pixel?',
+      desc: '12 hours, and you will pet Pixel in hour 4 and hour 8! Keep hunger at 45 or less and the other bars at 55 or more. Try to use 4 blocks or fewer for 3 stars!',
+      hints: [
+        'Which bars need a rule? What happens when you pet Pixel?',
+        'One “If… otherwise…” can look after two bars at once.',
+        {say: 'Try: if hunger is high, feed. Otherwise, play.', glow: 'if'}
+      ],
       ticks: 12,
       par: 4,
       init: { hunger: 50, energy: 50, happy: 50, clean: 50 },
@@ -819,8 +867,7 @@
       saveLevelDone(lv.id, res.bonusStar);
       renderLevels();
       if (root.ThinkaSynth) root.ThinkaSynth.soccerCheer();
-      var bonusTxt = res.bonusStar ? ' ★ Bonus star for using few blocks!' : '';
-      setFeedback('Awesome! Level ' + lv.id + ' complete!' + bonusTxt, 'pass');
+      setFeedback('Awesome! Level ' + lv.id + ' complete, Pixel is happy!', 'pass');
       if ($('ppNextBtn') && state.levelIdx < LEVELS.length - 1) $('ppNextBtn').hidden = false;
       if (root.ThinkaTutorial) root.ThinkaTutorial.win();
     } else {
@@ -1241,10 +1288,14 @@
       selectLevel(state.levelIdx + 1);
     });
     if ($('ppSandboxBtn')) $('ppSandboxBtn').addEventListener('click', function() { toggleSandbox(); });
-    if ($('ppHintBtn')) $('ppHintBtn').addEventListener('click', function() {
-      var lv = LEVELS[state.levelIdx];
-      setFeedback('Hint: ' + (state.mode === 'sandbox' ? 'Try "When petted → Dance" together with "If hunger is more than 50, Feed pet"!' : lv.hint), '');
-    });
+    if ($('ppHintBtn') && root.ThinkaTutorial && root.ThinkaTutorial.hintButton) {
+      // Three-step hints (Cycle 5): question, idea, small nudge; never the answer.
+      // Sandbox has no level, so it gets one free-play idea instead.
+      root.ThinkaTutorial.hintButton({button: '#ppHintBtn', glowFor: chip,
+        level: function() { return state.mode === 'sandbox' ? 'sandbox' : LEVELS[state.levelIdx].id; },
+        hints: function() { return state.mode === 'sandbox' ? [] : LEVELS[state.levelIdx].hints; },
+        fallback: 'Try “When petted → Dance” with an If rule for hunger!'});
+    }
     if ($('ppPetName')) $('ppPetName').addEventListener('input', function(e) { state.petName = e.target.value || 'Pixel'; });
     if ($('ppPetColour')) $('ppPetColour').addEventListener('change', function(e) { state.petColour = e.target.value; });
     if ($('ppPetEars')) $('ppPetEars').addEventListener('change', function(e) { state.petEars = e.target.value; });

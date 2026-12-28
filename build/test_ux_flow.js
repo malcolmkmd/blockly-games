@@ -508,40 +508,41 @@ async function facilitator(cdp, base, port, dataDir) {
     return {
       newClass: !document.getElementById('liveNewClass').hidden,
       wizard: !!document.getElementById('thinkaWizard') && !document.getElementById('thinkaWizard').hidden,
-      s1: document.getElementById('liveStep1').className, s2: document.getElementById('liveStep2').className,
-      s3: document.getElementById('liveStep3').className,
+      tab: ThinkaLive.state().tab,
+      empty: !document.getElementById('liveEmptyState').hidden,
+      emptyTitle: document.getElementById('liveEmptyTitle').textContent,
       startDisabled: document.getElementById('liveStart').getAttribute('aria-disabled'),
-      note: document.getElementById('liveStep2Note').textContent,
+      note: document.getElementById('liveToday').textContent,
       monitor: document.getElementById('liveMonitor').hidden
     };
   })()`);
-  assert.strictEqual(empty.newClass, true, 'Step 1 offers Create your first class');
-  assert.strictEqual(empty.wizard, false, 'the board shows its steps, not a wizard on top');
-  assert.match(empty.s1, /is-now/);
-  assert.match(empty.s2, /is-waiting/);
-  assert.match(empty.s3, /is-waiting/);
+  assert.strictEqual(empty.newClass, true, 'the top bar offers Create your first class');
+  assert.strictEqual(empty.wizard, false, 'the dashboard shows its tabs, not a wizard on top');
+  assert.strictEqual(empty.tab, 'today', 'the dashboard opens on Today\'s Class');
+  assert.strictEqual(empty.empty, true, 'with no class, Today\'s Class asks the teacher to create one');
+  assert.match(empty.emptyTitle, /Create your first class/);
   assert.strictEqual(empty.startDisabled, 'true');
-  assert.match(empty.note, /Do step 1 first/);
+  assert.match(empty.note, /Pick a class/);
   assert.strictEqual(empty.monitor, true, 'no empty lanes before there is a class');
   assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveArcade').hidden"), true, 'no Play-Swap without launched games');
   // Start with no class: guided to Step 1, never a silent failure.
   await realClick(cdp, '#liveStart');
   const guided = await chrome.evaluate(cdp, `({
     alert: document.getElementById('liveStepAlert').textContent,
-    attention: document.getElementById('liveStep1').classList.contains('is-attention'),
+    attention: document.getElementById('liveClassPickWrap').classList.contains('is-attention'),
     focus: document.activeElement && document.activeElement.id
   })`);
   assert.match(guided.alert, /Create a class first/);
-  assert.strictEqual(guided.attention, true, 'Step 1 lights up');
+  assert.strictEqual(guided.attention, true, 'the class picker in the top bar lights up');
   assert.strictEqual(guided.focus, 'liveNewClass', 'focus goes to Create your first class');
   assert.deepStrictEqual((await api(port, 'GET', '/class/api/classes')).classes, [], 'nothing was posted');
   await layoutCheck(cdp, 'live board, no class', {
-    within: ['.live-bar', '#liveStep1', '#liveStep2', '#liveStep3', '#liveNewClass', '#liveStart'],
-    apart: [['#liveStep1', '#liveStep2'], ['#liveStep2', '#liveStep3'], ['.live-bar', '#liveSteps']],
-    text: ['.live-step .tk-btn', '.live-step h2', '.live-links .tk-btn'],
+    within: ['.live-bar', '#liveNewClass', '#liveLessonCard', '#liveWeeks', '#liveStart', '#liveEmptyState'],
+    apart: [['.live-bar', '#liveViewToday'], ['#liveLessonCard', '#liveWeeks']],
+    text: ['.live-btn', '.live-tab', '#liveEmptyTitle'],
   });
   await shot(cdp, 'ux-facilitator-noclass.png');
-  ok('live board with no class: Steps 2 and 3 wait, and Start Today\'s Lesson guides to Step 1 (outline, note, focus) instead of failing quietly');
+  ok('dashboard with no class: Today\'s Class offers Create your first class, and Start Today\'s Lesson guides to the class picker (outline, note, focus) instead of failing quietly');
 
   // Step 1 from the UI: the class wizard, no terminal.
   await realClick(cdp, '#liveNewClass');
@@ -559,7 +560,7 @@ async function facilitator(cdp, base, port, dataDir) {
   await chrome.waitFor(cdp, "document.getElementById('wizStart')");
   await chrome.click(cdp, '#wizStart');
   await chrome.sleep(400);
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveStep1').classList.contains('is-done')", 8000);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && !document.getElementById('liveMonitor').hidden", 8000);
   const classId = (await api(port, 'GET', '/class/api/classes')).classes[0].id;
   ok('Step 1 from the UI: Create your first class opens the wizard, the class and a Grade 2 child are saved, and the board comes back on that class');
 
@@ -572,21 +573,21 @@ async function facilitator(cdp, base, port, dataDir) {
   // Two classes and none picked: Start guides to the class picker.
   await chrome.evaluate(cdp, "sessionStorage.removeItem('thinkaLiveClass');location.reload();1");
   await chrome.sleep(300);
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveClassPick').options.length === 3");
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveClassPick').options.length === 4");
   assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveClassPick').value"), '', 'no class is picked for the facilitator');
   await realClick(cdp, '#liveStart');
   const pickFirst = await chrome.evaluate(cdp, `({alert: document.getElementById('liveStepAlert').textContent, focus: document.activeElement && document.activeElement.id})`);
   assert.match(pickFirst.alert, /Pick a class first/);
   assert.strictEqual(pickFirst.focus, 'liveClassPick');
   assert.strictEqual(((await api(port, 'GET', '/class/api/classes')).classes.find((c) => c.id === classId) || {}).today, null);
-  ok('two classes and none picked: Start Today\'s Lesson guides to the Step 1 picker, nothing starts');
+  ok('two classes and none picked: Start Today\'s Lesson guides to the class picker in the top bar, nothing starts');
 
   // Step 1 → 2 → 3.
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
-  await chrome.waitFor(cdp, "document.getElementById('liveStep2').classList.contains('is-now') && document.querySelectorAll('.live-kid').length === 5");
+  await chrome.waitFor(cdp, "document.getElementById('liveStart').getAttribute('aria-disabled') === 'false' && document.querySelectorAll('.live-kid').length === 5");
   await chrome.evaluate(cdp, "(function(){var p=document.getElementById('liveWeekPick');p.value='1';p.dispatchEvent(new Event('change'));return 1;})()");
   await realClick(cdp, '#liveStart');
-  await chrome.waitFor(cdp, "!document.getElementById('liveRunning').hidden && document.getElementById('liveStep2').classList.contains('is-done') && document.getElementById('liveStep3').classList.contains('is-now')");
+  await chrome.waitFor(cdp, "!document.getElementById('liveRunning').hidden && document.getElementById('liveStart').hidden");
   const today = (await api(port, 'GET', '/class/api/classes/' + classId + '/today')).today;
   assert.strictEqual(today.week, 1);
   assert.strictEqual(today.part, 'hook');
@@ -610,23 +611,53 @@ async function facilitator(cdp, base, port, dataDir) {
   assert.match(refused.error, /2 children have launched/);
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
   await layoutCheck(cdp, 'live board steps', {
-    within: ['.live-bar', '#liveStep1', '#liveStep2', '#liveStep3', '#liveStart, #liveRunning', '#livePassAll', '#liveDash', '#liveBoardLink', '#liveReports', '#livePills'],
-    apart: [['#liveStep1', '#liveStep2'], ['#liveStep2', '#liveStep3'], ['.live-bar', '#liveSteps'], ['#liveSteps', '#liveMonitor'],
-      ['.live-step-row > *', '.live-step-row > *'], ['.live-main', '#cuePanel']],
-    text: ['.live-step .tk-btn', '.live-step h2', '.live-links .tk-btn', '.live-kid strong', '.live-pill', '#liveToday'],
+    within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveRunning', '#livePassAll', '#livePills', '#liveMonitor', '#cuePanel', '#liveSideJoin'],
+    apart: [['.live-bar', '#liveViewToday'], ['#liveLessonCard', '#liveWeeks'],
+      ['.live-today-main', '.live-side'], ['.live-kid', '.live-kid']],
+    text: ['.live-btn', '.live-tab', '.live-kid strong', '.live-pill', '#liveToday'],
   });
   await noScroll(cdp, 'Teacher Dashboard');
   await shot(cdp, 'ux-facilitator-steps.png');
-  ok('Step 2 starts Week 1 for the class; Step 3 holds the class tools (games pass, leaderboards, parent reports; no Play-Swap yet) with no clipping, overlap or scrolling at 1366×768');
+  // Focused check: the approved 3-tab Teacher Dashboard.
+  const tabs = await chrome.evaluate(cdp, `(function(){
+    var vis = function(el){ if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.closest('[hidden]'); };
+    var names = Array.prototype.map.call(document.querySelectorAll('.live-bar .live-tab'), function(t){ return t.textContent.trim(); });
+    var dz = document.querySelector('#liveViewSettings .live-snav-sep');
+    return {
+      names: names,
+      top: ['liveClassPick', 'liveJoinBtn', 'liveProjector', 'liveLock'].every(function(id){ return vis(document.getElementById(id)); }),
+      cue: vis(document.getElementById('cuePanel')),
+      startSeparate: !!document.getElementById('liveStart'),
+      scroll: document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1,
+      passwords: document.querySelectorAll('input[type=password]').length,
+      dangerLabel: dz ? dz.textContent.trim() : '',
+      dangerInSettings: !!(document.querySelector('#liveViewSettings #liveDangerZone #liveClearData') && document.querySelector('#liveViewSettings #liveDangerZone #liveResetAll')),
+      dangerOutside: document.querySelectorAll('#liveViewToday #liveResetAll, #liveViewActivities #liveResetAll, .live-bar #liveResetAll').length,
+      facilitator: /facilitator/i.test(document.getElementById('livePage').innerText)
+    };
+  })()`);
+  assert.deepStrictEqual(tabs.names, ["Today's Class", 'Activities & Reports', 'Settings'], 'three tabs in the top bar');
+  assert.strictEqual(tabs.top, true, 'class picker, Join link & QR, Projector and Lock are in the top bar');
+  assert.strictEqual(tabs.cue, true, 'the cue card stays on Today\'s Class');
+  assert.strictEqual(tabs.startSeparate, true, 'Start Today\'s Lesson stays its own button');
+  assert.strictEqual(tabs.scroll, true, 'Today\'s Class fits 1366×768 with no scrolling');
+  assert.strictEqual(tabs.passwords, 0, 'no password fields on the dashboard');
+  assert.strictEqual(tabs.dangerLabel, 'Danger zone');
+  assert.strictEqual(tabs.dangerInSettings, true, 'Clear data and Reset all student progress sit in the Settings danger zone');
+  assert.strictEqual(tabs.dangerOutside, 0, 'danger actions are not on the other tabs');
+  assert.strictEqual(tabs.facilitator, false, 'the dashboard says Teacher, never facilitator');
+  ok('3-tab Teacher Dashboard: Today\'s Class | Activities & Reports | Settings, cue card on Today\'s Class, zero scroll at 1366×768, no password fields, Danger zone inside Settings');
+  ok('Start Today\'s Lesson starts Week 1 for the class; Today\'s Class shows the lesson, open weeks, students and cue card with no clipping, overlap or scrolling at 1366×768');
 
-  // Step 1 inline: Class & children (was class.html).
+  // Settings: Class & children (was class.html).
+  await realClick(cdp, '#liveTabSettings');
   await realClick(cdp, '#liveEditClass');
   await chrome.waitFor(cdp, "!document.getElementById('liveRosterPanel').hidden && document.querySelectorAll('#liveKidTable tr[data-kid]').length === 5 && /http/.test(document.getElementById('liveJoin').textContent)", 6000);
   const head = await chrome.evaluate(cdp, `({code: document.getElementById('liveCode').textContent, name: document.getElementById('liveClassName').value,
-    monitor: document.getElementById('liveMonitor').hidden, expanded: document.getElementById('liveEditClass').getAttribute('aria-expanded')})`);
+    todayHidden: document.getElementById('liveViewToday').hidden, expanded: document.getElementById('liveEditClass').getAttribute('aria-expanded')})`);
   assert.strictEqual(head.code, classId.replace(/^c_/, '').slice(0, 4).toUpperCase(), 'the class code shows');
   assert.strictEqual(head.name, CLASS);
-  assert.strictEqual(head.monitor, true, 'the roster opens in place of the class view (one panel at a time)');
+  assert.strictEqual(head.todayHidden, true, 'the roster opens in Settings, away from Today\'s Class');
   assert.strictEqual(head.expanded, 'true');
   await typeInto(cdp, '#liveKidFirst', 'Zola');
   await chrome.evaluate(cdp, "(function(){var s=document.getElementById('liveKidGrade');s.value='6';s.dispatchEvent(new Event('change'));return 1;})()");
@@ -641,7 +672,7 @@ async function facilitator(cdp, base, port, dataDir) {
   await chrome.waitFor(cdp, "/Saved Zolani/.test(document.getElementById('liveKidNote').textContent)");
   assert.deepStrictEqual([storeData(dataDir).students[zola.id].firstName, storeData(dataDir).students[zola.id].grade], ['Zolani', 7],
       'renamed and moved to Grade 7 inline');
-  await layoutCheck(cdp, 'dashboard roster', {within: ['#liveRosterPanel', '#liveKidAdd'], apart: [['#liveSteps', '#liveRosterPanel']],
+  await layoutCheck(cdp, 'dashboard roster', {within: ['#liveRosterPanel', '#liveKidAdd'], apart: [['.live-snav', '#liveRosterPanel']],
     text: ['#liveKidAdd', '.live-kid-save', '#liveRosterTitle']});
   await noScroll(cdp, 'dashboard roster');
   await shot(cdp, 'ux-teacher-roster.png');
@@ -652,21 +683,23 @@ async function facilitator(cdp, base, port, dataDir) {
   await chrome.waitFor(cdp, "document.querySelectorAll('#liveKidTable tr[data-kid]').length === 5");
   assert.strictEqual(storeData(dataDir).students[zola.id], undefined);
   await realClick(cdp, '#liveRosterPanel .live-close');
-  await chrome.waitFor(cdp, "document.getElementById('liveRosterPanel').hidden && !document.getElementById('liveMonitor').hidden");
-  ok('Step 1 inline: Class & children shows the class code and address, adds a child with a grade, renames and re-grades them, and removes them (two taps), all on the dashboard');
+  await chrome.waitFor(cdp, "ThinkaLive.state().tab === 'today' && !document.getElementById('liveMonitor').hidden");
+  ok('Settings: Class & children shows the class code and address, adds a child with a grade, renames and re-grades them, and removes them (two taps), all on the dashboard');
 
-  // Step 2 inline: Market Dash runs in the dashboard, never "go elsewhere".
+  // Activities & Reports: Market Dash runs in the dashboard, never "go elsewhere".
+  await realClick(cdp, '#liveTabActivities');
   await realClick(cdp, '#liveDash');
   await chrome.waitFor(cdp, "!document.getElementById('liveDashPanel').hidden && /race\\.html\\?host=1&embed=1/.test(document.getElementById('liveDashFrame').getAttribute('src') || '')");
   await chrome.waitFor(cdp, "(function(){try{var d=document.getElementById('liveDashFrame').contentDocument;return d && /Host the class|Opening the class/.test(d.body.innerText);}catch(e){return false;}})()", 8000);
-  await layoutCheck(cdp, 'dashboard Market Dash', {within: ['#liveDashPanel', '#liveDashFrame'], apart: [['#liveSteps', '#liveDashPanel']]});
+  await layoutCheck(cdp, 'dashboard Market Dash', {within: ['#liveDashPanel', '#liveDashFrame'], apart: [['.live-bar', '#liveDashPanel']]});
   await noScroll(cdp, 'dashboard Market Dash');
   await realClick(cdp, '#liveDashPanel .live-close');
   assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveDashFrame').hasAttribute('src')"), false, 'closing stops the race page');
-  ok('Step 2 inline: Market Dash opens its host controls inside the dashboard (class address, racers, Start), and closes cleanly');
+  ok('Activities & Reports: Market Dash opens its host controls inside the dashboard (class address, racers, Start), and closes cleanly');
 
   // Clear data: only here, behind the teacher code, in a dialog (never window.prompt).
   await chrome.evaluate(cdp, "localStorage.setItem('puzzle1','<xml/>');localStorage.setItem('arcade_player','Kid');1");
+  await realClick(cdp, '#liveTabSettings');
   await realClick(cdp, '#liveSettings');
   await chrome.waitFor(cdp, "!document.getElementById('liveSettingsPanel').hidden");
   await codeBoxOk(cdp, '#liveNewCode', 'new teacher code');
@@ -708,7 +741,7 @@ async function facilitator(cdp, base, port, dataDir) {
     }
   }
   await go(cdp, base + '/live.html');
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveStep1').classList.contains('is-done')", 8000);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && !document.getElementById('liveMonitor').hidden", 8000);
   ok('teacher.html, class.html and facilitator.html redirect into the Teacher Dashboard (settings, roster, cue card)');
   return {classId: classId, fridayId: friday.id};
 }
@@ -996,11 +1029,12 @@ async function playSwapGate(cdp, base, port) {
   await api(port, 'PUT', '/class/api/progress', {token: tokens[1], changes: {thinkaCart_t1: cart('Bee Line')}});
   await chrome.waitFor(cdp, "!document.getElementById('liveArcade').hidden", 8000);
   assert.strictEqual(await ready(), true);
+  await realClick(cdp, '#liveTabActivities');
   await realClick(cdp, '#liveArcade');
   await chrome.waitFor(cdp, "document.querySelectorAll('.live-cart').length === 2");
   await realClick(cdp, '#liveSwapStart');
   await chrome.waitFor(cdp, "/on · round 1/.test(document.getElementById('liveSwapState').textContent)", 6000);
-  await layoutCheck(cdp, 'dashboard Play-Swap', {within: ['#liveArcadePanel', '#liveSwapStart'], apart: [['#liveSteps', '#liveArcadePanel']]});
+  await layoutCheck(cdp, 'dashboard Play-Swap', {within: ['#liveArcadePanel', '#liveSwapStart'], apart: [['.live-bar', '#liveArcadePanel']]});
   await realClick(cdp, '#liveSwapStop');
   ok('Play-Swap stays hidden on the dashboard and for laptops with 0 or 1 launched games, and appears (and starts) once 2 children launched');
 }
@@ -1136,9 +1170,10 @@ async function leaderboards(cdp, base, port, dataDir, ids) {
   // Inline on the Teacher Dashboard (Step 3): one board per grade.
   await go(cdp, base + '/live.html');
   await teacherLogin(cdp, false);
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveStep1').classList.contains('is-done')", 8000);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && !document.getElementById('liveMonitor').hidden", 8000);
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(ids.classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
   await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length >= 5", 8000);
+  await realClick(cdp, '#liveTabActivities');
   await realClick(cdp, '#liveBoardLink');
   await chrome.waitFor(cdp, "!document.getElementById('liveLeaderPanel').hidden && document.querySelectorAll('.live-lb-row').length > 0", 6000);
   await realClick(cdp, '.live-lb-tab[data-grade="8"]');
@@ -1152,7 +1187,7 @@ async function leaderboards(cdp, base, port, dataDir, ids) {
     text: ['.live-lb-tab', '.live-lb-row strong']});
   await noScroll(cdp, 'dashboard leaderboards');
   await shot(cdp, 'ux-teacher-leaderboards.png');
-  ok('Step 3 inline: per-grade leaderboards open on the dashboard (nine grade tabs; Grade 8 shows only Grade 8)');
+  ok('Activities & Reports: per-grade leaderboards open on the dashboard (nine grade tabs; Grade 8 shows only Grade 8)');
 
   // The full page still works for the projector or a child.
   await go(cdp, base + '/leaderboard.html?from=live&grade=8');

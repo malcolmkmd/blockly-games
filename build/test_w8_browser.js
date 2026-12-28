@@ -998,6 +998,7 @@ async function playSwap(cdp, base, port, dataDir, classId) {
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
   // Play-Swap shows on the dashboard because 2 or more children launched a game.
   await chrome.waitFor(cdp, "!document.getElementById('liveArcade').hidden", 8000);
+  await tap(cdp, '#liveTabActivities');
   await tap(cdp, '#liveArcade');
   await chrome.waitFor(cdp, "document.querySelectorAll('.live-cart').length === 3", 8000);
   await tap(cdp, '#liveSwapStart');
@@ -1077,6 +1078,7 @@ async function playSwap(cdp, base, port, dataDir, classId) {
   await chrome.waitFor(cdp, "document.getElementById('liveClassPick') && document.getElementById('liveClassPick').options.length > 0", 8000);
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
   await chrome.waitFor(cdp, "!document.getElementById('liveArcade').hidden", 8000);
+  await tap(cdp, '#liveTabActivities');
   await tap(cdp, '#liveArcade');
   await chrome.waitFor(cdp, "!!document.querySelector('.live-helpful')", 8000);
   await tap(cdp, '.live-helpful');

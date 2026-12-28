@@ -28,9 +28,12 @@
   var lastReport = null;
   var weekTouched = false;
   var openPanel = '';
-  var PANELS = ['liveRosterPanel', 'liveDashPanel', 'liveBotTourneyPanel', 'liveRoboSoccerPanel', 'liveLeaderPanel', 'liveTeamsPanel',
-    'liveBoardsPanel', 'liveArcadePanel', 'liveSettingsPanel',
-    'liveUpdateCard'];
+  var activeTab = 'today';
+  var statusFilter = 'all';
+  var joinUrl = location.origin + '/';
+  var ACTIVITY_PANELS = ['liveDashPanel', 'liveBotTourneyPanel', 'liveRoboSoccerPanel', 'liveLeaderPanel', 'liveTeamsPanel', 'liveBoardsPanel', 'liveArcadePanel'];
+  var SETTINGS_PANELS = ['liveRosterPanel', 'liveSettingsPanel', 'liveBackupPanel', 'liveUpdateCard'];
+  var PANELS = ACTIVITY_PANELS.concat(SETTINGS_PANELS);
 
   function $(id) {
     return document.getElementById(id);
@@ -87,32 +90,192 @@
    * outline the step and say what to do. Used by every button that needs a
    * class, so none of them fails quietly.
    */
-  function guideToStep1(text) {
-    var step = $('liveStep1');
-    var alert = $('liveStepAlert');
-    if (!step) {
-      return;
+  // Minimal offline QR Code (Version 2 & 3, Byte mode, EC Level L) -> SVG.
+  function makeQrSvg(text) {
+    var bytes = [];
+    var i;
+    for (i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      bytes.push(c < 128 ? c : 63);
     }
-    step.classList.remove('is-attention');
-    // Restart the outline pulse.
-    void step.offsetWidth;
-    step.classList.add('is-attention');
+    // Ver 2-L: 25x25, 34 data codewords, 10 ec codewords (max 32 bytes)
+    // Ver 3-L: 29x29, 55 data codewords, 15 ec codewords (max 53 bytes)
+    var ver = bytes.length <= 32 ? 2 : 3;
+    var size = ver === 2 ? 25 : 29;
+    var dataLen = ver === 2 ? 34 : 55;
+    var ecLen = ver === 2 ? 10 : 15;
+    if (bytes.length > dataLen - 2) {
+      bytes = bytes.slice(0, dataLen - 2);
+    }
+    var bits = [];
+    function pushBits(val, len) {
+      for (var b = len - 1; b >= 0; b--) bits.push((val >> b) & 1);
+    }
+    pushBits(4, 4); // Byte mode
+    pushBits(bytes.length, 8);
+    for (i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+    for (i = 0; i < 4 && bits.length < dataLen * 8; i++) bits.push(0);
+    while (bits.length % 8) bits.push(0);
+    var cw = [];
+    for (i = 0; i < bits.length; i += 8) {
+      var v = 0;
+      for (var j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      cw.push(v);
+    }
+    var pad = [236, 17];
+    var pi = 0;
+    while (cw.length < dataLen) cw.push(pad[pi++ % 2]);
+    // GF(256) Reed-Solomon
+    var exp = new Array(512), log = new Array(256), x = 1;
+    for (i = 0; i < 255; i++) {
+      exp[i] = x; log[x] = i;
+      x <<= 1; if (x & 256) x ^= 285;
+    }
+    for (i = 255; i < 512; i++) exp[i] = exp[i - 255];
+    function mul(a, b) { return a && b ? exp[log[a] + log[b]] : 0; }
+    var gen = [1];
+    for (i = 0; i < ecLen; i++) {
+      var ng = new Array(gen.length + 1);
+      for (var k = 0; k < ng.length; k++) ng[k] = 0;
+      for (k = 0; k < gen.length; k++) {
+        ng[k] ^= gen[k];
+        ng[k + 1] ^= mul(gen[k], exp[i]);
+      }
+      gen = ng;
+    }
+    var rem = cw.concat(new Array(ecLen).fill(0));
+    for (i = 0; i < dataLen; i++) {
+      var factor = rem[i];
+      if (factor) {
+        for (var g = 0; g < gen.length; g++) rem[i + g] ^= mul(gen[g], factor);
+      }
+    }
+    var all = cw.concat(rem.slice(dataLen));
+    var mat = [], res = [];
+    for (i = 0; i < size; i++) {
+      mat.push(new Array(size).fill(0));
+      res.push(new Array(size).fill(0));
+    }
+    function setMod(r, col, val) {
+      if (r >= 0 && r < size && col >= 0 && col < size) {
+        mat[r][col] = val ? 1 : 0;
+        res[r][col] = 1;
+      }
+    }
+    function finder(r0, c0) {
+      for (var dr = -1; dr <= 7; dr++) {
+        for (var dc = -1; dc <= 7; dc++) {
+          var on = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setMod(r0 + dr, c0 + dc, on);
+        }
+      }
+    }
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+    var ac = ver === 2 ? 18 : 22;
+    for (var ar = -2; ar <= 2; ar++) {
+      for (var ac2 = -2; ac2 <= 2; ac2++) {
+        setMod(ac + ar, ac + ac2, Math.max(Math.abs(ar), Math.abs(ac2)) !== 1);
+      }
+    }
+    for (i = 8; i < size - 8; i++) {
+      setMod(6, i, i % 2 === 0);
+      setMod(i, 6, i % 2 === 0);
+    }
+    setMod(size - 8, 8, 1);
+    for (i = 0; i < 9; i++) {
+      if (!res[8][i]) res[8][i] = 1;
+      if (!res[i][8]) res[i][8] = 1;
+    }
+    for (i = 0; i < 8; i++) {
+      res[8][size - 1 - i] = 1;
+      res[size - 1 - i][8] = 1;
+    }
+    var bitIdx = 0, dir = -1, col = size - 1;
+    while (col > 0) {
+      if (col === 6) col--;
+      for (var step = 0; step < size; step++) {
+        var r = dir === -1 ? size - 1 - step : step;
+        for (var dx = 0; dx < 2; dx++) {
+          var cc = col - dx;
+          if (!res[r][cc]) {
+            var bit = 0;
+            if (bitIdx < all.length * 8) {
+              bit = (all[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+              bitIdx++;
+            }
+            if ((r + cc) % 2 === 0) bit ^= 1; // Mask 0
+            mat[r][cc] = bit;
+          }
+        }
+      }
+      col -= 2;
+      dir = -dir;
+    }
+    // Format info for EC Level L (01), Mask 0 (000) -> 0x77C4 (111011111000100)
+    var fmt = 0x77C4;
+    var f1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    var f2 = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+    for (i = 0; i < 15; i++) {
+      var fb = (fmt >> (14 - i)) & 1;
+      mat[f1[i][0]][f1[i][1]] = fb;
+      mat[f2[i][0]][f2[i][1]] = fb;
+    }
+    var rects = '';
+    for (var rr = 0; rr < size; rr++) {
+      for (var cc2 = 0; cc2 < size; cc2++) {
+        if (mat[rr][cc2]) rects += '<rect x="' + (cc2 + 2) + '" y="' + (rr + 2) + '" width="1" height="1"/>';
+      }
+    }
+    var vb = size + 4;
+    return '<svg viewBox="0 0 ' + vb + ' ' + vb + '" shape-rendering="crispEdges"><rect width="' + vb + '" height="' + vb + '" fill="#fff"/><g fill="#241C35">' + rects + '</g></svg>';
+  }
+
+  function paintJoinViews() {
+    var record = currentClass();
+    var code = record ? (record.code || String(record.id || '').replace(/^c_/, '').slice(0, 4).toUpperCase()) : '—';
+    var shortUrl = String(joinUrl || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+    var svg = makeQrSvg(joinUrl || (location.origin + '/'));
+    if ($('liveSideCode')) $('liveSideCode').textContent = code;
+    if ($('liveSideUrl')) $('liveSideUrl').textContent = shortUrl || (location.host || 'localhost');
+    if ($('liveSideQr')) $('liveSideQr').innerHTML = svg;
+    if ($('livePopCode')) $('livePopCode').textContent = code;
+    if ($('livePopUrl')) $('livePopUrl').textContent = shortUrl || (location.host || 'localhost');
+    if ($('livePopQr')) $('livePopQr').innerHTML = svg;
+    if ($('liveSideJoin')) $('liveSideJoin').hidden = !(online && record);
+    if ($('liveJoinBtn')) $('liveJoinBtn').hidden = !(online && record);
+  }
+
+  function fetchJoinUrl() {
+    if (!online) return;
+    request('GET', '/class/api/info', null, function(st, data) {
+      joinUrl = (data && data.join) || (location.origin + '/');
+      if ($('liveJoin')) $('liveJoin').textContent = joinUrl;
+      paintJoinViews();
+    });
+  }
+
+  function guideToStep1(text) {
+    var wrap = $('liveClassPickWrap');
+    var alert = $('liveStepAlert');
+    if (wrap) {
+      wrap.classList.remove('is-attention');
+      void wrap.offsetWidth;
+      wrap.classList.add('is-attention');
+    }
     if (alert) {
       alert.textContent = text || (online ?
           (classes.length ? 'Pick a class first. Then press Start.' : 'Create a class first. It takes one minute.') :
           'Double-click Start Class first, then open this page again.');
-    }
-    if (step.scrollIntoView) {
-      step.scrollIntoView({block: 'nearest'});
+      alert.hidden = false;
     }
     var target = classes.length ? $('liveClassPick') : $('liveNewClass');
-    if (!online || !target || target.hidden) {
-      target = step;
+    if (online && target && !target.hidden) {
+      target.focus();
     }
-    target.focus();
     clearTimeout(alertTimer);
     alertTimer = setTimeout(function() {
-      step.classList.remove('is-attention');
+      if (wrap) wrap.classList.remove('is-attention');
     }, 2400);
   }
 
@@ -124,14 +287,32 @@
     return true;
   }
 
-  function setStepState(step, state) {
-    var el = $(step);
-    if (!el) {
-      return;
+  function switchTab(tab, keepPanel) {
+    if (tab !== 'today' && tab !== 'activities' && tab !== 'settings') {
+      tab = 'today';
     }
-    el.classList.toggle('is-done', state === 'done');
-    el.classList.toggle('is-now', state === 'now');
-    el.classList.toggle('is-waiting', state === 'waiting');
+    activeTab = tab;
+    ['today', 'activities', 'settings'].forEach(function(t) {
+      var view = document.querySelector('[data-tab-view="' + t + '"]');
+      var btn = document.querySelector('.live-tab[data-tab="' + t + '"]');
+      if (view) view.hidden = t !== activeTab;
+      if (btn) btn.setAttribute('aria-selected', t === activeTab ? 'true' : 'false');
+    });
+    if (!keepPanel) {
+      if (activeTab === 'today') {
+        showPanel('');
+      } else if (activeTab === 'activities') {
+        showPanel('');
+      } else if (activeTab === 'settings') {
+        if (online && currentClass()) {
+          showPanel('liveRosterPanel');
+          openRoster();
+        } else {
+          showPanel('liveSettingsPanel');
+          paintCodeState();
+        }
+      }
+    }
   }
 
   function paintSteps() {
@@ -142,41 +323,59 @@
     var hasClass = online && !!record;
     var pick = $('liveClassPick');
     $('liveNewClass').hidden = !online || classes.length > 0;
-    $('liveAddClass').hidden = !online || !classes.length;
-    $('liveEditClass').hidden = !hasClass;
+    if ($('liveAddClass')) $('liveAddClass').hidden = !online;
     if (pick) {
       pick.hidden = !classes.length;
     }
-    $('liveStep1Note').textContent = !online ? 'Start Class is not running on this laptop.' :
-        (classes.length ? (record ? (record.studentCount || 0) +
-          ((record.studentCount || 0) === 1 ? ' child' : ' children') + ' · ' + classGradeLabel(record) : 'Choose today\'s class.') :
-          'No class yet. Add the class and the children first.');
-    setStepState('liveStep1', hasClass ? 'done' : 'now');
-    setStepState('liveStep2', !hasClass ? 'waiting' : (started && !weekChanged(today) ? 'done' : 'now'));
-    setStepState('liveStep3', !hasClass ? 'waiting' : (started ? 'now' : ''));
     var start = $('liveStart');
     start.setAttribute('aria-disabled', hasClass ? 'false' : 'true');
     start.hidden = hasClass && started && !weekChanged(today);
     $('liveRunning').hidden = !(hasClass && started);
-    $('liveStep2Note').textContent = !hasClass ? 'Do step 1 first.' :
-        (started ? 'Running now: Week ' + today.week + ' · ' + partName(today.part) +
-          (today.paused ? ' · paused' : '') : 'Pick the week, then press Start.');
-    if (hasClass) {
-      // A class is picked: the Step 1 note has done its job.
-      $('liveStepAlert').textContent = '';
-      $('liveStep1').classList.remove('is-attention');
+    var stateEl = $('liveToday');
+    if (stateEl) {
+      if (!hasClass) {
+        stateEl.textContent = online ? 'Pick a class' : 'Offline';
+        stateEl.classList.remove('is-running');
+      } else if (started) {
+        var wk = Number(today.week) || 1;
+        var les = lessonFor(wk) || {};
+        stateEl.textContent = 'Today: Week ' + wk + ' · ' + (les.concept || '') + ' (' + partName(today.part) + (today.paused ? ' · paused' : '') + ')';
+        stateEl.classList.add('is-running');
+      } else {
+        stateEl.textContent = 'Not started';
+        stateEl.classList.remove('is-running');
+      }
     }
-    $('liveStep3Note').textContent = !hasClass ? 'Do step 1 first.' :
-        'Walk over to anyone marked Needs help. Tap a child for a pass.';
-    ['livePassAll', 'liveArcade', 'liveBoardLink', 'liveReports', 'liveTeams', 'liveBoards', 'liveDash'].forEach(function(id) {
+    if (hasClass) {
+      if ($('liveStepAlert')) {
+        $('liveStepAlert').textContent = '';
+        $('liveStepAlert').hidden = true;
+      }
+      if ($('liveClassPickWrap')) $('liveClassPickWrap').classList.remove('is-attention');
+    }
+    ['livePassAll', 'liveArcade', 'liveBoardLink', 'liveReports', 'liveTeams', 'liveBoards', 'liveDash', 'liveExportCsvAct'].forEach(function(id) {
       var el = $(id);
       if (el) {
         el.setAttribute('aria-disabled', hasClass ? 'false' : 'true');
       }
     });
+    if ($('liveTermMeta')) {
+      $('liveTermMeta').textContent = record && record.day ? 'Term 1 · ' + record.day : 'Term 1';
+    }
+    if ($('liveEmptyState')) {
+      $('liveEmptyState').hidden = hasClass;
+      if (!hasClass) {
+        $('liveEmptyTitle').textContent = !online ? 'Start Class is not running' :
+            (classes.length ? 'Pick a class to begin' : 'Create your first class');
+        $('liveEmptyText').textContent = !online ? 'Double-click Start Class, leave that window open, then reload this page.' :
+            (classes.length ? 'Choose today\'s class from the top bar to see students live.' : 'Add a class and your students to see them here.');
+        $('liveEmptyAction').hidden = !online || classes.length > 0;
+      }
+    }
+    $('liveMonitor').hidden = !hasClass;
+    paintJoinViews();
     paintSwapButton();
     paintWeeks();
-    $('liveMonitor').hidden = !hasClass || !!openPanel;
   }
 
   /** Play-Swap shows only once two or more children in the class launched a game. */
@@ -192,6 +391,9 @@
     var btn = $('liveArcade');
     var ready = online && !!currentClass() && swapReady();
     btn.hidden = !ready;
+    if ($('liveArcadeTile')) $('liveArcadeTile').classList.toggle('is-off', !ready);
+    if ($('liveArcadeBadge')) $('liveArcadeBadge').hidden = ready;
+    if ($('liveArcadeWait')) $('liveArcadeWait').hidden = ready;
     if (!ready && openPanel === 'liveArcadePanel') {
       showPanel('');
     }
@@ -291,9 +493,9 @@
       open = list.indexOf(week) !== -1;
       html += '<button type="button" class="live-week-pill' + (open ? ' is-open' : '') + '" data-week="' + week +
           '" aria-pressed="' + (open ? 'true' : 'false') + '"' +
-          (week === 1 ? ' aria-disabled="true" title="Week 1 is always open"' :
-            ' title="' + (open ? 'Close' : 'Open') + ' Week ' + week + ' for students"') + '>' +
-          '<b>Week ' + week + '</b><small>' + (open ? 'Open' : 'Closed') + '</small></button>';
+          (week === 1 ? ' aria-disabled="true" aria-label="Week 1 (always open)" title="Week 1 is always open"' :
+            ' aria-label="Week ' + week + '" title="' + (open ? 'Close' : 'Open') + ' Week ' + week + ' for students"') + '>' +
+          '<b>' + week + '</b><small>' + (open ? 'Open' : 'Closed') + '</small></button>';
     }
     if (host.innerHTML !== html) {
       host.innerHTML = html;
@@ -401,6 +603,7 @@
 
   function paintCue(week) {
     var lesson = lessonFor(week) || {};
+    if ($('cueTitle')) $('cueTitle').textContent = 'Cue card · Week ' + (week || 1);
     var list = $('cueList');
     var cues = lesson.cueCard || [];
     list.innerHTML = '';
@@ -415,96 +618,148 @@
 
   var OPEN_WORDS = {lesson: 'Lesson done', pass: 'Games pass', code: 'Teacher code'};
 
+  var PASS_ICON = '<svg class="live-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 7v11M16 7v11"/></svg>';
+
+  function initialsOf(name) {
+    var parts = String(name || '?').trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return String(name || '?').slice(0, 2).toUpperCase();
+  }
+
   function paint(report) {
     lastReport = report;
     var students = (report && report.students) || [];
     var today = (report && report['class'] && report['class'].today) || {};
     var week = Number(today.week) || Number(($('liveWeekPick') || {}).value) || 1;
-    var lesson = lessonFor(week) || {concept: 'Knowing Your Computer', world: 'workshop'};
     var groups = {needs_help: [], working: [], bonus: [], done: [], away: []};
     var summary = (report && report.liveSummary) || {};
     $('liveClass').textContent = (report['class'] && report['class'].name) || 'Teacher Dashboard';
-    $('liveToday').textContent = today.week ? 'Today: Week ' + week + ' · ' + (lesson.concept || '') : 'Teacher Dashboard';
     paused = !!today.paused;
     $('livePause').textContent = paused ? 'Resume' : 'Pause everyone';
     var all = !!(report && report.passAll);
     $('livePassAll').setAttribute('aria-pressed', all ? 'true' : 'false');
     $('livePassAll').textContent = all ? 'Games pass on · Undo' : 'Games pass for all';
     paintCue(week);
-    $('livePills').innerHTML =
-        '<span class="live-pill is-help">Needs help ' + (summary.needsHelp || 0) + '</span>' +
-        '<span class="live-pill is-working">Working ' + (summary.working || 0) + '</span>' +
-        '<span class="live-pill is-bonus">Bonus ' + (summary.bonus || 0) + '</span>' +
-        '<span class="live-pill is-done">Done ' + (summary.done || 0) + '</span>' +
-        '<span class="live-pill is-away">Not signed in ' + (summary.away || 0) + '</span>';
+    var onlineCount = students.length - (summary.away || 0);
+    if ($('liveOnlineCount')) {
+      $('liveOnlineCount').textContent = students.length ? (onlineCount + ' of ' + students.length + ' online') : '';
+    }
+    var pillDefs = [
+      ['all', '', 'All ' + students.length],
+      ['needs_help', 'is-help', 'Needs help ' + (summary.needsHelp || 0)],
+      ['working', 'is-working', 'Working ' + (summary.working || 0)],
+      ['bonus', 'is-bonus', 'Bonus ' + (summary.bonus || 0)],
+      ['done', 'is-done', 'Done ' + (summary.done || 0)],
+      ['away', 'is-away', 'Not signed in ' + (summary.away || 0)]
+    ];
+    var pillsHost = $('livePills');
+    pillsHost.innerHTML = '';
+    pillDefs.forEach(function(def) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'live-pill' + (def[1] ? ' ' + def[1] : '') + (statusFilter === def[0] ? ' is-active' : '');
+      b.setAttribute('data-filter', def[0]);
+      b.innerHTML = (def[1] ? '<i class="live-pill-dot" aria-hidden="true"></i>' : '') + esc(def[2]);
+      b.onclick = function() {
+        statusFilter = def[0];
+        if (lastReport) paint(lastReport);
+      };
+      pillsHost.appendChild(b);
+    });
     students.forEach(function(student) {
       var status = (student.live && student.live.status) || 'away';
-      if (!groups[status]) {
-        status = 'away';
-      }
+      if (!groups[status]) status = 'away';
       groups[status].push(student);
     });
     var order = [
-      ['Needs help', 'help', groups.needs_help],
-      ['Working', 'working', groups.working],
-      ['Bonus', 'bonus', groups.bonus],
-      ['Done', 'done', groups.done],
-      ['Not signed in', 'away', groups.away]
+      ['needs_help', 'Needs help', 'help', groups.needs_help],
+      ['working', 'Working', 'working', groups.working],
+      ['bonus', 'Bonus', 'bonus', groups.bonus],
+      ['done', 'Done', 'done', groups.done],
+      ['away', 'Not signed in', 'away', groups.away]
     ];
     var host = $('liveLanes');
     host.innerHTML = '';
     if (!students.length) {
-      host.innerHTML = '<p class="live-empty">No children in this class yet. Press Class &amp; children in step 1 to add them.</p>';
-    }
-    order.forEach(function(row) {
-      if (!row[2].length) {
-        return;
-      }
-      var section = document.createElement('section');
-      section.className = 'live-lane';
-      section.innerHTML = '<h2>' + row[0] + '</h2><div class="live-grid"></div>';
-      row[2].forEach(function(student) {
-        var card = document.createElement('button');
-        var live = student.live || {};
-        card.type = 'button';
-        card.className = 'live-kid is-' + row[1];
-        card.setAttribute('data-student', student.id);
-        card.innerHTML = '<strong></strong><span></span><span></span><span class="live-badges"></span>' +
-            '<span class="live-open" hidden></span><span class="live-dup" hidden></span>';
-        card.children[0].textContent = student.displayName;
-        card.children[1].textContent = live.label || row[0];
-        card.children[2].textContent = (student.grade ? 'Grade ' + student.grade + (live.location ? ' · ' : '') : '') +
-            (live.location || '');
-        var badges = (student.rewards && student.rewards.badges) || [];
-        badges.slice(0, 6).forEach(function(id) {
-          var icon = document.createElement('i');
-          icon.className = 'live-badge';
-          icon.title = id.replace(/-/g, ' ');
-          icon.setAttribute('aria-label', id.replace(/-/g, ' '));
-          if (window.ThinkaRewards && ThinkaRewards.icon) {
-            icon.innerHTML = ThinkaRewards.icon(id, true);
+      host.innerHTML = '<p class="live-empty">No children in this class yet. Open Settings → Classes &amp; children to add them.</p>';
+    } else {
+      var grid = document.createElement('div');
+      grid.className = 'live-grid';
+      var shown = 0;
+      order.forEach(function(row) {
+        if (statusFilter !== 'all' && statusFilter !== row[0]) return;
+        row[3].forEach(function(student) {
+          shown++;
+          var live = student.live || {};
+          var card = document.createElement('div');
+          card.className = 'live-kid is-' + row[2];
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('data-student', student.id);
+          card.innerHTML =
+            '<div class="live-kid-av" aria-hidden="true"></div>' +
+            '<div class="live-kid-info">' +
+              '<div class="live-kid-top"><strong></strong><span class="live-kid-grade"></span></div>' +
+              '<div class="live-kid-meta"><span class="live-kid-st"></span><span class="live-kid-loc"></span></div>' +
+              '<div class="live-kid-tags"><span class="live-badges"></span><span class="live-open" hidden></span><span class="live-dup" hidden></span></div>' +
+            '</div>' +
+            '<button type="button" class="live-kid-pass" title="Give a games pass">' + PASS_ICON + '</button>';
+          card.querySelector('.live-kid-av').textContent = initialsOf(student.displayName);
+          card.querySelector('strong').textContent = student.displayName;
+          card.querySelector('.live-kid-grade').textContent = student.grade ? '· Grade ' + student.grade : '';
+          card.querySelector('.live-kid-st').textContent = live.label || row[1];
+          card.querySelector('.live-kid-loc').textContent = live.location ? ' · ' + live.location : '';
+          var badgesHost = card.querySelector('.live-badges');
+          var badges = (student.rewards && student.rewards.badges) || [];
+          badges.slice(0, 6).forEach(function(id) {
+            var icon = document.createElement('i');
+            icon.className = 'live-badge';
+            icon.title = id.replace(/-/g, ' ');
+            icon.setAttribute('aria-label', id.replace(/-/g, ' '));
+            if (window.ThinkaRewards && ThinkaRewards.icon) {
+              icon.innerHTML = ThinkaRewards.icon(id, true);
+            }
+            badgesHost.appendChild(icon);
+          });
+          var openEl = card.querySelector('.live-open');
+          if (student.hubOpen) {
+            openEl.hidden = false;
+            openEl.textContent = 'Games open · ' + (OPEN_WORDS[student.hubOpen] || 'Pass');
+            card.classList.add('has-open');
           }
-          card.children[3].appendChild(icon);
+          var dupEl = card.querySelector('.live-dup');
+          if (student.duplicate) {
+            var count = (student.sessions || []).length || 2;
+            card.classList.add('is-dup');
+            dupEl.hidden = false;
+            dupEl.textContent = 'On ' + count + ' laptops';
+          }
+          var passBtn = card.querySelector('.live-kid-pass');
+          passBtn.classList.toggle('is-on', !!student.hubPass);
+          passBtn.setAttribute('aria-pressed', student.hubPass ? 'true' : 'false');
+          passBtn.setAttribute('aria-label', (student.hubPass ? 'Take back games pass for ' : 'Give a games pass to ') + student.displayName);
+          passBtn.title = student.hubPass ? 'Take back games pass' : 'Give a games pass';
+          passBtn.addEventListener('click', function(ev) {
+            ev.stopPropagation();
+            request('POST', classUrl('/pass'), {studentId: student.id, on: !student.hubPass}, function() { load(); });
+          });
+          card.addEventListener('click', function() { openDrawer(student); });
+          card.addEventListener('keydown', function(ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              openDrawer(student);
+            }
+          });
+          grid.appendChild(card);
         });
-        if (student.hubOpen) {
-          card.children[4].hidden = false;
-          card.children[4].textContent = 'Games open · ' + (OPEN_WORDS[student.hubOpen] || 'Pass');
-          card.classList.add('has-open');
-        }
-        if (student.duplicate) {
-          var count = (student.sessions || []).length || 2;
-          card.classList.add('is-dup');
-          card.children[5].hidden = false;
-          card.children[5].textContent = 'On ' + count + ' laptops';
-        }
-        card.addEventListener('click', function() {
-          openDrawer(student);
-        });
-        section.querySelector('.live-grid').appendChild(card);
       });
-      host.appendChild(section);
-    });
-    paintSteps();
+      if (!shown) {
+        host.innerHTML = '<p class="live-empty">No students in this filter right now.</p>';
+      } else {
+        host.appendChild(grid);
+      }
+    }
+    paintSteps();    paintSteps();
     var drawer = $('liveDrawer');
     if (drawer && !drawer.hidden && drawer.getAttribute('data-student')) {
       var sid = drawer.getAttribute('data-student');
@@ -524,7 +779,7 @@
     var pass = $('liveDrawerPass');
     pass.hidden = open === 'lesson' || open === 'code' || (open === 'pass' && !student.hubPass);
     pass.textContent = student.hubPass ? 'Take back the games pass' : 'Give a games pass';
-    pass.className = 'tk-btn' + (student.hubPass ? '' : ' tk-btn--go');
+    pass.className = 'live-btn' + (student.hubPass ? '' : ' live-btn--go');
     pass.onclick = function() {
       request('POST', classUrl('/pass'), {studentId: student.id, on: !student.hubPass}, function(status, data) {
         if (!data || !data.ok) {
@@ -606,6 +861,12 @@
       opt.textContent = row.name;
       pick.appendChild(opt);
     });
+    if (online && classes.length > 0) {
+      var addOpt = document.createElement('option');
+      addOpt.value = '__new__';
+      addOpt.textContent = '+ New class…';
+      pick.appendChild(addOpt);
+    }
     var known = function(id) {
       return classes.some(function(row) { return row.id === id; });
     };
@@ -627,8 +888,8 @@
       return;
     }
     host.innerHTML = '';
+    if ($('livePatternsWrap')) $('livePatternsWrap').hidden = !rows.length;
     if (!rows.length) {
-      host.textContent = 'No firefly patterns yet.';
       return;
     }
     rows.forEach(function(row) {
@@ -675,6 +936,7 @@
       if (openPanel === 'liveRosterPanel') {
         paintRosterHead();
       }
+      fetchJoinUrl();
     });
   }
 
@@ -709,12 +971,23 @@
   }
 
   $('liveClassPick').onchange = function() {
-    classId = $('liveClassPick').value;
+    var val = $('liveClassPick').value;
+    if (val === '__new__') {
+      $('liveClassPick').value = classId;
+      openWizard('');
+      return;
+    }
+    classId = val;
+    statusFilter = 'all';
     weekTouched = false;
     try {
       sessionStorage.setItem('thinkaLiveClass', classId);
     } catch (err) {}
-    showPanel('');
+    if (activeTab === 'settings' && openPanel === 'liveRosterPanel') {
+      openRoster();
+    } else if (activeTab === 'activities') {
+      showPanel('');
+    }
     $('liveDrawer').hidden = true;
     load();
   };
@@ -737,9 +1010,69 @@
   $('liveAddClass').onclick = function() { openWizard(''); };
   $('liveEditClass').onclick = function() {
     if (!needClass()) {
-      togglePanel('liveRosterPanel', $('liveEditClass'));
+      showPanel('liveRosterPanel');
+      openRoster();
     }
   };
+  if ($('liveBackupNav')) {
+    $('liveBackupNav').onclick = function() { showPanel('liveBackupPanel'); };
+  }
+  if ($('liveDangerClearNav')) {
+    $('liveDangerClearNav').onclick = function() {
+      showPanel('liveSettingsPanel');
+      paintCodeState();
+      if ($('liveClearData')) $('liveClearData').focus();
+    };
+  }
+  if ($('liveDangerResetNav')) {
+    $('liveDangerResetNav').onclick = function() {
+      showPanel('liveSettingsPanel');
+      paintCodeState();
+      if ($('liveResetAll')) $('liveResetAll').focus();
+    };
+  }
+  if ($('liveEmptyAction')) {
+    $('liveEmptyAction').onclick = function() { openWizard(''); };
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.live-tab'), function(tabBtn) {
+    tabBtn.addEventListener('click', function() {
+      switchTab(tabBtn.getAttribute('data-tab'));
+    });
+  });
+  if ($('liveJoinBtn')) {
+    $('liveJoinBtn').onclick = function(ev) {
+      ev.stopPropagation();
+      var pop = $('liveJoinPop');
+      var show = pop.hidden;
+      pop.hidden = !show;
+      $('liveJoinBtn').setAttribute('aria-expanded', show ? 'true' : 'false');
+      if (show) fetchJoinUrl();
+    };
+    document.addEventListener('click', function(ev) {
+      var pop = $('liveJoinPop');
+      if (pop && !pop.hidden && !pop.contains(ev.target) && ev.target !== $('liveJoinBtn')) {
+        pop.hidden = true;
+        $('liveJoinBtn').setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  if ($('liveJoinCopy')) {
+    $('liveJoinCopy').onclick = function() {
+      var text = joinUrl || (location.origin + '/');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          note('liveJoinNote', 'Copied.');
+        }, function() {
+          note('liveJoinNote', text);
+        });
+      } else {
+        note('liveJoinNote', text);
+      }
+    };
+  }
+  if ($('liveJoinPrint')) {
+    $('liveJoinPrint').onclick = function() { window.print(); };
+  }
 
   $('liveDrawerClose').onclick = function() {
     $('liveDrawer').hidden = true;
@@ -769,6 +1102,13 @@
    */
   function showPanel(id) {
     openPanel = id || '';
+    if (openPanel) {
+      if (ACTIVITY_PANELS.indexOf(openPanel) !== -1 && activeTab !== 'activities') {
+        switchTab('activities', true);
+      } else if (SETTINGS_PANELS.indexOf(openPanel) !== -1 && activeTab !== 'settings') {
+        switchTab('settings', true);
+      }
+    }
     PANELS.forEach(function(other) {
       var panel = $(other);
       if (panel) {
@@ -778,13 +1118,15 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-panel]'), function(btn) {
       btn.setAttribute('aria-expanded', btn.getAttribute('data-panel') === openPanel ? 'true' : 'false');
     });
-    $('liveMonitor').hidden = !!openPanel || !(online && currentClass());
+    if ($('liveActGrid')) {
+      $('liveActGrid').hidden = ACTIVITY_PANELS.indexOf(openPanel) !== -1;
+    }
+    $('liveMonitor').hidden = !(online && currentClass());
     var updateBtn = $('liveUpdateBtn');
     if (updateBtn) {
       updateBtn.setAttribute('aria-expanded', openPanel === 'liveUpdateCard' ? 'true' : 'false');
     }
     if (openPanel !== 'liveDashPanel') {
-      // Leave the race page loaded only while its panel is open.
       var frame = $('liveDashFrame');
       if (frame && frame.getAttribute('src')) {
         frame.removeAttribute('src');
@@ -796,8 +1138,11 @@
         btFrame.removeAttribute('src');
       }
     }
-    if (openPanel && $(openPanel).scrollIntoView) {
-      $(openPanel).scrollIntoView({block: 'nearest'});
+    if (openPanel !== 'liveRoboSoccerPanel') {
+      var rsFrame = $('liveRoboSoccerFrame');
+      if (rsFrame && rsFrame.getAttribute('src')) {
+        rsFrame.removeAttribute('src');
+      }
     }
   }
 
@@ -808,7 +1153,13 @@
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.live-close'), function(btn) {
-    btn.addEventListener('click', function() { showPanel(''); });
+    btn.addEventListener('click', function() {
+      var fromSettings = SETTINGS_PANELS.indexOf(openPanel) !== -1;
+      showPanel('');
+      if (fromSettings) {
+        switchTab('today', true);
+      }
+    });
   });
 
   function paintTeams(students, teams) {
@@ -897,7 +1248,7 @@
         if (Number(student.grade) < 7) return;
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'tk-btn';
+        btn.className = 'live-btn live-btn--sm';
         btn.textContent = (student.boardsHidden ? 'Show ' : 'Hide ') + student.displayName;
         btn.onclick = function() {
           request('POST', classUrl('/boards'),
@@ -947,7 +1298,7 @@
       card.className = 'live-cart' + (cart.hidden ? ' is-hidden' : '');
       card.setAttribute('data-owner', cart.ownerId);
       card.innerHTML = '<div class="live-cart-shot"></div><strong></strong><span></span><span class="live-cart-stats"></span>' +
-          '<ul class="live-cart-reports"></ul><button type="button" class="tk-btn live-cart-hide"></button>';
+          '<ul class="live-cart-reports"></ul><button type="button" class="live-btn live-btn--sm live-cart-hide"></button>';
       var shot = card.children[0];
       if (cart.snapshot) {
         var img = document.createElement('img');
@@ -967,7 +1318,7 @@
         if (rep.kind === 'bug' && !rep.helpful) {
           var b = document.createElement('button');
           b.type = 'button';
-          b.className = 'tk-btn live-helpful';
+          b.className = 'live-btn live-btn--sm live-helpful';
           b.textContent = 'Helpful';
           b.onclick = function() {
             request('POST', '/class/api/classes/' + encodeURIComponent(classId) + '/arcade', {helpful: rep.id}, function() { loadArcade(); });
@@ -1067,6 +1418,10 @@
       return;
     }
     $('liveCode').textContent = record.code || String(record.id || '').replace(/^c_/, '').slice(0, 4).toUpperCase();
+    if ($('liveRosterSummary')) {
+      $('liveRosterSummary').textContent = (record.name || '') + ' · ' + (record.studentCount || 0) +
+          ((record.studentCount || 0) === 1 ? ' child' : ' children');
+    }
     if (document.activeElement !== $('liveClassName')) {
       $('liveClassName').value = record.name || '';
     }
@@ -1098,7 +1453,7 @@
           '<td>' + gradeSelect(kid.grade) + '</td>' +
           '<td class="live-kid-actions"><button type="button" class="tk-btn live-kid-save">Save</button>' +
           '<select class="live-kid-move" aria-label="Move to another class"><option value="">Move to…</option></select>' +
-          '<button type="button" class="tk-btn tk-btn--ghost live-kid-remove">Remove</button></td>';
+          '<button type="button" class="live-btn live-btn--quiet live-btn--sm live-kid-remove">Remove</button></td>';
       tr.querySelector('.live-kid-first').value = kid.firstName || '';
       tr.querySelector('.live-kid-initial').value = kid.surnameInitial || '';
       var move = tr.querySelector('.live-kid-move');
@@ -1165,7 +1520,9 @@
     paintRosterHead();
     loadKids();
     request('GET', '/class/api/ping', null, function(status, data) {
-      $('liveJoin').textContent = (data && data.join) || (location.origin + '/');
+      joinUrl = (data && data.join) || (location.origin + '/');
+      $('liveJoin').textContent = joinUrl;
+      paintJoinViews();
     });
   }
 
@@ -1250,11 +1607,14 @@
       if (status === 200) saveBlob('thinka-progress.csv', text, 'text/csv');
     });
   };
+  if ($('liveExportCsvAct')) {
+    $('liveExportCsvAct').onclick = function() { $('liveExportCsv').click(); };
+  }
   $('liveBackup').onclick = function() {
     getText('/class/api/backup', function(status, text) {
       if (status !== 200) return;
       saveBlob('thinka-class-backup.json', text, 'application/json');
-      note('liveClassNote', 'Backup downloaded. Copy it to a USB stick.');
+      note('liveBackupNote', 'Backup downloaded. Copy it to a USB stick.');
     });
   };
   $('liveRestore').onchange = function(event) {
@@ -1268,7 +1628,7 @@
         var data = null;
         if (xhr.readyState !== 4) return;
         try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
-        note('liveClassNote', data && data.ok ? 'Restored ' + data.classes + ' classes and ' + data.students + ' children.' :
+        note('liveBackupNote', data && data.ok ? 'Restored ' + data.classes + ' classes and ' + data.students + ' children.' :
             ((data && data.error) || 'Could not restore that file.'));
         load();
       };
@@ -1347,7 +1707,7 @@
       var tab = document.createElement('button');
       var count = (grades[g] || []).length;
       tab.type = 'button';
-      tab.className = 'tk-btn live-lb-tab' + (g === leaderGrade ? ' is-on' : '');
+      tab.className = 'live-btn live-btn--sm live-lb-tab' + (g === leaderGrade ? ' is-on' : '');
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', g === leaderGrade ? 'true' : 'false');
       tab.setAttribute('data-grade', String(g));
@@ -1419,9 +1779,8 @@
   }
 
   $('liveSettings').onclick = function() {
-    if (togglePanel('liveSettingsPanel', $('liveSettings'))) {
-      paintCodeState();
-    }
+    showPanel('liveSettingsPanel');
+    paintCodeState();
   };
 
   $('liveSaveCode').onclick = function() {
@@ -1677,6 +2036,7 @@
     var ready = !!(st && st.updateAvailable);
     $('liveUpdateBtn').classList.toggle('has-update', ready);
     $('liveUpdateBtn').textContent = ready ? 'Update ready' : 'Check for updates';
+    if ($('liveTabSettings')) $('liveTabSettings').classList.toggle('has-update', ready);
   }
 
   function paintUpdateStatus(st) {
@@ -1837,17 +2197,19 @@
   }
 
   $('liveUpdateBtn').onclick = function() {
-    toggleUpdateCard();
+    toggleUpdateCard(true);
   };
   window.addEventListener('hashchange', function() {
     if (String(location.hash) === '#updates' && started) {
       toggleUpdateCard(true);
     }
   });
-  $('liveUpdateClose').onclick = function() {
-    toggleUpdateCard(false);
-    $('liveUpdateBtn').focus();
-  };
+  if ($('liveUpdateClose')) {
+    $('liveUpdateClose').onclick = function() {
+      toggleUpdateCard(false);
+      $('liveUpdateBtn').focus();
+    };
+  }
   $('liveUpdateCheck').onclick = function() {
     checkUpdates(true);
   };
@@ -1862,8 +2224,14 @@
     }
   });
   document.addEventListener('keydown', function(event) {
-    if (event.key === 'Escape' && !$('liveUpdateCard').hidden) {
-      toggleUpdateCard(false);
+    if (event.key === 'Escape') {
+      if ($('liveJoinPop') && !$('liveJoinPop').hidden) {
+        $('liveJoinPop').hidden = true;
+        $('liveJoinBtn').setAttribute('aria-expanded', 'false');
+      } else if ($('liveDrawer') && !$('liveDrawer').hidden) {
+        $('liveDrawer').hidden = true;
+        $('liveDrawer').removeAttribute('data-student');
+      }
     }
   });
 
@@ -1991,19 +2359,15 @@
     }
   }
 
-  // Roster opens fill themselves.
-  $('liveEditClass').addEventListener('click', function() {
-    if (openPanel === 'liveRosterPanel') {
-      openRoster();
-    }
-  });
+  // Hash route cue highlights cue card on Today's Class.
 
   window.ThinkaLive = {
     guideToStep1: guideToStep1,
     showPanel: showPanel,
+    switchTab: switchTab,
     state: function() {
       return {classId: classId, online: online, loaded: loaded, classes: classes.length,
-        panel: openPanel, swapReady: swapReady()};
+        tab: activeTab, panel: openPanel, swapReady: swapReady()};
     }
   };
 

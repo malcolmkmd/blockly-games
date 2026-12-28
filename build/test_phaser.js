@@ -359,7 +359,7 @@ function staticChecks() {
   assert.doesNotMatch(live, /window\.prompt|\bprompt\(/);
   const html = read('appengine/live.html');
   assert.doesNotMatch(html, /type="password"/);
-  assert.match(html, /id="liveUpdateCode" class="tk-code-input" type="text"[^>]*autocomplete="off"[^>]*data-1p-ignore/);
+  assert.match(html, /id="liveUpdateCode" class="tk-code-input[^"]*" type="text"[^>]*autocomplete="off"[^>]*data-1p-ignore/);
   assert.doesNotMatch(html.slice(html.indexOf('liveUpdateCard'), html.indexOf('liveUpdateCard') + 3000), /<form/);
   ok('updates card: masked non-credential code box, no form, no prompt()');
 }
@@ -667,10 +667,12 @@ async function dashboard(cdp, base) {
   await typeInto(cdp, '#liveGateCode', 'thinka');
   await chrome.click(cdp, '#liveGateGo');
   await chrome.waitFor(cdp, "document.getElementById('liveGate').hidden && document.body.getAttribute('data-live') === 'online'", 10000);
-  await chrome.waitFor(cdp, "document.getElementById('liveStep1').classList.contains('is-done')", 8000);
+  await chrome.waitFor(cdp, "window.ThinkaLive && ThinkaLive.state().tab === 'today'", 8000);
+  await chrome.click(cdp, '#liveTabSettings');
+  await chrome.waitFor(cdp, "ThinkaLive.state().tab === 'settings'", 8000);
   const btn = await chrome.evaluate(cdp, `(function(){var b=document.getElementById('liveUpdateBtn');var r=b.getBoundingClientRect();
     return {text: b.textContent, visible: r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth};})()`);
-  assert.deepStrictEqual(btn, {text: 'Check for updates', visible: true}, 'Check for updates is on the dashboard header');
+  assert.deepStrictEqual(btn, {text: 'Check for updates', visible: true}, 'Check for updates is in the Settings menu');
   await chrome.click(cdp, '#liveUpdateBtn');
   await chrome.waitFor(cdp, "document.getElementById('liveUpdateStatus').getAttribute('data-state') === 'newest'", 10000);
   const card = await chrome.evaluate(cdp, `({
@@ -682,13 +684,13 @@ async function dashboard(cdp, base) {
   assert.match(card.version, /^Version: Term 1 2027 · Week 8 \([0-9a-f]{7}\)$/);
   assert.strictEqual(card.install, true);
   await noScroll(cdp, 'Teacher Dashboard with updates');
-  await layout(cdp, 'Teacher Dashboard updates', ['.live-bar', '#liveUpdateCard', '#liveSteps'], [['.live-bar', '#liveUpdateCard'], ['#liveSteps', '#liveUpdateCard']]);
-  const step3 = await chrome.evaluate(cdp, "(function(){var h=document.querySelector('#liveStep3 h2');var r=h.getBoundingClientRect();var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {text:h.textContent, visible: !!e && h.contains(e)};})()");
-  assert.deepStrictEqual(step3, {text: 'Run the class', visible: true}, 'Step 3 stays visible while the updates card is open');
+  await layout(cdp, 'Teacher Dashboard updates', ['.live-bar', '#liveUpdateCard', '.live-snav'], [['.live-bar', '#liveUpdateCard'], ['.live-snav', '#liveUpdateCard']]);
+  const step3 = await chrome.evaluate(cdp, "(function(){var h=document.getElementById('liveUpdateBtn');var r=h.getBoundingClientRect();var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {text:h.textContent, visible: !!e && h.contains(e)};})()");
+  assert.deepStrictEqual(step3, {text: 'Check for updates', visible: true}, 'the Settings menu stays visible while the updates card is open');
   await allLocal(cdp, 'Teacher Dashboard');
   await shot(cdp, 'v2-teacher-dashboard.png');
   await noErrors(cdp, 'Teacher Dashboard');
-  ok('Teacher Dashboard: Check for updates in the header; the card shows the version and "You have the newest version." with no scroll');
+  ok('Teacher Dashboard: Check for updates in Settings; the card shows the version and "You have the newest version." with no scroll');
 }
 
 async function installUi(cdp) {

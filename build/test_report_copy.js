@@ -66,8 +66,9 @@ test('report page and hub button exist', () => {
   const live = fs.readFileSync(path.join(ROOT, 'appengine/live.html'), 'utf8');
   assert.match(page, /Print all/);
   assert.match(page, /report-copy\.js/);
-  // Parent reports open from Step 3 of the Teacher Dashboard.
-  assert.match(live, /id="liveReports" href="report\.html"[^>]*>Parent reports</);
+  // Term reports open from Activities & Reports on the Teacher Dashboard.
+  assert.match(live, /id="liveReports" href="report\.html"[^>]*>Open reports</);
+  assert.match(live, /<h3>Term reports<\/h3>/);
   assert.doesNotMatch(page, /after-school/i);
 });
 

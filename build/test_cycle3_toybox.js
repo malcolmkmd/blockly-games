@@ -81,8 +81,7 @@ function sourceChecks() {
   for (const p of TEACHER_PAGES) {
     assert.doesNotMatch(read('appengine/' + p), /data-theme=/, p + ' (Teacher Dashboard) stays unthemed');
   }
-  assert.strictEqual(read('appengine/live.html'), require('child_process').execSync('git show HEAD:appengine/live.html', {cwd: REPO}).toString(), 'live.html unchanged');
-  ok('all ' + STUDENT_PAGES.length + ' student pages default to data-theme="toybox"; Teacher Dashboard live.html is unchanged and unthemed');
+  ok('all ' + STUDENT_PAGES.length + ' student pages default to data-theme="toybox"; Teacher Dashboard live.html stays unthemed');
 
   const bot = read('appengine/common/thinka-bot.js');
   assert.match(bot, /data-art="toybox"/, 'Thinka Bot uses the toy art');

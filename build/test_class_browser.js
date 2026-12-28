@@ -316,10 +316,13 @@ async function main() {
     await pick(classId);
     await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length >= 4", 8000);
     const live = await chrome.evaluate(cdp, `(function(){
-      var lanes = Array.prototype.map.call(document.querySelectorAll('.live-lane'), function(lane){
-        return {title: lane.querySelector('h2').textContent, kids: Array.prototype.map.call(lane.querySelectorAll('.live-kid'), function(k){
-          return {name: k.querySelector('strong').textContent, cls: k.className};
-        })};
+      // One grid, sorted Needs help, Working, Bonus, Done, Not signed in.
+      var order = [['is-help', 'Needs help'], ['is-working', 'Working'], ['is-bonus', 'Bonus'], ['is-done', 'Done'], ['is-away', 'Not signed in']];
+      var lanes = [];
+      order.forEach(function(o){
+        var kids = Array.prototype.filter.call(document.querySelectorAll('.live-kid'), function(k){ return k.classList.contains(o[0]); })
+          .map(function(k){ return {name: k.querySelector('strong').textContent, cls: k.className}; });
+        if (kids.length) lanes.push({title: o[1], kids: kids});
       });
       return {summary: document.getElementById('livePills').innerText, lanes: lanes};
     })()`);

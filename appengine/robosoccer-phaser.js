@@ -283,6 +283,7 @@
     {
       id: 1, grades: 'Gr 3–4', concept: 'Move + kick', parBlocks: 2,
       title: 'Open Goal Striker',
+      mission: ['⚽', 'Run 3 steps and kick'],
       goal: 'Run forward 3 steps, then kick straight into the empty goal.',
       hints: [
         'How far is the goal? Which way is it?',
@@ -297,6 +298,7 @@
     {
       id: 2, grades: 'Gr 3–4', concept: 'Turns', parBlocks: 3,
       title: 'Turn and Shoot',
+      mission: ['↪️', 'Turn right, then run and kick'],
       goal: 'Your bot is facing the side of the field. Turn right (a quarter turn), run forward 3 steps, and kick!',
       hints: [
         'Which way is your bot facing? Where is the goal?',
@@ -311,6 +313,7 @@
     {
       id: 3, grades: 'Gr 3–4', concept: 'Path planning', parBlocks: 6,
       title: 'Cone in the Lane',
+      mission: ['🚧', 'Steer around the cone and score'],
       goal: 'Steer around the orange cone in the middle and fire into the net.',
       hints: [
         'What is in the middle of the lane?',
@@ -334,6 +337,7 @@
     {
       id: 4, grades: 'Gr 3–4', concept: 'Sequence of turns', parBlocks: 8,
       title: 'Three-Cone Zigzag',
+      mission: ['🚧', 'Zigzag past 3 cones'],
       goal: 'Zigzag past 3 cones, then kick into the middle of the goal.',
       hints: [
         'Where are the cones? Can you see a path between them?',
@@ -361,6 +365,7 @@
     {
       id: 5, grades: 'Gr 3–4', concept: 'Aiming', parBlocks: 2,
       title: 'Beat the Keeper',
+      mission: ['🧤', 'Kick past the keeper'],
       goal: 'The goalie is guarding the top corner. Run closer and kick into the bottom-right corner!',
       hints: [
         'Which corner is the goalie guarding?',
@@ -376,6 +381,7 @@
     {
       id: 6, grades: 'Gr 5–6', concept: 'Angles', parBlocks: 4,
       title: 'Slanted Shot',
+      mission: ['📐', 'Turn a little right and shoot'],
       goal: 'Turn a little right (45°, half a quarter turn) to face the gap between the cones. Run forward 3 steps and kick!',
       hints: [
         'Where is the gap between the cones?',
@@ -396,6 +402,7 @@
     {
       id: 7, grades: 'Gr 5–6', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
       title: 'Weave Twice',
+      mission: ['🔁', 'Weave twice past both cones'],
       goal: 'Use "Repeat 2 times: weave around a cone" to get past both cones, then kick!',
       hints: [
         'How many cones must you weave around?',
@@ -425,6 +432,7 @@
     {
       id: 8, grades: 'Gr 5–6', concept: 'Planning', parBlocks: 5,
       title: 'Outflank the Defender',
+      mission: ['🛡️', 'Go around the defender and score'],
       goal: 'A defender is blocking the middle. Dribble out to the side, go around them, and kick into the top-left corner!',
       hints: [
         'Where is the defender? Which side is open?',
@@ -447,6 +455,7 @@
     {
       id: 9, grades: 'Gr 5–6', concept: 'Timing', parBlocks: 2,
       title: 'Moving Goalie Timing',
+      mission: ['⏱️', 'Time your kick past the moving goalie'],
       goal: 'The goalie moves up and down! Run forward 4 steps so you kick at the right moment, into the top-left corner.',
       hints: [
         'The goalie moves. When is the top-left corner open?',
@@ -465,6 +474,7 @@
     {
       id: 10, grades: 'Gr 7–9', concept: 'Conditionals', parBlocks: 3, requireRule: 'if_defender_near',
       title: 'Spot the Defender',
+      mission: ['🔍', 'Dodge the defender when it is close'],
       goal: 'Run forward 2 steps. Then use "If a defender is close → dodge up" to get around them, and kick!',
       hints: [
         'Where is the defender? When do you need to dodge?',
@@ -494,6 +504,7 @@
     {
       id: 11, grades: 'Gr 7–9', concept: 'Functions', parBlocks: 4, requireRule: 'define_2x',
       title: 'Teach Your Bot to Dodge',
+      mission: ['🧩', 'Make a Dodge block, use it twice'],
       goal: 'Make your own "Dodge" block once, then use it twice to get past both defenders and score!',
       hints: [
         'How many defenders are there? Do you dodge the same way?',
@@ -526,6 +537,7 @@
     {
       id: 12, grades: 'Gr 7–9', concept: 'Combining & efficiency', parBlocks: 4,
       title: 'Championship Final',
+      mission: ['🏆', 'Score past cone, defender and goalie'],
       goal: 'Get past the cone, dodge the defender, and kick past the moving goalie! Try to use 4 blocks or fewer for 3 stars!',
       hints: [
         'What is in the way: a cone, a defender, or both?',
@@ -948,6 +960,7 @@
     if ($('rsGradeBadge')) $('rsGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
     if ($('rsGoalTitle')) $('rsGoalTitle').textContent = 'Level ' + lv.id + ': ' + lv.title;
     if ($('rsGoalText')) $('rsGoalText').textContent = lv.goal;
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#rsPanel', desc: '#rsGoalText', id: 'robosoccer'});
     setFeedback('Add blocks to plan your play, then press Kick Off!', 'idle');
     renderDots();
     renderPalette();
@@ -1219,6 +1232,16 @@
       root.ThinkaTutorial.hintButton({button: '#rsHintBtn', glowFor: chip,
         level: function() { return LEVELS[state.levelIdx].id; },
         hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#rsHintBtn',
+        level: function() { return LEVELS[state.levelIdx].id; },
+        howTo: {title: 'How to play Robo-Soccer', steps: [
+          {icon: '👆', text: 'Tap a block to add it to your play.'},
+          {icon: '🔢', text: 'Your bot does the blocks in order, top to bottom.'},
+          {icon: '▶️', text: 'Press Kick Off and watch for a goal!'}
+        ]}});
     }
     if ($('rsSoundBtn')) {
       $('rsSoundBtn').onclick = function() {

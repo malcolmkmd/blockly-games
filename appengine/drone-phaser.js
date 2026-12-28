@@ -67,6 +67,7 @@
       level: 1,
       landscape: 'drakensberg',
       title: 'Level 1 · First Rescue Flight',
+      mission: ['📦', 'Fly through the crate to the pad'],
       prompt: 'Pick an angle so the drone flies through the supply crate and lands on the green rescue pad.',
       start: {x: 20, y: 20},
       startAngle: 90,
@@ -83,6 +84,7 @@
       level: 2,
       landscape: 'drakensberg',
       title: 'Level 2 · Crate Before Landing',
+      mission: ['📦', 'Grab the crate, then land'],
       prompt: 'Use "has no crate yet": fly right → to the crate first, then fly up ↑ to the pad.',
       start: {x: 20, y: 20},
       startAngle: 0,
@@ -99,6 +101,7 @@
       level: 3,
       landscape: 'karoo',
       title: 'Level 3 · Valley Dip',
+      mission: ['↘️', 'Dip under the cloud, grab the crate'],
       prompt: 'Dip down and right ↘ under the storm cloud to grab the crate, then climb up and right ↗ to the pad.',
       start: {x: 20, y: 70},
       startAngle: 270,
@@ -115,6 +118,7 @@
       level: 4,
       landscape: 'karoo',
       title: 'Level 4 · Across Radar (x)',
+      mission: ['📡', 'Fly right until x is 80'],
       prompt: 'See the shaded radar zone? Fly right → while x (how far across) is less than 80, then dive down ↓ to the pad.',
       start: {x: 20, y: 80},
       startAngle: 0,
@@ -131,6 +135,7 @@
       level: 5,
       landscape: 'cape',
       title: 'Level 5 · Height Radar (y)',
+      mission: ['📡', 'Fly down until y is 20'],
       prompt: 'Fly down ↓ while y (how far up) is more than 20, so you clear the storm ridge. Then turn left ← to the pad.',
       start: {x: 80, y: 80},
       startAngle: 270,
@@ -147,6 +152,7 @@
       level: 6,
       landscape: 'drakensberg',
       title: 'Level 6 · Three-Way Radar',
+      mission: ['⛈️', 'Grab the crate, climb past the storm'],
       prompt: 'Mix "has no crate yet" with a y (how far up) check: grab the crate, climb past the storm, then land.',
       start: {x: 20, y: 40},
       startAngle: 0,
@@ -163,6 +169,7 @@
       level: 7,
       landscape: 'karoo',
       title: 'Level 7 · Canyon Switchback',
+      mission: ['🏔️', 'Weave through the canyon to the pad'],
       prompt: 'Weave between two storm ridges. Use x (across) and y (up) checks to change direction.',
       start: {x: 80, y: 80},
       startAngle: 180,
@@ -182,6 +189,7 @@
       level: 8,
       landscape: 'cape',
       title: 'Level 8 · Storm Crosswinds',
+      mission: ['🌪️', 'Find a way round four storm walls'],
       prompt: 'Four storm walls! Check x (across) and y (up) together to find a way round them.',
       start: {x: 20, y: 25},
       startAngle: 90,
@@ -203,6 +211,7 @@
       level: 9,
       landscape: 'drakensberg',
       title: 'Level 9 · Mountain Corridor',
+      mission: ['🔀', 'Use “and” to fly the corridor'],
       prompt: 'Use an "and" block to check two things at once and steer through the mountain corridor.',
       start: {x: 80, y: 70},
       startAngle: 180,
@@ -223,6 +232,7 @@
       level: 10,
       landscape: 'cape',
       title: 'Level 10 · Master Coast Rescue',
+      mission: ['🏆', 'Rescue the crate and return to base'],
       prompt: 'Fly around the storm hook, grab the crate, and come back to base camp!',
       start: {x: 20, y: 20},
       startAngle: 90,
@@ -636,7 +646,7 @@
       '</header>' +
       '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
         '<section style="flex:0 0 544px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
-          '<div style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 12px;box-shadow:0 3px 0 #241C35;">' +
+          '<div id="drLevelCard" style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 12px;box-shadow:0 3px 0 #241C35;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
               '<strong id="drLevelTitle" style="font-family:Bricolage Grotesque,sans-serif;font-size:16px;color:#241C35;">' + activeLevel.title + '</strong>' +
               '<span id="drRadarBadge" style="padding:2px 8px;border-radius:999px;background:#DDF0FE;border:1.5px solid #241C35;font-size:14px;font-weight:800;color:#241C35;white-space:nowrap;">📡 Radar Live</span>' +
@@ -646,14 +656,14 @@
           '</div>' +
           '<div id="dronePhaserStage" style="flex:1;min-height:0;background:#DDF0FE;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
-            '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
               '<button type="button" id="drRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Launch Drone</button>' +
-              '<button type="button" id="drResetBtn" class="tk-p-white" style="white-space:nowrap;height:44px;padding:0 14px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
-              '<button type="button" id="drHintBtn" class="tk-p-sun" style="white-space:nowrap;height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
+              '<button type="button" id="drResetBtn" class="tk-p-white" style="white-space:nowrap;height:44px;padding:0 10px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
+              '<button type="button" id="drHintBtn" class="tk-p-sun" style="white-space:nowrap;height:44px;padding:0 10px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
             '</div>' +
             '<div id="drTelemetry" style="flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#241C35;">' +
-              '<span id="drChipPos" style="white-space:nowrap;padding:4px 8px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
-              '<span id="drChipZones" style="white-space:nowrap;padding:4px 8px;border-radius:8px;background:#DAF5E6;border:1.5px solid #241C35;">0 zones</span>' +
+              '<span id="drChipPos" style="white-space:nowrap;padding:4px 6px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
+              '<span id="drChipZones" title="Radar zones on the map" style="white-space:nowrap;padding:4px 6px;border-radius:8px;background:#DAF5E6;border:1.5px solid #241C35;">0 zones</span>' +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -667,6 +677,10 @@
       '</main>';
 
     document.body.appendChild(shell);
+    // One-line mission (Cycle 6) before Phaser measures the map, so the map fits below it.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) {
+      root.ThinkaTutorial.missionLine(activeLevel.mission[0], activeLevel.mission[1], {into: '#drLevelCard', desc: '#drPrompt', id: 'drone'});
+    }
 
     var blocklySlot = document.getElementById('drBlocklySlot');
     blocklyDiv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
@@ -727,7 +741,7 @@
       liveZones = parseRadarZones(ws);
       var axisZones = liveZones.filter(function(z) { return z.kind === 'axis'; });
       document.getElementById('drChipZones').textContent =
-        liveZones.length + (liveZones.length === 1 ? ' radar zone' : ' radar zones');
+        '📡 ' + liveZones.length + (liveZones.length === 1 ? ' zone' : ' zones');
       document.getElementById('drZoneSummary').textContent =
         axisZones.length > 0
           ? axisZones.map(function(z) { return z.label; }).join(' · ')
@@ -1044,6 +1058,9 @@
       document.getElementById('drChipPos').textContent =
         'x ' + Math.round(droneState.x) + ' · y ' + Math.round(droneState.y);
       document.getElementById('drPrompt').textContent = activeLevel.prompt;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) {
+        root.ThinkaTutorial.missionLine(activeLevel.mission[0], activeLevel.mission[1], {into: '#drLevelCard', desc: '#drPrompt', id: 'drone'});
+      }
       refreshRadarZones();
     }
 
@@ -1158,6 +1175,16 @@
             return TT && TT.blockly ? TT.blockly.flyoutSvg(f[0], f[1] || null) : null;
           } : null;
         }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#drHintBtn',
+        level: function() { return activeLevel.level; },
+        howTo: {title: 'How to play Sky Drone', steps: [
+          {icon: '👆', text: 'Drag flight blocks into the space on the right.'},
+          {icon: '🔢', text: 'Snap them together, top to bottom.'},
+          {icon: '▶️', text: 'Press Launch Drone and watch it fly!'}
+        ]}});
     }
 
     TP.load(function() {

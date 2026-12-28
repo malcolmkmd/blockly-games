@@ -49,6 +49,7 @@
     {
       id: 1,
       title: 'Plant Your First Plot',
+      mission: ['🌻', 'Plant a seed on the soil'],
       desc: 'Move forward onto the Karoo soil and plant a sunflower seed.',
       hints: [
         'Where is the soil? What does the rover do there?',
@@ -67,6 +68,7 @@
     {
       id: 2,
       title: 'Plant and Water',
+      mission: ['💧', 'Plant a seed, then water it'],
       desc: 'This Free State soil is dry! Move forward, plant a sunflower seed, then water it.',
       hints: [
         'The soil is dry. What does a new seed need?',
@@ -85,6 +87,7 @@
     {
       id: 3,
       title: 'Sunflower Row',
+      mission: ['🌻', 'Plant all 4 seeds'],
       desc: 'Plant all 4 patches in this row. Use “Repeat 4 times” so you only build the steps once!',
       hints: [
         'How many patches need a seed? What happens on each one?',
@@ -103,6 +106,7 @@
     {
       id: 4,
       title: 'Ripe Mealies',
+      mission: ['🌽', 'Harvest all 5 mealies'],
       desc: 'All 5 golden mealies are ready! Harvest the whole row with “Repeat 5 times”.',
       hints: [
         'How many mealies are ripe? What does the rover do at each?',
@@ -121,6 +125,7 @@
     {
       id: 5,
       title: 'Only Water Dry Soil',
+      mission: ['💧', 'Water only the dry soil'],
       desc: 'Save Karoo water! Only water the dry patches with "If soil is dry → Water crop".',
       hints: [
         'Which patches look dry? Should the rover water all of them?',
@@ -140,6 +145,7 @@
     {
       id: 6,
       title: 'Harvest Only Ripe Crops',
+      mission: ['🌽', 'Harvest only the ripe crops'],
       desc: 'Some rooibos and mealies are still too young. Use "If crop is ripe → Harvest" on all 5 patches.',
       hints: [
         'Which crops are ready to pick, and which are still young?',
@@ -159,6 +165,7 @@
     {
       id: 7,
       title: 'Fix It: Too Short!',
+      mission: ['🔧', 'Fix the repeat to plant 5'],
       desc: 'This repeat stops after 3 patches, so 2 sunflowers are not planted! Change it to repeat 5 times.',
       hints: [
         'How many patches are in this row? Count them.',
@@ -178,6 +185,7 @@
     {
       id: 8,
       title: 'Two Rows of Sunflowers',
+      mission: ['🌻', 'Plant 2 rows of 4 seeds'],
       desc: 'Plant 2 rows of 4 patches! Use repeats, and "Go to next row" when a row is done.',
       hints: [
         'How many rows are there? How many patches in each row?',
@@ -201,6 +209,7 @@
     {
       id: 9,
       title: 'Three Rows to Harvest',
+      mission: ['🌽', 'Harvest all 12 mealies in 3 rows'],
       desc: 'Three full rows of ripe mealies! Put one repeat inside another to harvest all 12 patches.',
       hints: [
         'How many rows of mealies are there this time?',
@@ -224,6 +233,7 @@
     {
       id: 10,
       title: 'Keep the Battery Charged',
+      mission: ['🔋', 'Charge the battery and finish the row'],
       desc: 'The battery starts at 35%! Add "If battery is low → Charge battery" inside "Repeat 6 times" so the rover can finish.',
       hints: [
         'Watch the battery bar. Can the rover finish on 35%?',
@@ -248,6 +258,7 @@
     {
       id: 11,
       title: 'Teach the Rover: Tend a Whole Row',
+      mission: ['🧩', 'Make a block that tends a row'],
       desc: 'Make your own "Tend a whole row" block that waters dry soil and harvests ripe crops on 4 patches. Then use it 3 times!',
       hints: [
         'What does the rover do on one row? How many rows are there?',
@@ -280,6 +291,7 @@
     {
       id: 12,
       title: 'Master Karoo Harvest (4 × 4)',
+      mission: ['🏆', 'Tend all 16 patches of the field'],
       desc: 'A big Karoo field: 4 rows of 4, some dry, some ripe, and a battery to watch! Use "Tend a whole row" and your If blocks. Try to use 9 blocks or fewer for 3 stars!',
       hints: [
         'How many rows are in this big field? What can run low?',
@@ -827,6 +839,7 @@
     if ($('fbNextBtn')) $('fbNextBtn').hidden = true;
     if ($('fbLevelTitle')) $('fbLevelTitle').textContent = 'Level ' + lv.id + ' · ' + lv.title;
     if ($('fbLevelDesc')) $('fbLevelDesc').textContent = lv.desc;
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#fbPanel', desc: '#fbLevelDesc', id: 'farmbot'});
     if ($('fbPar')) $('fbPar').textContent = 'Target: ' + lv.par + ' blocks';
     updatePaletteForLevel(lv.id);
     renderLevels();
@@ -1067,6 +1080,16 @@
       root.ThinkaTutorial.hintButton({button: '#fbHintBtn', glowFor: chip,
         level: function() { return LEVELS[state.levelIdx].id; },
         hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#fbHintBtn',
+        level: function() { return LEVELS[state.levelIdx].id; },
+        howTo: {title: 'How to play Farm Bot', steps: [
+          {icon: '👆', text: 'Tap a block to add it to your program.'},
+          {icon: '🔢', text: 'The rover does the blocks in order, top to bottom.'},
+          {icon: '▶️', text: 'Press Run Rover and watch the farm grow!'}
+        ]}});
     }
   }
 

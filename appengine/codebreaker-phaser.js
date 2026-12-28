@@ -49,6 +49,7 @@
     {
       id: 1,
       title: 'L1 · Light Up the Number 5',
+      mission: ['💡', 'Light up lamps to make 5'],
       goal: 'Each lamp has a number above it: 8, 4, 2, 1. Turn on lamps that add up to 5. Example: 4 + 1 = 5, so switch on lamp 4 and lamp 1, then read the number. Counting with on/off lamps is called binary.',
       hints: [
         'Which lamps add up to 5? Look at the numbers above them.',
@@ -71,6 +72,7 @@
     {
       id: 2,
       title: 'L2 · Make 13',
+      mission: ['💡', 'Light up lamps to make 13'],
       goal: 'Turn on the lamps that add up to 13, then read the number. Tip: start with the biggest lamp that fits (8), then see what is left.',
       hints: [
         'What is the biggest lamp that fits inside 13?',
@@ -94,6 +96,7 @@
     {
       id: 3,
       title: 'L3 · All 8 Lamps: Make 42',
+      mission: ['💡', 'Use 8 lamps to make 42'],
       goal: 'Now there are 8 lamps: 128, 64, 32, 16, 8, 4, 2, 1. Turn on lamps that add up to 42, then read the number. A row of 8 lamps is called a byte.',
       hints: [
         'There are 8 lamps now. Which is the biggest one that fits in 42?',
@@ -117,6 +120,7 @@
     {
       id: 4,
       title: 'L4 · Fix-It: Fix the Lamp',
+      mission: ['🔧', 'Fix the lamp so it shows 42'],
       goal: 'The lamps show 43 (00101011), but the answer must be 42. One lamp needs fixing! Change the program so it flips the right lamp.',
       hints: [
         'The lamps show 43, but you need 42. How far off is that?',
@@ -141,6 +145,7 @@
     {
       id: 5,
       title: 'L5 · Numbers Become Letters (ASCII)',
+      mission: ['🔤', 'Turn numbers into letters: spell HI'],
       goal: 'Computers keep letters as numbers. The code is called ASCII: 65 is "A", 66 is "B", 67 is "C", and so on. The message is [72, 73]. Turn each number into a letter to spell "HI".',
       hints: [
         'The message has 2 numbers. What should happen to each one?',
@@ -165,6 +170,7 @@
     {
       id: 6,
       title: 'L6 · Make Your Own Block (Function)',
+      mission: ['🧩', 'Make a Decode Letter block, spell CODE'],
       goal: 'Make a block called "Decode Letter". A function is a group of blocks with a name that you can use again. Use it on each number in [67, 79, 68, 69] to spell "CODE".',
       hints: [
         'What is the same job you do to every number?',
@@ -194,6 +200,7 @@
     {
       id: 7,
       title: 'L7 · Secret Code: Shift Forward 3',
+      mission: ['🔐', 'Shift BOT 3 letters forward'],
       goal: 'Hide the word "BOT" by moving every letter 3 places forward in the alphabet: B → E, O → R, T → W. This secret code is called a Caesar cipher. The answer is "ERW".',
       hints: [
         'B becomes E. How many letters forward is that?',
@@ -214,6 +221,7 @@
     {
       id: 8,
       title: 'L8 · Crack the Secret Message',
+      mission: ['🕵️', 'Shift letters back to read the message'],
       goal: 'A secret message "WKLQND" arrived. Every letter was moved 3 places forward. Move each letter 3 places back to read it: W → T, K → H, and so on.',
       hints: [
         'The letters were moved forward. Which way do you move them to read it?',
@@ -234,6 +242,7 @@
     {
       id: 9,
       title: 'L9 · A Longer Message',
+      mission: ['🔤', 'Spell SAFETY from 6 numbers'],
       goal: 'Turn the 6 numbers [83, 65, 70, 69, 84, 89] into letters (ASCII) to spell "SAFETY".',
       hints: [
         'There are 6 numbers this time. Does each one need the same job?',
@@ -258,6 +267,7 @@
     {
       id: 10,
       title: 'L10 · Even Check: Find the Mistakes (Parity)',
+      mission: ['✅', 'Fix 2 broken numbers, spell MASK'],
       goal: 'Noise broke 2 numbers in [76, 65, 82, 75]. A good number here always has an EVEN count of lamps that are on (1s). If the count is odd, it is broken. The even check fixes it. Then spell "MASK".',
       hints: [
         'Some numbers are broken. How can you tell which ones?',
@@ -287,6 +297,7 @@
     {
       id: 11,
       title: 'L11 · Flip Switches with a Key (XOR)',
+      mission: ['🔑', 'Unlock with key 15, spell BYTE'],
       goal: 'Each number in [77, 86, 91, 74] was locked with key 15. XOR means: wherever the key has a lamp on, flip that lamp. Flip with key 15 again to unlock, then spell "BYTE".',
       hints: [
         'Each number was locked with key 15. How do you unlock a lock?',
@@ -312,6 +323,7 @@
     {
       id: 12,
       title: 'L12 · Master Code Vault',
+      mission: ['🏆', 'Unlock the vault: spell SPARK'],
       goal: 'Unlock the Thinka Vault! For each number in [93, 89, 79, 95, 69]: fix it with the even check, flip switches with key 10, and turn it into a letter. Then shift the word back by 3 to get "SPARK".',
       hints: [
         'Which jobs happen to every number, and which happen once at the end?',
@@ -597,6 +609,7 @@
     state.confetti = [];
     if ($('cbGoalTitle')) $('cbGoalTitle').textContent = lv.title;
     if ($('cbGoalText')) $('cbGoalText').textContent = lv.goal;
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#cbPanel', desc: '#cbGoalText', id: 'codebreaker'});
     if ($('cbParBadge')) $('cbParBadge').textContent = 'Target: ' + lv.par + ' blocks';
     if ($('cbNextBtn')) $('cbNextBtn').hidden = true;
     setFeedback('Add blocks to crack the code, then press Crack Code!', '');
@@ -1159,6 +1172,16 @@
       root.ThinkaTutorial.hintButton({button: '#cbHintBtn', glowFor: chip,
         level: function() { return LEVELS[state.levelIdx].id; },
         hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#cbHintBtn',
+        level: function() { return LEVELS[state.levelIdx].id; },
+        howTo: {title: 'How to play Code Breaker', steps: [
+          {icon: '👆', text: 'Tap a block to add it to your program.'},
+          {icon: '🔢', text: 'The blocks run in order, top to bottom.'},
+          {icon: '▶️', text: 'Press Run and crack the code!'}
+        ]}});
     }
   }
 

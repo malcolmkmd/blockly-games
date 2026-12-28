@@ -27,6 +27,7 @@
       id: 'sa-animals',
       num: 1,
       title: 'Round 1 · South African Animals',
+      mission: ['🦁', 'Match each animal to its clue'],
       shortTitle: 'SA Animals',
       mode: 'match',
       prompt: 'Tap or drag each South African animal onto its matching clue card!',
@@ -84,6 +85,7 @@
       id: 'computer-parts',
       num: 2,
       title: 'Round 2 · Computer Parts',
+      mission: ['💻', 'Match each part to its job'],
       shortTitle: 'Computer Parts',
       mode: 'match',
       prompt: 'Match each computer part to what it helps you do!',
@@ -141,6 +143,7 @@
       id: 'robots-sensors',
       num: 3,
       title: 'Round 3 · Robots & Sensors',
+      mission: ['🤖', 'Snap robot parts onto their jobs'],
       shortTitle: 'Robots & Sensors',
       mode: 'match',
       prompt: 'Snap each robot part onto the job it does inside Thinka Bot!',
@@ -198,6 +201,7 @@
       id: 'inputs-outputs',
       num: 4,
       title: 'Round 4 · Inputs or Outputs?',
+      mission: ['🔀', 'Sort cards into Inputs and Outputs'],
       shortTitle: 'Inputs or Outputs',
       mode: 'sort',
       prompt: 'Sort each card: Inputs bring things IN (sensing). Outputs send things OUT (acting).',
@@ -237,6 +241,7 @@
       id: 'speed-round',
       num: 5,
       title: 'Round 5 · 45-Second Speed Round',
+      mission: ['⏱️', 'Answer every question in 45 seconds'],
       shortTitle: 'Speed Round',
       mode: 'speed',
       durationSec: 45,
@@ -1288,6 +1293,7 @@
         '<nav id="puzzleRoundNav" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">' + roundBtns + '</nav>' +
         '<button type="button" id="pzHintBtn" style="flex-shrink:0;min-height:36px;padding:4px 14px;border-radius:10px;border:2px solid #FFC233;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
       '</header>' +
+      '<div id="pzMissionBar" style="flex:0 0 auto;display:flex;align-items:center;padding:8px 16px 0;box-sizing:border-box;"></div>' +
       '<main id="puzzlePhaserStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
 
     var host = document.getElementById('puzzlePhaserStage');
@@ -1302,6 +1308,12 @@
         btn.style.borderColor = active ? '#FFC233' : (done ? '#DAF5E6' : '#3A2F5E');
         btn.textContent = r.num + '. ' + r.shortTitle + (done ? ' ★' : '');
       });
+      // One-line mission for the round (Cycle 6).
+      var round = ROUNDS[st && st.roundIdx != null ? st.roundIdx : 0];
+      if (round && root.ThinkaTutorial && root.ThinkaTutorial.missionLine) {
+        var line = root.ThinkaTutorial.missionLine(round.mission[0], round.mission[1], {into: '#pzMissionBar', id: 'puzzle'});
+        if (line) line.style.margin = '0';
+      }
     }
 
     var inst = mount(host, {
@@ -1328,6 +1340,16 @@
       root.ThinkaTutorial.hintButton({button: '#pzHintBtn',
         level: function() { return roundNow() + 1; },
         hints: function() { return ROUNDS[roundNow()].hints; }});
+      // "?" Show me how again (Cycle 6): the round's tutorial or New rule! card again.
+      if (root.ThinkaTutorial.helpButton) {
+        root.ThinkaTutorial.helpButton({near: '#pzHintBtn',
+          level: function() { return roundNow() + 1; },
+          howTo: {title: 'How to play Puzzle Warm-Up', steps: [
+            {icon: '👆', text: 'Tap a piece to pick it up.'},
+            {icon: '🧩', text: 'Tap the clue it matches (or drag it there).'},
+            {icon: '⭐', text: 'Match them all to win the round!'}
+          ]}});
+      }
     }
 
     return true;

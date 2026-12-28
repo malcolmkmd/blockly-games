@@ -52,6 +52,7 @@
     {
       id: 1,
       title: 'Feed Your Pixel Pet',
+      mission: ['🍎', 'Feed Pixel until hunger is 45'],
       desc: 'Pixel is very hungry! Feed Pixel to bring the hunger bar down from 80 to 45 or less.',
       hints: [
         'Look at the bars. Which one is too high?',
@@ -70,6 +71,7 @@
     {
       id: 2,
       title: 'Dinner and Bubble Bath',
+      mission: ['🛁', 'Feed Pixel and give a bath'],
       desc: 'Pixel is hungry (75) and muddy (clean is only 25). Feed Pixel and give a bath so hunger is 45 or less and clean is 60 or more.',
       hints: [
         'Pixel is hungry and muddy. Which 2 bars need help?',
@@ -88,6 +90,7 @@
     {
       id: 3,
       title: 'Joy Booster',
+      mission: ['🎾', 'Play until happy is 80'],
       desc: 'Pixel feels bored (happy is only 30). Get happy up to 80 or more. Try playing, or use a repeat!',
       hints: [
         'Happy is only 30. How high does it need to go?',
@@ -106,6 +109,7 @@
     {
       id: 4,
       title: 'Auto-Feeder Rule',
+      mission: ['🍎', 'Add a rule to feed when hungry'],
       desc: 'For 6 hours, hunger goes up by 14 every hour. Add a rule: "If hunger is more than 60, feed pet", so hunger stays at 60 or less.',
       hints: [
         'Which bar keeps going up every hour?',
@@ -124,6 +128,7 @@
     {
       id: 5,
       title: 'Keep Pixel Charged',
+      mission: ['🔋', 'Keep energy at 40 or more'],
       desc: 'For 6 hours, energy goes down by 12 every hour. Keep energy at 40 or more, and never let it reach 0.',
       hints: [
         'Energy goes down every hour. When should Pixel charge?',
@@ -142,6 +147,7 @@
     {
       id: 6,
       title: 'Food First, Then Fun',
+      mission: ['🍎', 'Feed if hungry, otherwise play'],
       desc: 'For 6 hours, hunger goes up by 12 and happy goes down by 10 every hour. Use ONE "If… otherwise…" block: if hunger is more than 50, feed pet, otherwise play!',
       hints: [
         'When should Pixel eat? What should happen the rest of the time?',
@@ -160,6 +166,7 @@
     {
       id: 7,
       title: 'A Routine Every 2 Hours',
+      mission: ['⏰', 'Feed and bath every 2 hours'],
       desc: 'For 8 hours, hunger goes up by 9 and clean goes down by 8 every hour. Feed Pixel and give a bath every 2 hours!',
       hints: [
         'Which two bars change every hour?',
@@ -181,6 +188,7 @@
     {
       id: 8,
       title: 'Fix It: Back-to-Front Rule',
+      mission: ['🔧', 'Fix the back-to-front charge rule'],
       desc: 'Oops! Someone wrote "If energy is more than 80, Charge battery". That is back to front! Fix it so energy stays 50 or more and hunger stays 55 or less.',
       hints: [
         'Read the rule out loud. Does it make sense?',
@@ -206,6 +214,7 @@
     {
       id: 9,
       title: 'When You Pet Pixel',
+      mission: ['💃', 'Make Pixel dance when petted'],
       desc: 'You will pet Pixel in hour 2 and hour 4! Add "When petted → Dance" and get happy up to 85 or more.',
       hints: [
         'Dancing helps. Is it enough to reach 85?',
@@ -227,6 +236,7 @@
     {
       id: 10,
       title: 'Three Bars to Watch',
+      mission: ['📊', 'Keep all three bars healthy'],
       desc: 'For 8 hours, hunger, clean and energy all change! Keep hunger at 45 or less, clean at 60 or more, and energy at 60 or more.',
       hints: [
         'Which three bars change in these 8 hours?',
@@ -249,6 +259,7 @@
     {
       id: 11,
       title: 'Healthy for 12 Hours',
+      mission: ['💚', 'Keep all 4 bars healthy for 12 hours'],
       desc: 'Keep ALL 4 bars healthy for 12 hours: hunger 50 or less, and energy, happy and clean 50 or more.',
       hints: [
         'There are 4 bars now. Which ones need looking after?',
@@ -272,6 +283,7 @@
     {
       id: 12,
       title: 'Master Pet Keeper',
+      mission: ['🏆', 'Keep Pixel happy for 12 hours'],
       desc: '12 hours, and you will pet Pixel in hour 4 and hour 8! Keep hunger at 45 or less and the other bars at 55 or more. Try to use 4 blocks or fewer for 3 stars!',
       hints: [
         'Which bars need a rule? What happens when you pet Pixel?',
@@ -808,6 +820,7 @@
     if ($('ppNextBtn')) $('ppNextBtn').hidden = true;
     if ($('ppLevelTitle')) $('ppLevelTitle').textContent = 'Level ' + lv.id + ' · ' + lv.title;
     if ($('ppLevelDesc')) $('ppLevelDesc').textContent = lv.desc;
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#ppPanel', desc: '#ppLevelDesc', id: 'pixelpet'});
     if ($('ppPar')) $('ppPar').textContent = 'Target: ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
     updatePaletteForLevel(lv.id);
     renderLevels();
@@ -832,6 +845,7 @@
     if ($('ppNextBtn')) $('ppNextBtn').hidden = true;
     if ($('ppLevelTitle')) $('ppLevelTitle').textContent = 'Free Pet · ' + state.petName;
     if ($('ppLevelDesc')) $('ppLevelDesc').textContent = 'Make your pet look the way you like, add care rules, give it a pat, and save it to My Pets or the Showcase!';
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine('🎨', 'Design your own pet and its rules', {into: '#ppPanel', desc: '#ppLevelDesc', id: 'pixelpet'});
     if ($('ppPar')) $('ppPar').textContent = 'Free Studio';
     renderLevels();
     renderWorkspace();
@@ -1295,6 +1309,17 @@
         level: function() { return state.mode === 'sandbox' ? 'sandbox' : LEVELS[state.levelIdx].id; },
         hints: function() { return state.mode === 'sandbox' ? [] : LEVELS[state.levelIdx].hints; },
         fallback: 'Try “When petted → Dance” with an If rule for hunger!'});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#ppHintBtn',
+        level: function() { return state.mode === 'sandbox' ? 'sandbox' : LEVELS[state.levelIdx].id; },
+        hidden: function() { return state.mode === 'sandbox'; },
+        howTo: {title: 'How to play Pixel Pet', steps: [
+          {icon: '👆', text: 'Tap a block to add a care rule.'},
+          {icon: '🔢', text: 'The rules run every hour, top to bottom.'},
+          {icon: '▶️', text: 'Press Run Rules and watch Pixel’s bars!'}
+        ]}});
     }
     if ($('ppPetName')) $('ppPetName').addEventListener('input', function(e) { state.petName = e.target.value || 'Pixel'; });
     if ($('ppPetColour')) $('ppPetColour').addEventListener('change', function(e) { state.petColour = e.target.value; });

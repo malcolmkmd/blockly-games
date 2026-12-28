@@ -286,6 +286,28 @@
     6: T_IF_LEFT, 7: T_IF_BOTH, 8: T_IF_BOTH, 9: T_IF_ELSE, 10: T_IF_ELSE
   };
 
+  // One-line missions (Cycle 6, ThinkaTutorial.missionLine): verb first, the
+  // goal at a glance. Levels 1-5 (Grade R-3) use 6 words or fewer.
+  var LEVEL_MISSIONS = {
+    1: ['🏁', 'Walk forward to the flag'],
+    2: ['↪️', 'Turn the corner to the flag'],
+    3: ['🔁', 'Repeat to zoom to the flag'],
+    4: ['⭐', 'Climb the stairs, grab every star'],
+    5: ['🏁', 'Follow the hallway to the flag'],
+    6: ['👀', 'Check left and turn by itself'],
+    7: ['👀', 'Check right and turn by itself'],
+    8: ['👀', 'Check both sides through the zigzag'],
+    9: ['🔀', 'Use If/Else to get past walls'],
+    10: ['⭐', 'Find all 3 stars and the flag'],
+    11: ['🔑', 'Grab the key, open the door'],
+    12: ['✨', 'Warp across the wall to the flag'],
+    13: ['🔑', 'Warp for the key, open the door'],
+    14: ['✨', 'Warp twice and grab 3 stars'],
+    15: ['🏆', 'Warp, grab the key, open the vault']
+  };
+  var MAKER_MISSION = ['🛠️', 'Paint a maze for Thinka Bot'];
+  var OWN_MAZE_MISSION = ['🏁', 'Guide Thinka Bot to the flag'];
+
   // Three-step hints (Cycle 5, ThinkaTutorial.hintButton): a question, the idea, then a small nudge. Never the whole answer.
   var LEVEL_HINTS = {
     1: [
@@ -786,12 +808,15 @@
       '<main style="flex:1;min-height:0;display:flex;width:100%;overflow:hidden;box-sizing:border-box;padding:12px;gap:12px;">' +
         '<section id="mwLeftPane" style="width:518px;min-width:518px;display:flex;flex-direction:column;gap:8px;height:100%;overflow:hidden;">' +
           '<div id="mwPhaserHost" style="width:518px;height:518px;border-radius:16px;overflow:hidden;border:3px solid #241C35;background:#FBF6EC;position:relative;box-sizing:border-box;"></div>' +
-          '<div id="mwStatusCard" style="flex:1;min-height:0;background:#FFFFFF;border:3px solid #E6DBC6;border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<strong id="mwLevelTitle" style="font-size:16px;color:#241C35;">Level 1 · Straight Trail</strong>' +
-              '<span id="mwStarHud" style="font-size:17px;font-weight:800;color:#FF5A1F;letter-spacing:2px;">☆ ☆ ☆</span>' +
+          '<div id="mwStatusCard" style="flex:1;min-height:0;background:#FFFFFF;border:3px solid #E6DBC6;border-radius:14px;padding:7px 10px 7px 8px;display:flex;flex-direction:column;justify-content:space-between;gap:3px;box-sizing:border-box;">' +
+            // One-line mission (Cycle 6) leads the card; the level name and longer text sit below, smaller.
+            '<div id="mwMissionRow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<span id="mwStarHud" style="font-size:17px;font-weight:800;color:#FF5A1F;letter-spacing:2px;white-space:nowrap;flex-shrink:0;">☆ ☆ ☆</span>' +
             '</div>' +
-            '<p id="mwPrompt" style="margin:2px 0;font-size:15px;color:#5B5170;line-height:1.3;"></p>' +
+            '<p style="margin:0 0 0 4px;font-size:14px;color:#5B5170;line-height:1.3;">' +
+              '<strong id="mwLevelTitle" style="font-size:14px;color:#241C35;">Level 1 · Straight Trail</strong> · ' +
+              '<span id="mwPrompt"></span>' +
+            '</p>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">' +
               '<div id="mwGoalChips" style="display:flex;flex-wrap:wrap;gap:4px 5px;font-size:14px;line-height:1.15;font-weight:800;color:#241C35;min-width:0;">' +
                 '<span id="mwChipGoal" style="padding:2px 8px;border-radius:999px;background:#F2EADB;white-space:nowrap;">1★ Goal</span>' +
@@ -947,6 +972,13 @@
       } else {
         titleEl.textContent = activeLevelDef.title;
         promptEl.textContent = activeLevelDef.prompt;
+      }
+      var mission = mode === 'maker' ? MAKER_MISSION : (LEVEL_MISSIONS[activeLevelDef.level] || OWN_MAZE_MISSION);
+      if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) {
+        var mwLine = root.ThinkaTutorial.missionLine(mission[0], mission[1], {into: '#mwMissionRow', desc: '#mwPrompt', id: 'maze'});
+        if (mwLine) mwLine.style.margin = '0';
+      }
+      if (mode !== 'maker') {
         var st = botState.earnedStars || 0;
         starEl.textContent = (st >= 1 ? '★' : '☆') + ' ' + (st >= 2 ? '★' : '☆') + ' ' + (st >= 3 ? '★' : '☆');
       }
@@ -955,7 +987,7 @@
       var par = activeLevelDef.parBlocks || 6;
       chipGoal.style.background = botState.won ? '#DAF5E6' : '#F2EADB';
       // Collectibles are part of the trail; card stars come from blocks only (one star rule).
-      chipStars.textContent = '⭐ Collected ' + botState.starsGot + '/' + botState.totalStars;
+      chipStars.textContent = '⭐ Found ' + botState.starsGot + '/' + botState.totalStars;
       chipStars.style.background = (botState.totalStars === 0 || botState.starsGot >= botState.totalStars) && botState.won ? '#DAF5E6' : '#F2EADB';
       chipBudget.textContent = blockCount ? ('3★ ' + blockCount + ' of ' + par + ' blocks') : ('3★ Max ' + par + ' blocks');
       chipBudget.title = 'Use ' + par + ' blocks or fewer for 3 stars.';
@@ -1611,6 +1643,17 @@
           } : null;
         },
         fallback: 'Find the flag and the stars first. Then plan one short part at a time.'});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#mwHintBtn',
+        level: function() { return mode === 'maker' ? 'maker' : activeLevelDef.level; },
+        hidden: function() { return mode === 'maker'; },
+        howTo: {title: 'How to play Maze Worlds', steps: [
+          {icon: '👆', text: 'Drag blocks from the left into the white space.'},
+          {icon: '🔢', text: 'Snap them together, top to bottom.'},
+          {icon: '▶️', text: 'Press Run and help Thinka Bot reach the flag!'}
+        ]}});
     }
     document.getElementById('mwResetBtn').addEventListener('click', function() { clearRun(); resetBotToStart(); });
 

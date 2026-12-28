@@ -141,6 +141,24 @@
  *   ThinkaTutorial.showHint(hints, 2, {level: 3, anchor: '#fbHintBtn'});
  *   ThinkaTutorial.hintState();   // {open, level, step, total, seen, text, label, more, glow}
  *   ThinkaTutorial.closeHint(); ThinkaTutorial.resetHints();
+ *
+ * One-line mission (Cycle 6): every level shows one short, verb-first goal
+ * with a small icon in a soft circle at the top of the level panel. The
+ * longer level text stays below it, smaller. On Level 1 the coach strip
+ * drops its own "Goal: ..." preview while the mission line shows.
+ *
+ *   ThinkaTutorial.missionLine('🌻', 'Plant all 4 seeds', {into: '#fbGoal', desc: '#fbLevelDesc', id: 'farmbot'});
+ *   ThinkaTutorial.missionState();   // {visible, icon, text, words, size, game}
+ *
+ * "?" Show me how again (Cycle 6): a quiet round button beside Hint opens
+ * the level's intro again (Level 1 tutorial steps, else the level's "New
+ * block!" / "New rule!" card with the block glowing, else Thinka Bot's
+ * "How to play" card). One "Got it" closes it; never touches stars.
+ *
+ *   ThinkaTutorial.helpButton({near: '#fbHintBtn', level: function() { return idx + 1; },
+ *       howTo: {title: 'How to play Farm Bot', steps: [{icon: '👆', text: '…'}]}, hidden: fn});
+ *   ThinkaTutorial.openHelp(); ThinkaTutorial.closeHelp();
+ *   ThinkaTutorial.helpState();   // {open, kind: 'tutorial'|'new-block'|'how', badge, title, steps, buttons, button, glow}
  */
 (function(root) {
   'use strict';
@@ -276,6 +294,13 @@
     return isElement(t) ? [t] : [];
   }
 
+  /** The panel's first child, after the level's mission line (Cycle 6) when it leads. */
+  function firstAfterMission(panel) {
+    var f = panel.firstChild;
+    while (f && f.nodeType !== 1) f = f.nextSibling;
+    return f && f.classList && f.classList.contains('tt-mission') ? f.nextSibling : panel.firstChild;
+  }
+
   function closestSel(node, sel) {
     if (!sel || !node || !node.closest) return null;
     try { return node.closest(sel); } catch (e) { return null; }
@@ -343,7 +368,7 @@
     var before = o.before ? find(o.before) : null;
     if (panel) {
       if (before && before.parentNode === panel) panel.insertBefore(strip, before);
-      else panel.insertBefore(strip, panel.firstChild);
+      else panel.insertBefore(strip, firstAfterMission(panel));
     }
 
     this.pointer = el('div', 'tt-pointer');
@@ -397,7 +422,7 @@
     });
     if (panel) {
       if (this.strip.parentNode === panel) panel.insertBefore(card, this.strip.nextSibling);
-      else panel.insertBefore(card, panel.firstChild);
+      else panel.insertBefore(card, firstAfterMission(panel));
     }
     this.mechEl = card;
     var hand = el('div', 'tt-hint-hand');
@@ -555,7 +580,7 @@
     }
     // With a goal preview beside it, the kicker is just the step count so
     // both fit on one line.
-    var head = this.opts.goalPreview ? '' : (this.opts.title || 'Level 1 tutorial');
+    var head = this.opts.goalPreview && !missionShown() ? '' : (this.opts.title || 'Level 1 tutorial');
     var kicker = (head ? head + ' · ' : '') +
         (now.kind === 'win' ? 'Done!' : ('Step ' + stepNo + ' of ' + total));
     if (badge === 'Tap here!' && val(s.action, s) === 'drag') badge = 'Drag me!';
@@ -680,7 +705,8 @@
   /** Level 1 goal preview line ("Goal: ..." with a tiny picture). */
   Coach.prototype.updateGoal = function() {
     var g = val(this.opts.goalPreview, this.opts);
-    if (!g) { this.goalEl.hidden = true; return; }
+    // The level's mission line (Cycle 6) already says the goal: no second copy.
+    if (!g || missionShown()) { this.goalEl.hidden = true; return; }
     if (typeof g === 'string') g = {text: g};
     var key = (g.icon || '') + '|' + (g.text || '');
     if (this.goalKey !== key) {
@@ -1248,14 +1274,16 @@
     // the same level (Replay) only closes the bubble.
     if (keyOf(key) !== tries.key) resetHints();
     else closeHint();
+    closeHelp();
     tries = {key: keyOf(key), runs: 0, firstTry: false};
     return tryInfo();
   }
 
   function noteRun(pass, key) {
     // Run hides the hint bubble so the child can watch. Hints never touch
-    // stars or the First-try badge.
+    // stars or the First-try badge. The "?" card closes too.
     closeHint();
+    closeHelp();
     if (key !== undefined && keyOf(key) !== tries.key) levelVisit(key);
     tries.runs++;
     tries.firstTry = !!pass && tries.runs === 1;
@@ -1729,6 +1757,7 @@
     if (!doc || !doc.body) return hintInfo();
     var list = normHints(levelHints);
     if (!list.length) return hintInfo();
+    if (help.open) closeHelp();
     var key = o.level != null ? String(o.level) : hint.level;
     if (key !== hint.level) hint.seen = 0;
     hint.level = key;
@@ -1851,6 +1880,347 @@
       text: item ? item.say : '', label: c ? c.__label.textContent : '',
       more: !!(c && hint.open && !c.__more.hidden),
       glow: !!(hint.ringTarget && hint.ring && !hint.ring.hidden)
+    };
+  }
+
+  /* ---------- One-line mission (Cycle 6): the goal at a glance ---------- */
+
+  // One short, verb-first line with a small icon in a soft circle, at the
+  // top of the level panel ("🌻 Plant all 4 seeds"). The longer level text
+  // can stay below it, smaller (pass it as `desc`).
+  function missionWords(text) {
+    return String(text || '').trim().split(/\s+/).filter(function(w) { return /[A-Za-z0-9]/.test(w); }).length;
+  }
+
+  /**
+   *   ThinkaTutorial.missionLine('🌻', 'Plant all 4 seeds',
+   *       {into: '#fbGoal', before: '#fbGoalHead', desc: '#fbLevelDesc', id: 'farmbot'});
+   * Reuses the line already in `into` (one per panel). An empty text hides it.
+   */
+  function missionLine(icon, text, o) {
+    o = o || {};
+    if (!doc) return null;
+    var host = o.into ? find(o.into) : null;
+    var line = null;
+    if (host) {
+      for (var i = 0; i < host.children.length; i++) {
+        if (host.children[i].classList.contains('tt-mission')) { line = host.children[i]; break; }
+      }
+    }
+    if (line && host && !o.before && host.firstElementChild !== line) {
+      // Always the first thing in the panel (above the coach / New block card).
+      host.insertBefore(line, host.firstChild);
+    }
+    if (!line) {
+      line = el('div', 'tt-mission');
+      line.setAttribute('role', 'note');
+      line.__ico = el('span', 'tt-mission-ico');
+      line.__ico.setAttribute('aria-hidden', 'true');
+      line.__text = el('span', 'tt-mission-text');
+      line.appendChild(line.__ico);
+      line.appendChild(line.__text);
+      if (host) {
+        var before = o.before ? find(o.before) : null;
+        if (before && before.parentNode === host) host.insertBefore(line, before);
+        else host.insertBefore(line, host.firstChild);
+      }
+    }
+    line.__ico = line.__ico || line.querySelector('.tt-mission-ico');
+    line.__text = line.__text || line.querySelector('.tt-mission-text');
+    var words = String(text || '').trim();
+    if (o.id) line.setAttribute('data-mission', o.id);
+    line.__ico.textContent = icon || '🎯';
+    line.__text.textContent = words;
+    line.setAttribute('aria-label', 'Mission: ' + words);
+    line.hidden = !words;
+    // The palette (which scrolls) gives up the line's height, not the program.
+    if (doc.body) doc.body.classList.toggle('tt-mission-on', !!words);
+    var desc = o.desc ? find(o.desc) : null;
+    if (desc && desc.classList) {
+      desc.classList.add('tt-mission-desc');
+      // A short level text that only says the mission again is not shown twice.
+      var norm = function(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+      desc.classList.toggle('is-mission-same', !!words && norm(desc.textContent) === norm(words));
+    }
+    if (current) current.update();
+    return line;
+  }
+
+  /** The mission line showing now: {visible, icon, text, words, size}. */
+  function missionInfo() {
+    var all = doc ? doc.querySelectorAll('.tt-mission') : [];
+    for (var i = 0; i < all.length; i++) {
+      var m = all[i];
+      if (m.hidden || !visible(m)) continue;
+      var t = m.querySelector('.tt-mission-text');
+      var text = t ? t.textContent : '';
+      return {visible: true, icon: (m.querySelector('.tt-mission-ico') || {}).textContent || '', text: text,
+        words: missionWords(text), size: t ? parseFloat(root.getComputedStyle(t).fontSize) : 0, game: m.getAttribute('data-mission') || ''};
+    }
+    return {visible: false, icon: '', text: '', words: 0, size: 0, game: ''};
+  }
+
+  function missionShown() {
+    return !!(doc && doc.querySelector && missionInfo().visible);
+  }
+
+  /* ---------- "?" Show me how again (Cycle 6) ---------- */
+
+  // A small round "?" beside the Hint button. It opens the level's intro
+  // again: the Level 1 tutorial steps, the "New block!" / "New rule!" card
+  // the level brought in, or (with neither) Thinka Bot's "How to play" card
+  // for the game. One "Got it" button closes it. It never blocks play and
+  // never changes stars or the First-try badge.
+  var help = {el: null, btn: null, open: false, kind: '', level: null, wire: null, poll: null, glow: false};
+
+  var HOW_TO = [
+    {icon: '👆', text: 'Pick blocks: tap one to add it.'},
+    {icon: '🔢', text: 'Put them in order, top to bottom.'},
+    {icon: '▶️', text: 'Press Run and watch it work!'}
+  ];
+
+  function buildHelp() {
+    var c = el('div', 'tt-help');
+    c.setAttribute('role', 'dialog');
+    c.setAttribute('aria-label', 'Show me how again');
+    c.hidden = true;
+    var bot = botSlot('tt-help-bot', 'point');
+    var body = el('div', 'tt-help-body');
+    var badge = el('span', 'tt-help-badge');
+    var title = el('div', 'tt-help-title');
+    var diagram = el('div', 'tt-help-diagram');
+    var steps = el('ol', 'tt-help-steps');
+    var tip = el('div', 'tt-help-tip');
+    var got = el('button', 'tt-help-got', 'Got it');
+    got.type = 'button';
+    got.setAttribute('data-tt-action', 'help-got');
+    var acts = el('div', 'tt-help-actions');
+    acts.appendChild(got);
+    body.appendChild(badge);
+    body.appendChild(title);
+    body.appendChild(diagram);
+    body.appendChild(steps);
+    body.appendChild(tip);
+    body.appendChild(acts);
+    c.appendChild(bot);
+    c.appendChild(body);
+    got.addEventListener('click', function(ev) { ev.stopPropagation(); closeHelp(); });
+    c.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
+    c.addEventListener('click', function(ev) { ev.stopPropagation(); });
+    c.__bot = bot; c.__badge = badge; c.__title = title; c.__diagram = diagram; c.__steps = steps; c.__tip = tip; c.__got = got;
+    doc.body.appendChild(c);
+    doc.addEventListener('keydown', function(ev) {
+      if (help.open && (ev.key === 'Escape' || ev.key === 'Esc')) closeHelp();
+    });
+    root.addEventListener('resize', function() { if (help.open) placeHelp(); });
+    return c;
+  }
+
+  /** Below (or above) the "?" button, never off screen. */
+  function placeHelp() {
+    var c = help.el;
+    if (!c || c.hidden) return;
+    var vw = root.innerWidth, vh = root.innerHeight;
+    var w = Math.max(280, Math.min(420, vw - 16));
+    c.style.width = Math.round(w) + 'px';
+    var h = c.offsetHeight;
+    var a = help.btn && visible(help.btn) ? help.btn.getBoundingClientRect() : null;
+    var left, top, side = 'below';
+    if (a) {
+      var mid = a.left + a.width / 2;
+      left = mid > vw / 2 ? a.right - w + 10 : a.left - 10;
+      if (a.bottom + 12 + h <= vh - 8) top = a.bottom + 12;
+      else { top = a.top - 12 - h; side = 'above'; }
+      left = Math.max(8, Math.min(vw - w - 8, left));
+      top = Math.max(8, Math.min(vh - h - 8, top));
+      c.style.setProperty('--tt-hb-tail', Math.round(Math.max(22, Math.min(w - 22, mid - left))) + 'px');
+    } else {
+      left = Math.round((vw - w) / 2);
+      top = Math.max(8, Math.round(vh * 0.18));
+      side = 'none';
+    }
+    c.setAttribute('data-side', side);
+    c.style.left = Math.round(left) + 'px';
+    c.style.top = Math.round(top) + 'px';
+  }
+
+  function helpLevel() {
+    var w = help.wire;
+    if (!w) return null;
+    var lv = null;
+    try { lv = typeof w.level === 'function' ? w.level() : w.level; } catch (e) { lv = null; }
+    if (lv == null && current) lv = current.levelNum();
+    return lv == null ? null : lv;
+  }
+
+  /** The words on a Run button, without the "3" pill or the ▶. */
+  function runWords(coach) {
+    var o = coach.opts || {};
+    if (o.run === false) return '';
+    var sel = o.runButton || (o.run && o.run.target);
+    var b = sel ? find(sel) : null;
+    var t = b ? String(b.textContent || '').replace(/[0-9▶►]/g, '').replace(/\s+/g, ' ').trim() : '';
+    return t ? 'Press “' + t + '” to watch it work!' : 'Press Run to watch it work!';
+  }
+
+  /** What "?" shows on this level: {kind, badge, icon, title, diagram, steps, tip, target, spec}. */
+  function helpCard(lv) {
+    var w = help.wire || {};
+    var custom = null;
+    if (typeof w.card === 'function') {
+      try { custom = w.card(lv); } catch (e) { custom = null; }
+    }
+    if (custom) return custom;
+    var coach = current;
+    if (coach && coach.isActive() && coach.steps.length) {
+      var steps = coach.steps.map(function(s) { return {text: val(s.say, s) || ''}; })
+          .filter(function(s) { return s.text; });
+      var go = runWords(coach);
+      if (go) steps.push({text: go});
+      return {kind: 'tutorial', badge: val(coach.opts.title, coach.opts) || 'Level 1 tutorial', icon: 'flag',
+        title: w.tutorialTitle || 'How to do this level', steps: steps.slice(0, 5)};
+    }
+    var spec = coach ? coach.mechFor(coach.levelNum()) : null;
+    if (spec) {
+      return {kind: 'new-block', badge: val(spec.badge, spec) || 'New block!', icon: spec.icon || 'star',
+        title: val(spec.title, spec) || '', diagram: val(spec.diagram, spec), tip: val(spec.tip, spec) || '',
+        target: spec.target, spec: spec};
+    }
+    var how = w.howTo || {};
+    return {kind: 'how', badge: 'How to play', icon: how.icon || 'run',
+      title: how.title || 'How to play', steps: how.steps || HOW_TO};
+  }
+
+  function openHelp() {
+    var w = help.wire;
+    if (!w || !doc || !doc.body) return helpInfo();
+    closeHint();
+    var lv = helpLevel();
+    var card = helpCard(lv);
+    if (!help.el) help.el = buildHelp();
+    var c = help.el;
+    c.__badge.textContent = card.badge;
+    c.className = 'tt-help is-' + card.kind + (/rule/i.test(card.badge) ? ' is-rule' : '');
+    c.__title.innerHTML = iconSvg(card.icon || 'star', 18);
+    c.__title.appendChild(el('span', 'tt-help-title-text', card.title || ''));
+    c.__diagram.hidden = !card.diagram;
+    if (card.diagram) renderDiagram(c.__diagram, card.diagram);
+    else c.__diagram.innerHTML = '';
+    c.__steps.innerHTML = '';
+    (card.steps || []).forEach(function(s, i) {
+      var li = el('li', 'tt-help-step');
+      li.appendChild(el('span', 'tt-help-num', s.icon || String(i + 1)));
+      li.appendChild(el('span', 'tt-help-step-text', s.text || String(s)));
+      c.__steps.appendChild(li);
+    });
+    c.__steps.hidden = !(card.steps && card.steps.length);
+    c.__tip.textContent = card.kind === 'new-block' && card.tip ? '👆 ' + card.tip : (card.tip || '');
+    c.__tip.hidden = !c.__tip.textContent;
+    c.__bot.removeAttribute('data-pose');
+    c.__bot.innerHTML = '';
+    botPose(c.__bot, card.kind === 'how' ? 'wave' : 'point');
+    c.hidden = false;
+    help.open = true;
+    help.kind = card.kind;
+    help.level = lv == null ? null : String(lv);
+    if (help.btn) help.btn.setAttribute('aria-expanded', 'true');
+    doc.body.classList.add('tt-help-open');
+    // The new block glows in the palette again (Blockly flyouts scroll to it).
+    if (card.spec && typeof card.spec.reveal === 'function') {
+      try { card.spec.reveal.call(card.spec, 'show'); } catch (e) {}
+    }
+    var t = card.target ? findAll(card.target, card.spec).filter(visible)[0] : null;
+    if (t) {
+      setHintGlow(t);
+      help.glow = true;
+    }
+    placeHelp();
+    if (typeof w.onOpen === 'function') { try { w.onOpen(card); } catch (e) {} }
+    return helpInfo();
+  }
+
+  function closeHelp() {
+    var was = help.open;
+    help.open = false;
+    if (help.el) help.el.hidden = true;
+    if (help.btn) help.btn.setAttribute('aria-expanded', 'false');
+    if (doc && doc.body) doc.body.classList.remove('tt-help-open');
+    if (help.glow) {
+      help.glow = false;
+      if (!hint.open) clearHintGlow();
+    }
+    if (was && help.wire && typeof help.wire.onClose === 'function') { try { help.wire.onClose(); } catch (e) {} }
+    return helpInfo();
+  }
+
+  function helpHidden(w) {
+    if (!w || typeof w.hidden !== 'function') return false;
+    try { return !!w.hidden(); } catch (e) { return false; }
+  }
+
+  /**
+   * Add the round "?" button next to the game's Hint button.
+   *   ThinkaTutorial.helpButton({near: '#fbHintBtn', level: () => idx + 1,
+   *     howTo: {title: 'How to play Farm Bot', steps: [{icon, text}, …]},
+   *     hidden: () => freePlay, card: (lv) => optional own card, place: 'after'});
+   */
+  function helpButton(w) {
+    w = w || {};
+    if (!doc || !doc.body) return api;
+    help.wire = w;
+    var near = w.near ? find(w.near) : null;
+    var btn = w.button ? find(w.button) : null;
+    if (!btn && help.btn && help.btn.isConnected) btn = help.btn;
+    if (!btn) {
+      btn = el('button', 'tt-qbtn', '?');
+      btn.type = 'button';
+      btn.id = w.id || 'ttHelpBtn';
+      if (near && near.parentNode) {
+        near.parentNode.insertBefore(btn, w.place === 'after' ? near.nextSibling : near);
+      } else {
+        (find(w.into) || doc.body).appendChild(btn);
+      }
+    }
+    btn.setAttribute('aria-label', 'Show me how again');
+    btn.setAttribute('title', 'Show me how again');
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('data-tt-action', 'help');
+    btn.classList.add('tt-qbtn');
+    if (!btn.__ttHelp) {
+      btn.__ttHelp = true;
+      btn.addEventListener('click', function(ev) {
+        if (ev) ev.stopPropagation();
+        if (help.open) closeHelp();
+        else openHelp();
+      });
+    }
+    help.btn = btn;
+    btn.hidden = helpHidden(w);
+    if (!help.poll) {
+      help.poll = root.setInterval(function() {
+        if (!help.wire || !help.btn) return;
+        var hide = helpHidden(help.wire);
+        if (help.btn.hidden !== hide) help.btn.hidden = hide;
+        if (!help.open) return;
+        var lv = helpLevel();
+        if (hide || (lv == null ? null : String(lv)) !== help.level) closeHelp();
+        else placeHelp();
+      }, 400);
+    }
+    return api;
+  }
+
+  function helpInfo() {
+    var c = help.el;
+    var vis = function(e) { return !!(e && !e.hidden && visible(e)); };
+    return {
+      open: !!help.open, kind: help.open ? help.kind : '', level: help.level,
+      badge: c ? c.__badge.textContent : '', title: c ? c.__title.textContent : '',
+      steps: c ? [].slice.call(c.__steps.querySelectorAll('.tt-help-step-text')).map(function(s) { return s.textContent; }) : [],
+      buttons: c && help.open ? [].slice.call(c.querySelectorAll('button')).filter(vis).map(function(b) { return b.textContent; }) : [],
+      button: !!(help.btn && help.btn.isConnected && !help.btn.hidden),
+      glow: !!(help.glow && hint.ring && !hint.ring.hidden)
     };
   }
 
@@ -2039,6 +2409,15 @@
     hintState: hintInfo,
     normHints: normHints,
     hintMax: HINT_MAX,
+    // One-line mission and the "?" Show me how again card (Cycle 6).
+    missionLine: missionLine,
+    missionState: missionInfo,
+    missionWords: missionWords,
+    helpButton: helpButton,
+    openHelp: openHelp,
+    closeHelp: closeHelp,
+    helpState: helpInfo,
+    howToSteps: HOW_TO,
     // "New block!" / "New rule!" explainer.
     mechanicState: function() {
       return current ? current.mechInfo() :

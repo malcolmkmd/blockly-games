@@ -45,6 +45,21 @@
     10: 'Free draw! Make anything you like with all the blocks.'
   };
 
+  // One-line missions (Cycle 6, ThinkaTutorial.missionLine): verb first, the
+  // goal at a glance. The longer MISSIONS line stays below it, smaller.
+  var ART_MISSIONS = {
+    1: ['📐', 'Draw a square with 4 equal sides'],
+    2: ['📐', 'Draw a pentagon with 5 equal sides'],
+    3: ['⭐', 'Draw a yellow star'],
+    4: ['⭐', 'Draw a small star and a line above'],
+    5: ['⭐', 'Draw four stars in a square'],
+    6: ['⭐', 'Draw three stars and a white line'],
+    7: ['✨', 'Draw the stars and four white lines'],
+    8: ['🌕', 'Draw 360 lines to make a full moon'],
+    9: ['🌙', 'Turn the full moon into a crescent'],
+    10: ['🎨', 'Draw anything you like']
+  };
+
   // Three-step hints (Cycle 5, ThinkaTutorial.hintButton): a question, the idea, then a small nudge. Never the whole answer.
   var ART_HINTS = {
     1: [
@@ -566,15 +581,22 @@
           '<div id="abPrompt" style="font-size:14px;font-weight:700;color:#5B5170;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Snap blocks on the right, then press ▶ Paint It! Or tap a demo to watch Art Bot draw.</div>' +
         '</section>' +
         '<section id="abCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
-          '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-            '<span id="abMission" style="font-weight:800;font-size:14px;color:#241C35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">🎯 Mission: ' + (MISSIONS[levelNum] || MISSIONS[10]) + '</span>' +
-            '<span style="font-size:14px;font-weight:700;color:#5B5170;white-space:nowrap;flex-shrink:0;">Level ' + levelNum + ' of 10</span>' +
+          '<div id="abMissionBar" style="flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding:6px 12px 6px 8px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
+            '<div id="abMissionRow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<span style="font-size:14px;font-weight:700;color:#5B5170;white-space:nowrap;flex-shrink:0;">Level ' + levelNum + ' of 10</span>' +
+            '</div>' +
+            '<span id="abMission" style="font-size:14px;line-height:1.3;color:#5B5170;min-width:0;padding-left:4px;">' + (MISSIONS[levelNum] || MISSIONS[10]) + '</span>' +
           '</div>' +
           '<div id="abBlocklySlot" style="flex:1;min-height:0;position:relative;"></div>' +
         '</section>' +
       '</main>';
 
     document.body.appendChild(shell);
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) {
+      var artMission = ART_MISSIONS[levelNum] || ART_MISSIONS[10];
+      var missionEl = root.ThinkaTutorial.missionLine(artMission[0], artMission[1], {into: '#abMissionRow', desc: '#abMission', id: 'artbot'});
+      if (missionEl) missionEl.style.margin = '0';
+    }
 
     var blocklySlot = document.getElementById('abBlocklySlot');
     blocklyDiv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
@@ -985,6 +1007,16 @@
             return TT && TT.blockly ? TT.blockly.category(name) : null;
           };
         }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#abHintBtn', place: 'after',
+        level: function() { return levelNum; },
+        howTo: {title: 'How to play Art Bot', steps: [
+          {icon: '👆', text: 'Drag drawing blocks into the space on the right.'},
+          {icon: '🔢', text: 'Snap them together, top to bottom.'},
+          {icon: '▶️', text: 'Press Paint It! and watch Art Bot draw!'}
+        ]}});
     }
 
     TP.load(function() {

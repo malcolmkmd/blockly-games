@@ -229,7 +229,7 @@
           '</aside>' +
         '</main>'
       : '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
-          '<section style="flex:0 0 544px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
+          '<section id="baLevelPanel" style="flex:0 0 544px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
             '<div id="baScoreboard" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>' +
             '<div id="botArenaPhaserStage" style="flex:1;min-height:0;background:#1B1530;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
@@ -495,6 +495,20 @@
      * only { } or else do not count). build/test_cycle4_stars.js runs each.
      */
     var ARENA_PAR = {1: 1, 2: 1, 3: 3, 4: 2, 5: 4, 6: 2, 7: 1, 8: 1, 9: 10, 10: 3};
+
+    // One-line missions (Cycle 6, ThinkaTutorial.missionLine): verb first, the goal at a glance.
+    var ARENA_MISSIONS = {
+      1: ['🎯', 'Aim up and tag Target Bot'],
+      2: ['🎯', 'Type a cannon shot to the left'],
+      3: ['🔁', 'Keep firing until Target Bot is out'],
+      4: ['🔁', 'Type a loop that fires down'],
+      5: ['📡', 'Scan, then fire at Swing Bot'],
+      6: ['📡', 'Scan and fire right in a loop'],
+      7: ['🏊', 'Swim into Target Bot to tag it'],
+      8: ['🏊', 'Swim down to tag Swing Bot'],
+      9: ['🛑', 'Swim right, then stop before bumping'],
+      10: ['🐸', 'Find and tag Jumpy Bot']
+    };
 
     // Three-step hints (Cycle 5, ThinkaTutorial.hintButton): a question, the idea, then a small nudge. Never the whole answer.
     var ARENA_HINTS = {
@@ -855,7 +869,7 @@
       matchRunning = false;
       renderScoreboard();
       if (!fire) {
-        setBanner('🎯 Level ' + levelNum + ': tag out ' + def.foe.name + ', then press Start Match.');
+        setBanner('Snap your blocks, then press Start Match.');
         return;
       }
       var res = simulateDrill(def);
@@ -1161,6 +1175,21 @@
             return TT && TT.blockly ? TT.blockly.category(name) : null;
           };
         }});
+    }
+    // One-line mission + "?" Show me how again (Cycle 6), Tutor levels only.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine && tutor && !tourneyMode && ARENA_MISSIONS[levelNum]) {
+      var arenaMission = root.ThinkaTutorial.missionLine(ARENA_MISSIONS[levelNum][0], ARENA_MISSIONS[levelNum][1],
+          {into: '#baLevelPanel', id: 'botarena'});
+      if (arenaMission) arenaMission.style.margin = '0';
+    }
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton && tutor && document.getElementById('baHintBtn')) {
+      root.ThinkaTutorial.helpButton({near: '#baHintBtn', place: 'after',
+        level: function() { return levelNum; },
+        howTo: {title: 'How to play Bot Arena', steps: [
+          {icon: '👆', text: 'Drag blocks into the plan on the right (or type code).'},
+          {icon: '🔢', text: 'Your bot runs the plan from the top down.'},
+          {icon: '▶️', text: 'Press Start Match and watch your bot play!'}
+        ]}});
     }
     document.getElementById('baResetBtn').addEventListener('click', function() {
       if (practice) initPractice(false);

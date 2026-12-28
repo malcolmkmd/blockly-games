@@ -45,6 +45,7 @@
     {
       id: 1, grades: '1–2', concept: 'sequencing', par: 1,
       title: 'First Coat',
+      mission: ['🎨', 'Paint one bot orange'],
       goal: 'Paint one bot orange.',
       hints: [
         'Look at the Order Card. What colour is the bot?',
@@ -58,6 +59,7 @@
     {
       id: 2, grades: '1–2', concept: 'sequencing', par: 2,
       title: 'Paint & Pack',
+      mission: ['📦', 'Paint it teal, then pack it'],
       goal: 'Paint the bot teal, then pack it in a box.',
       hints: [
         'What colour does this bot need? Where does it go after?',
@@ -71,6 +73,7 @@
     {
       id: 3, grades: '1–2', concept: 'sequencing', par: 3,
       title: 'Golden Star Eyes',
+      mission: ['⭐', 'Paint it gold with star eyes'],
       goal: 'Paint it gold, give it star eyes, and put it in a box.',
       hints: [
         'What three things does the Order Card ask for?',
@@ -88,6 +91,7 @@
     {
       id: 4, grades: '1–2', concept: 'order', par: 4,
       title: 'Order Matters!',
+      mission: ['🔩', 'Add a bolt, then paint it'],
       goal: 'Add a bolt FIRST, then paint the bot orange, so the bolt gets painted too. Then add a heart sticker and pack it.',
       hints: [
         'If you paint first, will the bolt be orange?',
@@ -106,6 +110,7 @@
     {
       id: 5, grades: '1–2', concept: 'planning', par: 4,
       title: 'Four Steps',
+      mission: ['📋', 'Make the bot on the card'],
       goal: 'Make the bot on the Order Card: teal paint, happy eyes, a circle sticker, then pack it.',
       hints: [
         'Read the Order Card. Which job comes first?',
@@ -124,6 +129,7 @@
     {
       id: 6, grades: '3', concept: 'loops', par: 2, requireRepeat: true,
       title: 'Triple Bolts',
+      mission: ['🔩', 'Add 3 bolts with Repeat'],
       goal: 'Use Repeat 3 times to add 3 bolts.',
       hints: [
         'How many bolts does the bot need?',
@@ -137,6 +143,7 @@
     {
       id: 7, grades: '3', concept: 'loops', par: 4, requireRepeat: true,
       title: 'Three Bots in a Row',
+      mission: ['🔁', 'Make 3 teal bots with Repeat'],
       goal: 'Use Repeat 3 times. Paint each bot teal, add a star sticker, and move the belt.',
       hints: [
         'How many bots are coming? What does each one need?',
@@ -161,6 +168,7 @@
     {
       id: 8, grades: '3', concept: 'debugging', par: 3,
       title: 'Fix It: Find the Bug',
+      mission: ['🔧', 'Fix the step with a bug'],
       goal: 'One step has a bug! Fix it so the bot is teal, has happy eyes, and is packed.',
       hints: [
         'Look at the bot and the Order Card. What is different?',
@@ -183,6 +191,7 @@
     {
       id: 9, grades: '4', concept: 'if-else', par: 4, requireIf: true,
       title: 'Check the Colour',
+      mission: ['🔍', 'Give each colour its own sticker'],
       goal: 'Two bots come. Teal bots get a star sticker. Orange bots get a circle sticker.',
       hints: [
         'Two bots come. Do they need the same sticker?',
@@ -205,6 +214,7 @@
     {
       id: 10, grades: '4', concept: 'if-else', par: 4, requireIf: true,
       title: 'Sort the Boxes',
+      mission: ['📦', 'Sort teal and orange bots into boxes'],
       goal: 'Sort 4 bots: teal bots go in gold boxes, orange bots go in teal boxes.',
       hints: [
         'How many bots are coming? Which box does each colour get?',
@@ -234,6 +244,7 @@
     {
       id: 11, grades: '4', concept: 'loop-if', par: 4, requireRepeat: true, requireIf: true,
       title: 'Eye Check',
+      mission: ['👀', 'Give star eyes to bots with none'],
       goal: 'Check all 3 bots. If a bot has no eyes, give it star eyes.',
       hints: [
         'Do all the bots need new eyes?',
@@ -261,6 +272,7 @@
     {
       id: 12, grades: '4', concept: 'efficiency', par: 5, requireRepeat: true, requireIf: true,
       title: 'Big 5-Bot Order',
+      mission: ['🏆', 'Finish the big 5-bot order'],
       goal: 'Finish 5 bots! Teal bots get a star sticker, the others get a heart. Give happy eyes to any bot with no eyes, and pack them all. Try to use 5 blocks or fewer for 3 stars!',
       hints: [
         'What does every bot need, no matter what?',
@@ -813,6 +825,7 @@
       ];
       $('bfOrderKicker').textContent = 'Free Build';
       $('bfOrderText').textContent = 'Make your own bot! Run the belt, then save it to My Bots.';
+      if (win.ThinkaTutorial && win.ThinkaTutorial.missionLine) win.ThinkaTutorial.missionLine('🛠️', 'Build any bot you like', {into: '#bfPanel', desc: '#bfOrderText', id: 'botfactory'});
     } else {
       var lvl = LEVELS[idx];
       if (win.ThinkaTutorial && win.ThinkaTutorial.levelVisit) win.ThinkaTutorial.levelVisit(lvl.id);
@@ -821,6 +834,7 @@
       game.program = lvl.preloaded ? JSON.parse(JSON.stringify(lvl.preloaded)) : [];
       $('bfOrderKicker').textContent = 'Level ' + lvl.id + ' · ' + (/[–-]/.test(String(lvl.grades)) ? 'Grades ' : 'Grade ') + lvl.grades + ' · ' + lvl.title;
       $('bfOrderText').textContent = lvl.goal;
+      if (win.ThinkaTutorial && win.ThinkaTutorial.missionLine) win.ThinkaTutorial.missionLine(lvl.mission[0], lvl.mission[1], {into: '#bfPanel', desc: '#bfOrderText', id: 'botfactory'});
     }
     setFeedback('Look at the Order Card. Add blocks, then press Run Belt!', '');
     renderDots();
@@ -1073,6 +1087,17 @@
         level: function() { return game.freeBuild ? 'free' : LEVELS[game.levelIdx].id; },
         hints: function() { return game.freeBuild ? [] : LEVELS[game.levelIdx].hints; },
         fallback: 'Mix any colours, eyes, bolts and stickers, then Save to My Bots!'});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (win.ThinkaTutorial && win.ThinkaTutorial.helpButton) {
+      win.ThinkaTutorial.helpButton({near: '#bfHelpBtn',
+        level: function() { return game.freeBuild ? 'free' : LEVELS[game.levelIdx].id; },
+        hidden: function() { return game.freeBuild; },
+        howTo: {title: 'How to play Bot Factory', steps: [
+          {icon: '👆', text: 'Tap a block to add a step for the robot arm.'},
+          {icon: '🔢', text: 'The arm does the steps in order, top to bottom.'},
+          {icon: '▶️', text: 'Press Run Belt and check the Order Card!'}
+        ]}});
     }
     $('bfResetBtn').onclick = function() {
       loadLevel(game.levelIdx, game.freeBuild);

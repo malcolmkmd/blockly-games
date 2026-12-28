@@ -313,6 +313,7 @@
     {
       id: 1, grades: 'Gr 4–5', concept: 'Cause and effect', parBlocks: 2,
       title: 'First Reflection',
+      mission: ['🔦', 'Bounce the laser into the vault'],
       goal: 'Turn mirror 1 right once so the orange laser bounces down into the vault door. Then fire!',
       hints: [
         'Where does the laser hit now? Where should it go?',
@@ -329,6 +330,7 @@
     {
       id: 2, grades: 'Gr 4–5', concept: 'Sequence', parBlocks: 3,
       title: 'Double Bounce',
+      mission: ['🔄', 'Turn 2 mirrors round the corner'],
       goal: 'Turn mirror 1 right and mirror 2 right, so the laser bounces around the corner into the vault.',
       hints: [
         'How many mirrors does the beam touch on its way?',
@@ -349,6 +351,7 @@
     {
       id: 3, grades: 'Gr 4–5', concept: 'Moving the bot', parBlocks: 3,
       title: 'Power Plate',
+      mission: ['⚡', 'Step onto the glowing plate'],
       goal: 'Move Thinka Bot forward 2 squares onto the glowing plate. That switches the laser on!',
       hints: [
         'The laser is off. What turns it on?',
@@ -365,6 +368,7 @@
     {
       id: 4, grades: 'Gr 4–5', concept: 'Putting steps together', parBlocks: 4,
       title: 'Power and Aim',
+      mission: ['⚡', 'Power up, then aim mirror 1'],
       goal: 'Move Thinka Bot onto the plate, then turn mirror 1 right to open the vault.',
       hints: [
         'What switches the laser on? Where should the beam go?',
@@ -386,6 +390,7 @@
     {
       id: 5, grades: 'Gr 4–5', concept: 'Fixing mistakes', parBlocks: 2,
       title: 'Fix It: Wonky Mirror',
+      mission: ['🔧', 'Fix the wonky mirror 2'],
       goal: 'Mirrors 1 and 3 are fine, but mirror 2 is tilted the other way! Find the bug and turn mirror 2.',
       hints: [
         'Watch the beam. Which mirror sends it off course?',
@@ -410,6 +415,7 @@
     {
       id: 6, grades: 'Gr 6–7', concept: 'Loops', parBlocks: 2, requireRule: 'repeat',
       title: 'Mirror Relay Loop',
+      mission: ['🔁', 'Turn all 4 mirrors with Repeat'],
       goal: 'All 4 mirrors need 1 turn right. Use "Repeat 4 times: turn the next mirror"!',
       hints: [
         'How many mirrors need a turn? Do they all turn the same way?',
@@ -434,6 +440,7 @@
     {
       id: 7, grades: 'Gr 6–7', concept: 'Repeat until', parBlocks: 2, requireRule: 'repeat_until',
       title: 'Keep Turning Until It Hits',
+      mission: ['🔄', 'Keep turning until the beam hits'],
       goal: 'Mirror 1 starts flat. Use "Keep turning mirror 1 until the beam hits the vault"!',
       hints: [
         'How many turns does mirror 1 need? Do you know yet?',
@@ -453,6 +460,7 @@
     {
       id: 8, grades: 'Gr 6–7', concept: 'Planning', parBlocks: 2,
       title: 'Splitter Crystal',
+      mission: ['💎', 'Aim at the crystal to open both doors'],
       goal: 'Aim mirror 1 at the splitter crystal. It splits the beam up AND down to open both vault doors!',
       hints: [
         'Where is the splitter crystal? What does it do to the beam?',
@@ -474,6 +482,7 @@
     {
       id: 9, grades: 'Gr 8–9', concept: 'If blocks', parBlocks: 3, requireRule: 'if_cond',
       title: 'Teal Vault Filter',
+      mission: ['🎨', 'Turn the beam teal for the teal door'],
       goal: 'Move onto the plate. Then use "If the plate is pressed → make the beam teal" to open the teal vault door!',
       hints: [
         'What colour is the vault door? What colour is the beam?',
@@ -494,6 +503,7 @@
     {
       id: 10, grades: 'Gr 8–9', concept: 'Both at once (AND)', parBlocks: 4,
       title: 'Two Plates at Once (AND)',
+      mission: ['📦', 'Press both plates at the same time'],
       goal: 'Both plates must be pressed at the same time! Push the crate onto plate 1, then step onto plate 2.',
       hints: [
         'Two plates must be pressed. How can you press both at once?',
@@ -515,6 +525,7 @@
     {
       id: 11, grades: 'Gr 8–9', concept: 'Making your own block', parBlocks: 4, requireRule: 'define_3x',
       title: 'Make Your Own Block',
+      mission: ['🧩', 'Make an Aim block, use it 3 times'],
       goal: 'Make an "Aim next mirror" block once, then use it 3 times to line up all 3 mirrors!',
       hints: [
         'How many mirrors need lining up? Is each job the same?',
@@ -540,6 +551,7 @@
     {
       id: 12, grades: 'Gr 8–9', concept: 'Master vault', parBlocks: 5,
       title: 'The Grand Laser Vault',
+      mission: ['🏆', 'Open both gold vault doors'],
       goal: 'Push the crate onto plate 1 (your bot ends up on plate 2). Make the beam gold, then aim mirror 1 at the splitter to open both gold doors!',
       hints: [
         'What colour are the doors? What switches the laser on?',
@@ -922,6 +934,7 @@
     if ($('lvGradeBadge')) $('lvGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
     if ($('lvGoalTitle')) $('lvGoalTitle').textContent = 'Vault ' + lv.id + ': ' + lv.title;
     if ($('lvGoalText')) $('lvGoalText').textContent = lv.goal;
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#lvPanel', desc: '#lvGoalText', id: 'laservault'});
     setFeedback('Turn the mirrors so the laser hits the vault door, then press Run & Fire!', 'idle');
     renderDots();
     renderPalette();
@@ -1145,6 +1158,16 @@
       root.ThinkaTutorial.hintButton({button: '#lvHintBtn', glowFor: chip,
         level: function() { return LEVELS[state.levelIdx].id; },
         hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#lvHintBtn',
+        level: function() { return LEVELS[state.levelIdx].id; },
+        howTo: {title: 'How to play Laser Vault', steps: [
+          {icon: '👆', text: 'Tap a block to add it to your program.'},
+          {icon: '🔢', text: 'The vault bot does the blocks in order.'},
+          {icon: '▶️', text: 'Press Run and fire the laser at the vault!'}
+        ]}});
     }
     if ($('lvSoundBtn')) {
       $('lvSoundBtn').onclick = function() {

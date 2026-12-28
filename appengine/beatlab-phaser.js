@@ -207,6 +207,7 @@
     {
       id: 1, tier: 'A', grades: 'Gr 1–3', concept: 'Pattern',
       title: 'Four on the Floor',
+      mission: ['🥁', 'Tap all 4 Kick drum pads'],
       goal: 'Tap all 4 Kick drum pads, then press Play Beat.',
       hints: [
         'Which row is the Kick drum?',
@@ -228,6 +229,7 @@
     {
       id: 2, tier: 'A', grades: 'Gr 1–3', concept: 'Sequencing',
       title: 'Clap on 2 and 4',
+      mission: ['👏', 'Clap on beats 2 and 4'],
       goal: 'Add Clap pads on beats 2 and 4, under the Kick drum.',
       hints: [
         'Which beats are 2 and 4? Count along the row.',
@@ -252,6 +254,7 @@
     {
       id: 3, tier: 'A', grades: 'Gr 1–3', concept: 'Steps in order',
       title: 'Code a Beat',
+      mission: ['🎵', 'Code a 4-block beat'],
       goal: 'Add 4 blocks in order: Kick drum, Quiet beat, Clap, Quiet beat.',
       hints: [
         'How many blocks does this beat need?',
@@ -279,6 +282,7 @@
     {
       id: 4, tier: 'A', grades: 'Gr 1–3', concept: 'Loop',
       title: 'Loop the Bar',
+      mission: ['🔁', 'Play your pattern 4 times'],
       goal: 'Use "Repeat 4 times" to play your 4-beat pattern 4 times.',
       hints: [
         'How many times should your pattern play?',
@@ -300,6 +304,7 @@
     {
       id: 5, tier: 'A', grades: 'Gr 1–3', concept: 'Listening and fixing',
       title: 'Copy Thinka Bot',
+      mission: ['👂', 'Listen, then copy Thinka Bot'],
       goal: 'Press Hear Groove, then copy it: Kick drum on beats 1 and 3, Clap on 2 and 4, Hi-hat on every beat.',
       hints: [
         'Did you listen to the groove first?',
@@ -321,6 +326,7 @@
     {
       id: 6, tier: 'B', grades: 'Gr 4–6', concept: 'Multiple tracks',
       title: 'Drop the Bass',
+      mission: ['🥁', 'Add Log drum on beats 1 and 3'],
       goal: 'Add Log drum pads on beats 1 and 3, under the drums.',
       hints: [
         'Which row is the Log drum?',
@@ -344,6 +350,7 @@
     {
       id: 7, tier: 'B', grades: 'Gr 4–6', concept: 'Loop of a longer pattern',
       title: 'Two-Bar Groove',
+      mission: ['🔁', 'Repeat the 2-bar groove 4 times'],
       goal: 'Use a Repeat block to play the 8-step (2-bar) Amapiano pattern 4 times.',
       hints: [
         'How long is the pattern now? How many times should it play?',
@@ -365,6 +372,7 @@
     {
       id: 8, tier: 'B', grades: 'Gr 4–6', concept: 'A repeat inside a repeat',
       title: 'Repeat Inside a Repeat',
+      mission: ['🔁', 'Put a repeat inside a repeat'],
       goal: 'Put a Repeat inside a Repeat: 2 bars, and in each bar play Kick drum + Clap 2 times.',
       hints: [
         'How many bars? What plays in each bar?',
@@ -394,6 +402,7 @@
     {
       id: 9, tier: 'B', grades: 'Gr 4–6', concept: 'Making your own block',
       title: 'Make a Chorus Block',
+      mission: ['🧩', 'Make a chorus block, play it twice'],
       goal: 'Make a "chorus" block once, then use it twice so the chorus plays 2 times.',
       hints: [
         'How many times should the chorus play?',
@@ -417,6 +426,7 @@
     {
       id: 10, tier: 'C', grades: 'Gr 7–9', concept: 'Song structure',
       title: 'Full Track Arrangement',
+      mission: ['🎼', 'Put the song parts in order'],
       goal: 'Put your song in order: Intro → Verse → Chorus → Chorus, using your song-part blocks.',
       hints: [
         'What comes first in a song? What comes at the end?',
@@ -448,6 +458,7 @@
     {
       id: 11, tier: 'C', grades: 'Gr 7–9', concept: 'Changing the speed',
       title: 'Speed Up the Chorus',
+      mission: ['⏩', 'Speed up the beat for the chorus'],
       goal: 'Play the verse at 105 beats a minute, then speed up to 126 beats a minute for the chorus.',
       hints: [
         'Which part is slower, and which part is faster?',
@@ -477,6 +488,7 @@
     {
       id: 12, tier: 'C', grades: 'Gr 7–9', concept: 'If blocks',
       title: 'Fourth-Bar Drum Fill',
+      mission: ['🥁', 'Add a drum fill on bar 4'],
       goal: 'Repeat 4 bars, and use "if bar is 4" to add a Clap + Marimba fill on bar 4.',
       hints: [
         'Which bar gets the drum fill?',
@@ -983,12 +995,14 @@
       if (tierBadge) tierBadge.textContent = 'Free Studio · SA Kits';
       if (goalTitle) goalTitle.textContent = 'Free Studio — ' + (STARTER_KITS[state.kitKey] ? STARTER_KITS[state.kitKey].name : 'Custom');
       if (goalText) goalText.textContent = 'Tap pads, try a South African starter kit, change the speed (beats a minute), and Save to Showcase!';
+      if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine('🎧', 'Make your own beat', {into: '#blPanel', desc: '#blGoalText', id: 'beatlab'});
       if (kitsRow) kitsRow.hidden = false;
       if (hearBtn) hearBtn.hidden = true;
     } else {
       if (tierBadge) tierBadge.textContent = 'Tier ' + lv.tier + ' · ' + lv.grades;
       if (goalTitle) goalTitle.textContent = 'Level ' + lv.id + ': ' + lv.title;
       if (goalText) goalText.textContent = lv.goal;
+      if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#blPanel', desc: '#blGoalText', id: 'beatlab'});
       if (kitsRow) kitsRow.hidden = true;
       if (hearBtn) hearBtn.hidden = !lv.targetGrid;
     }
@@ -1445,6 +1459,17 @@
         fallback: 'Tap pads or blocks, then press Play Beat. Save the beats you love!',
         level: function() { return state.mode === 'free' ? 'free' : LEVELS[state.levelIdx].id; },
         hints: function() { return state.mode === 'free' ? [] : LEVELS[state.levelIdx].hints; }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#blHintBtn',
+        level: function() { return state.mode === 'free' ? 'free' : LEVELS[state.levelIdx].id; },
+        hidden: function() { return state.mode === 'free'; },
+        howTo: {title: 'How to play Beat Lab', steps: [
+          {icon: '👆', text: 'Tap pads or blocks to build your beat.'},
+          {icon: '🔢', text: 'The beat plays in order, step by step.'},
+          {icon: '▶️', text: 'Press Play Beat and listen!'}
+        ]}});
     }
     if ($('blSoundBtn')) {
       $('blSoundBtn').onclick = function() {

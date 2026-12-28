@@ -385,6 +385,7 @@
     A: [
       {
         id: 'A1', title: 'Pick a stage',
+        id: 'A1', mission: ['🏞️', 'Pick the Safari backdrop'],
         goal: 'Choose the Safari backdrop for your movie.',
         hints: [
           'Where should your movie happen?',
@@ -398,6 +399,7 @@
       },
       {
         id: 'A2', title: 'Stamp a friend',
+        id: 'A2', mission: ['🦁', 'Add the Lion to the middle'],
         goal: 'Add the Lion to the Middle spot.',
         hints: [
           'Who should be in your movie?',
@@ -412,6 +414,7 @@
       },
       {
         id: 'A3', title: 'Glide!',
+        id: 'A3', mission: ['➡️', 'Make the Lion glide right'],
         goal: 'Make the Lion glide to the right.',
         hints: [
           'Who moves, and which way?',
@@ -427,6 +430,7 @@
       },
       {
         id: 'A4', title: 'Bounce',
+        id: 'A4', mission: ['⚽', 'Make the ball bounce'],
         goal: 'Make the Soccer Ball bounce up and down.',
         hints: [
           'What should bounce up and down?',
@@ -443,6 +447,7 @@
       },
       {
         id: 'A5', title: 'Spin the rocket',
+        id: 'A5', mission: ['🚀', 'Make the Rocket spin'],
         goal: 'Make the Rocket spin around.',
         hints: [
           'What should spin around?',
@@ -458,6 +463,7 @@
       },
       {
         id: 'A6', title: 'Grow',
+        id: 'A6', mission: ['⭐', 'Make the Star grow bigger'],
         goal: 'Make the Star grow bigger.',
         hints: [
           'What should get bigger?',
@@ -473,6 +479,7 @@
       },
       {
         id: 'A7', title: 'Again and again',
+        id: 'A7', mission: ['🔁', 'Make Thinka Bot hop 3 times'],
         goal: 'Use Repeat so Thinka Bot hops three times.',
         hints: [
           'How many times should Thinka Bot hop?',
@@ -487,6 +494,7 @@
       },
       {
         id: 'A8', title: 'All together',
+        id: 'A8', mission: ['🎬', 'Play two moves together'],
         goal: 'Use Play Together so the Lion glides while the Sun spins.',
         hints: [
           'Which two friends move at the same time?',
@@ -510,6 +518,7 @@
     B: [
       {
         id: 'B1', title: 'Layers',
+        id: 'B1', mission: ['🏔️', 'Put the mountains behind Thinka Bot'],
         goal: 'Put Mountains on the back layer and Thinka Bot on the front layer.',
         hints: [
           'What should be far away, and what should be close?',
@@ -529,6 +538,7 @@
       },
       {
         id: 'B2', title: 'Grid target',
+        id: 'B2', mission: ['🎯', 'Move the Rocket to the gold marker'],
         goal: 'Turn on Show grid, then move the Rocket to the gold marker: x = 70 (across), y = 30 (down).',
         hints: [
           'Where is the gold marker? Can you read its x and y?',
@@ -549,6 +559,7 @@
       },
       {
         id: 'B3', title: 'Move with time',
+        id: 'B3', mission: ['🚶', 'Walk the player across the pitch'],
         goal: 'Make the Soccer Player walk across the pitch. The more time passes, the further they go.',
         hints: [
           'Who walks across the pitch? What makes them go further?',
@@ -567,6 +578,7 @@
       },
       {
         id: 'B4', title: 'Double speed',
+        id: 'B4', mission: ['⏩', 'Make the ball move twice as fast'],
         goal: 'Make the Soccer Ball move twice as fast (speed 2).',
         hints: [
           'How much faster should the ball go?',
@@ -585,6 +597,7 @@
       },
       {
         id: 'B5', title: 'Loop a background',
+        id: 'B5', mission: ['☁️', 'Scroll the clouds in a loop'],
         goal: 'Make Clouds scroll across the sky in a loop.',
         hints: [
           'What should drift across the sky again and again?',
@@ -602,6 +615,7 @@
       },
       {
         id: 'B6', title: 'Launch time',
+        id: 'B6', mission: ['🚀', 'Launch the Rocket after 5 seconds'],
         goal: 'When more than 5 seconds have passed, launch the Rocket up.',
         hints: [
           'When should the Rocket take off?',
@@ -621,6 +635,7 @@
       },
       {
         id: 'B7', title: 'Speech bubble',
+        id: 'B7', mission: ['💬', 'Make Thinka Bot say “Goal!”'],
         goal: 'Make Thinka Bot say "Goal!".',
         hints: [
           'What should Thinka Bot say?',
@@ -639,6 +654,7 @@
       },
       {
         id: 'B8', title: 'Weather',
+        id: 'B8', mission: ['🌧️', 'Make it rain at the skate park'],
         goal: 'Pick the Skate Park backdrop and add Rain.',
         hints: [
           'Which place, and which weather?',
@@ -655,6 +671,7 @@
       },
       {
         id: 'B9', title: 'Character kit pose',
+        id: 'B9', mission: ['🤸', 'Put Thinka Bot in the Jump pose'],
         goal: 'Switch Thinka Bot into the Jump pose.',
         hints: [
           'Which pose should Thinka Bot show?',
@@ -672,6 +689,7 @@
       },
       {
         id: 'B10', title: 'A short 3-part story',
+        id: 'B10', mission: ['📖', 'Tell a story with 3 features'],
         goal: 'Build a mini story using at least 3 features (backdrop, weather, speech, time, or pose).',
         hints: [
           'What happens in your story? Where is it?',
@@ -700,6 +718,7 @@
     C: [
       {
         id: 'C1', title: 'Ease-out stop',
+        id: 'C1', mission: ['⚽', 'Slow the ball down gently at the end'],
         goal: 'Move the Soccer Ball across with ease-out, so it slows down gently at the end. (Easing means changing speed during a move.)',
         hints: [
           'How should the ball move at the end of its trip?',
@@ -717,6 +736,7 @@
       },
       {
         id: 'C2', title: 'Bounce landing',
+        id: 'C2', mission: ['🤖', 'Land Thinka Bot with a bounce'],
         goal: 'Make Thinka Bot move up and down (y) and land with a bounce (bounce easing).',
         hints: [
           'Which way does Thinka Bot move: across (x) or up and down (y)?',
@@ -734,6 +754,7 @@
       },
       {
         id: 'C3', title: 'Gravity drop',
+        id: 'C3', mission: ['🍎', 'Let gravity pull the ball down'],
         goal: 'Let gravity (the pull towards the ground) make the Soccer Ball fall faster and faster until it lands.',
         hints: [
           'Where should the ball start, so it can fall?',
@@ -751,6 +772,7 @@
       },
       {
         id: 'C4', title: 'Circle orbit (sin and cos)',
+        id: 'C4', mission: ['🌙', 'Send the Moon round the Planet'],
         goal: 'Make the Moon go round the Planet in a circle. Sin and cos work out where each point on the circle is.',
         hints: [
           'What goes round, and what is in the middle?',
@@ -773,6 +795,7 @@
       },
       {
         id: 'C5', title: 'Sparkle trail',
+        id: 'C5', mission: ['✨', 'Fly the Rocket with a sparkle trail'],
         goal: 'Fly the Rocket across Space leaving a Sparkle trail.',
         hints: [
           'Where does the Rocket fly? What does it leave behind?',
@@ -791,6 +814,7 @@
       },
       {
         id: 'C6', title: 'Parallax layers',
+        id: 'C6', mission: ['🏞️', 'Scroll three layers at different speeds'],
         goal: 'Make three layers scroll at different speeds: far away slow, close up fast. This is parallax, and it makes a flat scene look deep.',
         hints: [
           'Which layer is far away? Which is close up?',
@@ -808,6 +832,7 @@
       },
       {
         id: 'C7', title: 'Touch trigger',
+        id: 'C7', mission: ['🥅', 'Celebrate when the ball touches the goal'],
         goal: 'When the Soccer Ball touches the Goal, show celebration stars. (A trigger is a rule that waits for something to happen.)',
         hints: [
           'What has to happen before the stars show?',
@@ -827,6 +852,7 @@
       },
       {
         id: 'C8', title: 'Key event',
+        id: 'C8', mission: ['⌨️', 'Make Thinka Bot jump on Space'],
         goal: 'Make Thinka Bot jump when the Space key is pressed.',
         hints: [
           'Which key should make Thinka Bot jump?',
@@ -845,6 +871,7 @@
       },
       {
         id: 'C9', title: 'Your own block: drawStar(size)',
+        id: 'C9', mission: ['⭐', 'Draw 3 stars of different sizes'],
         goal: 'Use drawStar(size) three times with different sizes. A function is a block you make once and use again. Size is the value you give it each time.',
         hints: [
           'How many stars, and what sizes?',
@@ -864,6 +891,7 @@
       },
       {
         id: 'C10', title: 'Showcase piece',
+        id: 'C10', mission: ['🏆', 'Make a showcase with easing, trigger and parallax'],
         goal: 'Make a showcase animation with easing (changing speed), a trigger (a rule that waits) and parallax (layers at different speeds).',
         hints: [
           'Which three ideas must your movie show?',
@@ -1442,6 +1470,7 @@
     if (isFree) {
       if (kicker) kicker.textContent = 'Free Studio · ' + tierTitle(studio.tier);
       if (goal) goal.textContent = 'Make your own animation, then save it to My Movies or the Showcase!';
+      if (win.ThinkaTutorial && win.ThinkaTutorial.missionLine) win.ThinkaTutorial.missionLine('🎬', 'Make any movie you like', {into: '#m2Panel', desc: '#m2GoalText', id: 'movie2'});
       if (!studio.program.length) {
         studio.program = [
           {type: 'backdrop', backdrop: 'safari'},
@@ -1455,6 +1484,7 @@
       var m = MISSIONS[studio.tier][idx];
       if (kicker) kicker.textContent = studio.tier === 'A' ? m.title : ('Mission ' + (idx + 1) + ' · ' + m.title);
       if (goal) goal.textContent = m.goal;
+      if (win.ThinkaTutorial && win.ThinkaTutorial.missionLine) win.ThinkaTutorial.missionLine(m.mission[0], m.mission[1], {into: '#m2Panel', desc: '#m2GoalText', id: 'movie2'});
       studio.program = [];
     }
     setFeedback('Tap blocks on the left, then press Play Movie!', '');
@@ -1855,6 +1885,17 @@
         level: function() { return studio.freeStudio ? 'free' : studio.tier + (studio.missionIdx + 1); },
         hints: function() { return studio.freeStudio ? [] : MISSIONS[studio.tier][studio.missionIdx].hints; },
         fallback: 'Tap blocks on the left, press Play Movie, then Save Movie or Showcase!'});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (win.ThinkaTutorial && win.ThinkaTutorial.helpButton) {
+      win.ThinkaTutorial.helpButton({near: '#m2HelpBtn',
+        level: function() { return studio.freeStudio ? 'free' : studio.tier + (studio.missionIdx + 1); },
+        hidden: function() { return studio.freeStudio; },
+        howTo: {title: 'How to play Movie 2.0', steps: [
+          {icon: '👆', text: 'Tap a block to add a movie step.'},
+          {icon: '🔢', text: 'The steps play in order, top to bottom.'},
+          {icon: '▶️', text: 'Press Play Movie and watch your scene!'}
+        ]}});
     }
     $('m2SoundBtn').onclick = function() {
       if (win.ThinkaSfx && win.ThinkaSfx.toggleMute) {

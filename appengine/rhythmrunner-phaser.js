@@ -44,6 +44,7 @@
     {
       id: 1,
       title: 'Hurdle Hop',
+      mission: ['🏃', 'Jump over all 3 hurdles'],
       desc: 'Jump over all 3 hurdles! Add "When hurdle ahead → Jump" and press Run Track.',
       hints: [
         'What is in the runner’s way on this track?',
@@ -57,6 +58,7 @@
     {
       id: 2,
       title: 'Drone Duck',
+      mission: ['🦆', 'Duck under the 3 drones'],
       desc: 'Three buzzing drones fly low ahead! Add "When low drone ahead → Duck" to slide under them.',
       hints: [
         'Drones fly low. How can the runner get under them?',
@@ -70,6 +72,7 @@
     {
       id: 3,
       title: 'Jump and Duck Groove',
+      mission: ['🎵', 'Jump hurdles and duck drones'],
       desc: 'Hurdles and low drones are both on the Joburg track! Add two rules: jump over hurdles and duck under drones.',
       hints: [
         'Two things are on this track. What are they?',
@@ -89,6 +92,7 @@
     {
       id: 4,
       title: 'Gold Coin Super-Hop',
+      mission: ['⭐', 'Super hop to grab gold coins'],
       desc: 'Gold coins float high above the track! Add "When gold coin ahead → Super hop" as well as your hurdle jump.',
       hints: [
         'The gold coins float up high. How can the runner reach them?',
@@ -108,6 +112,7 @@
     {
       id: 5,
       title: 'Turbo Pad Streak',
+      mission: ['⚡', 'Dash over every turbo pad'],
       desc: 'Dash over every glowing turbo pad to zoom ahead, and jump the hurdles!',
       hints: [
         'What glows on this track? What else is there?',
@@ -127,6 +132,7 @@
     {
       id: 6,
       title: 'Bridge Gaps & Hurdles',
+      mission: ['🌉', 'Super hop over the gaps'],
       desc: 'Wide gaps in the road need a Super hop! Super hop over gaps and jump over hurdles.',
       hints: [
         'Gaps in the road are wide. Can a small jump cross them?',
@@ -146,6 +152,7 @@
     {
       id: 7,
       title: 'Fix It: Mixed-Up Rules',
+      mission: ['🔧', 'Swap the mixed-up moves'],
       desc: 'Uh-oh! Thinka Runner ducks at hurdles and jumps at drones! Swap the two moves to fix it.',
       hints: [
         'Watch the runner. What happens at a hurdle?',
@@ -169,6 +176,7 @@
     {
       id: 8,
       title: 'Double-Hurdle Combo',
+      mission: ['🏃', 'Double jump 2 hurdles in a row'],
       desc: 'Watch out for 2 hurdles in a row! Add "2 hurdles in a row → Double jump" and your normal hurdle jump.',
       hints: [
         'Two hurdles come close together. Is one jump enough?',
@@ -188,6 +196,7 @@
     {
       id: 9,
       title: 'Sparkle on Every 4th Beat',
+      mission: ['✨', 'Sparkle on every 4th beat'],
       desc: 'Count 1, 2, 3, SPARKLE! Add "Every 4th beat → Sparkle", and handle the hurdles and gold coins too.',
       hints: [
         'Count 1, 2, 3, 4. What happens on beat 4?',
@@ -208,6 +217,7 @@
     {
       id: 10,
       title: 'City Mix Track',
+      mission: ['🏔️', 'Clear all four things on the track'],
       desc: 'Four things on one Table Mountain track: hurdles, drones, gaps and gold coins!',
       hints: [
         'What 4 things are on this track?',
@@ -229,6 +239,7 @@
     {
       id: 11,
       title: 'Medium Speed Run',
+      mission: ['🎚️', 'Run at medium speed and clear all'],
       desc: 'Set your running speed to medium (groove), then clear hurdles, low drones, turbo pads and double hurdles!',
       hints: [
         'How fast should the runner go? What is on the track?',
@@ -251,6 +262,7 @@
     {
       id: 12,
       title: 'Championship Sunset Sprint',
+      mission: ['🏆', 'Win the fast sunset sprint'],
       desc: 'Fast speed, a sparkle every 4th beat, and the whole sunset track! Try to use 8 blocks or fewer for 3 stars!',
       hints: [
         'Which speed does this sprint need? Which beat sparkles?',
@@ -700,6 +712,7 @@
     if ($('rrNextBtn')) $('rrNextBtn').hidden = true;
     if ($('rrLevelTitle')) $('rrLevelTitle').textContent = 'Course ' + lv.id + ' · ' + lv.title;
     if ($('rrLevelDesc')) $('rrLevelDesc').textContent = lv.desc;
+    if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#rrPanel', desc: '#rrLevelDesc', id: 'rhythmrunner'});
     if ($('rrPar')) $('rrPar').textContent = 'Target: ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
     updatePaletteForLevel(lv.id);
     renderLevels();
@@ -988,6 +1001,16 @@
       root.ThinkaTutorial.hintButton({button: '#rrHintBtn', glowFor: chip,
         level: function() { return LEVELS[state.levelIdx].id; },
         hints: function() { return LEVELS[state.levelIdx].hints; }});
+    }
+    // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
+    if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
+      root.ThinkaTutorial.helpButton({near: '#rrHintBtn',
+        level: function() { return LEVELS[state.levelIdx].id; },
+        howTo: {title: 'How to play Rhythm Runner', steps: [
+          {icon: '👆', text: 'Tap a block to add a “when … do” rule.'},
+          {icon: '🏃', text: 'Thinka Runner checks the rules at every step.'},
+          {icon: '▶️', text: 'Press Run Track and watch the run!'}
+        ]}});
     }
   }
 

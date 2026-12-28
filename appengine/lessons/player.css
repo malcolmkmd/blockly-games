@@ -23,7 +23,7 @@
   padding: 10px 16px;
   background: var(--paper-1);
   color: var(--ink);
-  border-bottom: var(--stroke, 2.5px) solid var(--ink);
+  border-bottom: var(--stroke, 2.5px) solid var(--edge);
 }
 
 .xp-back,
@@ -32,7 +32,7 @@
   font-family: var(--f-display);
   font-weight: 800;
   text-decoration: none;
-  border: var(--stroke, 2.5px) solid var(--ink);
+  border: var(--stroke, 2.5px) solid var(--edge);
   border-radius: 999px;
   min-height: 48px;
   padding: 0 18px;
@@ -40,14 +40,14 @@
   color: var(--ink);
   font-size: 1.05rem;
   cursor: pointer;
-  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
+  box-shadow: 0 var(--lift, 4px) 0 var(--edge-lip);
 }
 
 .xp-help {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #fff7ed;
+  background: var(--sun-tint);
 }
 
 .xp-help-hand {
@@ -56,8 +56,8 @@
 }
 
 .xp-help.is-on {
-  background: #FF4500;
-  color: #fff;
+  background: var(--go-fill);
+  color: var(--on-go, #fff);
 }
 
 .xp-dots {
@@ -71,7 +71,7 @@
   font-family: var(--f-text);
   font-weight: 700;
   min-height: 40px;
-  border: var(--stroke, 2.5px) solid var(--ink);
+  border: var(--stroke, 2.5px) solid var(--edge);
   border-radius: 999px;
   background: var(--paper-1);
   color: var(--ink);
@@ -82,28 +82,28 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #334155;
+  background: var(--ink-3);
 }
 
 .xp-dot.is-now {
-  background: #FF4500;
+  background: var(--go);
   transform: scale(1.25);
 }
 
 .xp-dot.is-done {
-  background: #4ADE80;
+  background: var(--fyn);
 }
 
 .xp-caption {
   margin: 10px 16px 0;
   text-align: center;
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  font-family: var(--f-display);
   font-size: 1.7rem;
   min-height: 1.3em;
 }
 
 .xp-page[data-band="senior"] .xp-caption {
-  font-family: "Thinka Nunito", "Nunito", sans-serif;
+  font-family: var(--f-text);
   font-size: 1.2rem;
   font-weight: 700;
   max-width: 42rem;
@@ -128,13 +128,13 @@
   background: #fff;
   border-radius: 16px;
   padding: 8px 14px;
-  box-shadow: 0 4px 0 #d7dee7;
+  box-shadow: 0 4px 0 var(--lip);
 }
 
 .xp-term strong {
   display: block;
-  color: #FF4500;
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  color: var(--ember-deep);
+  font-family: var(--f-display);
   font-size: 1.15rem;
 }
 
@@ -276,7 +276,7 @@
 .xp-next:focus-visible,
 .xp-replay:focus-visible,
 .xp-help:focus-visible {
-  outline: 4px solid #FF4500;
+  outline: 4px solid var(--sun);
   outline-offset: 3px;
 }
 
@@ -312,12 +312,12 @@
 .xp-choice,
 .xp-run,
 .xp-next {
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  font-family: var(--f-display);
   border: 0;
   border-radius: 22px;
   cursor: pointer;
-  background: #fff;
-  box-shadow: 0 5px 0 #cbd5e1;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--lip);
 }
 
 .xp-slot,
@@ -346,7 +346,8 @@
 }
 
 .xp-arrow {
-  background: #FF4500;
+  background: var(--go-fill);
+  box-shadow: 0 5px 0 var(--go-lip);
   color: #fff;
   touch-action: none;
 }
@@ -355,10 +356,11 @@
   transform: scale(0.94);
 }
 
+/* The seeded bug wiggles in jacaranda violet: mistakes are never red. */
 .xp-slot.is-bug {
   animation: xp-wiggle 0.8s ease-in-out infinite;
-  box-shadow: 0 5px 0 #b91c1c;
-  background: #fee2e2;
+  box-shadow: 0 5px 0 var(--jac);
+  background: var(--jac-tint);
 }
 
 .xp-slot.is-fixed {
@@ -391,8 +393,10 @@
 
 .xp-run,
 .xp-next {
-  background: #FF4500;
-  color: #fff;
+  background: var(--go-fill);
+  box-shadow: var(--shadow-go);
+  color: var(--on-go, #fff);
+  text-shadow: var(--text-shadow-btn);
   min-width: 120px;
   min-height: 72px;
   font-size: 1.8rem;
@@ -416,7 +420,7 @@
   bottom: 24px;
   margin: 0;
   min-height: 1.2em;
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  font-family: var(--f-display);
   font-size: 1.6rem;
   color: var(--jac-deep);
 }
@@ -548,4 +552,42 @@
   z-index: 95;
   pointer-events: none;
   box-shadow: 0 3px 0 rgba(36, 28, 53, 0.25);
+}
+
+/* Themed (Bright Toybox) lesson top bar: a floating toy shelf. */
+/* The 6px gap above the shelf is body padding, not a top margin on the bar:
+   a top margin collapses out through the body and pushes the page down to
+   774px. Padding keeps the lesson body a flex column where it is one
+   (Phaser stage) and keeps 1366x768 screens at 768px. */
+html[data-theme] body.xp-page {
+  box-sizing: border-box;
+  padding-top: 6px;
+}
+
+html[data-theme] .xp-bar {
+  margin: 0 10px;
+  padding: 6px 14px;
+  border-bottom: 0;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow-btn);
+}
+
+html[data-theme] .xp-back,
+html[data-theme] .xp-replay,
+html[data-theme] .xp-help {
+  border-color: transparent;
+  background: var(--paper-2);
+  box-shadow: 0 4px 0 var(--lip);
+}
+
+html[data-theme] .xp-help.is-on {
+  background: var(--go-fill);
+  box-shadow: 0 4px 0 var(--go-lip);
+}
+
+html[data-theme] .xp-band select {
+  border-color: transparent;
+  background: var(--paper-2);
+  box-shadow: 0 3px 0 var(--lip);
 }

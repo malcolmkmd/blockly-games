@@ -9,9 +9,9 @@
 .wd-side,
 .wd-play {
   background: var(--paper-1);
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 16px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--edge-lip);
   padding: 12px;
 }
 
@@ -69,10 +69,10 @@
 .xp-run {
   min-width: 88px;
   min-height: 72px;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 14px;
   background: var(--paper-1);
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--edge-lip);
   font: inherit;
   font-weight: 800;
   cursor: pointer;
@@ -102,9 +102,9 @@
   aspect-ratio: 1.4;
   padding: 10px;
   background: var(--ochre, #C9772B);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 18px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--edge-lip);
   position: relative;
 }
 
@@ -113,7 +113,7 @@
 .xp-cell {
   background: #F3D7B0;
   border-radius: 12px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
 }
 
 .xp-cell.is-wall { background: #6B5344; }
@@ -144,7 +144,7 @@
 
 .wd-lamp {
   width: 36px;
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 18px 18px 8px 8px;
   background: var(--paper-3);
 }

@@ -705,7 +705,7 @@ test('Arcade is a first-class game on the Games page and the build', () => {
   const index = read('appengine/games.html');
   assert.match(index, /id="card-arcade"/);
   assert.match(index, /arcade\.html/);
-  assert.match(index, /index\/art\/arcade\.svg/);
+  assert.match(index, /games\/art\/arcade\.svg/);  // Cycle 3: Bright Toybox banners
   assert.match(index, /id="progress-arcade"/);
   assert.match(index, /id="stars-arcade"/);
 

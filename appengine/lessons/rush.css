@@ -48,9 +48,9 @@ body.is-rush,
   gap: 8px;
   padding: 14px 16px 16px;
   background: var(--paper-1);
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 16px;
-  box-shadow: 0 5px 0 var(--ink), 0 0 0 5px var(--sun);
+  box-shadow: 0 5px 0 var(--edge-lip), 0 0 0 5px var(--sun);
 }
 
 .rs-dashpop-art {
@@ -74,7 +74,7 @@ body.is-rush,
   width: 14px;
   height: 14px;
   flex: none;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 50%;
   background: var(--paper-3);
 }
@@ -124,9 +124,9 @@ body.is-rush,
   place-items: center;
   padding: 12px 22px;
   background: var(--paper-1);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 16px;
-  box-shadow: 0 5px 0 var(--ink), inset 0 0 0 8px var(--paper-1), inset 0 0 0 10px var(--sun-tint);
+  box-shadow: 0 5px 0 var(--edge-lip), inset 0 0 0 8px var(--paper-1), inset 0 0 0 10px var(--sun-tint);
 }
 
 .rs-passage.is-shake,
@@ -197,9 +197,9 @@ body.is-rush,
   font: inherit;
   color: var(--ink);
   background: var(--paper-1);
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 18px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--edge-lip);
   cursor: pointer;
   transition: transform var(--t-tap), box-shadow var(--t-tap), background var(--t-quick);
 }
@@ -213,7 +213,7 @@ body.is-rush,
 .rs-typist-stats i { font-style: normal; }
 .rs-typist-stats i:last-child { color: var(--jac-deep); font-weight: 700; }
 .rs-typist-net { min-height: 26px; font: 700 18px/1.3 var(--f-display); }
-.rs-typist.is-win { background: var(--fyn-tint); box-shadow: 0 4px 0 var(--ink), 0 0 0 4px var(--fyn); }
+.rs-typist.is-win { background: var(--fyn-tint); box-shadow: 0 4px 0 var(--edge-lip), 0 0 0 4px var(--fyn); }
 .rs-typist.is-lose { background: var(--jac-tint); }
 .rs-typist.is-picked { transform: translateY(-4px); }
 
@@ -247,9 +247,9 @@ body.is-rush,
   place-items: center;
   padding: 40px 20px 18px;
   background: var(--night-1);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 16px;
-  box-shadow: 0 5px 0 var(--ink);
+  box-shadow: 0 5px 0 var(--edge-lip);
 }
 
 .rs-track-line {
@@ -257,7 +257,7 @@ body.is-rush,
   white-space: pre;
   padding: 12px 18px;
   background: var(--paper-1);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 14px;
 }
 
@@ -339,7 +339,7 @@ body.is-rush,
   text-transform: uppercase;
   color: var(--ink);
   background: var(--sun);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 6px;
   padding: 2px 6px;
   margin-right: 4px;
@@ -361,7 +361,7 @@ body.is-rush,
     linear-gradient(rgba(63, 169, 245, .18) 1px, transparent 1px),
     linear-gradient(90deg, rgba(63, 169, 245, .18) 1px, transparent 1px);
   background-size: 12px 12px;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 10px;
   box-shadow: inset 0 0 0 4px #EAF5FE, inset 0 0 0 5.5px var(--sky);
   overflow: hidden;
@@ -457,7 +457,7 @@ body.is-rush,
   margin-left: auto;
   padding: 2px 8px;
   font: 700 11px/1.4 var(--f-mono);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 999px;
   background: var(--paper-1);
 }
@@ -471,15 +471,15 @@ body.is-rush,
   gap: 12px;
   padding: 10px;
   background: var(--night-1);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 16px;
-  box-shadow: 0 5px 0 var(--ink);
+  box-shadow: 0 5px 0 var(--edge-lip);
 }
 
 .rs-console-screen {
   width: 320px;
   aspect-ratio: 240 / 136;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 6px;
   overflow: hidden;
   background: #0E0B18;
@@ -536,15 +536,15 @@ body.is-rush,
   font: inherit;
   color: var(--ink);
   background: var(--paper-0);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--edge-lip);
   cursor: pointer;
 }
 
 .rs-starter b { font: 800 15px/1.1 var(--f-display); }
 .rs-starter span { font-size: 12.5px; line-height: 1.3; color: var(--ink-2); }
-.rs-starter.is-on { background: var(--ember-tint); box-shadow: 0 3px 0 var(--ink), 0 0 0 3px var(--ember); }
+.rs-starter.is-on { background: var(--ember-tint); box-shadow: 0 3px 0 var(--edge-lip), 0 0 0 3px var(--ember); }
 .rs-starter--own { border-style: dashed; }
 
 .rs-storycard {
@@ -559,15 +559,15 @@ body.is-rush,
   max-width: 540px;
   padding: 10px;
   background: var(--night-1);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 18px;
-  box-shadow: 0 5px 0 var(--ink);
+  box-shadow: 0 5px 0 var(--edge-lip);
 }
 
 .rs-op {
   position: relative;
   aspect-ratio: 240 / 136;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 8px;
   overflow: hidden;
   background: var(--op-ground);
@@ -675,7 +675,7 @@ body.is-rush,
   text-transform: uppercase;
   color: var(--ink);
   background: var(--sun-tint);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 6px;
   padding: 2px 6px;
   margin-right: 4px;
@@ -697,7 +697,7 @@ body.is-rush,
   letter-spacing: 0;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 12px;
 }
 
@@ -760,13 +760,13 @@ body.is-rush,
   width: 44px;
   height: 44px;
   background: var(--sw);
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 12px;
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--edge-lip);
   cursor: pointer;
 }
 
-.rs-swatch.is-on { box-shadow: 0 3px 0 var(--ink), 0 0 0 3px var(--paper-1), 0 0 0 6px var(--ember); }
+.rs-swatch.is-on { box-shadow: 0 3px 0 var(--edge-lip), 0 0 0 3px var(--paper-1), 0 0 0 6px var(--ember); }
 
 .rs-seg {
   display: flex;
@@ -783,14 +783,14 @@ body.is-rush,
   font: 700 14px/1.1 var(--f-text);
   color: var(--ink);
   background: var(--paper-0);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 10px;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 2px 0 var(--edge-lip);
   cursor: pointer;
   text-align: left;
 }
 
-.rs-segbtn.is-on { background: var(--ember-tint); box-shadow: 0 2px 0 var(--ink), inset 0 0 0 2px var(--ember); }
+.rs-segbtn.is-on { background: var(--ember-tint); box-shadow: 0 2px 0 var(--edge-lip), inset 0 0 0 2px var(--ember); }
 .rs-segbtn:active,
 .rs-swatch:active,
 .rs-starter:active,
@@ -821,14 +821,14 @@ body.is-rush,
   gap: 8px;
   padding: 8px;
   background: var(--paper-1);
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 16px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--edge-lip);
 }
 
 .rs-pack.is-on {
   background: var(--pk-t);
-  box-shadow: 0 4px 0 var(--ink), 0 0 0 4px var(--ember);
+  box-shadow: 0 4px 0 var(--edge-lip), 0 0 0 4px var(--ember);
 }
 
 .rs-pack-pick {
@@ -864,7 +864,7 @@ body.is-rush,
   letter-spacing: .08em;
   text-transform: uppercase;
   background: var(--ember);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 999px;
 }
 
@@ -886,9 +886,9 @@ body.is-rush,
   font: inherit;
   color: var(--ink);
   background: var(--paper-0);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 10px;
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--edge-lip);
   cursor: pointer;
 }
 
@@ -899,9 +899,9 @@ body.is-rush,
 .rs-play.is-playing { animation: rs-ping 480ms var(--ease-out); background: var(--sun-tint); }
 
 @keyframes rs-ping {
-  0% { box-shadow: 0 3px 0 var(--ink), 0 0 0 0 var(--pk); }
-  60% { box-shadow: 0 3px 0 var(--ink), 0 0 0 6px var(--pk); }
-  100% { box-shadow: 0 3px 0 var(--ink), 0 0 0 0 var(--pk); }
+  0% { box-shadow: 0 3px 0 var(--edge-lip), 0 0 0 0 var(--pk); }
+  60% { box-shadow: 0 3px 0 var(--edge-lip), 0 0 0 6px var(--pk); }
+  100% { box-shadow: 0 3px 0 var(--edge-lip), 0 0 0 0 var(--pk); }
 }
 
 .rs-mysounds { gap: 8px; }
@@ -938,7 +938,7 @@ body.is-rush,
   padding: 2px 7px 2px 9px;
   font-weight: 700;
   font-size: 12px;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 999px;
   background: var(--paper-1);
   box-shadow: inset 4px 0 0 var(--pk);
@@ -960,9 +960,9 @@ body.is-rush,
   height: 28px;
   font-size: 12px;
   background: var(--ember);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 8px;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 2px 0 var(--edge-lip);
   cursor: pointer;
 }
 
@@ -1001,9 +1001,9 @@ body.is-rush,
   padding: 0;
   font: 800 18px/1 var(--f-display);
   background: var(--paper-1);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 8px;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 2px 0 var(--edge-lip);
   cursor: pointer;
 }
 
@@ -1035,7 +1035,7 @@ body.is-rush,
 }
 
 .rs-tasklist .kl-num { width: 20px; height: 20px; font-size: 11px; }
-.rs-tasklist li.is-now { border-color: var(--ink); background: var(--ember-tint); color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.rs-tasklist li.is-now { border-color: var(--ink); background: var(--ember-tint); color: var(--ink); box-shadow: 0 2px 0 var(--edge-lip); }
 .rs-tasklist li.is-done { border-color: var(--fyn); background: var(--fyn-tint); color: var(--ink); }
 .rs-tasklist li em { margin-left: auto; font-style: normal; color: var(--fyn); font-weight: 800; }
 .rs-taskline { font-size: 15px; margin: 0; }
@@ -1051,7 +1051,7 @@ body.is-rush,
 .rs-fncard {
   padding: 10px 12px;
   background: var(--fyn-tint);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
 }
 
@@ -1089,7 +1089,7 @@ body.is-rush,
   font: 700 13px/1.2 var(--f-mono);
   text-align: center;
   background: var(--paper-1);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 6px;
 }
 
@@ -1102,7 +1102,7 @@ body.is-rush,
   font: 700 14px/1.2 var(--f-mono);
   color: var(--ink);
   background: var(--paper-1);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 6px;
 }
 
@@ -1114,7 +1114,7 @@ body.is-rush,
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--edge);
 }
 
 .rs-tool {
@@ -1125,9 +1125,9 @@ body.is-rush,
   font: 700 13px/1 var(--f-text);
   color: var(--ink);
   background: var(--paper-0);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 8px;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 2px 0 var(--edge-lip);
   cursor: pointer;
 }
 

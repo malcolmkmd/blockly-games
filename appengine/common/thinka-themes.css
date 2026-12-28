@@ -1,0 +1,559 @@
+/**
+ * Thinka themes: one attribute picks the look of every student screen.
+ *
+ *   <html data-theme="toybox">   Bright Toybox: students' default look
+ *   (no data-theme)              Signal & Paper: Teacher Dashboard, teacher tools
+ *
+ * How it works
+ *   1. thinka-tokens.css keeps the Signal & Paper values on :root, plus the
+ *      "role" tokens components read (--canvas, --line, --lip, --go-fill,
+ *      --shadow-go, --play-fill, --oops ...).
+ *   2. A theme block below re-points the palette AND the roles for
+ *      html[data-theme="<name>"]. It is more specific than :root, so it wins
+ *      without !important and without touching any component file.
+ *   3. "Tactile kit" (end of this file) adds the few shape details tokens
+ *      cannot carry (button gloss, wordmark bot) for any themed page.
+ *
+ * Adding next year's theme
+ *   Copy the toybox block as html[data-theme="<new>"], change the values,
+ *   then change data-theme on the student pages
+ *   (grep -l 'data-theme="toybox"' appengine/*.html). Nothing else moves.
+ *
+ * Offline: no web fonts and no network URLs. Rounded system faces first
+ * (SF Pro Rounded / Arial Rounded MT Bold), then the bundled Nunito.
+ * Mistakes are violet (--oops), never red; coral is only for buttons.
+ */
+
+/* ===================================================================
+ * Bright Toybox (Direction 1)
+ * =================================================================== */
+html[data-theme="toybox"] {
+  /* Palette (mockup tokens, prefixed so they never clash with --sky/--sun). */
+  --toy-cream: #FFF8E8;
+  --toy-butter: #FFEFC6;
+  --toy-sky: #FFE2A3;
+  --toy-card: #FFFDF8;
+  --toy-card-lip: #F0D3A0;
+  --toy-card-line: #F6E6C8;
+  --toy-ink: #3E2549;
+  --toy-ink-soft: #80657F;
+  --toy-ink-faint: #B49FAF;
+  --toy-coral: #FF6F5C;
+  --toy-coral-hi: #FF8F78;
+  --toy-coral-lip: #D24A3B;
+  --toy-teal: #1DB7A6;
+  --toy-teal-hi: #3FD3C0;
+  --toy-teal-lip: #138A7E;
+  --toy-sun: #FFC83D;
+  --toy-sun-hi: #FFDA6E;
+  --toy-sun-lip: #E2A21A;
+  --toy-berry: #C5467E;
+  --toy-berry-hi: #DC659A;
+  --toy-berry-lip: #97305E;
+  --toy-plum: #4B2C60;
+  --toy-plum-lip: #2E1940;
+  --toy-amber-bg: #FFEDBE;
+  --toy-amber-line: #F4C451;
+  --toy-amber-ink: #83520A;
+  --toy-violet: #8B6CF6;      /* mistakes: the same jacaranda as Signal & Paper */
+  --toy-violet-bg: #F1EBFF;
+  --toy-violet-line: #C9B5F7;
+
+  /* Signal & Paper names, re-pointed so older components follow along. */
+  --paper-0: var(--toy-cream);
+  --paper-1: var(--toy-card);
+  --paper-2: var(--toy-butter);
+  --paper-3: #F1DDB6;
+  --ink: var(--toy-ink);
+  --ink-2: var(--toy-ink-soft);
+  --ink-3: var(--toy-ink-faint);
+  --ember: var(--toy-coral);
+  --ember-deep: var(--toy-coral-lip);
+  --ember-tint: #FFE3DA;
+  --ember-belly: var(--toy-coral-hi);
+  --sky: #45B3E6;
+  --sky-tint: #DCF1FA;
+  --sky-deep: #2A86B6;
+  /* --jac (mistakes, violet) and --fyn (done, green) keep their values. */
+  --jac-tint: var(--toy-violet-bg);
+  --sun: var(--toy-sun);
+  --sun-tint: #FFF1C9;
+  --pro: var(--toy-berry-hi);
+  --pro-tint: #F8DCE8;
+  --tide: var(--toy-teal);
+  --tide-tint: #D5F3EE;
+  --tide-deep: var(--toy-teal-lip);
+  --night-0: var(--toy-plum-lip);
+  --night-1: var(--toy-plum);
+  --night-2: #5E3B78;
+  --firefly: var(--toy-sun-hi);
+  --w-bg: var(--toy-cream);
+
+  --f-display: "SF Pro Rounded", ui-rounded, "Arial Rounded MT Bold", "Thinka Nunito", "Nunito", "Segoe UI", system-ui, sans-serif;
+  --f-text: "SF Pro Rounded", ui-rounded, "Thinka Nunito", "Nunito", "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif;
+  --dots: radial-gradient(#F3DCAE 1.4px, transparent 1.6px) 0 0 / 22px 22px;
+
+  /* Roles. */
+  --canvas:
+    radial-gradient(ellipse 520px 300px at 80% 0%, rgba(255, 246, 201, 0.95), rgba(255, 231, 160, 0)),
+    linear-gradient(180deg, #FFDC96 0%, #FFEBC0 26%, #FFF5DE 62%, #FFF9EC 100%);
+  --card: var(--toy-card);
+  --line: var(--toy-card-line);
+  --line-soft: #F1DDB6;
+  --lip: var(--toy-card-lip);
+  --edge: #EBD2A4;
+  --edge-lip: #E2C38C;
+  --shadow-card: 0 6px 0 var(--toy-card-lip), 0 14px 24px rgba(170, 104, 30, 0.14);
+  --shadow-card-lg: 0 8px 0 var(--toy-card-lip), 0 18px 30px rgba(170, 104, 30, 0.16);
+  --shadow-btn: 0 4px 0 var(--toy-card-lip), 0 8px 14px rgba(170, 104, 30, 0.12);
+  --shadow-press: 0 1px 0 var(--toy-card-lip);
+  --go: var(--toy-coral);
+  --go-fill: linear-gradient(180deg, var(--toy-coral-hi), var(--toy-coral));
+  --go-line: transparent;
+  --on-go: #FFFFFF;
+  --go-lip: var(--toy-coral-lip);
+  --shadow-go: 0 5px 0 var(--toy-coral-lip), 0 10px 16px rgba(210, 74, 59, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  --play: var(--toy-teal);
+  --play-fill: linear-gradient(180deg, var(--toy-teal-hi), var(--toy-teal));
+  --play-line: transparent;
+  --on-play: #FFFFFF;
+  --play-lip: var(--toy-teal-lip);
+  --shadow-play: 0 5px 0 var(--toy-teal-lip), 0 10px 16px rgba(19, 138, 126, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  --sun-fill: linear-gradient(180deg, var(--toy-sun-hi), var(--toy-sun));
+  --shadow-sun: 0 4px 0 var(--toy-sun-lip), 0 8px 14px rgba(226, 162, 26, 0.24), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  --chip-on: var(--toy-plum);
+  --on-chip-on: #FFFFFF;
+  --shadow-chip-on: 0 4px 0 var(--toy-plum-lip);
+  --hint-bg: var(--toy-amber-bg);
+  --hint-line: var(--toy-amber-line);
+  --hint-ink: var(--toy-amber-ink);
+  --oops: var(--toy-violet);
+  --oops-bg: var(--toy-violet-bg);
+  --oops-ink: #4A2F86;
+  --oops-line: var(--toy-violet);
+  --win-bg: #DDF6F1;
+  --win-line: var(--toy-teal);
+  --coach-bg: linear-gradient(180deg, #FFF5DC, #FFEFCB);
+  --coach-line: #F7DFA9;
+  --coach-lip: var(--toy-card-lip);
+  --text-shadow-btn: 0 1px 0 rgba(120, 40, 30, 0.22);
+  --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+
+  /* Thinka Bot colours (common/thinka-bot.js reads these). */
+  --bot-head: #FFF6E6;
+  --bot-head-line: #E8C79C;
+  --bot-screen: #1D4A53;
+  --bot-face: #8AF3E3;
+  --bot-body: var(--toy-coral);
+  --bot-body-lip: #D9493A;
+  --bot-ear: var(--toy-teal);
+  --bot-foot: var(--toy-berry);
+  --bot-hand: var(--toy-sun);
+  --bot-cheek: #FF8D7B;
+
+  /* Unified code blocks (common/thinka-blocks.css). */
+  --tb-ink: var(--toy-ink);
+  --tb-paper: var(--toy-cream);
+  --tb-move: var(--toy-teal);
+  --tb-turn: var(--toy-berry);
+  --tb-action: #22A66B;
+  --tb-loop: var(--toy-violet);
+  --tb-logic: #2C8FB5;
+  --tb-event: var(--toy-coral);
+  --tb-value: var(--toy-sun);
+
+  color-scheme: light;
+}
+
+html[data-theme="toybox"] .tb-cat--move {
+  --tb-fg: #FFFFFF;
+}
+
+/* Band sizes: Bright Toybox is rounder and a little puffier. */
+html[data-theme="toybox"] body {
+  --r-card: 24px;
+  --r-chip: 14px;
+  --lift: 5px;
+}
+
+html[data-theme="toybox"] body[data-band="senior"] {
+  --r-card: 20px;
+  --r-chip: 12px;
+  --lift: 4px;
+}
+
+html[data-theme="toybox"] body[data-world="workshop"] {
+  --w-bg: var(--toy-cream);
+  --w-1: var(--toy-coral);
+  --w-2: var(--toy-teal);
+  --w-3: var(--toy-sun);
+  --w-ground: var(--toy-butter);
+}
+
+/* ===================================================================
+ * Tactile kit: shape details shared by every themed (student) page.
+ * Reads only tokens, so a new theme gets it for free.
+ * =================================================================== */
+html[data-theme] body {
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-theme] body.tk-paper,
+html[data-theme] body.thinka-hub,
+html[data-theme] body.lesson-page,
+html[data-theme] body.xp-page {
+  background: var(--canvas);
+  background-attachment: fixed;
+}
+
+/* Signal & Paper kit pieces, softened: no ink outline, a warm lip. */
+html[data-theme] .tk-card {
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+}
+
+html[data-theme] .tk-btn {
+  border-color: var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow-btn);
+  font-weight: 800;
+}
+
+html[data-theme] .tk-btn:active,
+html[data-theme] .tk-btn.is-pressed {
+  transform: translateY(4px);
+  box-shadow: var(--shadow-press);
+}
+
+html[data-theme] .tk-btn--go {
+  position: relative;
+  border-color: var(--go-line);
+  background: var(--go-fill);
+  box-shadow: var(--shadow-go);
+  color: var(--on-go);
+  text-shadow: var(--text-shadow-btn);
+}
+
+html[data-theme] .tk-btn--go:active {
+  box-shadow: 0 1px 0 var(--ember-deep);
+}
+
+html[data-theme] .tk-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-theme] .tk-chip,
+html[data-theme] .tk-pill {
+  border-color: var(--line);
+  box-shadow: 0 3px 0 var(--lip);
+}
+
+/* Wordmark: a tiny toy bot sits before "thinka." */
+html[data-theme] .tk-wordmark,
+html[data-theme] .lesson-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  font-family: var(--f-display);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme] .tk-wordmark::before,
+html[data-theme] .lesson-logo::before {
+  content: '';
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 8V3' stroke='%235B3A70' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='3.4' r='3' fill='%23FFC83D'/%3E%3Crect x='2' y='8' width='36' height='28' rx='13' fill='%23D24A3B'/%3E%3Crect x='2' y='7' width='36' height='27' rx='13' fill='%23FF7A66'/%3E%3Crect x='7' y='12' width='26' height='17' rx='8' fill='%231D4A53'/%3E%3Ccircle cx='15' cy='20.5' r='3' fill='%238AF3E3'/%3E%3Ccircle cx='25' cy='20.5' r='3' fill='%238AF3E3'/%3E%3Crect x='6' y='9' width='12' height='3' rx='1.5' fill='%23fff' opacity='.4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Focus ring: sunny, never red. */
+html[data-theme] :focus-visible {
+  outline-color: var(--toy-sun-lip, var(--sun));
+}
+
+/* ===================================================================
+ * Shared game chrome: the Blockly header and the Wave 3-4 game shells
+ * (Farm Bot, Code Breaker, Laser Vault, Rhythm Runner, Robo-Soccer,
+ * Pixel Pet Lab, Traffic Boss, Bot Factory, Beat Lab, Movie 2.0) share
+ * one top bar, panel and button language.
+ * =================================================================== */
+html[data-theme] body:has(> .fb-shell, > .cb-shell, > .lv-shell, > .rr-shell, > .rs-shell,
+    > .pp-shell, > .tb-shell, > .bf-shell, > .bl-shell, > .mv-shell) {
+  background: var(--canvas) !important;
+  color: var(--ink) !important;
+  font-family: var(--f-text) !important;
+}
+
+html[data-theme] :is(.fb-header, .cb-header, .lv-header, .rr-header, .rs-header,
+    .pp-header, .tb-header, .bf-header, .bl-header, .mv-header) {
+  margin: 8px 12px 0;
+  border: 0 !important;
+  border-radius: 22px;
+  background: var(--card) !important;
+  box-shadow: var(--shadow-btn);
+}
+
+html[data-theme] :is(.fb-back, .cb-back, .lv-back, .rr-back, .rs-back,
+    .pp-back, .tb-back, .bf-back, .bl-back, .mv-back) {
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  background: var(--paper-2) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 3px 0 var(--lip) !important;
+  font-family: var(--f-text);
+  font-weight: 800 !important;
+  font-size: 14px !important;
+}
+
+html[data-theme] :is(.fb-title, .cb-title, .lv-title, .rr-title, .rs-title,
+    .pp-title, .tb-title, .bf-title, .bl-title, .mv-title) {
+  font-family: var(--f-display) !important;
+  font-weight: 900 !important;
+  color: var(--ink) !important;
+  letter-spacing: -0.01em;
+}
+
+html[data-theme] :is(.fb-badge, .cb-badge, .lv-badge, .rr-badge, .rs-badge,
+    .pp-badge, .tb-badge, .bf-badge, .bl-badge, .mv-badge) {
+  border: 0 !important;
+  background: var(--tide-tint) !important;
+  color: var(--tide-deep) !important;
+}
+
+html[data-theme] :is(.fb-dot, .cb-dot, .lv-dot, .rr-dot, .rs-dot,
+    .pp-dot, .tb-dot, .bf-dot, .bl-dot, .mv-dot) {
+  border: 0 !important;
+  background: var(--paper-2) !important;
+  color: var(--ink-2) !important;
+  box-shadow: 0 3px 0 var(--lip) !important;
+}
+
+html[data-theme] :is(.fb-dot, .cb-dot, .lv-dot, .rr-dot, .rs-dot,
+    .pp-dot, .tb-dot, .bf-dot, .bl-dot, .mv-dot).done {
+  background: var(--tide-tint) !important;
+  color: var(--tide-deep) !important;
+  box-shadow: 0 3px 0 #A6E3DA !important;
+}
+
+html[data-theme] :is(.fb-dot, .cb-dot, .lv-dot, .rr-dot, .rs-dot,
+    .pp-dot, .tb-dot, .bf-dot, .bl-dot, .mv-dot).active {
+  background: var(--chip-on) !important;
+  color: var(--on-chip-on) !important;
+  box-shadow: var(--shadow-chip-on) !important;
+}
+
+html[data-theme] :is(.fb-panel, .cb-panel, .lv-panel, .rr-panel, .rs-panel,
+    .pp-panel, .tb-panel, .bf-panel, .bl-panel, .mv-panel) {
+  border: 0 !important;
+  border-radius: 26px !important;
+  background: var(--card) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+html[data-theme] :is(.fb-stage-wrap, .cb-stage-wrap, .lv-stage-wrap, .rr-stage-wrap, .rs-stage-wrap,
+    .pp-stage-wrap, .tb-stage-wrap, .bf-stage-wrap, .bl-stage-wrap, .mv-stage-wrap) {
+  border-color: var(--line) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+html[data-theme] :is(.fb-goal, .cb-goal, .lv-goal, .rr-goal, .rs-goal,
+    .pp-goal, .tb-goal, .bf-goal, .bl-goal, .mv-goal) {
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--paper-0) !important;
+  box-shadow: inset 0 0 0 2px var(--line) !important;
+}
+
+html[data-theme] :is(.fb-workspace, .cb-workspace, .lv-workspace, .rr-workspace, .rs-workspace,
+    .pp-workspace, .tb-workspace, .bf-workspace, .bl-workspace, .mv-workspace) {
+  border: 2px dashed var(--line-soft) !important;
+  border-radius: 18px !important;
+  background-color: #FFF6E2 !important;
+  background-image: radial-gradient(#F1D9A9 1.3px, transparent 1.5px) !important;
+  background-size: 16px 16px !important;
+}
+
+html[data-theme] :is(.fb-btn, .cb-btn, .lv-btn, .rr-btn, .rs-btn,
+    .pp-btn, .tb-btn, .bf-btn, .bl-btn, .mv-btn):not(.tt-run) {
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--card);
+  box-shadow: var(--shadow-btn) !important;
+  color: var(--ink);
+  font-weight: 800 !important;
+}
+
+html[data-theme] :is(.fb-btn, .cb-btn, .lv-btn, .rr-btn, .rs-btn,
+    .pp-btn, .tb-btn, .bf-btn, .bl-btn, .mv-btn):not(.tt-run):active {
+  transform: translateY(3px);
+  box-shadow: var(--shadow-press) !important;
+}
+
+html[data-theme] :is(.fb-btn--sun, .cb-btn--sun, .lv-btn--sun, .rr-btn--sun, .rs-btn--sun,
+    .pp-btn--sun, .tb-btn--sun, .bf-btn--sun, .bl-btn--sun, .mv-btn--sun) {
+  background: var(--sun-fill) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow-sun) !important;
+}
+
+html[data-theme] :is(.fb-btn--ember, .cb-btn--ember, .lv-btn--ember, .rr-btn--ember, .rs-btn--ember,
+    .pp-btn--ember, .tb-btn--ember, .bf-btn--ember, .bl-btn--ember, .mv-btn--ember) {
+  background: var(--go-fill) !important;
+  color: var(--on-go) !important;
+  box-shadow: var(--shadow-go) !important;
+  text-shadow: var(--text-shadow-btn);
+}
+
+html[data-theme] :is(.fb-btn--teal, .cb-btn--teal, .lv-btn--teal, .rr-btn--teal, .rs-btn--teal,
+    .pp-btn--teal, .tb-btn--teal, .bf-btn--teal, .bl-btn--teal, .mv-btn--teal) {
+  background: var(--play-fill) !important;
+  color: var(--on-play) !important;
+  box-shadow: var(--shadow-play) !important;
+}
+
+/* Blockly games (Sky Drone, Art Bot, Bot Arena, classic pages): header. */
+html[data-theme] .thinka-header {
+  background: var(--card);
+  border-bottom: 0;
+  box-shadow: var(--shadow-btn);
+}
+
+html[data-theme] .thinka-header h1,
+html[data-theme] .thinka-header #title {
+  font-family: var(--f-display);
+  font-weight: 900;
+}
+
+html[data-theme] button.primary {
+  border-color: var(--go-line);
+  background: var(--go-fill);
+  color: var(--on-go);
+  box-shadow: var(--shadow-go);
+  text-shadow: var(--text-shadow-btn);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .tk-btn,
+  html[data-theme] .tk-card {
+    transition: none;
+  }
+}
+
+/* ===================================================================
+ * Cycle 3 finish: Maze Worlds and Puzzle Warm-Up build their top bar
+ * from inline styles and a late injected stylesheet (Signal & Paper
+ * navy bar). These rules outrank those (higher specificity + !important)
+ * and read theme tokens only, so another theme can restyle them too.
+ * =================================================================== */
+html[data-theme] body:has(#mazeWorldsShell) {
+  background: var(--canvas) !important;
+  font-family: var(--f-text) !important;
+}
+html[data-theme] #mazeWorldsShell > header,
+html[data-theme] body > header:has(#puzzleRoundNav) {
+  margin: 8px 12px 0;
+  border: 0 !important;
+  border-radius: 22px;
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow-btn);
+  font-family: var(--f-text);
+}
+html[data-theme] #mazeWorldsShell > header strong,
+html[data-theme] body > header:has(#puzzleRoundNav) strong {
+  color: var(--ink) !important;
+  font-family: var(--f-display) !important;
+  font-weight: 900 !important;
+}
+html[data-theme] #mazeWorldsShell > header a[href="games.html"],
+html[data-theme] body > header:has(#puzzleRoundNav) a[href="games.html"] {
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  background: var(--paper-2) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 3px 0 var(--lip) !important;
+  font-weight: 800 !important;
+}
+html[data-theme] #mazeWorldsShell header button,
+html[data-theme] #puzzleRoundNav button {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--paper-2) !important;
+  color: var(--ink-2) !important;
+  box-shadow: 0 3px 0 var(--lip) !important;
+  font-family: var(--f-text) !important;
+}
+html[data-theme] #mazeWorldsShell header button.mw-on,
+html[data-theme] #mazeWorldsShell header button.mw-lv-on,
+html[data-theme] #puzzleRoundNav button[aria-current],
+html[data-theme] #puzzleRoundNav button.pz-on {
+  background: var(--chip-on) !important;
+  color: var(--on-chip-on) !important;
+  border-color: transparent !important;
+  box-shadow: var(--shadow-chip-on) !important;
+}
+html[data-theme] #mazeWorldsShell header button.mw-lv-done {
+  background: var(--tide-tint) !important;
+  color: var(--tide-deep) !important;
+  box-shadow: 0 3px 0 #A6E3DA !important;
+}
+html[data-theme] #mazeWorldsShell header button.mw-lv-bonus {
+  color: var(--hint-ink) !important;
+  background: var(--hint-bg) !important;
+}
+html[data-theme] #mazeWorldsShell #mwMakerToggle {
+  background: var(--go-fill) !important;
+  color: var(--on-go) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: var(--shadow-go) !important;
+}
+html[data-theme] #mazeWorldsShell #mwDemoBtn,
+html[data-theme] #mazeWorldsShell #mwTestMyMaze {
+  background: var(--sun-fill) !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  box-shadow: var(--shadow-sun) !important;
+}
+html[data-theme] #mazeWorldsShell #mwResetBtn {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  box-shadow: var(--shadow-btn) !important;
+}
+html[data-theme] #mazeWorldsShell #mwPhaserHost {
+  border-color: var(--line) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html[data-theme] #mazeWorldsShell #mwStatusCard {
+  border-color: var(--line) !important;
+  background: var(--card) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html[data-theme] #mazeWorldsShell [data-brush].mw-brush-on {
+  border-color: var(--toy-coral, var(--ember)) !important;
+}
+
+/* Puzzle round pills are recoloured inline by script; match the inline colour it sets. */
+html[data-theme] #puzzleRoundNav button[style*="255, 90, 31"],
+html[data-theme] #puzzleRoundNav button[style*="FF5A1F"],
+html[data-theme] #puzzleRoundNav button[style*="ff5a1f"] {
+  background: var(--chip-on) !important;
+  color: var(--on-chip-on) !important;
+  box-shadow: var(--shadow-chip-on) !important;
+}
+html[data-theme] #puzzleRoundNav button[style*="31, 164, 99"],
+html[data-theme] #puzzleRoundNav button[style*="1FA463"],
+html[data-theme] #puzzleRoundNav button[style*="1fa463"] {
+  background: var(--tide-tint) !important;
+  color: var(--tide-deep) !important;
+  box-shadow: 0 3px 0 #A6E3DA !important;
+}

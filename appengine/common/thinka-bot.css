@@ -49,8 +49,20 @@
   display: none;
 }
 
-.tb--asleep .tb-spark path {
-  fill: var(--paper-3);
+.tb--asleep .tb-spark circle:first-child {
+  fill: var(--paper-3, #F1DDB6);
+}
+
+/* Bright Toybox: idle says hello with a raised left mitten; wave lifts the
+   right arm and swings it. */
+.tb--idle .tb-arm-l,
+.tb--idle .tb-arm-l-fill {
+  d: path("M31 98 Q18 93 15 78");
+}
+
+.tb--wave .tb-arm-r,
+.tb--wave .tb-arm-r-fill {
+  d: path("M89 98 Q102 90 105 75");
 }
 
 .tb-move {

@@ -8,7 +8,7 @@ body.xp-page {
 .xp-bar {
   background: var(--paper-1);
   color: var(--ink);
-  border-bottom: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--edge);
 }
 
 .xp-back,
@@ -17,8 +17,8 @@ body.xp-page {
 .xp-band select {
   background: var(--paper-1);
   color: var(--ink);
-  border: var(--stroke) solid var(--ink);
-  box-shadow: 0 var(--lift) 0 var(--ink);
+  border: var(--stroke) solid var(--edge);
+  box-shadow: 0 var(--lift) 0 var(--edge-lip);
   font-family: var(--f-text);
 }
 
@@ -44,9 +44,9 @@ body.xp-page {
   min-height: 360px;
   overflow: hidden;
   background: var(--night-0);
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--edge);
   border-radius: var(--r-card);
-  box-shadow: 0 var(--lift) 0 var(--ink);
+  box-shadow: 0 var(--lift) 0 var(--edge-lip);
 }
 
 .pv-veld::before {
@@ -77,9 +77,9 @@ body.xp-page {
   height: 64px;
   margin: -32px 0 0 -32px;
   border-radius: 50%;
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   background: var(--firefly);
-  box-shadow: 0 4px 0 var(--ink), 0 0 0 6px rgba(255, 90, 31, 0.28);
+  box-shadow: 0 4px 0 var(--edge-lip), 0 0 0 6px rgba(255, 90, 31, 0.28);
   cursor: pointer;
   z-index: 2;
 }
@@ -95,7 +95,7 @@ body.xp-page {
   margin: -7px 0 0 -7px;
   border-radius: 50%;
   background: var(--ember);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   pointer-events: none;
   z-index: 3;
 }
@@ -106,10 +106,10 @@ body.xp-page {
   top: 28%;
   width: 90px;
   height: 110px;
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   background: var(--ochre-tint);
   border-radius: 18px 18px 28px 28px;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--edge-lip);
   z-index: 1;
 }
 
@@ -121,7 +121,7 @@ body.xp-page {
   height: 88px;
   margin: -44px 0 0 -44px;
   border-radius: 50%;
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   background: var(--pro);
   font-size: 2rem;
   cursor: pointer;
@@ -139,9 +139,9 @@ body.xp-page {
   justify-content: center;
   background: var(--paper-2);
   color: var(--ink);
-  border: var(--stroke) solid var(--ink);
+  border: var(--stroke) solid var(--edge);
   border-radius: var(--r-card);
-  box-shadow: 0 var(--lift) 0 var(--ink);
+  box-shadow: 0 var(--lift) 0 var(--edge-lip);
   font-size: 1.4rem;
 }
 
@@ -151,7 +151,7 @@ body.xp-page {
   top: 50%;
   background: var(--paper-1);
   color: var(--ink);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 12px;
   padding: 8px 12px;
   z-index: 2;
@@ -161,7 +161,7 @@ body.xp-page {
   height: 240px;
   overflow: auto;
   background: var(--night-1);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 16px;
   padding: 16px;
 }
@@ -179,7 +179,7 @@ body.xp-page {
 .pv-edit {
   background: var(--paper-1);
   color: var(--ink);
-  border: 3px solid var(--ink);
+  border: 3px solid var(--edge);
   border-radius: 16px;
   padding: 24px;
   font-size: 1.4rem;

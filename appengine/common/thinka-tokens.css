@@ -1,8 +1,14 @@
 /**
  * Signal & Paper design tokens.
- * Hex values live only in this file. Other CSS uses var(--token).
+ * Hex values live only in this file (and the theme blocks in
+ * thinka-themes.css). Other CSS uses var(--token).
  * Offline: fonts are bundled next to this file.
+ *
+ * Themes: student pages set <html data-theme="toybox">; thinka-themes.css
+ * re-points these tokens for that theme. Pages with no data-theme (Teacher
+ * Dashboard, teacher tools) keep the Signal & Paper values below.
  */
+@import url("thinka-themes.css");
 @font-face {
   font-family: "Bricolage Grotesque";
   src: url("fonts/bricolage-800.woff2") format("woff2");
@@ -110,6 +116,51 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
+
+  /* Theme roles. Components read these; each theme in thinka-themes.css
+     sets its own values. These are the Signal & Paper ones. */
+  --canvas: var(--paper-0) var(--dots);  /* page background */
+  --card: var(--paper-1);                 /* card face */
+  --line: var(--ink);                     /* card / button outline */
+  --line-soft: var(--paper-3);            /* dividers, dashed edges */
+  --lip: var(--ink);                      /* hard press-down edge under cards */
+  --edge: var(--ink);                     /* lesson tiles / chips outline */
+  --edge-lip: var(--ink);                 /* lesson tiles / chips press-down edge */
+  --shadow-card: 0 4px 0 var(--ink);
+  --shadow-card-lg: 0 6px 0 var(--ink);
+  --shadow-btn: 0 4px 0 var(--ink);
+  --shadow-press: 0 0 0 var(--ink);
+  --go: var(--ember);                     /* the one primary action */
+  --go-fill: var(--ember);
+  --go-line: var(--ink);
+  --on-go: var(--ink);
+  --go-lip: var(--ink);
+  --shadow-go: 0 4px 0 var(--ink);
+  --play: var(--fyn);                     /* Run / Play / Next level */
+  --play-fill: var(--fyn);
+  --play-line: var(--ink);
+  --on-play: #FFFFFF;
+  --play-lip: var(--ink);
+  --shadow-play: 0 4px 0 var(--ink);
+  --sun-fill: var(--sun);
+  --shadow-sun: 0 4px 0 var(--ink);
+  --chip-on: var(--ink);                  /* selected pill / level chip */
+  --on-chip-on: var(--paper-1);
+  --shadow-chip-on: 0 2px 0 var(--ink);
+  --hint-bg: var(--sun-tint);             /* gentle "try this" note */
+  --hint-line: var(--sun);
+  --hint-ink: var(--ink);
+  --oops: var(--jac);                     /* mistakes: violet, never red */
+  --oops-bg: var(--jac-tint);
+  --oops-ink: var(--ink);
+  --oops-line: var(--jac);
+  --win-bg: var(--fyn-tint);
+  --win-line: var(--fyn);
+  --coach-bg: #FFF4D6;                    /* tutorial coach strip */
+  --coach-line: var(--ink);
+  --coach-lip: var(--ink);
+  --text-shadow-btn: none;
+  --gloss: none;                          /* highlight on tactile buttons */
 }
 
 body,

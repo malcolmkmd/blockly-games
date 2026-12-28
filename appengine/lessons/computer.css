@@ -13,9 +13,9 @@
   gap: 12px;
   padding: 12px;
   background: var(--paper-1);
-  border: var(--stroke, 2.5px) solid var(--ink);
+  border: var(--stroke, 2.5px) solid var(--edge);
   border-radius: var(--r-card, 16px);
-  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
+  box-shadow: 0 var(--lift, 4px) 0 var(--edge-lip);
 }
 
 .ws-side .tb,
@@ -42,9 +42,9 @@
   background:
     radial-gradient(circle at 20% 20%, var(--sun-tint), transparent 40%),
     var(--paper-2);
-  border: var(--stroke, 2.5px) solid var(--ink);
+  border: var(--stroke, 2.5px) solid var(--edge);
   border-radius: var(--r-card, 16px);
-  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
+  box-shadow: 0 var(--lift, 4px) 0 var(--edge-lip);
 }
 
 .ws-laptop {
@@ -81,7 +81,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   background: var(--paper-2);
 }
 
@@ -92,10 +92,10 @@
   display: grid;
   gap: 6px;
   padding: 12px;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid var(--edge);
   border-radius: 14px;
   background: var(--sun-tint);
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--edge-lip);
 }
 
 .ws-hint-job {
@@ -186,7 +186,7 @@
   flex: none;
   width: 68px;
   height: 58px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: var(--r-chip);
   background: var(--paper-0);
   pointer-events: none;
@@ -208,7 +208,7 @@
 
 .ws-chip.is-pick {
   background: var(--ember-tint);
-  box-shadow: 0 0 0 4px var(--ember), 0 var(--lift) 0 var(--ink);
+  box-shadow: 0 0 0 4px var(--ember), 0 var(--lift) 0 var(--edge-lip);
 }
 
 .ws-chip.is-on {
@@ -251,7 +251,7 @@
   z-index: 300;
   pointer-events: none;
   background: var(--ember-tint);
-  box-shadow: 0 10px 0 var(--ink);
+  box-shadow: 0 10px 0 var(--edge-lip);
   will-change: transform;
 }
 
@@ -430,10 +430,10 @@
   display: grid;
   place-items: center;
   gap: 8px;
-  border: var(--stroke, 2.5px) solid var(--ink);
+  border: var(--stroke, 2.5px) solid var(--edge);
   border-radius: 16px;
   background: var(--paper-1);
-  box-shadow: 0 var(--lift, 4px) 0 var(--ink);
+  box-shadow: 0 var(--lift, 4px) 0 var(--edge-lip);
   font: inherit;
   cursor: pointer;
 }

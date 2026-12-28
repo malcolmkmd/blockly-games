@@ -1,21 +1,22 @@
 /*
- * Thinka Games page (games.html). Signal & Paper: paper, ink, chunky
- * press-down cards and buttons, one colour per group.
+ * Thinka Games page (games.html). Theme tokens (Bright Toybox on student
+ * pages): storybook cards with a warm lip, an illustrated banner per game
+ * (games/art/*.svg, from build/generate_toybox_art.py), tactile buttons.
  * Loads after index/style.css, which keeps the header, the lock card and the
  * Teacher pass styles shared with the home page.
  */
 
 .thinka-games-page {
-  --cat: var(--sun);
-  --cat-tint: var(--sun-tint);
+  --cat: var(--ember);
+  --cat-tint: var(--ember-tint);
 }
 
 .thinka-games-page[data-cat="logic"] { --cat: var(--tide); --cat-tint: var(--tide-tint); }
-.thinka-games-page[data-cat="bots"] { --cat: var(--sky); --cat-tint: var(--sky-tint); }
+.thinka-games-page[data-cat="bots"] { --cat: var(--sun); --cat-tint: var(--sun-tint); }
 .thinka-games-page[data-cat="create"] { --cat: var(--pro); --cat-tint: var(--pro-tint); }
-.gm-cat[data-cat="clicks"] { --cat: var(--sun); --cat-tint: var(--sun-tint); }
+.gm-cat[data-cat="clicks"] { --cat: var(--ember); --cat-tint: var(--ember-tint); }
 .gm-cat[data-cat="logic"] { --cat: var(--tide); --cat-tint: var(--tide-tint); }
-.gm-cat[data-cat="bots"] { --cat: var(--sky); --cat-tint: var(--sky-tint); }
+.gm-cat[data-cat="bots"] { --cat: var(--sun); --cat-tint: var(--sun-tint); }
 .gm-cat[data-cat="create"] { --cat: var(--pro); --cat-tint: var(--pro-tint); }
 
 .thinka-games-page .thinka-page {
@@ -29,10 +30,10 @@
   align-items: center;
   min-height: 42px;
   padding: 0 18px;
-  border: var(--stroke, 2.5px) solid var(--ink);
+  border: var(--stroke, 2.5px) solid var(--line);
   border-radius: var(--r-pill);
-  background: var(--paper-1);
-  box-shadow: 0 3px 0 var(--ink);
+  background: var(--card);
+  box-shadow: var(--shadow-btn);
   color: var(--ink);
   font-weight: 800;
   font-size: 17px;
@@ -69,9 +70,10 @@
 .gm-title {
   margin: 0;
   font-family: var(--f-display);
-  font-weight: 800;
+  font-weight: 900;
   font-size: 36px;
   line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .gm-pills {
@@ -91,13 +93,13 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  min-height: 52px;
+  min-height: 50px;
   padding: 0 14px 0 10px;
-  border: 3px solid var(--ink);
+  border: 0;
   border-radius: var(--r-pill);
-  background: var(--paper-1);
-  box-shadow: 0 4px 0 var(--ink);
-  color: var(--ink);
+  background: var(--card);
+  box-shadow: var(--shadow-btn);
+  color: var(--ink-2);
   font-family: var(--f-text);
   font-weight: 800;
   font-size: 17px;
@@ -110,8 +112,13 @@
   width: 30px;
   height: 30px;
   flex: none;
-  color: var(--ink);
+  color: var(--cat);
 }
+
+#pill-clicks { --cat: var(--ember); }
+#pill-logic { --cat: var(--tide); }
+#pill-bots { --cat: var(--toy-sun-lip, var(--ochre)); }
+#pill-create { --cat: var(--pro); }
 
 .gm-pill-count {
   display: inline-grid;
@@ -126,21 +133,28 @@
 }
 
 .gm-pill:hover { transform: translateY(-1px); }
-.gm-pill:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
-.gm-pill:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px; }
+.gm-pill:active { transform: translateY(4px); box-shadow: var(--shadow-press); }
+.gm-pill:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 
-#pill-clicks.is-on { background: var(--sun); }
-#pill-logic.is-on { background: var(--tide); }
-#pill-bots.is-on { background: var(--sky); }
-#pill-create.is-on { background: var(--pro); }
-
+/* The open group: a plum toy pill, pressed in a little. */
 .gm-pill.is-on {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--ink);
+  background: var(--chip-on);
+  color: var(--on-chip-on);
+  box-shadow: var(--shadow-chip-on);
+  transform: translateY(1px);
+}
+
+.gm-pill.is-on svg {
+  color: var(--chip-on);
+}
+
+.gm-pill.is-on svg [fill="#fff"] {
+  fill: #FFFFFF;
 }
 
 .gm-pill.is-on .gm-pill-count {
-  background: var(--paper-1);
+  background: var(--sun);
+  color: var(--ink);
 }
 
 /* ---------- One group at a time: intro line, then a 3 × 2 card grid. */
@@ -169,21 +183,22 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  padding: 4px 14px;
-  border: 2px solid var(--ink);
+  padding: 4px 14px 4px 10px;
+  border: 0;
   border-radius: var(--r-pill);
   background: var(--cat-tint);
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 800;
   font-size: 17px;
 }
 
 .gm-cat-intro::before {
   content: '';
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--ink);
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--cat);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15), inset 0 2px 0 rgba(255, 255, 255, 0.45);
 }
 
 .gm-grid {
@@ -209,29 +224,28 @@
   gap: 0;
   min-height: 0;
   height: auto;
-  padding: 0;
+  padding: 8px;
   overflow: hidden;
-  border: 3px solid var(--ink);
-  border-radius: 20px;
-  background: var(--paper-1);
-  box-shadow: 0 6px 0 var(--ink);
+  border: 0;
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: var(--shadow-card-lg);
   color: var(--ink);
   text-decoration: none;
   transition: transform var(--t-quick, 120ms) var(--ease-out, ease-out), box-shadow var(--t-quick, 120ms) var(--ease-out, ease-out);
 }
 
 .thinka-card.gm-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 0 var(--ink);
+  transform: translateY(-3px);
 }
 
 .thinka-card.gm-card:active {
   transform: translateY(5px);
-  box-shadow: 0 1px 0 var(--ink);
+  box-shadow: var(--shadow-press);
 }
 
 .thinka-card.gm-card:focus-visible {
-  outline: 4px solid var(--ember);
+  outline: 4px solid var(--sun);
   outline-offset: 3px;
 }
 
@@ -239,63 +253,33 @@
   grid-area: banner;
   position: relative;
   align-self: stretch;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   min-height: 96px;
-  border-bottom: 3px solid var(--ink);
-  background:
-    radial-gradient(rgba(36, 28, 53, 0.14) 2px, transparent 2.2px) 0 0 / 18px 18px,
-    var(--cat-tint);
+  border-radius: 21px;
+  background: var(--cat-tint);
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.03);
 }
 
-/* A bold disc of the group colour sits behind the art, with a ground
-   stripe along the bottom: a little stage for every game. */
-.gm-banner::before {
-  content: '';
+/* The illustrated storybook banner fills the top of the card. */
+.thinka-card.gm-card .thinka-card-icon.gm-art {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150px;
-  height: 150px;
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  background: var(--cat);
-  transform: translate(-50%, -46%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  object-fit: cover;
+  object-position: center 62%;
+  transform: none;
+  transition: transform var(--t-move, 240ms) var(--ease-out, ease-out);
 }
 
-.gm-banner > i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 16px;
-  border-top: 3px solid var(--ink);
-  background: repeating-linear-gradient(-45deg, var(--cat) 0 10px, var(--paper-1) 10px 20px);
-}
-
-.thinka-card.gm-card .thinka-card-icon {
-  position: relative;
-  width: 96px;
-  height: 96px;
-  padding: 7px;
-  border: 3px solid var(--ink);
-  border-radius: 22px;
-  background: var(--paper-1);
-  box-shadow: 0 5px 0 var(--ink);
-  object-fit: contain;
-  object-position: center;
-  transform: rotate(-4deg);
-  box-sizing: border-box;
-}
-
-.gm-card:nth-child(even) .thinka-card-icon {
-  transform: rotate(4deg);
-}
-
-.gm-card:hover .thinka-card-icon {
-  transform: rotate(0deg) scale(1.04);
+.gm-card:hover .thinka-card-icon.gm-art {
+  transform: scale(1.04);
 }
 
 .gm-body {
@@ -304,13 +288,14 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-  padding: 10px 8px 12px 16px;
+  padding: 10px 8px 4px 8px;
 }
 
 .thinka-card.gm-card .thinka-card-name {
   font-family: var(--f-display);
-  font-weight: 800;
-  font-size: 22px;
+  font-weight: 900;
+  font-size: 21px;
+  letter-spacing: -0.01em;
   line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
@@ -318,7 +303,7 @@
 }
 
 .gm-blurb {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
   line-height: 1.3;
   color: var(--ink-2);
@@ -339,18 +324,18 @@
 .thinka-card-progress-track {
   flex: none;
   display: block;
-  width: 64px;
-  height: 12px;
-  border: 2px solid var(--ink);
+  width: 72px;
+  height: 10px;
+  border: 0;
   border-radius: var(--r-pill);
-  background: var(--paper-2);
+  background: #F4E7CF;
   overflow: hidden;
 }
 
 .thinka-card.gm-card .thinka-card-progress-bar {
   height: 100%;
-  border-radius: 0;
-  background: var(--fyn);
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--toy-teal-hi, var(--tide)), var(--tide));
 }
 
 .thinka-card.gm-card .thinka-card-progress-label {
@@ -373,9 +358,10 @@
   gap: 2px;
   min-height: 0;
   padding: 4px 8px;
-  border: 2px solid var(--ink);
+  border: 0;
   border-radius: var(--r-pill);
-  background: var(--paper-1);
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--lip);
   z-index: 2;
 }
 
@@ -389,15 +375,14 @@
 }
 
 .gm-card .thinka-stars i {
-  width: 13px;
-  height: 13px;
-  background: var(--paper-3);
+  width: 14px;
+  height: 14px;
+  background: #F1DDB6;
   clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 77%, 20% 100%, 30% 60%, 0 38%, 38% 35%);
 }
 
 .gm-card .thinka-stars i.is-lit {
-  background: var(--sun);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  background: linear-gradient(180deg, #FFE07A, #FFB421);
 }
 
 /* The one action on each card. Chunky, press-down, never a second button. */
@@ -409,27 +394,49 @@
   justify-content: center;
   min-height: 50px;
   min-width: 112px;
-  margin: 0 14px 14px 0;
-  padding: 0 20px;
-  border: 3px solid var(--ink);
-  border-radius: var(--r-pill);
-  background: var(--ember);
-  box-shadow: 0 4px 0 var(--ink);
-  color: var(--ink);
-  font-family: var(--f-text);
-  font-weight: 800;
+  margin: 0 6px 10px 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--go-fill);
+  box-shadow: var(--shadow-go);
+  color: var(--on-go);
+  text-shadow: var(--text-shadow-btn);
+  font-family: var(--f-display);
+  font-weight: 900;
   font-size: 19px;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   box-sizing: border-box;
 }
 
+/* Start a new game: teal. Continue: coral. Play again: sunshine. */
+.gm-card[data-state="fresh"] .gm-cta,
+.gm-card:not([data-state]) .gm-cta {
+  background: var(--play-fill);
+  box-shadow: var(--shadow-play);
+}
+
 .gm-card[data-state="done"] .gm-cta {
-  background: var(--sun);
+  background: var(--sun-fill);
+  box-shadow: var(--shadow-sun);
+  color: var(--ink);
+  text-shadow: none;
+}
+
+.gm-cta::after {
+  content: '';
+  width: 0;
+  height: 0;
+  margin-left: 9px;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 9px solid currentColor;
 }
 
 .gm-card:active .gm-cta {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(4px);
+  box-shadow: none;
 }
 
 /* Every level done: a small Thinka ribbon on the banner. */
@@ -438,11 +445,12 @@
   position: absolute;
   top: 10px;
   right: 10px;
-  padding: 3px 10px;
-  border: 2px solid var(--ink);
+  padding: 3px 11px;
+  border: 0;
   border-radius: var(--r-pill);
   background: var(--fyn);
-  color: var(--paper-1);
+  box-shadow: 0 3px 0 #13804B;
+  color: #FFFFFF;
   font-weight: 800;
   font-size: 14px;
 }
@@ -457,9 +465,10 @@
   gap: 18px 22px;
   margin: auto 0;
   padding: 28px 32px;
-  border: 3px dashed var(--ink);
-  border-radius: 24px;
-  background: var(--paper-1) var(--dots);
+  border: 0;
+  border-radius: 32px;
+  background: var(--card);
+  box-shadow: var(--shadow-card-lg);
 }
 
 .gm-lock .hub-lock-icon {
@@ -494,14 +503,16 @@
   grid-area: go;
   display: inline-flex;
   align-items: center;
-  min-height: 56px;
-  padding: 0 26px;
-  border: 3px solid var(--ink);
-  border-radius: var(--r-pill);
-  background: var(--ember);
-  box-shadow: 0 5px 0 var(--ink);
-  color: var(--ink);
-  font-weight: 800;
+  min-height: 58px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--go-fill);
+  box-shadow: var(--shadow-go);
+  color: var(--on-go);
+  text-shadow: var(--text-shadow-btn);
+  font-family: var(--f-display);
+  font-weight: 900;
   font-size: 20px;
   text-decoration: none;
   white-space: nowrap;
@@ -509,7 +520,7 @@
 
 .gm-lesson-go:active {
   transform: translateY(5px);
-  box-shadow: none;
+  box-shadow: 0 1px 0 var(--go-lip);
 }
 
 .gm-lock .hub-lock-strip {
@@ -518,14 +529,17 @@
 }
 
 .gm-lock .hub-lock-strip img {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 44px;
+  border-radius: 14px;
+  object-fit: cover;
+  box-shadow: 0 3px 0 var(--lip);
 }
 
 .gm-lock .hub-pass {
   align-items: flex-end;
   padding-top: 14px;
-  border-top: 2px dashed var(--paper-3);
+  border-top: 2px dashed var(--line-soft);
 }
 
 .gm-lock .hub-pass .tk-btn {

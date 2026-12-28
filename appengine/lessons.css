@@ -7,9 +7,9 @@
 .lesson-page {
   margin: 0;
   min-height: 100vh;
-  background: #FBF6EC;
-  color: #241C35;
-  font-family: "Thinka Nunito", "Nunito", sans-serif;
+  background: var(--paper-0);
+  color: var(--ink);
+  font-family: var(--f-text);
 }
 
 .lesson-page * { box-sizing: border-box; }
@@ -22,16 +22,17 @@
 }
 
 .lesson-logo {
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
-  font-size: 1.6rem;
-  color: #241C35;
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: 1.8rem;
+  color: var(--ink);
   text-decoration: none;
 }
 
-.lesson-logo span { color: #FF4500; }
+.lesson-logo span { color: var(--go); }
 
 .lesson-back {
-  color: #241C35;
+  color: var(--ink);
   text-decoration: underline;
   font-weight: 700;
   text-decoration: none;
@@ -46,12 +47,12 @@
   align-items: center;
   min-height: 42px;
   padding: 0 16px;
-  border: 2.5px solid #241C35;
+  border: 2.5px solid var(--go-line);
   border-radius: 999px;
-  background: #FFC233;
-  box-shadow: 0 3px 0 #241C35;
-  color: #241C35;
-  font-weight: 800;
+  background: var(--sun-fill);
+  box-shadow: var(--shadow-sun);
+  color: var(--ink);
+  font-weight: 900;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -68,7 +69,7 @@
 
 .lesson-kicker {
   margin: 0;
-  color: #5B5170;
+  color: var(--ink-2);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -77,15 +78,15 @@
 .lesson-wrap h1 {
   margin: 4px 0 12px;
   font-size: 2.4rem;
-  color: #241C35;
+  color: var(--ink);
 }
 
 .lesson-card {
-  background: #FFFFFF;
-  color: #241C35;
-  border: 3px solid #241C35;
+  background: var(--card);
+  color: var(--ink);
+  border: 3px solid var(--line);
   border-radius: 28px;
-  box-shadow: 0 5px 0 #241C35;
+  box-shadow: var(--shadow-card-lg);
   padding: 18px;
   margin-bottom: 18px;
 }
@@ -101,23 +102,24 @@
 
 .lesson-week h2 {
   margin: 0;
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  font-family: var(--f-display);
   font-size: 1.8rem;
-  color: #241C35;
+  color: var(--ink);
 }
 
 .lesson-badge {
-  background: #FFF3CC;
-  color: #241C35;
-  border: 2px solid #241C35;
+  background: var(--sun-tint);
+  color: var(--ink);
+  border: 2px solid var(--line);
   border-radius: 999px;
   padding: 6px 12px;
   font-weight: 700;
 }
 
 .lesson-card.is-ready .lesson-badge {
-  background: #FF5A1F;
-  color: #FFFFFF;
+  background: var(--play-fill);
+  border-color: var(--play-line);
+  color: var(--on-play, #FFFFFF);
 }
 
 .lesson-parts {
@@ -130,9 +132,9 @@
 }
 
 .lesson-parts li {
-  background: #F2EADB;
-  color: #241C35;
-  border: 2px solid #241C35;
+  background: var(--paper-2);
+  color: var(--ink);
+  border: 2px solid var(--line);
   border-radius: 999px;
   padding: 6px 12px;
   font-weight: 700;
@@ -143,18 +145,18 @@
   align-items: center;
   gap: 8px;
   margin: 4px 0 12px;
-  color: #241C35;
+  color: var(--ink);
   font-weight: 700;
 }
 
 .lesson-band-chip select {
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  font-family: var(--f-display);
   font-size: 1rem;
   min-height: 40px;
   border-radius: 999px;
-  border: 2px solid #241C35;
-  background: #FFFFFF;
-  color: #241C35;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
   padding: 0 12px;
 }
 
@@ -169,24 +171,32 @@
   min-height: 64px;
   min-width: 140px;
   border-radius: 18px;
-  border: 3px solid #241C35;
-  background: #FFFFFF;
-  color: #241C35;
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  border: 3px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--f-display);
   font-size: 1.05rem;
+  font-weight: 800;
+  box-shadow: var(--shadow-btn);
   cursor: pointer;
 }
 
 .lesson-bands button.is-on {
-  border-color: #241C35;
-  background: #FFF3CC;
-  box-shadow: 0 4px 0 #241C35;
+  border-color: var(--chip-on);
+  background: var(--chip-on);
+  color: var(--on-chip-on);
+  box-shadow: var(--shadow-chip-on);
+}
+
+.lesson-bands button.is-on small {
+  color: inherit;
+  opacity: 0.8;
 }
 
 .lesson-bands small {
   display: block;
-  color: #5B5170;
-  font-family: "Thinka Nunito", "Nunito", sans-serif;
+  color: var(--ink-2);
+  font-family: var(--f-text);
 }
 
 .lesson-actions {
@@ -204,29 +214,38 @@
   padding: 0 18px;
   border-radius: 18px;
   text-decoration: none;
-  font-family: "Thinka Fredoka", "Fredoka", sans-serif;
+  font-family: var(--f-display);
   font-size: 1.2rem;
   border: 0;
   cursor: pointer;
 }
 
 .lesson-go {
-  background: #FF5A1F;
-  color: #FFFFFF;
-  border: 3px solid #241C35 !important;
-  box-shadow: 0 4px 0 #241C35;
+  background: var(--go-fill);
+  color: var(--on-go, #FFFFFF);
+  border: 3px solid var(--go-line) !important;
+  box-shadow: var(--shadow-go);
+  text-shadow: var(--text-shadow-btn);
+  font-weight: 900;
 }
 
 .lesson-soft {
-  background: #FFC233;
-  color: #241C35;
-  border: 3px solid #241C35 !important;
-  box-shadow: 0 4px 0 #241C35;
+  background: var(--sun-fill);
+  color: var(--ink);
+  border: 3px solid var(--go-line) !important;
+  box-shadow: var(--shadow-sun);
+  font-weight: 900;
+}
+
+.lesson-go:active,
+.lesson-soft:active {
+  transform: translateY(4px);
+  box-shadow: none;
 }
 
 .lesson-note {
   margin: 8px 0 0;
-  color: #5B5170;
+  color: var(--ink-2);
 }
 
 .lesson-status {
@@ -238,16 +257,16 @@
 .lesson-status span {
   border-radius: 999px;
   padding: 4px 10px;
-  background: #F2EADB;
-  color: #241C35;
-  border: 2px solid #241C35;
+  background: var(--paper-2);
+  color: var(--ink);
+  border: 2px solid var(--line);
   font-weight: 700;
 }
 
 .lesson-status span.is-on {
-  background: #DAF5E6;
+  background: var(--fyn-tint);
   color: #11663D;
-  border-color: #1FA463;
+  border-color: var(--fyn);
 }
 
 .lesson-soon-grid {
@@ -265,15 +284,15 @@
 .lesson-notes input {
   min-height: 48px;
   border-radius: 12px;
-  border: 2px solid #241C35;
-  color: #241C35;
-  background: #FFFFFF;
+  border: 2px solid var(--line);
+  color: var(--ink);
+  background: var(--card);
   padding: 0 12px;
   font-size: 1.1rem;
 }
 
 .lesson-notes .lesson-error {
-  color: #6E4FE0;
+  color: var(--jac-deep);
   min-height: 1.2em;
 }
 
@@ -285,8 +304,8 @@
 
 /* Signal & Paper lessons list: every week is a live, readable card. */
 body.lesson-page {
-  background: #FBF6EC;
-  color: #241C35;
+  background: var(--paper-0);
+  color: var(--ink);
 }
 
 .lesson-soon-grid .lesson-card {
@@ -299,7 +318,7 @@ body.lesson-page {
 }
 
 .lesson-card p {
-  color: #241C35;
+  color: var(--ink);
 }
 
 .lesson-card .lesson-actions {
@@ -432,18 +451,18 @@ body.lesson-page {
 .lesson-teacher-btn {
   min-height: 40px;
   padding: 0 14px;
-  border: 2px solid #241C35;
+  border: 2px solid var(--line);
   border-radius: 999px;
-  background: #FFFFFF;
-  color: #5B5170;
-  font: 700 0.95rem "Thinka Nunito", "Nunito", sans-serif;
+  background: var(--card);
+  color: var(--ink-2);
+  font: 700 0.95rem var(--f-text);
   cursor: pointer;
 }
 
 .lesson-teacher-btn[aria-pressed="true"] {
-  background: #ECE6FF;
-  color: #241C35;
-  border-color: #6E4FE0;
+  background: var(--jac-tint);
+  color: var(--ink);
+  border-color: var(--jac-deep);
 }
 
 .lesson-teacher-bar {
@@ -453,16 +472,16 @@ body.lesson-page {
   gap: 10px;
   margin: 0 0 10px;
   padding: 6px 14px;
-  border: 2px solid #6E4FE0;
+  border: 2px solid var(--jac-deep);
   border-radius: 14px;
-  background: #ECE6FF;
-  color: #241C35;
+  background: var(--jac-tint);
+  color: var(--ink);
   font-weight: 700;
 }
 
 .lesson-teacher-bar[hidden] { display: none !important; }
 
-.lesson-teacher-bar strong { color: #6E4FE0; }
+.lesson-teacher-bar strong { color: var(--jac-deep); }
 
 .lesson-teacher-row {
   display: flex;
@@ -478,26 +497,26 @@ body.lesson-page {
   min-height: 26px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 2px solid #241C35;
+  border: 2px solid var(--line);
   font-weight: 800;
   font-size: 0.85rem;
   white-space: nowrap;
 }
 
 .lesson-flag.is-open {
-  background: #DAF5E6;
-  border-color: #1FA463;
+  background: var(--fyn-tint);
+  border-color: var(--fyn);
   color: #11663D;
 }
 
 .lesson-flag.is-preview {
-  background: #ECE6FF;
-  border-color: #8B6CF6;
+  background: var(--jac-tint);
+  border-color: var(--jac);
   color: #4B33B5;
 }
 
 .lesson-flag-note {
-  color: #5B5170;
+  color: var(--ink-2);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -511,25 +530,25 @@ body.lesson-page {
 .lesson-toggle {
   min-height: 32px;
   padding: 0 10px;
-  border: 2px solid #241C35;
+  border: 2px solid var(--line);
   border-radius: 999px;
-  background: #FFFFFF;
-  color: #241C35;
-  font: 800 0.85rem "Thinka Nunito", "Nunito", sans-serif;
+  background: var(--card);
+  color: var(--ink);
+  font: 800 0.85rem var(--f-text);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .lesson-toggle[aria-pressed="false"] {
-  background: #1FA463;
+  background: var(--fyn);
   border-color: #11663D;
   color: #FFFFFF;
 }
 
 .lesson-card.is-preview {
   border-style: dashed;
-  border-color: #6E4FE0;
-  box-shadow: 0 5px 0 #8B6CF6;
+  border-color: var(--jac-deep);
+  box-shadow: 0 5px 0 var(--jac);
 }
 
 /* Only a few weeks open: the small cards stay a readable size. */

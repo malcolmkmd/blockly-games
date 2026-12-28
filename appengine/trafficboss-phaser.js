@@ -74,9 +74,9 @@
     {
       id: 2,
       title: 'L2 · Take Turns',
-      goal: '3 cars wait on the Up-Down road and 3 on the Left-Right road. Let Up-Down go first, turn it red, then let Left-Right go. No crashes!',
+      goal: '3 cars wait on the Up-Down road and 3 on the Left-Right road. Let Up-Down go first, turn it red, then let Left-Right go. No bumps!',
       hint: 'Always turn the Up-Down light red before you turn the Left-Right light green!',
-      aim: 'Goal: Up-Down cars go first, then Left-Right cars. No crashes!',
+      aim: 'Goal: Up-Down cars go first, then Left-Right cars. No bumps!',
       par: 5,
       maxTicks: 12,
       powerOutAt: null,
@@ -121,7 +121,7 @@
       id: 4,
       title: 'L4 · Count the Cars',
       goal: 'A road sensor counts the waiting cars. Repeat 6 times: if 3 or more cars wait on Left-Right, give Left-Right the green light. Otherwise give Up-Down green, or finish Left-Right when Up-Down is empty.',
-      hint: 'Inside "repeat 6 times": if at least 3 cars on Left-Right → Up-Down red, Left-Right green. Otherwise: if at least 1 car on Up-Down → Left-Right red, Up-Down green; otherwise → Left-Right green. Then wait 1 second.',
+      hint: 'Count first: which road has the most cars waiting? Use if and otherwise inside the repeat, and turn one road red before the other goes green.',
       aim: 'Goal: give green to the road with more cars waiting.',
       par: 12,
       maxTicks: 12,
@@ -166,7 +166,7 @@
       id: 5,
       title: 'L5 · Ambulance First!',
       goal: 'An ambulance comes on the Left-Right road after 2 seconds! Whenever it is waiting, give Left-Right the green light straight away.',
-      hint: 'Repeat 6 times: if ambulance on Left-Right road → Up-Down red, Left-Right green; otherwise → Left-Right red, Up-Down green. Then wait 1 second.',
+      hint: 'Inside the repeat, check for the ambulance first. What should the lights do when it is there, and when it is not?',
       aim: 'Goal: let the ambulance through first!',
       par: 8,
       maxTicks: 12,
@@ -199,9 +199,9 @@
     },
     {
       id: 6,
-      title: 'L6 · Fix-It: Crash Alert',
-      goal: 'This broken plan turns BOTH roads green at the same time. Crash! Fix it so all 4 cars get across with no crashes.',
-      hint: 'Wait 2 seconds for the Up-Down cars, then turn Up-Down red before Left-Right turns green.',
+      title: 'L6 · Fix-It: Two Green Lights',
+      goal: 'This plan has a bug: it turns BOTH roads green at the same time, so the cars would bump. Fix it so all 4 cars get across safely.',
+      hint: 'Find the two green lights that happen together. Which one should turn red first?',
       aim: 'Goal: fix the plan so only one road is green at a time.',
       par: 5,
       maxTicks: 12,
@@ -228,7 +228,7 @@
       id: 7,
       title: 'L7 · Rush-Hour Taxis',
       goal: 'Joburg minibus taxis pour in on both roads! Inside a repeat block, use if and otherwise blocks to give the busy road its turn.',
-      hint: 'Repeat 10 times: if at least 2 cars on Up-Down → Left-Right red, Up-Down green; otherwise if at least 1 car on Left-Right → Up-Down red, Left-Right green; otherwise → Up-Down green. Then wait 1 second.',
+      hint: 'Which road is busier? Check the cars on one road and give the busy road its turn. Remember to wait between changes.',
       aim: 'Goal: share the green light between two busy roads.',
       par: 12,
       maxTicks: 14,
@@ -275,7 +275,7 @@
       id: 8,
       title: 'L8 · Load-Shedding: Solar Power',
       goal: 'The power goes off after 3 seconds (load-shedding)! When the power is off, turn on solar power so all 6 cars still get across.',
-      hint: 'Repeat 8 times: if the power is off → turn on solar power. Then: if at least 1 car on Up-Down → Up-Down green, otherwise → Left-Right green. Then wait 1 second.',
+      hint: 'What should happen first when the power goes off? Put that check near the top of your repeat.',
       aim: 'Goal: keep the lights working when the power goes off.',
       par: 10,
       maxTicks: 14,
@@ -315,7 +315,7 @@
       id: 9,
       title: 'L9 · Both Must Be True (AND)',
       goal: 'Let learners cross ONLY when a learner is waiting AND there is no ambulance. AND means both things must be true. Otherwise, keep the cars moving.',
-      hint: 'Use "if [a learner is waiting] and [no ambulance]" → let learners cross. Otherwise: if at least 1 car on Up-Down → Up-Down green, otherwise → Left-Right green. Then wait 1 second.',
+      hint: 'Which two things must both be true before learners cross? Put them together in one "and" block.',
       aim: 'Goal: learners cross only when it is safe.',
       par: 11,
       maxTicks: 14,
@@ -360,7 +360,7 @@
       id: 10,
       title: 'L10 · Either One Is True (OR)',
       goal: 'Ambulances come on BOTH roads! OR means at least one of the two things is true. If there is an ambulance on Up-Down OR on Left-Right, give that road green first.',
-      hint: 'Use "if [ambulance on Up-Down road] or [ambulance on Left-Right road]". Inside it: if ambulance on Up-Down → Up-Down green, otherwise → Left-Right green.',
+      hint: 'One "or" block can spot an ambulance on either road. Once you know one is coming, which road should go green?',
       aim: 'Goal: whichever road has an ambulance goes first.',
       par: 16,
       maxTicks: 14,
@@ -417,7 +417,7 @@
       id: 11,
       title: 'L11 · My Traffic Plan (Function)',
       goal: 'Build your Traffic Plan once, then use it 20 times! A function is a group of blocks with a name that you can use again. The plan: ambulances first, then learners, then the road with cars.',
-      hint: 'Inside "my Traffic Plan is": ambulance on Up-Down? → Up-Down green. Otherwise ambulance on Left-Right? → Left-Right green. Otherwise a learner waiting? → let learners cross. Otherwise share green. Then "repeat 20 times: do my Traffic Plan".',
+      hint: 'Build the plan once, in this order: ambulances, then learners, then the road with cars. How many times should you use it?',
       aim: 'Goal: build a Traffic Plan, then use it 20 times.',
       par: 23,
       maxTicks: 24,
@@ -492,7 +492,7 @@
       id: 12,
       title: 'L12 · Championship: Joburg Peak Hour',
       goal: 'Peak hour in Joburg! Ambulances, minibus taxis, learners, and load-shedding after 4 seconds. Use 25 blocks or fewer for a bonus star!',
-      hint: 'Put "if the power is off → turn on solar power" at the top of your Traffic Plan, then do the plan 20 times.',
+      hint: 'Start from your Traffic Plan. What must it check first, now that the power can go off?',
       aim: 'Goal: ambulances, taxis, learners and load-shedding!',
       par: 25,
       maxTicks: 26,
@@ -673,7 +673,7 @@
 
     if (sim.nsLight === 'GO' && sim.ewLight === 'GO') {
       sim.collisions++;
-      sim.jamReason = 'Both roads were green at the same time, so cars crashed. Turn one road red first!';
+      sim.jamReason = 'Both roads were green at the same time, so cars bumped. Turn one road red first!';
     } else if (sim.crosswalkOpen && (sim.nsLight === 'GO' || sim.ewLight === 'GO')) {
       sim.collisions++;
       sim.jamReason = 'Keep both lights red while learners cross the road!';
@@ -1093,7 +1093,7 @@
           });
           if (b.body.length === 0) {
             var hint = document.createElement('span');
-            hint.style.fontSize = '11px'; hint.style.color = '#6B617A';
+            hint.style.fontSize = '14px'; hint.style.fontWeight = '700'; hint.style.color = '#6B617A';
             hint.textContent = state.targetContainer === b.body ? 'Adding blocks here…' : 'Click to add blocks inside';
             bodyEl.appendChild(hint);
           } else {
@@ -1144,8 +1144,8 @@
     5: {badge: 'New block!', icon: 'ambulance', title: 'If ambulance',
         diagram: [{b: 'if ambulance on Left-Right', c: CTRL}, '→', {b: 'Left-Right: Green', c: SIG}, '= it goes first!'],
         target: chip('if_amb_ew'), tip: 'Tap “if ambulance on Left-Right”!'},
-    6: {badge: 'New rule!', icon: 'car', title: 'Fix-It: find the crash block',
-        diagram: [{b: 'Up-Down: Green', c: SIG}, '+', {b: 'Left-Right: Green', c: SIG}, '=', 'crash!', '→', 'make one Red'],
+    6: {badge: 'New rule!', icon: 'car', title: 'Fix-It: find the bug block',
+        diagram: [{b: 'Up-Down: Green', c: SIG}, '+', {b: 'Left-Right: Green', c: SIG}, '=', 'bump!', '→', 'make one Red'],
         target: '#tbWorkspace > .tb-block:nth-child(2) select', tip: 'Change this light to Red!'},
     7: {badge: 'New rule!', icon: 'car', title: 'Taxis keep coming',
         diagram: [{b: 'repeat', c: CTRL}, {b: 'if cars wait', c: CTRL}, {b: 'otherwise', c: CTRL}, '= share the green light!'],
@@ -1172,7 +1172,7 @@
               tip: 'Use “let learners cross” on its own: it keeps both lights red.'};
     }
     if (s.collisions > 0) {
-      return {message: 'Crash! Both roads were green at the same time.',
+      return {message: 'Bump! Both roads were green at the same time.',
               tip: 'Turn one road Red before you turn the other road Green.'};
     }
     if (s.ambDelayed) {
@@ -1281,7 +1281,7 @@
         return null;
       },
       run: {target: '#tbRunBtn', say: 'Awesome! Now press Run Traffic to watch the cars go!'},
-      next: {target: '#tbNextBtn', place: 'right', say: '🎉 You did it! No crashes. Tap Next Level when you are ready.'}
+      next: {target: '#tbNextBtn', place: 'right', say: '🎉 You did it! No bumps. Tap Next Level when you are ready.'}
     });
   }
 
@@ -1315,7 +1315,7 @@
       renderLevels();
       spawnConfetti();
       var bonusTxt = res.bonus ? ' ★ Bonus star: you hit the target!' : '';
-      setFeedback('No crashes! ' + res.sim.clearedVehicles + ' cars and ' + res.sim.clearedPeds + ' learners got across safely, using ' + res.used + ' blocks.' + bonusTxt, 'pass');
+      setFeedback('No bumps! ' + res.sim.clearedVehicles + ' cars and ' + res.sim.clearedPeds + ' learners got across safely, using ' + res.used + ' blocks.' + bonusTxt, 'pass');
       if ($('tbNextBtn') && state.levelIdx < LEVELS.length - 1) $('tbNextBtn').hidden = false;
       if (root.ThinkaTutorial) root.ThinkaTutorial.win();
       if (window.ThinkaSfx && ThinkaSfx.win) ThinkaSfx.win();
@@ -1414,7 +1414,7 @@
           var powered = !sim.gridPowerOff || sim.solarBackup;
           hudTexts.tick.setText('Time: ' + sim.tick + ' of ' + sim.level.maxTicks + ' seconds');
           hudTexts.cleared.setText('Across: ' + sim.clearedVehicles + '/' + sim.totalVehicles + ' cars · ' + sim.clearedPeds + '/' + sim.totalPeds + ' learners');
-          hudTexts.safety.setText(sim.collisions === 0 ? 'No crashes ✓' : 'Crash! Try again');
+          hudTexts.safety.setText(sim.collisions === 0 ? 'No bumps ✓' : 'Bump! Try again');
           hudTexts.safety.setColor(sim.collisions === 0 ? '#1FA463' : '#8B6CF6');
           hudTexts.power.setText(sim.solarBackup ? 'Power: solar ON ☀' : (sim.gridPowerOff ? 'Power: OFF (load-shedding)' : 'Power: ON'));
           hudTexts.aim.setText(sim.level.aim || '');

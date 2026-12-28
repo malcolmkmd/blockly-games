@@ -1,6 +1,6 @@
 {
 	"@metadata": {
-		"lastupdated": "2026-12-26 23:50:51.519077",
+		"lastupdated": "2026-12-28 09:16:04.621589",
 		"locale": "en",
 		"messagedocumentation": "qqq"
 	},
@@ -72,9 +72,9 @@
 	"Puzzle.legsChoose": "choose...",
 	"Puzzle.traits": "it has:",
 	"Puzzle.error0": "Perfect!\nAll %1 blocks are in the right place.",
-	"Puzzle.error1": "Almost! One block is in the wrong place.",
-	"Puzzle.error2": "%1 blocks are in the wrong place. Keep going!",
-	"Puzzle.tryAgain": "The glowing block is in the wrong place.\nTry again.",
+	"Puzzle.error1": "Almost there! One block is not in the right place yet.",
+	"Puzzle.error2": "%1 blocks are not in the right place yet. Keep going!",
+	"Puzzle.tryAgain": "Not quite! The glowing block goes somewhere else.\nTry again.",
 	"Puzzle.checkAnswers": "Check Answers",
 	"Puzzle.helpText": "For each green animal block: snap on its picture, pick how many legs it has, and stack the things it has (like fur or feathers).",
 	"Maze.moveForward": "move forward",
@@ -137,7 +137,7 @@
 	"Maze.explainTurns2": "Turn left or turn right, then move again.",
 	"Maze.explainTurns3": "Think of it as: walk, turn, walk. Like following a corridor.",
 	"Maze.explainDebug1": "Someone already wrote a program. It is almost right… but not quite.",
-	"Maze.explainDebug2": "Watch it run. Where does the player go the wrong way?",
+	"Maze.explainDebug2": "Watch it run. Where does the player go off the path?",
 	"Maze.explainDebug3": "Fix the mistake. Change one block, then try again. That is debugging.",
 	"Maze.explainSequenceLong1": "This path is longer. Plan the whole trip before you press Run.",
 	"Maze.explainSequenceLong2": "Count the squares. Each square needs a 'move forward'.",
@@ -328,7 +328,7 @@
 	"Pond.helpText3a": "This bot moves back and forth, so it is hard to hit. 'scan' gives back the exact distance to a bot in the direction you pick.",
 	"Pond.helpText3b": "That distance is exactly what the 'cannon' command needs to hit.",
 	"Pond.helpText4": "This bot is too far away for the cannon (it only reaches 70 metres). Use the 'swim' command to swim towards it and bump into it.",
-	"Pond.helpText5": "This bot is also too far for the cannon, and a crash would knock you out. Swim towards it while your x (how far across) is less than 50. Then 'stop' and use the cannon.",
+	"Pond.helpText5": "This bot is also too far for the cannon, and bumping into it would knock you out. Swim towards it while your x (how far across) is less than 50. Then 'stop' and use the cannon.",
 	"Pond.helpText6": "This bot moves away when it is hit. Swim towards it when it is too far away (more than 70 metres).",
 	"Gallery": "Gallery"
 }

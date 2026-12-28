@@ -610,7 +610,7 @@
         cardObj.bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
         slotObj.bg.setStrokeStyle(4, C.jac);
         cheerBot('Try again! ' + cardObj.item.hint);
-        wrongNudge('The ' + cardObj.item.label + ' piece is in the wrong spot. ' + cardObj.item.hint,
+        wrongNudge('Not quite! The ' + cardObj.item.label + ' piece goes in a different spot. ' + cardObj.item.hint,
             'Tap the piece again, then tap the clue that matches it.');
         if (!TP.reduced()) {
           scene.tweens.add({
@@ -677,7 +677,7 @@
         cardObj.bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
         binObj.bg.setStrokeStyle(5, C.jac);
         cheerBot('Almost! ' + cardObj.item.hint);
-        wrongNudge(cardObj.item.label + ' went in the wrong box. ' + cardObj.item.hint,
+        wrongNudge('Almost there! ' + cardObj.item.label + ' belongs in the other box. ' + cardObj.item.hint,
             'Tap the card again, then tap the other box.');
         if (!TP.reduced()) {
           scene.tweens.add({targets: cardObj.container, x: cardObj.homeX, y: cardObj.homeY, duration: 240, ease: 'Back.easeOut'});
@@ -1005,7 +1005,7 @@
                 TP.sfx('miss');
                 bg.setFillStyle(C.jacTint, 1).setStrokeStyle(4, C.jac);
                 cheerBot('Try again! ' + item.hint);
-                wrongNudge('Not that one! ' + item.hint, 'Tap another answer before the clock runs out.');
+                wrongNudge('Not quite! ' + item.hint, 'Tap another answer before the clock runs out.');
                 notifyHeader();
               }
             }

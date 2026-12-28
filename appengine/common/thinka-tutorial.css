@@ -21,8 +21,8 @@
 }
 .tt-coach-body { flex: 1 1 auto; min-width: 0; }
 .tt-coach-kicker {
-  font-size: 11px; font-weight: 800; line-height: 1.2; color: #5B5170;
-  letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 14px; font-weight: 800; line-height: 1.15; color: #5B5170;
+  letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tt-coach-say { font-size: 14px; font-weight: 800; line-height: 1.25; color: #241C35; }
 .tt-coach-dots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; flex: 0 0 auto; }
@@ -33,10 +33,19 @@
 .tt-coach-dots li.done { background: #1FA463; }
 .tt-coach-dots li.now { background: #FF5A1F; width: 20px; }
 .tt-coach-dots li.oops { background: #8B6CF6; }
+.tt-coach.is-narrow .tt-coach-dots { display: none; }
 .tt-coach.is-detour { background: #EFE9FF; border-color: #8B6CF6; box-shadow: 0 3px 0 #8B6CF6; }
 .tt-coach.is-detour .tt-coach-bot { background: #8B6CF6; }
 .tt-coach.is-run .tt-coach-bot, .tt-coach.is-win .tt-coach-bot { background: #1FA463; }
 .tt-coach.is-win { background: #DAF5E6; border-color: #1FA463; box-shadow: 0 3px 0 #1FA463; }
+/* Real Thinka Bot (common/thinka-bot.js) instead of the emoji: no circle,
+   a little taller than the old 34px badge, borrowing the strip's padding so
+   the strip itself does not grow. */
+.tt-coach-bot.has-tb, .tt-nudge-bot.has-tb, .tt-win-bot.has-tb {
+  background: none; border: 0; border-radius: 0; overflow: visible; font-size: 0;
+}
+.tt-coach-bot.has-tb { width: 36px; height: 46px; margin: -6px 0 -5px; }
+.tt-coach-bot .tb, .tt-nudge-bot .tb, .tt-win-bot .tb { width: 100%; height: 100%; display: block; }
 
 /* ---------- Highlight ring on the next thing to tap ---------- */
 .tt-target {
@@ -73,7 +82,7 @@
   background: #FF5A1F; color: #FFFFFF; border: 2px solid #241C35; border-radius: 999px;
   box-shadow: 0 3px 0 #241C35;
   font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
-  font-size: 13px; font-weight: 800; line-height: 1.1;
+  font-size: 14.5px; font-weight: 800; line-height: 1.1;
   animation: tt-bob 1s ease-in-out infinite;
 }
 .tt-pointer[hidden] { display: none !important; }
@@ -102,17 +111,17 @@
 .tt-step-label {
   display: flex; align-items: center; gap: 7px; flex: 0 0 auto; margin: 0;
   font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
-  font-size: 13.5px; font-weight: 800; line-height: 1.1; color: #241C35;
+  font-size: 15px; font-weight: 800; line-height: 1.1; color: #241C35;
 }
 .tt-step-label .tt-step-sub {
   font-family: "Andika", "Thinka Nunito", system-ui, sans-serif;
-  font-size: 12px; font-weight: 700; color: #6B617A;
+  font-size: 14px; font-weight: 700; color: #6B617A;
 }
 .tt-step-label .tt-step-extra { margin-left: auto; display: flex; gap: 5px; align-items: center; }
 .tt-num {
   flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  background: #241C35; color: #FFC233; font-size: 12px; font-weight: 800; line-height: 1;
+  background: #241C35; color: #FFC233; font-size: 14px; font-weight: 800; line-height: 1;
 }
 
 /* Step 1: palette of big tappable blocks. */
@@ -150,7 +159,7 @@
 .tt-step-num {
   flex: 0 0 auto; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: #241C35; color: #FFFFFF; font-size: 12.5px; font-weight: 800; line-height: 1;
+  background: #241C35; color: #FFFFFF; font-size: 14px; font-weight: 800; line-height: 1;
   margin-right: 2px;
 }
 .tt-empty {
@@ -174,7 +183,7 @@ button.tt-run[hidden] { display: none !important; }
 button.tt-run::before {
   content: '3'; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  background: #FFFFFF; color: #1FA463; font-size: 12px; font-weight: 800;
+  background: #FFFFFF; color: #1FA463; font-size: 14px; font-weight: 800;
 }
 button.tt-run:hover { filter: brightness(1.05); }
 button.tt-run:active { transform: translateY(2px); box-shadow: 0 2px 0 #241C35; }
@@ -204,10 +213,10 @@ body.tt-coach-on #dialogBorder { display: none !important; }
 .tt-coach-top .tt-coach-kicker { flex: 0 0 auto; max-width: 100%; }
 .tt-coach-goal {
   display: inline-flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0;
-  font-size: 11.5px; font-weight: 800; line-height: 1.2; color: #0E6F65;
+  font-size: 14px; font-weight: 800; line-height: 1.15; color: #0E6F65;
 }
 .tt-coach-goal[hidden] { display: none !important; }
-.tt-coach-goal .tt-ico { width: 14px; height: 14px; }
+.tt-coach-goal .tt-ico { width: 16px; height: 16px; }
 
 /* ---------- Bouncing hand inside the "Tap here!" pointer ---------- */
 .tt-pointer { display: inline-flex; align-items: center; gap: 4px; }
@@ -259,32 +268,32 @@ body.tt-mech-on.tt-nudge-on .tt-palette { max-height: calc(var(--tt-palette-max,
 .tt-mech-badge {
   grid-area: badge; flex: 0 0 auto; padding: 2px 8px; border-radius: 999px;
   background: #FF5A1F; color: #FFFFFF; border: 2px solid #241C35;
-  font-size: 11.5px; font-weight: 800; line-height: 1.1; white-space: nowrap;
+  font-size: 14px; font-weight: 800; line-height: 1.1; white-space: nowrap;
 }
 .tt-mech.is-rule .tt-mech-badge { background: #14B8A6; color: #241C35; }
 .tt-mech-body { display: contents; }
 .tt-mech-title {
   grid-area: title; display: flex; align-items: center; gap: 5px; min-width: 0;
-  font-size: 13.5px; font-weight: 800; line-height: 1.2;
+  font-size: 15px; font-weight: 800; line-height: 1.2;
 }
 .tt-mech-diagram {
   grid-area: dg; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px;
-  font-size: 12px; font-weight: 700; line-height: 1.25; color: #3B3150;
+  font-size: 13px; font-weight: 700; line-height: 1.2; color: #3B3150;
 }
 .tt-dg-block {
-  display: inline-flex; align-items: center; padding: 0 5px; min-height: 19px; box-sizing: border-box;
+  display: inline-flex; align-items: center; padding: 0 5px; min-height: 20px; box-sizing: border-box;
   background: #FFFFFF; color: #241C35; border: 1.5px solid #241C35;
   border-left: 4px solid var(--tt-accent, #FF5A1F); border-radius: 6px;
-  font-size: 11px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+  font-size: 12px; font-weight: 800; line-height: 1.1; white-space: nowrap;
 }
-.tt-dg-op { font-size: 14px; font-weight: 800; color: #FF5A1F; line-height: 1; }
+.tt-dg-op { font-size: 15px; font-weight: 800; color: #FF5A1F; line-height: 1; }
 .tt-dg-text { font-weight: 800; color: #241C35; }
 .tt-dg-ico { display: inline-flex; }
 .tt-mech-show {
   grid-area: show; margin: 0; min-height: 28px; padding: 3px 10px;
   background: #FFC233; color: #241C35; border: 2px solid #241C35; border-radius: 999px;
   box-shadow: 0 2px 0 #241C35; cursor: pointer;
-  font-family: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.1; white-space: nowrap;
+  font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1.1; white-space: nowrap;
 }
 .tt-mech-show[hidden] { display: none !important; }
 .tt-mech-show::before { content: '👆'; margin-right: 4px; }
@@ -319,7 +328,7 @@ body.tt-mech-on.tt-nudge-on .tt-palette { max-height: calc(var(--tt-palette-max,
   background: #241C35; color: #FFFFFF; border: 2px solid #241C35; border-radius: 999px;
   box-shadow: 0 3px 0 #FFC233;
   font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
-  font-size: 12.5px; font-weight: 800; line-height: 1.1;
+  font-size: 14px; font-weight: 800; line-height: 1.1;
   animation: tt-bob 0.9s ease-in-out infinite;
 }
 .tt-hint-hand[hidden] { display: none !important; }
@@ -395,9 +404,10 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: #FFC233 !import
   display: inline-flex; align-items: center; justify-content: center;
   background: #8B6CF6; border: 2px solid #241C35; font-size: 16px; line-height: 1;
 }
+.tt-nudge-bot.has-tb { width: 32px; height: 42px; margin: -5px 0 -4px; }
 .tt-nudge-body { flex: 1 1 auto; min-width: 0; }
-.tt-nudge-title { font-size: 13px; font-weight: 800; line-height: 1.25; }
-.tt-nudge-tip { font-size: 12.5px; font-weight: 700; line-height: 1.25; color: #3B2F5C; }
+.tt-nudge-title { font-size: 15px; font-weight: 800; line-height: 1.2; }
+.tt-nudge-tip { font-size: 14px; font-weight: 700; line-height: 1.2; color: #3B2F5C; }
 .tt-nudge-tip[hidden] { display: none !important; }
 
 /* ---------- Win card: stars, cheer, countdown, Next level / Replay ---------- */
@@ -415,6 +425,14 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: #FFC233 !import
   from { opacity: 0; transform: translateY(12px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
+/* Thinka Bot cheering on the left of the win card (hidden when narrow). */
+.tt-win-bot {
+  flex: 0 0 auto; width: 48px; height: 62px; margin: -8px -2px -6px 0;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1;
+}
+.tt-win.is-narrow .tt-win-bot {
+  position: absolute; left: 12px; top: -40px; width: 34px; height: 44px; margin: 0;
+}
 .tt-win-stars { display: flex; gap: 1px; flex: 0 0 auto; }
 .tt-win-star path { fill: #EDE7DA; stroke: #241C35; stroke-width: 1.6; }
 .tt-win-star.is-on path { fill: #FFC233; }
@@ -429,7 +447,7 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: #FFC233 !import
 .tt-win-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .tt-win-cheer {
   font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
-  font-size: 16.5px; font-weight: 800; line-height: 1.2;
+  font-size: 17px; font-weight: 800; line-height: 1.2;
 }
 .tt-win-count { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tt-win-bar {
@@ -441,7 +459,7 @@ body.thinka-blocks g.tt-spotlight--hint > .blocklyPath { stroke: #FFC233 !import
   display: block; height: 100%; width: 0%;
   background: linear-gradient(90deg, #FFC233, #FF5A1F);
 }
-.tt-win-text { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: #5B5170; white-space: nowrap; }
+.tt-win-text { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 800; line-height: 1.2; color: #5B5170; }
 .tt-win-actions { display: flex; gap: 6px; flex: 0 0 auto; }
 .tt-win-btn {
   margin: 0; min-height: 40px; padding: 6px 13px;

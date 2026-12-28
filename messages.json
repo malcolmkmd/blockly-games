@@ -273,15 +273,15 @@
   },
   "Puzzle.error1": {
     "desc": "An encouraging error message displayed if the user placed all blocks except 1 correctly.\n\nIf the number of incorrect blocks is 2 or more, Puzzle.error2 is used instead.",
-    "msg": "Almost! One block is in the wrong place."
+    "msg": "Almost there! One block is not in the right place yet."
   },
   "Puzzle.error2": {
     "desc": "An error message displayed if the user misplaced multiple blocks.\n\nParameters:\n* %1 - number of blocks incorrectly placed, which is always greater than 1 (or the message Puzzle.error1 would be used).",
-    "msg": "%1 blocks are in the wrong place. Keep going!"
+    "msg": "%1 blocks are not in the right place yet. Keep going!"
   },
   "Puzzle.tryAgain": {
     "desc": "A message indicating that a visually distinguished block is incorrect and that the user should try to fix it.\n\nThe use of a new line character is optional.",
-    "msg": "The glowing block is in the wrong place.\nTry again."
+    "msg": "Not quite! The glowing block goes somewhere else.\nTry again."
   },
   "Puzzle.checkAnswers": {
     "desc": "A label on a button the user can press to check his/her answers.",
@@ -533,7 +533,7 @@
   },
   "Maze.explainDebug2": {
     "desc": "explainer - Second page of the Debugging topic.",
-    "msg": "Watch it run. Where does the player go the wrong way?"
+    "msg": "Watch it run. Where does the player go off the path?"
   },
   "Maze.explainDebug3": {
     "desc": "explainer - Last page of the Debugging topic.",
@@ -1297,7 +1297,7 @@
   },
   "Pond.helpText5": {
     "desc": "Instructions.  Do not translate the word 'stop'.",
-    "msg": "This bot is also too far for the cannon, and a crash would knock you out. Swim towards it while your x (how far across) is less than 50. Then 'stop' and use the cannon."
+    "msg": "This bot is also too far for the cannon, and bumping into it would knock you out. Swim towards it while your x (how far across) is less than 50. Then 'stop' and use the cannon."
   },
   "Pond.helpText6": {
     "desc": "Instructions.",

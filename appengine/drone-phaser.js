@@ -85,7 +85,7 @@
       crate: {x: 80, y: 20},
       pad: {x: 80, y: 80},
       walls: [{x0: 0, y0: 50, x1: 60, y1: 50}],
-      hint: 'No crate yet → 0° (right →). Else → 90° (up ↑).'
+      hint: 'Which way is the crate from the start? Which way is the pad from the crate? Give each part its own angle.'
     },
     {
       level: 3,
@@ -97,7 +97,7 @@
       crate: {x: 50, y: 20},
       pad: {x: 80, y: 70},
       walls: [{x0: 50, y0: 50, x1: 50, y1: 100}],
-      hint: 'No crate yet → 300° (down and right ↘). Else → 60° (up and right ↗).'
+      hint: 'The crate is down in the valley. Which way should the drone fly before it has the crate, and which way after?'
     },
     {
       level: 4,
@@ -109,7 +109,7 @@
       crate: null,
       pad: {x: 80, y: 20},
       walls: [{x0: 0, y0: 0, x1: 65, y1: 65}],
-      hint: 'If x < 80 → 0° (right →). Else → 270° (down ↓).'
+      hint: 'Watch x (how far across). Which way should the drone fly until it is far enough across? Then where is the pad?'
     },
     {
       level: 5,
@@ -121,7 +121,7 @@
       crate: null,
       pad: {x: 20, y: 20},
       walls: [{x0: 0, y0: 100, x1: 65, y1: 35}],
-      hint: 'If y > 20 → 270° (down ↓). Else → 180° (left ←).'
+      hint: 'Watch y (how high). When is the drone low enough to turn? Which way is the pad from there?'
     },
     {
       level: 6,
@@ -133,7 +133,7 @@
       crate: {x: 80, y: 20},
       pad: {x: 20, y: 80},
       walls: [{x0: 0, y0: 59, x1: 50, y1: 59}],
-      hint: 'No crate yet → 345° (right, a little down). Else if y < 80 → 90° (up ↑). Else → 180° (left ←).'
+      hint: 'Split the trip into 3 parts: get the crate, climb, then head for the pad. Which angle does each part need?'
     },
     {
       level: 7,
@@ -148,7 +148,7 @@
         {x0: 0, y0: 70, x1: 40, y1: 70},
         {x0: 70, y0: 50, x1: 100, y1: 50}
       ],
-      hint: 'While y is more than 50, fly down and left ↙. Then grab the crate and fly left ← to the pad.'
+      hint: 'Where is the crate from the start? Use a while check to keep flying until the drone is low enough.'
     },
     {
       level: 8,
@@ -197,7 +197,7 @@
         {x0: 40, y0: 60, x1: 60, y1: 30},
         {x0: 60, y0: 30, x1: 100, y1: 30}
       ],
-      hint: 'Climb up ↑ while y < 80, fly right → across, drop down ↓ to the crate, then loop back!'
+      hint: 'Break the trip into parts: up, across, then down. Which check tells the drone when each part is done?'
     }
   ];
 
@@ -555,21 +555,21 @@
       var bg = isCur ? '#FF5A1F' : (done ? '#1FA463' : '#FFFFFF');
       var fg = (isCur || done) ? '#FFFFFF' : '#241C35';
       return '<a href="' + levelHref(lv.level) + '" data-dr-level="' + lv.level + '" ' +
-        'style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:12px;text-decoration:none;">' +
+        'style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:14px;text-decoration:none;">' +
         lv.level + '</a>';
     }).join('');
 
     var landBtnsHtml = LANDSCAPES.map(function(l) {
       var on = l.id === activeLandscape.id;
       return '<button type="button" class="tk-p-white" data-dr-land="' + l.id + '" ' +
-        'style="height:32px;padding:0 10px;border-radius:999px;border:2px solid #241C35;background:' + (on ? l.accentCss : '#FFFFFF') + ';color:' + (on ? '#FFFFFF' : '#241C35') + ';font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">' +
+        'style="height:32px;padding:0 10px;border-radius:999px;border:2px solid #241C35;background:' + (on ? l.accentCss : '#FFFFFF') + ';color:' + (on ? '#FFFFFF' : '#241C35') + ';font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">' +
         l.badge + '</button>';
     }).join('');
 
     shell.innerHTML = '<style>#dronePhaserShell button:not(.tt-run):not([data-tt-action]) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#dronePhaserShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#dronePhaserShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#dronePhaserShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#dronePhaserShell #blockly, #dronePhaserShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
       '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Home</a>' +
+          '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap;">← Home</a>' +
           '<span style="font-family:Bricolage Grotesque,Thinka Nunito,sans-serif;font-weight:800;font-size:18px;color:#241C35;white-space:nowrap;">🚁 Sky Drone Rescue</span>' +
           '<div style="display:flex;align-items:center;gap:4px;" id="drLevelPills">' + levelPillsHtml + '</div>' +
         '</div>' +
@@ -582,19 +582,19 @@
           '<div style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 12px;box-shadow:0 3px 0 #241C35;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
               '<strong id="drLevelTitle" style="font-family:Bricolage Grotesque,sans-serif;font-size:16px;color:#241C35;">' + activeLevel.title + '</strong>' +
-              '<span id="drRadarBadge" style="padding:2px 8px;border-radius:999px;background:#DDF0FE;border:1.5px solid #241C35;font-size:11px;font-weight:800;color:#241C35;white-space:nowrap;">📡 Radar Live</span>' +
+              '<span id="drRadarBadge" style="padding:2px 8px;border-radius:999px;background:#DDF0FE;border:1.5px solid #241C35;font-size:14px;font-weight:800;color:#241C35;white-space:nowrap;">📡 Radar Live</span>' +
             '</div>' +
-            '<p id="drPrompt" style="margin:3px 0 0;font-size:13px;line-height:1.3;color:#5B5170;">' + activeLevel.prompt + '</p>' +
-            '<p id="drSteerKey" style="margin:4px 0 0;font-size:11.5px;font-weight:800;color:#241C35;white-space:nowrap;">🧭 Angles: 0° right → · 90° up ↑ · 180° left ← · 270° down ↓</p>' +
+            '<p id="drPrompt" style="margin:3px 0 0;font-size:14px;line-height:1.3;color:#5B5170;">' + activeLevel.prompt + '</p>' +
+            '<p id="drSteerKey" style="margin:4px 0 0;font-size:14px;font-weight:800;color:#241C35;white-space:nowrap;">🧭 Angles: 0° right → · 90° up ↑ · 180° left ← · 270° down ↓</p>' +
           '</div>' +
           '<div id="dronePhaserStage" style="flex:1;min-height:0;background:#DDF0FE;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<button type="button" id="drRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Launch Drone</button>' +
               '<button type="button" id="drResetBtn" class="tk-p-white" style="white-space:nowrap;height:44px;padding:0 14px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
-              '<button type="button" id="drHintBtn" class="tk-p-sun" style="white-space:nowrap;height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">💡 Tip</button>' +
+              '<button type="button" id="drHintBtn" class="tk-p-sun" style="white-space:nowrap;height:44px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Tip</button>' +
             '</div>' +
-            '<div id="drTelemetry" style="flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#241C35;">' +
+            '<div id="drTelemetry" style="flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#241C35;">' +
               '<span id="drChipPos" style="white-space:nowrap;padding:4px 8px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
               '<span id="drChipZones" style="white-space:nowrap;padding:4px 8px;border-radius:8px;background:#DAF5E6;border:1.5px solid #241C35;">0 zones</span>' +
             '</div>' +
@@ -602,8 +602,8 @@
         '</section>' +
         '<section id="drCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
           '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-            '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Flight blocks: snap them here. Each “if” shades a radar zone on the map</span>' +
-            '<span id="drZoneSummary" style="font-size:12px;font-weight:700;color:#5B5170;">Ready</span>' +
+            '<span style="font-weight:800;font-size:14px;color:#241C35;">🧩 Flight blocks: snap them here. Each “if” shades a radar zone on the map</span>' +
+            '<span id="drZoneSummary" style="font-size:14px;font-weight:700;color:#5B5170;">Ready</span>' +
           '</div>' +
           '<div id="drBlocklySlot" style="flex:1;min-height:0;position:relative;"></div>' +
         '</section>' +
@@ -785,7 +785,7 @@
               '📡 ' + z.label,
               {
                 fontFamily: '"Andika","Thinka Nunito",sans-serif',
-                fontSize: '12px',
+                fontSize: '14px',
                 fontStyle: 'bold',
                 color: '#241C35',
                 backgroundColor: '#FFFFFF',
@@ -809,7 +809,7 @@
               '📡 ' + z.label,
               {
                 fontFamily: '"Andika","Thinka Nunito",sans-serif',
-                fontSize: '12px',
+                fontSize: '14px',
                 fontStyle: 'bold',
                 color: '#241C35',
                 backgroundColor: '#FFFFFF',
@@ -1109,22 +1109,24 @@
             for (var g = 0; g <= 100; g += 20) {
               this.add.text(toPxX(g), PAD + MAP_H + 6, String(g), {
                 fontFamily: '"Andika",sans-serif',
-                fontSize: '11px',
+                fontSize: '14px',
                 fontStyle: 'bold',
                 color: '#241C35'
               }).setOrigin(0.5, 0).setDepth(6);
               this.add.text(PAD - 6, toPxY(g), String(g), {
                 fontFamily: '"Andika",sans-serif',
-                fontSize: '11px',
+                fontSize: '14px',
                 fontStyle: 'bold',
                 color: '#241C35'
               }).setOrigin(1, 0.5).setDepth(6);
             }
-            this.add.text(STAGE_W / 2, STAGE_H - 12, 'x = how far across →', {
-              fontFamily: '"Andika",sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#5B5170'
-            }).setOrigin(0.5, 0.5).setDepth(6);
+            // 14px captions: x sits top-right, level with the y caption, so it
+            // never collides with the 0-100 tick numbers under the map.
+            this.add.text(STAGE_W - PAD, PAD - 8, 'x = how far across →', {
+              fontFamily: '"Andika",sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#5B5170'
+            }).setOrigin(1, 1).setDepth(6);
             this.add.text(PAD + 6, PAD - 8, '↑ y = how far up', {
-              fontFamily: '"Andika",sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#5B5170'
+              fontFamily: '"Andika",sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#5B5170'
             }).setOrigin(0, 1).setDepth(6);
 
             setLandscape(activeLandscape.id);

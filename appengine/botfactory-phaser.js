@@ -47,7 +47,7 @@
       id: 2, grades: '1–2', concept: 'sequencing', par: 2,
       title: 'Paint & Pack',
       goal: 'Paint the bot teal, then pack it in a box.',
-      hint: 'Paint it teal. Then put it in a box.',
+      hint: 'What colour does the bot need? And where does it go when it is done?',
       inputs: [blankBot()],
       targets: [blankBot({colour: 'teal', box: 'standard'})],
       solution: [{type: 'paint', colour: 'teal'}, {type: 'pack', box: 'standard'}]
@@ -56,7 +56,7 @@
       id: 3, grades: '1–2', concept: 'sequencing', par: 3,
       title: 'Golden Star Eyes',
       goal: 'Paint it gold, give it star eyes, and put it in a box.',
-      hint: 'Paint gold. Eyes: star. Then Pack in box.',
+      hint: 'Read the goal one part at a time: which colour, which eyes, and where does the bot go at the end?',
       inputs: [blankBot()],
       targets: [blankBot({colour: 'gold', eyes: 'star', box: 'standard'})],
       solution: [
@@ -69,7 +69,7 @@
       id: 4, grades: '1–2', concept: 'order', par: 4,
       title: 'Order Matters!',
       goal: 'Add a bolt FIRST, then paint the bot orange, so the bolt gets painted too. Then add a heart sticker and pack it.',
-      hint: 'Bolt first. Then paint orange. Then a heart sticker. Then pack.',
+      hint: 'Think about the bolt: if you paint first, will the bolt be orange too?',
       inputs: [blankBot()],
       targets: [blankBot({colour: 'ember', bolts: 1, coatedBolts: 1, sticker: 'heart', box: 'standard'})],
       solution: [
@@ -83,7 +83,7 @@
       id: 5, grades: '1–2', concept: 'planning', par: 4,
       title: 'Four Steps',
       goal: 'Make the bot on the Order Card: teal paint, happy eyes, a circle sticker, then pack it.',
-      hint: 'Paint teal → Happy eyes → Circle sticker → Pack.',
+      hint: 'Read the Order Card from top to bottom. Which step comes first?',
       inputs: [blankBot()],
       targets: [blankBot({colour: 'teal', eyes: 'happy', sticker: 'circle', box: 'standard'})],
       solution: [
@@ -106,7 +106,7 @@
       id: 7, grades: '3', concept: 'loops', par: 4, requireRepeat: true,
       title: 'Three Bots in a Row',
       goal: 'Use Repeat 3 times. Paint each bot teal, add a star sticker, and move the belt.',
-      hint: 'Repeat 3 times: Paint teal, Star sticker, Move belt.',
+      hint: 'What does one bot need? Put those steps inside the repeat. How does the next bot arrive?',
       inputs: [blankBot(), blankBot(), blankBot()],
       targets: [
         blankBot({colour: 'teal', sticker: 'star'}),
@@ -124,9 +124,9 @@
     },
     {
       id: 8, grades: '3', concept: 'debugging', par: 3,
-      title: 'Fix It: One Wrong Step',
-      goal: 'One step is wrong! Fix it so the bot is teal, has happy eyes, and is packed.',
-      hint: 'Change the paint from orange to teal.',
+      title: 'Fix It: Find the Bug',
+      goal: 'One step has a bug! Fix it so the bot is teal, has happy eyes, and is packed.',
+      hint: 'Look at the bot and the Order Card side by side. Which colour is not right yet?',
       inputs: [blankBot()],
       targets: [blankBot({colour: 'teal', eyes: 'happy', box: 'standard'})],
       preloaded: [
@@ -144,7 +144,7 @@
       id: 9, grades: '4', concept: 'if-else', par: 4, requireIf: true,
       title: 'Check the Colour',
       goal: 'Two bots come. Teal bots get a star sticker. Orange bots get a circle sticker.',
-      hint: 'Repeat 2 times: If it is teal → star sticker, otherwise → circle sticker. Then move the belt.',
+      hint: 'Each bot needs a check. Which block can choose between two stickers? How does the next bot arrive?',
       inputs: [blankBot({colour: 'teal'}), blankBot({colour: 'ember'})],
       targets: [
         blankBot({colour: 'teal', sticker: 'star'}),
@@ -162,7 +162,7 @@
       id: 10, grades: '4', concept: 'if-else', par: 4, requireIf: true,
       title: 'Sort the Boxes',
       goal: 'Sort 4 bots: teal bots go in gold boxes, orange bots go in teal boxes.',
-      hint: 'Repeat 4 times: If it is teal → gold box, otherwise → teal box. Then move the belt.',
+      hint: 'Same idea as Check the Colour, but with boxes. How many bots are coming this time?',
       inputs: [
         blankBot({colour: 'teal'}),
         blankBot({colour: 'ember'}),
@@ -187,7 +187,7 @@
       id: 11, grades: '4', concept: 'loop-if', par: 4, requireRepeat: true, requireIf: true,
       title: 'Eye Check',
       goal: 'Check all 3 bots. If a bot has no eyes, give it star eyes.',
-      hint: 'Repeat 3 times: If it has no eyes → star eyes. Then move the belt.',
+      hint: 'Only some bots have no eyes. Which block checks first? How many bots are on the belt?',
       inputs: [
         blankBot({colour: 'gold', eyes: 'none'}),
         blankBot({colour: 'teal', eyes: 'happy'}),
@@ -210,7 +210,7 @@
       id: 12, grades: '4', concept: 'efficiency', par: 5, requireRepeat: true, requireIf: true,
       title: 'Big 5-Bot Order',
       goal: 'Finish 5 bots! Teal bots get a star sticker, the others get a heart. Give happy eyes to any bot with no eyes, and pack them all. Use few blocks for a bonus star!',
-      hint: 'Repeat 5 times: If teal → star, otherwise → heart. If no eyes → happy eyes. Pack. Move the belt.',
+      hint: 'You need two checks: one for colour and one for eyes. What happens to every bot, no matter what?',
       inputs: [
         blankBot({colour: 'teal', eyes: 'none'}),
         blankBot({colour: 'ember', eyes: 'sleepy'}),
@@ -621,7 +621,7 @@
     7: {badge: 'New block!', icon: 'run', title: 'Move belt',
         diagram: [{b: 'Repeat 3', c: CTRL}, '[', {b: 'Paint', c: PAINT}, {b: 'Sticker', c: PART}, {b: 'Move belt', c: BELT}, ']', '= 3 bots!'],
         target: chip('move'), tip: '“Move belt” brings the next bot'},
-    8: {badge: 'New rule!', icon: 'paint', title: 'Fix It: one step is wrong',
+    8: {badge: 'New rule!', icon: 'paint', title: 'Fix It: find the bug',
         diagram: [{b: 'Paint: orange', c: PAINT}, '→', {b: 'Paint: teal', c: PAINT}, '= matches the Order Card!'],
         target: '#bfProgram > .bf-step:first-child select', tip: 'Change this paint to teal!'},
     9: {badge: 'New block!', icon: 'check', title: 'If… otherwise…',

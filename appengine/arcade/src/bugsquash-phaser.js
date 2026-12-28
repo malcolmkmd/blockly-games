@@ -31,7 +31,7 @@
         rows: [
           {label: '▶  Start', color: 0x1FA463, tag: 'START'},
           {label: '⬆  Move Forward 2 steps', color: 0x3FA9F5, tag: 'MOVE'},
-          {label: '⬅  Turn Left (wrong way!)', color: 0xFF5A1F, tag: 'TURN', bug: true},
+          {label: '⬅  Turn Left (not this way!)', color: 0xFF5A1F, tag: 'TURN', bug: true},
           {label: '⭐  Collect Star', color: 0xFFC233, tag: 'GOAL'}
         ]
       },

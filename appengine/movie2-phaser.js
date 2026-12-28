@@ -642,7 +642,7 @@
       {
         id: 'C2', title: 'Bounce landing',
         goal: 'Make Thinka Bot move up and down (y) and land with a bounce (bounce easing).',
-        hint: 'Tap Smooth move: Thinka Bot, "bounce at the end", "up and down (y)".',
+        hint: 'Use Smooth move. Which ending makes a landing bounce, and which way does Thinka Bot need to move?',
         solution: [
           {type: 'add', actor: 'bot', spot: 'top-middle'},
           {type: 'ease_move', actor: 'bot', ease: 'bounce', axis: 'y'}
@@ -700,7 +700,7 @@
       {
         id: 'C6', title: 'Parallax layers',
         goal: 'Make three layers scroll at different speeds: far away slow, close up fast. This is parallax, and it makes a flat scene look deep.',
-        hint: 'Tap Parallax: back = 1, middle = 2, front = 4.',
+        hint: 'Use Parallax. Which layer is far away? Give it the slowest speed, and the closest layer the fastest.',
         solution: [
           {type: 'backdrop', backdrop: 'fynbos'},
           {type: 'parallax', back: 1, middle: 2, front: 4}
@@ -713,7 +713,7 @@
       {
         id: 'C7', title: 'Touch trigger',
         goal: 'When the Soccer Ball touches the Goal, show celebration stars. (A trigger is a rule that waits for something to happen.)',
-        hint: 'Move the Soccer Ball across with Smooth move, add the Goal at Middle Right, then tap "When one touches another".',
+        hint: 'The ball has to reach the Goal first. Which "When…" block waits for them to touch?',
         solution: [
           {type: 'backdrop', backdrop: 'soccer'},
           {type: 'add', actor: 'ball', spot: 'middle-left'},

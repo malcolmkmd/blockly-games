@@ -1054,17 +1054,17 @@ async function testLiveRun(cdp, base) {
   await chrome.waitFor(cdp, '!!ThinkaTutorial.runState().nudge', 15000);
   assertNudge(await nudgeState(cdp), 'Bot Arena Tutor L3', /shot|missed/i);
 
-  // Puzzle: a piece in the wrong spot.
+  // Puzzle: a piece in a different spot (gentle copy, Cycle 1).
   await gotoGuided(cdp, base, 'puzzle.html', 'window.ThinkaPuzzlePhaser && ThinkaPuzzlePhaser.current && ThinkaPuzzlePhaser.current.getState().ready');
   await chrome.evaluate(cdp, 'ThinkaPuzzlePhaser.current.triggerWrong()');
   await chrome.sleep(300);
-  assertNudge(await nudgeState(cdp), 'Puzzle round 1', /wrong spot/i);
+  assertNudge(await nudgeState(cdp), 'Puzzle round 1', /Not quite!.*different spot/i);
   await chrome.evaluate(cdp, 'ThinkaPuzzlePhaser.current.solveNext()');
   await chrome.sleep(700);
   assert.ok(!(await nudgeState(cdp)).shown, 'Puzzle: a right move clears the nudge');
   const errs = await chrome.evaluate(cdp, 'window.__errs || []');
   assert.deepStrictEqual(errs, [], 'guided flow page errors: ' + errs.join(' | '));
-  ok('Sky Drone / Art Bot / Bot Arena Tutor / Puzzle: live highlight during the run and a concrete jacaranda nudge on a miss (angle, turn, shot, wrong spot), never red');
+  ok('Sky Drone / Art Bot / Bot Arena Tutor / Puzzle: live highlight during the run and a concrete jacaranda nudge on a miss (angle, turn, shot, different spot), never red');
 }
 
 async function main() {

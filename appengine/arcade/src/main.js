@@ -2718,7 +2718,7 @@ function dragController() {
         rows: [
           {label: 'Start', bug: false},
           {label: 'Move Forward', bug: false},
-          {label: 'Turn Wrong Way!', bug: true},
+          {label: 'Turn Backwards!', bug: true},
         ],
       },
     ];

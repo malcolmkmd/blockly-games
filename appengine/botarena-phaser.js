@@ -188,7 +188,7 @@
         var bg = isCur ? '#FF5A1F' : '#FFFFFF';
         var fg = isCur ? '#FFFFFF' : '#241C35';
         arr.push(
-          '<a href="' + levelHref(lv) + '" data-ba-level="' + lv + '" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:11.5px;text-decoration:none;">' + lv + '</a>'
+          '<a href="' + levelHref(lv) + '" data-ba-level="' + lv + '" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:14px;text-decoration:none;">' + lv + '</a>'
         );
       }
       levelPills = '<div style="display:flex;align-items:center;gap:4px;">' + arr.join('') + '</div>';
@@ -198,22 +198,22 @@
       ? '<header style="height:50px;flex:0 0 50px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#1B1530;color:#FBF6EC;border-bottom:2px solid #14B8A6;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
             '<span style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:18px;color:#FFC233;">🏆 Thinka Class Bot Tournament</span>' +
-            '<span id="baTourneyBadge" style="padding:3px 10px;border-radius:999px;background:#14B8A6;color:#241C35;font-weight:800;font-size:12px;">Practice Match</span>' +
+            '<span id="baTourneyBadge" style="padding:3px 10px;border-radius:999px;background:#14B8A6;color:#241C35;font-weight:800;font-size:14px;">Practice Match</span>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<button type="button" id="baStartBtn" class="tk-p-ember" style="height:34px;padding:0 14px;border-radius:10px;border:2px solid #FBF6EC;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:13px;cursor:pointer;">▶ Start Match</button>' +
-            '<button type="button" id="baResetBtn" class="tk-p-white" style="height:34px;padding:0 12px;border-radius:10px;border:2px solid #14B8A6;background:#2A2147;color:#FBF6EC;font-weight:800;font-size:13px;cursor:pointer;">↺ Rematch</button>' +
+            '<button type="button" id="baStartBtn" class="tk-p-ember" style="height:34px;padding:0 14px;border-radius:10px;border:2px solid #FBF6EC;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;">▶ Start Match</button>' +
+            '<button type="button" id="baResetBtn" class="tk-p-white" style="height:34px;padding:0 12px;border-radius:10px;border:2px solid #14B8A6;background:#2A2147;color:#FBF6EC;font-weight:800;font-size:14px;cursor:pointer;">↺ Rematch</button>' +
           '</div>' +
         '</header>'
       : '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Home</a>' +
+            '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap;">← Home</a>' +
             '<span style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:18px;color:#241C35;white-space:nowrap;">🤖 Bot Arena' + (tutor ? ' Tutor' : '') + '</span>' +
             levelPills +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<button type="button" id="baToggleJsBtn" class="tk-p-dark" style="height:32px;padding:0 10px;border-radius:10px;border:2px solid #241C35;background:#1B1530;color:#14B8A6;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">&lt;/&gt; Hide JavaScript</button>' +
-            '<button type="button" id="baSubmitBtn" class="tk-p-fyn" style="height:32px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">🏆 Submit Bot to Tournament</button>' +
+            '<button type="button" id="baToggleJsBtn" class="tk-p-dark" style="height:32px;padding:0 10px;border-radius:10px;border:2px solid #241C35;background:#1B1530;color:#14B8A6;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">&lt;/&gt; Hide JavaScript</button>' +
+            '<button type="button" id="baSubmitBtn" class="tk-p-fyn" style="height:32px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">🏆 Submit Bot to Tournament</button>' +
           '</div>' +
         '</header>';
 
@@ -225,7 +225,7 @@
               '<strong style="font-size:14px;color:#FFC233;">🤖 Arena Lineup</strong>' +
               '<div id="baScoreboard" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>' +
             '</div>' +
-            '<div id="baStatusBanner" style="background:#2A2147;border:2px solid #8B6CF6;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.35;color:#FBF6EC;">Practice match! Each bot looks around (scan) and fires friendly tag rings (cannon). The last bot with shields left wins.</div>' +
+            '<div id="baStatusBanner" style="background:#2A2147;border:2px solid #8B6CF6;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.35;color:#FBF6EC;">Practice match! Each bot looks around (scan) and fires friendly tag rings (cannon). The last bot with shields left wins.</div>' +
           '</aside>' +
         '</main>'
       : '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
@@ -235,25 +235,25 @@
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
               '<div style="display:flex;align-items:center;gap:8px;">' +
                 '<button type="button" id="baStartBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Start Match</button>' +
-                '<button type="button" id="baResetBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Reset</button>' +
+                '<button type="button" id="baResetBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
               '</div>' +
-              '<span id="baStatusBanner" style="flex:1;text-align:right;font-size:12.5px;font-weight:800;color:#5B5170;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Arena ready! Press ▶ Start Match to watch your bot play.</span>' +
+              '<span id="baStatusBanner" style="flex:1;text-align:right;font-size:14px;line-height:1.2;font-weight:800;color:#5B5170;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">Arena ready! Press ▶ Start Match to watch your bot play.</span>' +
             '</div>' +
           '</section>' +
           '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
             '<div id="baCodePanel" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
               '<div style="height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-                '<span style="font-weight:800;font-size:13px;color:#241C35;">🧩 Plan your bot: snap blocks here</span>' +
-                '<span id="baRosterCount" style="font-size:12px;font-weight:800;color:#5B5170;"></span>' +
+                '<span style="font-weight:800;font-size:14px;color:#241C35;">🧩 Plan your bot: snap blocks here</span>' +
+                '<span id="baRosterCount" style="font-size:14px;font-weight:800;color:#5B5170;"></span>' +
               '</div>' +
               '<div id="baWorkspaceSlot" style="flex:1;min-height:0;position:relative;"></div>' +
             '</div>' +
             '<div id="baJsPanel" style="flex:0 0 138px;display:flex;flex-direction:column;background:#1B1530;color:#FBF6EC;border:2px solid #241C35;border-radius:14px;overflow:hidden;box-shadow:0 3px 0 #241C35;">' +
               '<div style="height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#2A2147;border-bottom:1px solid #3A2F5E;">' +
-                '<span style="font-size:11.5px;font-weight:800;color:#14B8A6;">&lt;/&gt; Your blocks as JavaScript (real code)</span>' +
-                '<span style="font-size:11px;color:#FFC233;font-weight:700;">Updates as you snap blocks</span>' +
+                '<span style="font-size:14px;font-weight:800;color:#14B8A6;">&lt;/&gt; Your blocks as JavaScript (real code)</span>' +
+                '<span style="font-size:14px;color:#FFC233;font-weight:700;">Updates as you snap blocks</span>' +
               '</div>' +
-              '<pre id="baJsPreview" style="margin:0;padding:8px 10px;flex:1;overflow:hidden;font-family:JetBrains Mono,ui-monospace,SFMono-Regular,monospace;font-size:12px;line-height:1.35;color:#FBF6EC;white-space:pre-wrap;"></pre>' +
+              '<pre id="baJsPreview" style="margin:0;padding:8px 10px;flex:1;overflow:hidden;font-family:JetBrains Mono,ui-monospace,SFMono-Regular,monospace;font-size:14px;line-height:1.35;color:#FBF6EC;white-space:pre-wrap;"></pre>' +
             '</div>' +
           '</section>' +
         '</main>';
@@ -323,7 +323,7 @@
         var pct = Math.max(0, Math.round(b.shield));
         var dim = pct <= 0 ? 'opacity:0.55;' : '';
         return '<div style="background:' + (tourneyMode ? '#1B1530' : '#FFFFFF') + ';border:2px solid ' + b.color.css + ';border-radius:10px;padding:5px 7px;' + dim + '">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;color:' + (tourneyMode ? '#FBF6EC' : '#241C35') + ';">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;color:' + (tourneyMode ? '#FBF6EC' : '#241C35') + ';">' +
             '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px;">' + b.name + '</span>' +
             '<span>' + pct + '%</span>' +
           '</div>' +
@@ -456,7 +456,7 @@
             TTm.blockly.highlight(null);
             TTm.setRunningStep(null);
             TTm.showFailureNudge({stepEl: ps.id ? TTm.blockly.svg(ps.id) : null, container: '#baWorkspaceSlot',
-              message: wrongWay ? 'The shot missed: the cannon pointed the wrong way.' :
+              message: wrongWay ? 'Almost! The shot flew off to the side of Target Bot.' :
                 (ps.range < 40 ? 'The shot landed short of Target Bot.' : 'The shot flew past Target Bot.'),
               tip: wrongWay ? 'Target Bot is straight up ↑: set the angle to 90°.' :
                 'Target Bot is 40 away: set the range to 40.'});
@@ -718,7 +718,7 @@
         var wantDeg = angleTo(s.from, s.at);
         var wantRange = Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y);
         if (angleGap(wantDeg, s.deg) > 6) {
-          return {message: 'The shot missed: the cannon pointed the wrong way.',
+          return {message: 'Almost! The shot flew off to the side of ' + name + '.',
             tip: name + ' is at about ' + Math.round(wantDeg / 5) * 5 + '°. ' + dirs};
         }
         if (def.foe.kind !== 'still' && levelNum >= 5) {

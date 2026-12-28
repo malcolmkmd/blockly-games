@@ -421,7 +421,7 @@ Arcade.Levels.ZONES = {
       'Master debugger',
     ], [
       'Four bugs and plenty of time. Tap the broken piece!',
-      'Four more bugs. Read the goal and squash the wrong step.',
+      'Four more bugs. Read the goal and squash the buggy step.',
       'Five bugs now. Watch out for sneaky mistakes.',
       'Six bugs to squash. Build a combo streak!',
       'Seven bugs. Check every step carefully.',
@@ -496,7 +496,7 @@ Arcade.Levels.ZONES = {
     input: 'keys',
     blurb: 'A key lights up. Press it fast.',
     help: 'One key appears on screen. Press that key before the bar runs ' +
-        'out. Wrong keys cost points, so look before you press.',
+        'out. Extra key presses cost points, so look before you press.',
     explainer: {
       goal: 'Press the letter that lights up before the bar runs out.',
       steps: [

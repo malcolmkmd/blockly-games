@@ -54,7 +54,7 @@
       id: 2,
       title: 'Drone Duck',
       desc: 'Three buzzing drones fly low ahead! Add "When low drone ahead → Duck" to slide under them.',
-      hint: 'Add a "When … ahead" block. Pick "low drone", then "Duck".',
+      hint: 'Drones fly low. Which move gets the runner under them? Pick it in a "When … ahead" block.',
       par: 1, beats: 12, reqSpeed: null, reqSparkles: 0,
       track: [{ beat: 3, kind: 'drone' }, { beat: 7, kind: 'drone' }, { beat: 10, kind: 'drone' }],
       solution: [{ type: 'when', hazard: 'drone', action: 'duck' }]
@@ -63,7 +63,7 @@
       id: 3,
       title: 'Jump and Duck Groove',
       desc: 'Hurdles and low drones are both on the Joburg track! Add two rules: jump over hurdles and duck under drones.',
-      hint: 'Add "When hurdle ahead → Jump" and "When low drone ahead → Duck".',
+      hint: 'Two things are on this track. Does each one have its own rule?',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
@@ -78,7 +78,7 @@
       id: 4,
       title: 'Gold Coin Super-Hop',
       desc: 'Gold coins float high above the track! Add "When gold coin ahead → Super hop" as well as your hurdle jump.',
-      hint: 'Add "When gold coin ahead → Super hop" and "When hurdle ahead → Jump".',
+      hint: 'Gold coins float up high. Which move goes highest? Keep your hurdle rule too.',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'coin' }, { beat: 6, kind: 'hurdle' },
@@ -93,7 +93,7 @@
       id: 5,
       title: 'Turbo Pad Streak',
       desc: 'Dash over every glowing turbo pad to zoom ahead, and jump the hurdles!',
-      hint: 'Add "When turbo pad ahead → Dash" and "When hurdle ahead → Jump".',
+      hint: 'Which move zooms over a glowing turbo pad? Keep your hurdle rule too.',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'hurdle' },
@@ -108,7 +108,7 @@
       id: 6,
       title: 'Bridge Gaps & Hurdles',
       desc: 'Wide gaps in the road need a Super hop! Super hop over gaps and jump over hurdles.',
-      hint: 'Add "When gap ahead → Super hop" and "When hurdle ahead → Jump".',
+      hint: 'Gaps are wide. Which move goes the furthest? Keep your hurdle rule too.',
       par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'gap' }, { beat: 7, kind: 'hurdle' },
@@ -123,7 +123,7 @@
       id: 7,
       title: 'Fix It: Mixed-Up Rules',
       desc: 'Uh-oh! Thinka Runner ducks at hurdles and jumps at drones! Swap the two moves to fix it.',
-      hint: 'Hurdle needs "Jump". Low drone needs "Duck".',
+      hint: 'Watch the runner: what should it do at a hurdle? And under a low drone?',
       par: 2, beats: 14, reqSpeed: null, reqSparkles: 0,
       starter: [
         { type: 'when', hazard: 'hurdle', action: 'duck' },
@@ -142,7 +142,7 @@
       id: 8,
       title: 'Double-Hurdle Combo',
       desc: 'Watch out for 2 hurdles in a row! Add "2 hurdles in a row → Double jump" and your normal hurdle jump.',
-      hint: 'Tap "2 hurdles in a row → Double jump" and add "When hurdle ahead → Jump".',
+      hint: 'One hurdle needs one jump. What does the runner need for 2 hurdles in a row?',
       par: 2, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 7, kind: 'double_hurdle' },
@@ -157,7 +157,7 @@
       id: 9,
       title: 'Sparkle on Every 4th Beat',
       desc: 'Count 1, 2, 3, SPARKLE! Add "Every 4th beat → Sparkle", and handle the hurdles and gold coins too.',
-      hint: 'Add "Every 4th beat → Sparkle", "When hurdle ahead → Jump" and "When gold coin ahead → Super hop".',
+      hint: 'Count 1, 2, 3, 4. Which rule happens on every 4th beat? Then look at what else is on the track.',
       par: 3, beats: 16, reqSpeed: null, reqSparkles: 4,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'coin' },
@@ -173,7 +173,7 @@
       id: 10,
       title: 'City Mix Track',
       desc: 'Four things on one Table Mountain track: hurdles, drones, gaps and gold coins!',
-      hint: 'Add a rule for each: hurdle (Jump), drone (Duck), gap (Super hop) and gold coin (Super hop).',
+      hint: 'Name the 4 things on this track. Does each one have a rule?',
       par: 4, beats: 16, reqSpeed: null, reqSparkles: 0,
       track: [
         { beat: 3, kind: 'hurdle' }, { beat: 6, kind: 'drone' },
@@ -190,7 +190,7 @@
       id: 11,
       title: 'Medium Speed Run',
       desc: 'Set your running speed to medium (groove), then clear hurdles, low drones, turbo pads and double hurdles!',
-      hint: 'Add "Set running speed: medium", "2 hurdles in a row → Double jump", and rules for hurdle, drone and turbo pad.',
+      hint: 'Start with the speed. Then look along the track: which things still need a rule?',
       par: 5, beats: 16, reqSpeed: 'groove', reqSparkles: 0,
       track: [
         { beat: 3, kind: 'turbo' }, { beat: 6, kind: 'drone' },
@@ -208,7 +208,7 @@
       id: 12,
       title: 'Championship Sunset Sprint',
       desc: 'Fast speed, a sparkle every 4th beat, and the whole sunset track! Use 8 blocks or fewer for a bonus star!',
-      hint: 'Set running speed to fast, add "Every 4th beat → Sparkle", the Double jump, and rules for hurdle, drone, gap, coin and turbo pad.',
+      hint: 'You know every rule from earlier tracks! Which speed does this sprint need, and which beat sparkles?',
       par: 8, beats: 16, reqSpeed: 'turbo', reqSparkles: 4,
       track: [
         { beat: 2, kind: 'turbo' }, { beat: 5, kind: 'hurdle' }, { beat: 7, kind: 'drone' },
@@ -532,7 +532,7 @@
                 (fb.had ? 'Change that rule to: ' + thing + ' → ' + move + '.' : 'Add “When ' + thing + ' ahead → ' + move + '”.')};
     }
     if (!res.speedOk) {
-      return {message: 'The runner went at the wrong speed for this track.',
+      return {message: 'Almost there! This track needs a different running speed.',
               tip: 'Add “Set running speed” and pick ' + optLabel(SPEEDS, lv.reqSpeed) + '.'};
     }
     if (!res.sparkOk) {

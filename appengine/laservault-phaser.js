@@ -352,7 +352,7 @@
     {
       id: 5, grades: 'Gr 4–5', concept: 'Fixing mistakes', parBlocks: 2,
       title: 'Fix It: Wonky Mirror',
-      goal: 'Mirrors 1 and 3 are fine, but mirror 2 is tilted the wrong way! Find the mistake and turn mirror 2.',
+      goal: 'Mirrors 1 and 3 are fine, but mirror 2 is tilted the other way! Find the bug and turn mirror 2.',
       bot: { x: 1, y: 5, dir: 0 },
       emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
       mirrors: [
@@ -768,7 +768,7 @@
     var doors = res.state.doors || [];
     var shut = doors.filter(function(d) { return !d.open; }).length;
     var coloured = doors.some(function(d) { return d.color && d.color !== res.state.emitter.color; });
-    if (coloured) return {message: 'The beam is the wrong colour for the door.', tip: 'Change the beam to the door’s colour before you fire.'};
+    if (coloured) return {message: 'Not quite! The beam needs to match the door’s colour.', tip: 'Change the beam to the door’s colour before you fire.'};
     return {message: 'The beam missed ' + (shut === 1 ? 'the vault door.' : shut + ' vault doors.'),
             tip: 'Watch where the beam stops. Turn that mirror one more time, or the other way.'};
   }
@@ -823,7 +823,7 @@
         for (var i = 0; i < state.blocks.length; i++) {
           if (i >= WANT.length || !sameBlock(state.blocks[i], WANT[i])) {
             var at = i;
-            return {say: 'Oops! That block sends the laser the wrong way. Tap × to take it away.',
+            return {say: 'Not quite! That block sends the laser off course. Tap × to take it away.',
                     target: function() { var r = rows()[at]; return r && r.querySelector('.lv-rm'); }};
           }
         }

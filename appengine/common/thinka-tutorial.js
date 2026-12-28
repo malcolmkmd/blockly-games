@@ -124,6 +124,49 @@
     return e;
   }
 
+  /**
+   * Thinka Bot (common/thinka-bot.js) inside a coach / nudge / win slot, in a
+   * pose. Without ThinkaBot on the page the slot keeps the 🤖 emoji.
+   * The pose class is set directly (not ThinkaBot.setPose) so its 400 ms
+   * anti-flicker guard, shared by every bot on the page, never skips one.
+   */
+  function botPose(host, pose) {
+    if (!host) return;
+    var TB = root.ThinkaBot;
+    var name = TB && TB.poseName ? TB.poseName(pose) : pose;
+    if (host.getAttribute('data-pose') === name && host.firstChild) return;
+    host.setAttribute('data-pose', name);
+    var svg = host.querySelector ? host.querySelector('svg.tb') : null;
+    if (svg) {
+      svg.setAttribute('class', 'tb tb--' + name);
+      svg.setAttribute('data-pose', name);
+      return;
+    }
+    if (TB && typeof TB.svg === 'function') {
+      host.innerHTML = TB.svg('', name);
+      host.classList.add('has-tb');
+      svg = host.querySelector('svg.tb');
+      // The sleeping "zz" letters never show here; drop them so the slot
+      // adds no stray words to the strip's text.
+      var zz = host.querySelector('.tb-zzz');
+      if (zz && zz.parentNode) zz.parentNode.removeChild(zz);
+      if (svg) {
+        svg.setAttribute('data-pose', name);
+        svg.setAttribute('aria-hidden', 'true');
+        svg.removeAttribute('role');
+      }
+    } else {
+      host.textContent = '\uD83E\uDD16';
+    }
+  }
+
+  function botSlot(cls, pose) {
+    var e = el('span', cls);
+    e.setAttribute('aria-hidden', 'true');
+    botPose(e, pose);
+    return e;
+  }
+
   function find(target, self) {
     var t = val(target, self);
     if (!t) return null;
@@ -240,8 +283,9 @@
     strip.setAttribute('aria-live', 'polite');
     if (o.id) strip.setAttribute('data-tutorial', o.id);
     strip.hidden = true;
-    var bot = el('span', 'tt-coach-bot', '🤖');
-    bot.setAttribute('aria-hidden', 'true');
+    // Thinka Bot points the way (thinks on a detour, cheers on the win).
+    var bot = botSlot('tt-coach-bot', 'point');
+    this.botEl = bot;
     var body = el('div', 'tt-coach-body');
     var top = el('div', 'tt-coach-top');
     this.kickerEl = el('div', 'tt-coach-kicker');
@@ -488,6 +532,7 @@
       this.strip.className = 'tt-coach' + (this.opts.stripClass ? ' ' + this.opts.stripClass : '') +
           (now.kind === 'detour' ? ' is-detour' : '') +
           (now.kind === 'run' ? ' is-run' : '') + (now.kind === 'win' ? ' is-win' : '');
+      botPose(this.botEl, now.kind === 'detour' ? 'think' : (now.kind === 'win' ? 'cheer' : 'point'));
       this.dotsEl.innerHTML = '';
       for (var d = 0; d < total; d++) {
         var li = el('li');
@@ -497,6 +542,10 @@
       }
     }
     this.strip.hidden = false;
+    // Narrow panels: the "Step 1 of 3" words already show progress, so the
+    // dots step aside and the kicker + goal keep to one 14px line.
+    var sw = this.strip.offsetWidth;
+    this.strip.classList.toggle('is-narrow', sw > 0 && sw < 480);
     // Classic Blockly help pop-ups wait while the coach is guiding Level 1.
     doc.body.classList.add('tt-coach-on');
     this.badgeText = badge;
@@ -998,8 +1047,8 @@
     n.setAttribute('role', 'status');
     n.setAttribute('aria-live', 'polite');
     n.hidden = true;
-    var ico = el('span', 'tt-nudge-bot', '🤖');
-    ico.setAttribute('aria-hidden', 'true');
+    // Thinka Bot cheers the child on: never a sad face on a miss.
+    var ico = botSlot('tt-nudge-bot', 'encourage');
     var body = el('div', 'tt-nudge-body');
     var title = el('div', 'tt-nudge-title');
     var tip = el('div', 'tt-nudge-tip');
@@ -1145,6 +1194,7 @@
     c.setAttribute('aria-live', 'polite');
     c.setAttribute('aria-label', 'Level complete');
     c.hidden = true;
+    var bot = botSlot('tt-win-bot', 'cheer');
     var stars = el('div', 'tt-win-stars');
     var body = el('div', 'tt-win-body');
     var cheer = el('div', 'tt-win-cheer');
@@ -1166,12 +1216,13 @@
     next.setAttribute('data-tt-action', 'next');
     acts.appendChild(replay);
     acts.appendChild(next);
+    c.appendChild(bot);
     c.appendChild(stars);
     c.appendChild(body);
     c.appendChild(acts);
     replay.addEventListener('click', function(ev) { ev.stopPropagation(); advReplay(); });
     next.addEventListener('click', function(ev) { ev.stopPropagation(); advNext(); });
-    c.__stars = stars; c.__cheer = cheer; c.__count = count; c.__bar = bar; c.__fill = fill;
+    c.__bot = bot; c.__stars = stars; c.__cheer = cheer; c.__count = count; c.__bar = bar; c.__fill = fill;
     c.__text = text; c.__next = next; c.__replay = replay;
     doc.body.appendChild(c);
     return c;
@@ -1191,11 +1242,15 @@
     var h = advHost();
     var r = h ? h.getBoundingClientRect() :
         {left: 0, top: 0, width: root.innerWidth, height: root.innerHeight, bottom: root.innerHeight};
-    var w = Math.max(280, Math.min(620, r.width - 24, root.innerWidth - 16));
+    var w = Math.max(280, Math.min(700, r.width - 24, root.innerWidth - 16));
     c.style.width = Math.round(w) + 'px';
+    // Narrow stages: Thinka Bot perches on the card's top edge instead of
+    // taking a column, so the words and buttons keep their room.
+    var narrow = w < 600;
+    c.classList.toggle('is-narrow', narrow);
     var ch = c.offsetHeight;
     var left = Math.max(8, Math.min(root.innerWidth - w - 8, r.left + (r.width - w) / 2));
-    var top = Math.max(8, Math.min(root.innerHeight - ch - 8, r.bottom - ch - 16));
+    var top = Math.max(narrow ? 48 : 8, Math.min(root.innerHeight - ch - 8, r.bottom - ch - 16));
     c.style.left = Math.round(left) + 'px';
     c.style.top = Math.round(top) + 'px';
   }
@@ -1282,6 +1337,12 @@
     c.__cheer.textContent = o.cheer || (isFinal ? 'You beat every level!' :
         ('Awesome! You solved ' + word + (adv.level != null ? ' ' + adv.level : '') + '!'));
     c.className = 'tt-win' + (isFinal ? ' is-final' : '');
+    // Re-mount the pose so the hop plays again on every win.
+    if (c.__bot) {
+      c.__bot.removeAttribute('data-pose');
+      c.__bot.innerHTML = '';
+      botPose(c.__bot, isFinal || stars >= maxStars ? 'proud' : 'cheer');
+    }
     c.__next.hidden = isFinal || typeof o.onNext !== 'function';
     var auto = !isFinal && typeof o.onNext === 'function' && o.auto !== false && autoAdvanceAllowed();
     adv.open = true;

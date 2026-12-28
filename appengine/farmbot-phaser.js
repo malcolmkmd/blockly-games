@@ -64,7 +64,7 @@
       id: 2,
       title: 'Plant and Water',
       desc: 'This Free State soil is dry! Move forward, plant a sunflower seed, then water it.',
-      hint: 'Use "Move forward", "Plant seed" and "Water crop".',
+      hint: 'The soil is dry! After the seed goes in, what does a new plant need?',
       par: 3, rows: 1, cols: 3, startBat: 100,
       buildGrid: function() {
         return makeGrid(1, 3, function(x) {
@@ -78,7 +78,7 @@
       id: 3,
       title: 'Sunflower Row',
       desc: 'Plant all 4 patches in this row. Use “Repeat 4 times” so you only build the steps once!',
-      hint: 'Add "Repeat 4 times". Put "Move forward" and "Plant seed" inside it.',
+      hint: 'What does the rover do on one patch? Put just those steps inside "Repeat 4 times".',
       par: 3, rows: 1, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(1, 5, function(x) {
@@ -92,7 +92,7 @@
       id: 4,
       title: 'Ripe Mealies',
       desc: 'All 5 golden mealies are ready! Harvest the whole row with “Repeat 5 times”.',
-      hint: 'Use "Repeat 5 times" with "Move forward" and "Harvest" inside.',
+      hint: 'What 2 steps does the rover need for one mealie? Build them once, inside a repeat.',
       par: 3, rows: 1, cols: 6, startBat: 100,
       buildGrid: function() {
         return makeGrid(1, 6, function(x) {
@@ -106,7 +106,7 @@
       id: 5,
       title: 'Only Water Dry Soil',
       desc: 'Save Karoo water! Only water the dry patches with "If soil is dry → Water crop".',
-      hint: 'Inside "Repeat 5 times", put "Move forward" and "If soil is dry → Water crop".',
+      hint: 'Only some patches are dry. Which If block lets the rover check the soil before it waters?',
       par: 3, rows: 1, cols: 6, startBat: 100,
       buildGrid: function() {
         var dryCols = [1, 3, 5];
@@ -121,7 +121,7 @@
       id: 6,
       title: 'Harvest Only Ripe Crops',
       desc: 'Some rooibos and mealies are still too young. Use "If crop is ripe → Harvest" on all 5 patches.',
-      hint: 'Inside "Repeat 5 times", put "Move forward" and "If crop is ripe → Harvest".',
+      hint: 'Some crops are still too young. Which If block checks a crop before the rover picks it?',
       par: 3, rows: 1, cols: 6, startBat: 100,
       buildGrid: function() {
         var ripeCols = [1, 2, 4];
@@ -136,7 +136,7 @@
       id: 7,
       title: 'Fix It: Too Short!',
       desc: 'This repeat stops after 3 patches, so 2 sunflowers are not planted! Change it to repeat 5 times.',
-      hint: 'Change the 3 in "Repeat 3 times" to 5, then press Run Rover.',
+      hint: 'Count the patches in the row. Does the number in the repeat match?',
       par: 3, rows: 1, cols: 6, startBat: 100,
       starter: [{ type: 'repeat', count: 3, body: [{ type: 'drive' }, { type: 'plant' }] }],
       buildGrid: function() {
@@ -150,8 +150,8 @@
     {
       id: 8,
       title: 'Two Rows of Sunflowers',
-      desc: 'Plant 2 rows of 4 patches! Put "Repeat 4 times" and "Go to next row" inside "Repeat 2 times".',
-      hint: 'Repeat 2 times: [ Repeat 4 times: [Move forward, Plant seed], Go to next row ].',
+      desc: 'Plant 2 rows of 4 patches! Use repeats, and "Go to next row" when a row is done.',
+      hint: 'Start with one row: what does the rover do on each of its 4 patches? Then count the rows. Which repeat could hold your row and "Go to next row"?',
       par: 5, rows: 2, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(2, 5, function(x) {
@@ -170,7 +170,7 @@
       id: 9,
       title: 'Three Rows to Harvest',
       desc: 'Three full rows of ripe mealies! Put one repeat inside another to harvest all 12 patches.',
-      hint: 'Repeat 3 times: [ Repeat 4 times: [Move forward, Harvest], Go to next row ].',
+      hint: 'This is like Two Rows of Sunflowers, but now the rover harvests. How many rows are there this time?',
       par: 5, rows: 3, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(3, 5, function(x) {
@@ -189,7 +189,7 @@
       id: 10,
       title: 'Keep the Battery Charged',
       desc: 'The battery starts at 35%! Add "If battery is low → Charge battery" inside "Repeat 6 times" so the rover can finish.',
-      hint: 'Inside "Repeat 6 times": Move forward, If battery is low → Charge battery, If crop is ripe → Harvest.',
+      hint: 'Watch the battery bar. What should the rover check on every patch so it never runs flat? Keep a harvest check too.',
       par: 4, rows: 1, cols: 7, startBat: 35,
       buildGrid: function() {
         return makeGrid(1, 7, function(x) {
@@ -209,7 +209,7 @@
       id: 11,
       title: 'Teach the Rover: Tend a Whole Row',
       desc: 'Make your own "Tend a whole row" block that waters dry soil and harvests ripe crops on 4 patches. Then use it 3 times!',
-      hint: 'Make "Tend a whole row": Repeat 4 times → [Move forward, If soil is dry → Water crop, If crop is ripe → Harvest]. Then Repeat 3 times → [Tend a whole row, Go to next row].',
+      hint: 'First teach the rover one row: what should it check on each patch? Then think: how many rows are there, and what comes after each row?',
       par: 8, rows: 3, cols: 5, startBat: 100,
       buildGrid: function() {
         return makeGrid(3, 5, function(x, y) {
@@ -237,7 +237,7 @@
       id: 12,
       title: 'Master Karoo Harvest (4 × 4)',
       desc: 'A big Karoo field: 4 rows of 4, some dry, some ripe, and a battery to watch! Use "Tend a whole row" and your If blocks. Use 9 blocks or fewer for a bonus star!',
-      hint: 'Make "Tend a whole row": Repeat 4 times → [Move forward, If battery is low → Charge battery, If soil is dry → Water crop, If crop is ripe → Harvest]. Then Repeat 4 times → [Tend a whole row, Go to next row].',
+      hint: 'Your "Tend a whole row" block is back! Which extra check keeps the battery safe? And how many rows are in this big field?',
       par: 9, rows: 4, cols: 5, startBat: 50,
       buildGrid: function() {
         return makeGrid(4, 5, function(x, y) {
@@ -570,7 +570,7 @@
         nested.className = 'fb-nested';
         if (!b.body.length) {
           var hint = document.createElement('span');
-          hint.style.color = '#6B617A'; hint.style.fontSize = '11px';
+          hint.style.color = '#6B617A'; hint.style.fontSize = '14px'; hint.style.fontWeight = '700';
           hint.textContent = '(click "+ Add inside" then pick blocks)';
           nested.appendChild(hint);
         } else {
@@ -628,7 +628,7 @@
         diagram: [{b: 'Repeat 3', c: CTRL}, '= 3 patches', '→', {b: 'Repeat 5', c: CTRL}, '= all 5 patches!'],
         target: '#fbWorkspace .fb-block input', tip: 'Change 3 to 5 here!'},
     8: {badge: 'New block!', icon: 'turn', title: 'Go to next row',
-        diagram: [{b: 'Repeat 2', c: CTRL}, '[', {b: 'Repeat 4: plant', c: CTRL}, {b: 'Go to next row', c: MOVE}, ']', '= 2 rows!'],
+        diagram: ['end of a row', '→', {b: 'Go to next row', c: MOVE}, '=', 'start the next row!'],
         target: chip('next_row'), tip: 'Tap “Go to next row”!'},
     10: {badge: 'New block!', icon: 'battery', title: 'If battery is low',
         diagram: [{b: 'If battery is low → Charge', c: CTRL}, '=', {i: 'battery'}, 'never runs flat!'],

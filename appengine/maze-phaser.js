@@ -665,7 +665,7 @@
 
     var session = root.ThinkaClass && root.ThinkaClass.session;
     var playerChip = session && session.name
-      ? '<span style="background:#3A2F5E;color:#FFC233;padding:4px 10px;border-radius:999px;font-weight:800;font-size:12px;">' + esc(session.name) + '</span>'
+      ? '<span style="background:#3A2F5E;color:#FFC233;padding:4px 10px;border-radius:999px;font-weight:800;font-size:14px;">' + esc(session.name) + '</span>'
       : '';
 
     var shell = document.createElement('div');
@@ -673,28 +673,28 @@
     shell.style.cssText = 'display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;';
 
     var worldButtonsHtml = WORLDS.map(function(w) {
-      return '<button type="button" data-mw-world="' + w.id + '" style="height:30px;padding:0 8px;border-radius:8px;border:2px solid #3A2F5E;background:#2A2147;color:#FBF6EC;font-weight:800;font-size:11.5px;cursor:pointer;white-space:nowrap;">' + w.badge + '</button>';
+      return '<button type="button" data-mw-world="' + w.id + '" style="height:32px;padding:0 8px;border-radius:8px;border:2px solid #3A2F5E;background:#2A2147;color:#FBF6EC;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">' + w.badge + '</button>';
     }).join('');
 
     var levelPillsHtml = ALL_LEVELS.map(function(lv) {
       var isBonus = lv.level >= 11;
-      return '<button type="button" data-mw-level="' + lv.level + '" title="' + esc(lv.title) + '" style="min-width:22px;height:26px;padding:0 4px;border-radius:6px;border:1.5px solid ' +
+      return '<button type="button" data-mw-level="' + lv.level + '" title="' + esc(lv.title) + '" style="min-width:24px;height:28px;padding:0 4px;border-radius:6px;border:1.5px solid ' +
         (isBonus ? '#FFC233' : '#4B3E72') + ';background:' + (isBonus ? '#3A2F5E' : '#2A2147') +
-        ';color:' + (isBonus ? '#FFC233' : '#FBF6EC') + ';font-weight:800;font-size:11px;cursor:pointer;">' +
+        ';color:' + (isBonus ? '#FFC233' : '#FBF6EC') + ';font-weight:800;font-size:14px;cursor:pointer;">' +
         (isBonus ? '★' + lv.level : lv.level) + '</button>';
     }).join('');
 
     shell.innerHTML =
       '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#241C35;border-bottom:3px solid #14B8A6;color:#FBF6EC;box-sizing:border-box;gap:8px;">' +
         '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-          '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;background:#FFC233;">← Home</a>' +
+          '<a href="index.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 10px;border-radius:8px;background:#FFC233;white-space:nowrap;">← Home</a>' +
           '<strong style="font-size:16px;color:#FBF6EC;white-space:nowrap;">Maze Worlds</strong>' +
           playerChip +
         '</div>' +
         '<div id="mwWorldBar" style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' + worldButtonsHtml + '</div>' +
         '<div id="mwLevelBar" style="display:flex;align-items:center;gap:3px;flex-wrap:nowrap;">' + levelPillsHtml + '</div>' +
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-          '<button type="button" id="mwMakerToggle" style="height:30px;padding:0 10px;border-radius:8px;border:2px solid #FFC233;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:11.5px;cursor:pointer;white-space:nowrap;">🛠 Build Your Own Maze</button>' +
+          '<button type="button" id="mwMakerToggle" style="height:30px;padding:0 10px;border-radius:8px;border:2px solid #FFC233;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">🛠 Build Your Own Maze</button>' +
         '</div>' +
       '</header>' +
       '<main style="flex:1;min-height:0;display:flex;width:100%;overflow:hidden;box-sizing:border-box;padding:12px;gap:12px;">' +
@@ -705,17 +705,17 @@
               '<strong id="mwLevelTitle" style="font-size:16px;color:#241C35;">Level 1 · Straight Trail</strong>' +
               '<span id="mwStarHud" style="font-size:17px;font-weight:800;color:#FF5A1F;letter-spacing:2px;">☆ ☆ ☆</span>' +
             '</div>' +
-            '<p id="mwPrompt" style="margin:2px 0;font-size:13px;color:#5B5170;line-height:1.3;"></p>' +
+            '<p id="mwPrompt" style="margin:2px 0;font-size:15px;color:#5B5170;line-height:1.3;"></p>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">' +
-              '<div id="mwGoalChips" style="display:flex;gap:5px;font-size:11px;font-weight:800;color:#241C35;min-width:0;">' +
-                '<span id="mwChipGoal" style="padding:3px 8px;border-radius:999px;background:#F2EADB;">1★ Goal</span>' +
-                '<span id="mwChipStars" style="padding:3px 8px;border-radius:999px;background:#F2EADB;">2★ Stars</span>' +
-                '<span id="mwChipBudget" style="padding:3px 8px;border-radius:999px;background:#F2EADB;">3★ Max 5 blocks</span>' +
+              '<div id="mwGoalChips" style="display:flex;flex-wrap:wrap;gap:4px 5px;font-size:14px;line-height:1.15;font-weight:800;color:#241C35;min-width:0;">' +
+                '<span id="mwChipGoal" style="padding:2px 8px;border-radius:999px;background:#F2EADB;white-space:nowrap;">1★ Goal</span>' +
+                '<span id="mwChipStars" style="padding:2px 8px;border-radius:999px;background:#F2EADB;white-space:nowrap;">2★ Stars</span>' +
+                '<span id="mwChipBudget" style="padding:2px 8px;border-radius:999px;background:#F2EADB;white-space:nowrap;">3★ Max 5 blocks</span>' +
               '</div>' +
               '<div id="mwPlayBtns" style="display:flex;gap:6px;align-items:center;flex-shrink:0;">' +
                 '<button type="button" id="mwRunBtn" class="tt-run tt-run--go" style="cursor:pointer;">Run</button>' +
-                '<button type="button" id="mwDemoBtn" title="Watch Thinka Bot find the way" style="height:38px;padding:0 11px;border-radius:10px;border:2px solid #241C35;background:#FFC233;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">⚡ Demo</button>' +
-                '<button type="button" id="mwResetBtn" style="height:38px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#F2EADB;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Reset</button>' +
+                '<button type="button" id="mwDemoBtn" title="Watch Thinka Bot find the way" style="height:38px;padding:0 11px;border-radius:10px;border:2px solid #241C35;background:#FFC233;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">⚡ Demo</button>' +
+                '<button type="button" id="mwResetBtn" style="height:38px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#F2EADB;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Reset</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -733,7 +733,7 @@
                 '<label style="font-weight:800;font-size:14px;color:#241C35;">Maze Name:</label>' +
                 '<input id="mwMakerTitle" type="text" maxlength="36" value="My Safari Maze" style="flex:1;height:40px;padding:0 12px;border-radius:10px;border:2px solid #241C35;font-size:15px;font-weight:700;color:#241C35;background:#FFFFFF;">' +
               '</div>' +
-              '<div style="font-size:13px;font-weight:800;color:#5B5170;margin-bottom:8px;">CHOOSE A TILE TO PAINT (CLICK GRID ON LEFT):</div>' +
+              '<div style="font-size:14px;font-weight:800;color:#5B5170;margin-bottom:8px;">CHOOSE A TILE TO PAINT (CLICK GRID ON LEFT):</div>' +
               '<div id="mwPalette" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">' +
                 '<button type="button" data-brush="1" class="mw-brush-on" style="min-height:46px;border-radius:12px;border:3px solid #FF5A1F;background:#FFFFFF;font-weight:800;font-size:14px;color:#241C35;cursor:pointer;">⬜ Open Path</button>' +
                 '<button type="button" data-brush="0" style="min-height:46px;border-radius:12px;border:2px solid #241C35;background:#F2EADB;font-weight:800;font-size:14px;color:#241C35;cursor:pointer;">🧱 Wall</button>' +
@@ -746,14 +746,14 @@
                 '<button type="button" data-brush="8" style="min-height:46px;border-radius:12px;border:2px solid #241C35;background:#ECE6FF;font-weight:800;font-size:14px;color:#241C35;cursor:pointer;">⚡ Warp Pad B</button>' +
               '</div>' +
               '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">' +
-                '<span style="font-size:12px;font-weight:800;color:#5B5170;">TEMPLATES:</span>' +
-                '<button type="button" id="mwTplStarter" style="height:36px;padding:0 12px;border-radius:9px;border:2px solid #E6DBC6;background:#FFFFFF;font-weight:800;font-size:12px;color:#241C35;cursor:pointer;">Key &amp; Door</button>' +
-                '<button type="button" id="mwTplWarp" style="height:36px;padding:0 12px;border-radius:9px;border:2px solid #E6DBC6;background:#FFFFFF;font-weight:800;font-size:12px;color:#241C35;cursor:pointer;">Warp Lab</button>' +
-                '<button type="button" id="mwTplClear" style="height:36px;padding:0 12px;border-radius:9px;border:2px solid #E6DBC6;background:#FFFFFF;font-weight:800;font-size:12px;color:#241C35;cursor:pointer;">Blank Grid</button>' +
+                '<span style="font-size:14px;font-weight:800;color:#5B5170;">TEMPLATES:</span>' +
+                '<button type="button" id="mwTplStarter" style="height:36px;padding:0 12px;border-radius:9px;border:2px solid #E6DBC6;background:#FFFFFF;font-weight:800;font-size:14px;color:#241C35;cursor:pointer;">Key &amp; Door</button>' +
+                '<button type="button" id="mwTplWarp" style="height:36px;padding:0 12px;border-radius:9px;border:2px solid #E6DBC6;background:#FFFFFF;font-weight:800;font-size:14px;color:#241C35;cursor:pointer;">Warp Lab</button>' +
+                '<button type="button" id="mwTplClear" style="height:36px;padding:0 12px;border-radius:9px;border:2px solid #E6DBC6;background:#FFFFFF;font-weight:800;font-size:14px;color:#241C35;cursor:pointer;">Blank Grid</button>' +
               '</div>' +
             '</div>' +
             '<div style="background:#FFFFFF;border:2px solid #E6DBC6;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;">' +
-              '<div id="mwPublishNote" style="font-size:13px;font-weight:700;color:#5B5170;min-height:20px;">Test-play your maze or publish it to Play-Swap for classmates!</div>' +
+              '<div id="mwPublishNote" style="font-size:14px;font-weight:700;color:#5B5170;min-height:20px;">Test-play your maze or publish it to Play-Swap for classmates!</div>' +
               '<div style="display:flex;gap:10px;">' +
                 '<button type="button" id="mwTestMyMaze" style="flex:1;height:46px;border-radius:12px;border:2px solid #241C35;background:#FFC233;color:#241C35;font-weight:800;font-size:15px;cursor:pointer;">▶ Test-Play My Maze</button>' +
                 '<button type="button" id="mwPublishBtn" style="flex:1.3;height:46px;border-radius:12px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:15px;cursor:pointer;">🚀 Publish to Play-Swap</button>' +
@@ -983,7 +983,7 @@
             } else if (v === TILE.KEY) {
               var keyGlow = sceneRef.add.circle(pt.x, pt.y, 18, 0xFFC233, 0.28).setStrokeStyle(2, 0xFF5A1F);
               var keyTxt = sceneRef.add.text(pt.x, pt.y, 'KEY', {
-                fontFamily: TP.FONTS.display, fontSize: '13px', fontStyle: '800', color: '#241C35'
+                fontFamily: TP.FONTS.display, fontSize: '15px', fontStyle: '800', color: '#241C35'
               }).setOrigin(0.5);
               boardLayer.add([keyGlow, keyTxt]);
             } else if (v === TILE.DOOR) {
@@ -991,7 +991,7 @@
               var doorBg = sceneRef.add.rectangle(pt.x, pt.y, CELL - 10, CELL - 10, locked ? 0xFF5A1F : 0xDAF5E6, locked ? 0.9 : 0.7)
                 .setStrokeStyle(3, locked ? 0x241C35 : 0x1FA463);
               var doorLbl = sceneRef.add.text(pt.x, pt.y, locked ? 'LOCK' : 'OPEN', {
-                fontFamily: TP.FONTS.display, fontSize: '11px', fontStyle: '800', color: locked ? '#FFFFFF' : '#1FA463'
+                fontFamily: TP.FONTS.display, fontSize: '14px', fontStyle: '800', color: locked ? '#FFFFFF' : '#1FA463'
               }).setOrigin(0.5);
               boardLayer.add([doorBg, doorLbl]);
             } else if (v === TILE.WARP_A || v === TILE.WARP_B) {
@@ -1005,7 +1005,7 @@
             } else if (v === TILE.START && mode === 'maker') {
               var stBadge = sceneRef.add.circle(pt.x, pt.y, 18, 0x3FA9F5, 0.3).setStrokeStyle(2, 0x3FA9F5);
               var stTxt = sceneRef.add.text(pt.x, pt.y, 'BOT', {
-                fontFamily: TP.FONTS.display, fontSize: '12px', fontStyle: '800', color: '#241C35'
+                fontFamily: TP.FONTS.display, fontSize: '14px', fontStyle: '800', color: '#241C35'
               }).setOrigin(0.5);
               boardLayer.add([stBadge, stTxt]);
             }

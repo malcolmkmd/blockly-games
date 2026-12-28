@@ -431,27 +431,27 @@
       var fg = (isCur || done) ? '#FFFFFF' : '#241C35';
       levelPills.push(
         '<a href="' + levelHref(lv) + '" data-ab-level="' + lv + '" ' +
-        'style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:12px;text-decoration:none;">' + lv + '</a>'
+        'style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;border:2px solid #241C35;background:' + bg + ';color:' + fg + ';font-weight:800;font-size:14px;text-decoration:none;">' + lv + '</a>'
       );
     }
 
     var brushBtns = BRUSHES.map(function(b) {
       var on = b.id === brushId;
       return '<button type="button" class="tk-p-white" data-ab-brush="' + b.id + '" ' +
-        'style="height:30px;padding:0 10px;border-radius:999px;border:2px solid #241C35;background:' + (on ? '#FF5A1F' : '#FFFFFF') + ';color:' + (on ? '#FFFFFF' : '#241C35') + ';font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">' +
+        'style="height:30px;padding:0 10px;border-radius:999px;border:2px solid #241C35;background:' + (on ? '#FF5A1F' : '#FFFFFF') + ';color:' + (on ? '#FFFFFF' : '#241C35') + ';font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">' +
         b.label + '</button>';
     }).join('');
 
     var symBtns = SYMMETRIES.map(function(s) {
       var on = s.id === symmetry;
       return '<button type="button" class="tk-p-white" data-ab-sym="' + s.id + '" title="' + s.title + '" ' +
-        'style="height:30px;padding:0 9px;border-radius:999px;border:2px solid #241C35;background:' + (on ? '#14B8A6' : '#FFFFFF') + ';color:#241C35;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">' +
+        'style="height:30px;padding:0 9px;border-radius:999px;border:2px solid #241C35;background:' + (on ? '#14B8A6' : '#FFFFFF') + ';color:#241C35;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">' +
         s.label + '</button>';
     }).join('');
 
     var tplBtns = TEMPLATES.map(function(t) {
       return '<button type="button" class="tk-p-sun" data-ab-tpl="' + t.id + '" ' +
-        'style="height:28px;padding:0 9px;border-radius:8px;border:1.5px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:11.5px;cursor:pointer;white-space:nowrap;">' +
+        'style="height:28px;padding:0 9px;border-radius:8px;border:1.5px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">' +
         t.badge + '</button>';
     }).join('');
 
@@ -462,12 +462,12 @@
     shell.innerHTML = '<style>#artBotShell button:not(.tt-run):not([data-tt-action]) { font-family: inherit !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }#artBotShell button.tk-p-white { background: #FFFFFF !important; color: #241C35 !important; }#artBotShell button.tk-p-ember { background: #FF5A1F !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-fyn { background: #1FA463 !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #241C35 !important; }#artBotShell button.tk-p-teal { background: #14B8A6 !important; color: #241C35 !important; }#artBotShell button.tk-p-sun { background: #FFF3CC !important; color: #241C35 !important; }#artBotShell button.tk-p-dark { background: #1B1530 !important; color: #14B8A6 !important; }#artBotShell #blockly, #artBotShell #editor { visibility: visible !important; opacity: 1 !important; display: block !important; }</style>' +
       '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
         '<div style="display:flex;align-items:center;gap:10px;">' +
-          '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:13px;text-decoration:none;white-space:nowrap;">← Home</a>' +
+          '<a href="index.html" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FBF6EC;color:#241C35;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap;">← Home</a>' +
           '<span style="font-family:Bricolage Grotesque,Thinka Nunito,sans-serif;font-weight:800;font-size:18px;color:#241C35;white-space:nowrap;">🎨 Art Bot Studio</span>' +
           '<div style="display:flex;align-items:center;gap:4px;">' + levelPills.join('') + '</div>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
-          '<span id="abSavedBadge" style="display:none;padding:4px 10px;border-radius:999px;background:#DAF5E6;border:1.5px solid #1FA463;color:#241C35;font-weight:800;font-size:12px;">⭐ Saved to Showcase!</span>' +
+          '<span id="abSavedBadge" style="display:none;padding:4px 10px;border-radius:999px;background:#DAF5E6;border:1.5px solid #1FA463;color:#241C35;font-weight:800;font-size:14px;">⭐ Saved to Showcase!</span>' +
         '</div>' +
       '</header>' +
       '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
@@ -478,7 +478,7 @@
               '<div style="display:flex;align-items:center;gap:4px;">' + symBtns + '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<span style="font-size:11.5px;font-weight:800;color:#5B5170;white-space:nowrap;">Watch Art Bot draw:</span>' +
+              '<span style="font-size:14px;font-weight:800;color:#5B5170;white-space:nowrap;">Watch Art Bot draw:</span>' +
               '<div style="display:flex;align-items:center;gap:5px;">' + tplBtns + '</div>' +
             '</div>' +
           '</div>' +
@@ -486,16 +486,16 @@
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<button type="button" id="abRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Paint It!</button>' +
-              '<button type="button" id="abClearBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;">↺ Clear</button>' +
+              '<button type="button" id="abClearBtn" class="tk-p-white" style="height:42px;padding:0 12px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Clear</button>' +
             '</div>' +
             '<button type="button" id="abSaveBtn" class="tk-p-fyn" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">⭐ Save to Showcase</button>' +
           '</div>' +
-          '<div id="abPrompt" style="font-size:12.5px;font-weight:700;color:#5B5170;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Snap blocks on the right, then press ▶ Paint It! Or tap a demo to watch Art Bot draw.</div>' +
+          '<div id="abPrompt" style="font-size:14px;font-weight:700;color:#5B5170;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Snap blocks on the right, then press ▶ Paint It! Or tap a demo to watch Art Bot draw.</div>' +
         '</section>' +
         '<section id="abCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
           '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-            '<span id="abMission" style="font-weight:800;font-size:13px;color:#241C35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">🎯 Mission: ' + (MISSIONS[levelNum] || MISSIONS[10]) + '</span>' +
-            '<span style="font-size:12px;font-weight:700;color:#5B5170;white-space:nowrap;flex-shrink:0;">Level ' + levelNum + ' of 10</span>' +
+            '<span id="abMission" style="font-weight:800;font-size:14px;color:#241C35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">🎯 Mission: ' + (MISSIONS[levelNum] || MISSIONS[10]) + '</span>' +
+            '<span style="font-size:14px;font-weight:700;color:#5B5170;white-space:nowrap;flex-shrink:0;">Level ' + levelNum + ' of 10</span>' +
           '</div>' +
           '<div id="abBlocklySlot" style="flex:1;min-height:0;position:relative;"></div>' +
         '</section>' +

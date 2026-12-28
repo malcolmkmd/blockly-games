@@ -613,6 +613,343 @@
     }
   }
 
+  // -------------------------------------------------------------------
+  // Teach → then Question. A short, visual teaching card before a new idea:
+  // a few big pictures with one short line each, that a Teacher can talk
+  // through on the projector or a child can step through alone. "Next"
+  // walks the cards; the last button ("Try it!") starts the activity. The
+  // "Lesson guide" button shows the same cards again over the activity
+  // without stopping it.
+  //
+  // A beat is {kicker?, cards: [{title, lead?, art?, flow?, points: [{icon,
+  // text, sub?}]}], go?}. Icons and art are inline SVG strings or one emoji.
+  // Scenes carry it as scene.teach (an object or function(band, grade));
+  // the first explainer scene of a week can also take
+  // ThinkaTeachBeats[module] (lessons/teach-beats.js).
+
+  var teach = {open: false, mode: '', beat: null, card: 0, onGo: null, observer: null};
+
+  function query(name) {
+    var found = new RegExp('[?&]' + name + '=([^&]*)').exec(
+        String((root.location && root.location.search) || ''));
+    return found ? decodeURIComponent(found[1]) : '';
+  }
+
+  function resolveBeat(beat) {
+    if (typeof beat === 'function') {
+      beat = beat(state.band, state.grade);
+    }
+    return beat && beat.cards && beat.cards.length ? beat : null;
+  }
+
+  function bankBeat() {
+    var bank = root.ThinkaTeachBeats;
+    return state && state.module && bank ? resolveBeat(bank[state.module]) : null;
+  }
+
+  function sceneBeat(scene, index, part) {
+    var beat = scene ? resolveBeat(scene.teach) : null;
+    if (!beat && part !== 'exercise' && index === 0) {
+      beat = bankBeat();
+    }
+    return beat;
+  }
+
+  /** The cards "Lesson guide" shows: the latest beat at or before this scene. */
+  function guideBeat() {
+    var i;
+    var beat;
+    if (!state) {
+      return null;
+    }
+    for (i = state.index; i >= 0; i--) {
+      beat = sceneBeat(state.scenes[i], i, state.part);
+      if (beat) {
+        return beat;
+      }
+    }
+    if (state.part === 'exercise' && state.explainerScenes) {
+      for (i = state.explainerScenes.length - 1; i >= 0; i--) {
+        beat = sceneBeat(state.explainerScenes[i], i, '');
+        if (beat) {
+          return beat;
+        }
+      }
+    }
+    return bankBeat();
+  }
+
+  function skipTeachIntro() {
+    if (query('teach') === '1') {
+      return false;
+    }
+    // fast=1 is the test speed. Tests that check the teaching card pass teach=1.
+    return query('teach') === '0' || !!(state && state.fast);
+  }
+
+  function iconHtml(icon) {
+    var text = String(icon || '');
+    if (/^\s*<svg/i.test(text)) {
+      return text;
+    }
+    return '<span class="xp-teach-emoji">' + esc(text) + '</span>';
+  }
+
+  function teachLayer() {
+    var layer = $('xpTeach');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'xpTeach';
+      layer.className = 'xp-teach';
+      layer.setAttribute('role', 'dialog');
+      layer.setAttribute('aria-modal', 'true');
+      layer.setAttribute('aria-labelledby', 'xpTeachTitle');
+      layer.hidden = true;
+      document.body.appendChild(layer);
+      layer.addEventListener('click', function(ev) {
+        var btn = match(ev.target, 'button');
+        if (ev.target === layer && teach.mode === 'guide') {
+          closeTeach();
+          return;
+        }
+        if (!btn) {
+          return;
+        }
+        if (btn.id === 'xpTeachGo') {
+          teachNext();
+        } else if (btn.id === 'xpTeachPrev') {
+          teachPrev();
+        }
+      });
+    }
+    return layer;
+  }
+
+  function paintTeach() {
+    var layer = teachLayer();
+    var beat = teach.beat;
+    var card = beat.cards[teach.card];
+    var total = beat.cards.length;
+    var last = teach.card >= total - 1;
+    var points = card.points || [];
+    var go = !last ? 'Next →' : (teach.mode === 'guide' ? 'Got it' : (beat.go || 'Try it!') + ' →');
+    var html = '<div class="xp-teach-card' + (card.art ? ' has-art' : '') + '">' +
+      '<div class="xp-teach-top">' +
+        (teach.mode === 'intro' ? '<a class="xp-teach-back" href="lessons.html">← Lessons</a>' : '') +
+        '<span class="xp-teach-kicker">' + esc(beat.kicker || 'Let’s learn') + '</span>' +
+        (total > 1 ? '<span class="xp-teach-count">' + (teach.card + 1) + ' of ' + total + '</span>' : '') +
+      '</div>' +
+      '<div class="xp-teach-body">' +
+        '<div class="xp-teach-bot" id="xpTeachBot" aria-hidden="true"></div>' +
+        '<div class="xp-teach-main">' +
+          '<h2 class="xp-teach-title" id="xpTeachTitle">' + esc(card.title) + '</h2>' +
+          (card.lead ? '<p class="xp-teach-lead">' + esc(card.lead) + '</p>' : '') +
+          (card.art ? '<div class="xp-teach-art" aria-hidden="true">' + card.art + '</div>' : '') +
+          (points.length ? '<ol class="xp-teach-points' + (card.flow ? ' is-flow' : '') +
+            '" style="--n:' + points.length + '">' + points.map(function(p) {
+              return '<li class="xp-teach-point"><span class="xp-teach-ic" aria-hidden="true">' +
+                iconHtml(p.icon) + '</span><b>' + esc(p.text) + '</b>' +
+                (p.sub ? '<span class="xp-teach-sub">' + esc(p.sub) + '</span>' : '') + '</li>';
+            }).join('') + '</ol>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="xp-teach-foot">' +
+        '<span class="xp-teach-dots" aria-hidden="true">' + beat.cards.map(function(c, i) {
+          return '<i class="' + (i === teach.card ? 'is-now' : (i < teach.card ? 'is-done' : '')) + '"></i>';
+        }).join('') + '</span>' +
+        (teach.card > 0 ? '<button type="button" class="xp-teach-prev" id="xpTeachPrev">← Back</button>' : '') +
+        '<button type="button" class="xp-teach-go" id="xpTeachGo">' + esc(go) + '</button>' +
+      '</div>' +
+    '</div>';
+    layer.innerHTML = html;
+    layer.setAttribute('data-mode', teach.mode);
+    layer.setAttribute('data-card', String(teach.card + 1));
+    if (root.ThinkaBot) {
+      ThinkaBot.mount($('xpTeachBot'), {id: 'xpTeachBotSvg', pose: last ? 'cheer' : (teach.card ? 'point' : 'wave')});
+    }
+    var goBtn = $('xpTeachGo');
+    if (goBtn) {
+      goBtn.focus();
+    }
+  }
+
+  function onTeachKey(ev) {
+    if (!teach.open) {
+      return;
+    }
+    if (ev.key === 'Escape' && teach.mode === 'guide') {
+      ev.preventDefault();
+      closeTeach();
+    } else if (ev.key === 'ArrowRight' && teach.card < teach.beat.cards.length - 1) {
+      ev.preventDefault();
+      teachNext();
+    } else if (ev.key === 'ArrowLeft' && teach.card > 0) {
+      ev.preventDefault();
+      teachPrev();
+    }
+  }
+
+  function openTeach(beat, mode, onGo) {
+    beat = resolveBeat(beat);
+    if (!beat) {
+      return false;
+    }
+    teach.open = true;
+    teach.mode = mode === 'guide' ? 'guide' : 'intro';
+    teach.beat = beat;
+    teach.card = 0;
+    teach.onGo = onGo || null;
+    teach.returnFocus = mode === 'guide' ? document.activeElement : null;
+    teachLayer().hidden = false;
+    document.body.classList.add('xp-teach-open');
+    document.body.setAttribute('data-teach', teach.mode);
+    document.addEventListener('keydown', onTeachKey, true);
+    paintTeach();
+    placeGuide();
+    return true;
+  }
+
+  function closeTeach() {
+    var onGo = teach.onGo;
+    var back = teach.returnFocus;
+    if (!teach.open) {
+      return;
+    }
+    teach.open = false;
+    teach.onGo = null;
+    teach.returnFocus = null;
+    var layer = $('xpTeach');
+    if (layer) {
+      layer.hidden = true;
+      layer.innerHTML = '';
+    }
+    document.body.classList.remove('xp-teach-open');
+    document.body.removeAttribute('data-teach');
+    document.removeEventListener('keydown', onTeachKey, true);
+    if (onGo) {
+      onGo();
+    }
+    placeGuide();
+    if (back && back.focus && back.isConnected) {
+      back.focus();
+    }
+  }
+
+  function teachNext() {
+    if (!teach.open) {
+      return;
+    }
+    if (teach.card < teach.beat.cards.length - 1) {
+      teach.card++;
+      paintTeach();
+      if (root.ThinkaSfx) {
+        ThinkaSfx.play('tap');
+      }
+      return;
+    }
+    if (teach.mode === 'intro' && root.ThinkaSfx) {
+      ThinkaSfx.play('whoosh');
+    }
+    closeTeach();
+  }
+
+  function teachPrev() {
+    if (teach.open && teach.card > 0) {
+      teach.card--;
+      paintTeach();
+    }
+  }
+
+  function guideButton() {
+    var btn = $('xpGuide');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'xpGuide';
+      btn.className = 'xp-guide';
+      btn.setAttribute('aria-label', 'Lesson guide: see the teaching cards again');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C6 4 9 4 12 6c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z"/><path d="M12 6v13.5"/></svg>' +
+          '<span>Lesson guide</span>';
+      btn.addEventListener('click', function() {
+        var beat = guideBeat();
+        if (beat && !teach.open) {
+          openTeach(beat, 'guide');
+        }
+      });
+    }
+    return btn;
+  }
+
+  function visible(el) {
+    return !!(el && el.offsetParent !== null && el.getClientRects().length);
+  }
+
+  /**
+   * Put "Lesson guide" next to the lesson's own Need help button (module
+   * HUDs have their own), or in the top bar, or bottom-left on its own.
+   */
+  function placeGuide() {
+    var btn = guideButton();
+    var scope = $('xpRoot');
+    var want = !!(state && !state.finished && !state.allDone && guideBeat()) && !(teach.open && teach.mode === 'intro');
+    var host = null;
+    var list;
+    var i;
+    if (!want) {
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    list = scope ? scope.querySelectorAll('button[id$="Help"]') : [];
+    for (i = 0; i < list.length && !host; i++) {
+      if (visible(list[i])) {
+        host = list[i];
+      }
+    }
+    if (!host && visible($('xpHelp'))) {
+      host = $('xpHelp');
+    }
+    if (host) {
+      btn.classList.remove('is-float');
+      if (btn.nextSibling !== host) {
+        host.parentNode.insertBefore(btn, host);
+      }
+    } else {
+      btn.classList.add('is-float');
+      if (btn.parentNode !== document.body) {
+        document.body.appendChild(btn);
+      }
+    }
+    if (scope && !teach.observer && root.MutationObserver) {
+      // Scenes redraw their HUD; put the button back when it goes with it.
+      teach.observer = new MutationObserver(function() {
+        var b = $('xpGuide');
+        if ((!b || !b.isConnected || (b.classList.contains('is-float') &&
+            scope.querySelector('button[id$="Help"]'))) && !teach.placing) {
+          teach.placing = true;
+          window.setTimeout(function() {
+            teach.placing = false;
+            placeGuide();
+          }, 0);
+        }
+      });
+      teach.observer.observe(scope, {childList: true, subtree: true});
+    }
+  }
+
+  function setupScene(scene) {
+    var scope = $('xpRoot');
+    state.api = makeCtx(scope);
+    scene.setup(state.api);
+    if (state.part === 'exercise') {
+      var pose = document.getElementById('xpRobot');
+      if (pose && (!pose.getAttribute('data-pose') || pose.getAttribute('data-pose') === 'idle')) {
+        setFace('think');
+      }
+    }
+    placeGuide();
+  }
+
   function runScene() {
     runCleanups();
     if (state.api) {
@@ -638,14 +975,22 @@
     paintHelp();
     persistExplainer(false);
     persistLive('working');
-    state.api = makeCtx(scope);
-    scene.setup(state.api);
-    if (state.part === 'exercise') {
-      var pose = document.getElementById('xpRobot');
-      if (pose && (!pose.getAttribute('data-pose') || pose.getAttribute('data-pose') === 'idle')) {
-        setFace('think');
-      }
+    if (teach.open) {
+      teach.onGo = null;
+      closeTeach();
     }
+    var beat = sceneBeat(scene, state.index, state.part);
+    var key = (state.part || 'explainer') + ':' + state.index + ':' + scene.id;
+    if (beat && !state.taught[key] && !skipTeachIntro()) {
+      state.taught[key] = true;
+      openTeach(beat, 'intro', function() {
+        if (state && state.scenes[state.index] === scene) {
+          setupScene(scene);
+        }
+      });
+      return;
+    }
+    setupScene(scene);
   }
 
   function makeCtx(scope) {
@@ -783,6 +1128,7 @@
         state.finished = true;
         state.needsHelp = false;
         paintHelp();
+        placeGuide();
         persistExplainer(true);
         persistLive(state.exerciseScenes ? 'working' : 'done');
         $('xpHint').textContent = '';
@@ -838,6 +1184,9 @@
           ('thinkaLesson_t1w' + week + '_explainer'),
       exerciseScenes: opts.exerciseScenes || null,
       lessonId: opts.lessonId || ('t1w' + week),
+      module: opts.module || '',
+      explainerScenes: opts.scenes,
+      taught: {},
       exerciseHref: '',
       index: 0,
       api: null,
@@ -944,6 +1293,7 @@
     if (lessonPartDone('exercise') &&
         String((root.location && root.location.search) || '').indexOf('overtime=1') === -1) {
       state.finished = true;
+      placeGuide();
       persistLive('done');
       if (root.ThinkaBonus) {
         ThinkaBonus.offerKeepGoing({
@@ -1031,6 +1381,10 @@
       // Ignore.
     }
     persistLive('done');
+    if (state) {
+      state.allDone = true;
+      placeGuide();
+    }
     if (root.ThinkaMetrics) {
       ThinkaMetrics.exerciseDone({
         week: state.week,
@@ -1070,6 +1424,32 @@
 
   root.ThinkaPlayer = {
     start: start,
+    // Teach → then Question (see the notes above openTeach).
+    teach: function(beat, onGo) {
+      return openTeach(beat, 'intro', onGo);
+    },
+    openGuide: function() {
+      var beat = guideBeat();
+      return !!beat && !teach.open && openTeach(beat, 'guide');
+    },
+    closeTeach: closeTeach,
+    teachNext: teachNext,
+    teachState: function() {
+      var btn = $('xpGuide');
+      var card = teach.open ? teach.beat.cards[teach.card] : null;
+      return {
+        open: teach.open,
+        mode: teach.open ? teach.mode : '',
+        card: teach.open ? teach.card + 1 : 0,
+        cards: teach.open ? teach.beat.cards.length : 0,
+        title: card ? card.title : '',
+        points: card ? (card.points || []).map(function(p) { return p.text; }) : [],
+        go: teach.open && $('xpTeachGo') ? $('xpTeachGo').textContent : '',
+        guide: !!(btn && !btn.hidden && btn.isConnected),
+        guideFloat: !!(btn && btn.classList.contains('is-float')),
+        scene: state && state.scenes[state.index] ? state.scenes[state.index].id : ''
+      };
+    },
     startExercise: startExercise,
     finishExercise: finishExercise,
     catchUpNext: catchUpNext,

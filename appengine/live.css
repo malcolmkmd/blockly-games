@@ -1747,3 +1747,235 @@ body.thinka-live .tk-btn--go {
 
 #liveLessonCard .live-btn { padding: 0 11px; }
 #liveWeekPick { padding-left: 9px; padding-right: 24px; background-position: right 8px center; }
+
+/* ------------------------------------------------------------------
+   Cycle 7 admin pass: calm, findable, nothing wraps mid-address. */
+
+/* Blockly Games' global `button { margin: 5px }` pushed dashboard rows out
+   of line (week pills ran under "Open week 2"). The dashboard sets its own gaps. */
+body.thinka-live button {
+  margin: 0;
+}
+
+/* Settings menu: two labelled groups, every item says what it holds. */
+.live-snav {
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.live-snav-group {
+  padding: 10px 12px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--ink-3);
+}
+
+.live-snav-group:first-child {
+  padding-top: 4px;
+}
+
+.live-snav-btn {
+  height: auto;
+  min-height: 50px;
+  padding: 7px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  border-left: 3px solid transparent;
+}
+
+.live-snav-label {
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.live-snav-hint {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.live-snav-btn[aria-expanded="true"] {
+  border-left-color: var(--ember);
+}
+
+.live-snav-btn.has-update::after {
+  position: absolute;
+  right: 10px;
+}
+
+.live-update-btn {
+  position: relative;
+}
+
+/* Pane heads: title with one plain line under it. */
+.live-pane-head {
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  margin-bottom: 2px;
+}
+
+.live-pane-head .live-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+/* Join address: one line, never split inside the numbers. */
+.live-join,
+.live-join-url {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.live-code-card .live-join {
+  font-family: var(--f-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.live-code-card .live-code-label {
+  word-break: normal;
+}
+
+.live-code-card strong {
+  margin-bottom: 4px;
+}
+
+/* Reset student progress: two calm cards that say exactly what happens. */
+.live-reset-grid .live-settings-card {
+  gap: 10px;
+}
+
+.live-reset-grid .live-sub {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.live-keep-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.live-keep-list li {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ad-subtle);
+}
+
+.live-keep-list b {
+  display: inline-block;
+  min-width: 62px;
+  color: var(--ink);
+}
+
+.live-keep-list .is-clear {
+  background: #FFF4F4;
+}
+
+.live-keep-list .is-clear b {
+  color: var(--ad-brick);
+}
+
+.live-keep-list .is-keep {
+  background: var(--fyn-tint);
+}
+
+.live-keep-list .is-keep b {
+  color: #136B41;
+}
+
+.live-reset-grid .live-ctl-row {
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.live-danger-card h3 {
+  color: var(--ink);
+}
+
+.live-tips {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.live-help-card {
+  background: #FBFAF7;
+}
+
+/* Settings cards line up at the top and grow with their content only. */
+.live-settings-grid {
+  align-items: start;
+}
+
+/* Activities: a little air between the sections. */
+.live-act-grid {
+  padding-top: 2px;
+}
+
+.live-sec-title {
+  margin: 18px 0 10px;
+}
+
+.live-tile p {
+  font-size: 13.5px;
+}
+
+/* Students header: the quiet "Edit children" link sits before the pass. */
+.live-students-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body.thinka-live .live-sec-title {
+  margin: 20px 0 10px;
+}
+
+body.thinka-live .live-sec-title:first-child {
+  margin-top: 4px;
+}
+
+.live-students-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--ad-line);
+}
+
+.live-students-tip {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* Per-child games pass: the ticket says what it is. */
+.live-kid-pass {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  font-family: var(--f-text);
+  font-weight: 700;
+  font-size: 13px;
+}

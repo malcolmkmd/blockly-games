@@ -32,7 +32,7 @@
   var statusFilter = 'all';
   var joinUrl = location.origin + '/';
   var ACTIVITY_PANELS = ['liveDashPanel', 'liveBotTourneyPanel', 'liveRoboSoccerPanel', 'liveLeaderPanel', 'liveTeamsPanel', 'liveBoardsPanel', 'liveArcadePanel'];
-  var SETTINGS_PANELS = ['liveRosterPanel', 'liveSettingsPanel', 'liveBackupPanel', 'liveUpdateCard'];
+  var SETTINGS_PANELS = ['liveRosterPanel', 'liveProgressPanel', 'liveSettingsPanel', 'liveBackupPanel', 'liveGamesPanel', 'liveUpdateCard'];
   var PANELS = ACTIVITY_PANELS.concat(SETTINGS_PANELS);
 
   function $(id) {
@@ -242,6 +242,11 @@
     if ($('livePopCode')) $('livePopCode').textContent = code;
     if ($('livePopUrl')) $('livePopUrl').textContent = shortUrl || (location.host || 'localhost');
     if ($('livePopQr')) $('livePopQr').innerHTML = svg;
+    // The roster shows the same short address; it never breaks mid-number.
+    if ($('liveJoin')) {
+      $('liveJoin').textContent = shortUrl || (location.host || 'localhost');
+      $('liveJoin').title = joinUrl || '';
+    }
     if ($('liveSideJoin')) $('liveSideJoin').hidden = !(online && record);
     if ($('liveJoinBtn')) $('liveJoinBtn').hidden = !(online && record);
   }
@@ -250,7 +255,6 @@
     if (!online) return;
     request('GET', '/class/api/info', null, function(st, data) {
       joinUrl = (data && data.join) || (location.origin + '/');
-      if ($('liveJoin')) $('liveJoin').textContent = joinUrl;
       paintJoinViews();
     });
   }
@@ -703,7 +707,7 @@
               '<div class="live-kid-meta"><span class="live-kid-st"></span><span class="live-kid-loc"></span></div>' +
               '<div class="live-kid-tags"><span class="live-badges"></span><span class="live-open" hidden></span><span class="live-dup" hidden></span></div>' +
             '</div>' +
-            '<button type="button" class="live-kid-pass" title="Give a games pass">' + PASS_ICON + '</button>';
+            '<button type="button" class="live-kid-pass" title="Give a games pass">' + PASS_ICON + '<span>Pass</span></button>';
           card.querySelector('.live-kid-av').textContent = initialsOf(student.displayName);
           card.querySelector('strong').textContent = student.displayName;
           card.querySelector('.live-kid-grade').textContent = student.grade ? '· Grade ' + student.grade : '';
@@ -1017,20 +1021,22 @@
   if ($('liveBackupNav')) {
     $('liveBackupNav').onclick = function() { showPanel('liveBackupPanel'); };
   }
-  if ($('liveDangerClearNav')) {
-    $('liveDangerClearNav').onclick = function() {
-      showPanel('liveSettingsPanel');
-      paintCodeState();
-      if ($('liveClearData')) $('liveClearData').focus();
-    };
-  }
-  if ($('liveDangerResetNav')) {
-    $('liveDangerResetNav').onclick = function() {
-      showPanel('liveSettingsPanel');
-      paintCodeState();
-      if ($('liveResetAll')) $('liveResetAll').focus();
-    };
-  }
+  // Reset student progress has its own Settings section, so it is easy to find.
+  $('liveProgressNav').onclick = function() { showPanel('liveProgressPanel'); };
+  $('liveGamesNav').onclick = function() { showPanel('liveGamesPanel'); };
+  $('liveResetBackup').onclick = function() { $('liveBackup').click(); };
+  $('liveResetTile').onclick = function() {
+    switchTab('settings', true);
+    showPanel('liveProgressPanel');
+  };
+  // Today's Class → the roster in one tap.
+  $('liveEditKids').onclick = function() {
+    if (!needClass()) {
+      switchTab('settings', true);
+      showPanel('liveRosterPanel');
+      openRoster();
+    }
+  };
   if ($('liveEmptyAction')) {
     $('liveEmptyAction').onclick = function() { openWizard(''); };
   }
@@ -1521,7 +1527,6 @@
     loadKids();
     request('GET', '/class/api/ping', null, function(status, data) {
       joinUrl = (data && data.join) || (location.origin + '/');
-      $('liveJoin').textContent = joinUrl;
       paintJoinViews();
     });
   }
@@ -2035,7 +2040,7 @@
   function paintUpdateBadge(st) {
     var ready = !!(st && st.updateAvailable);
     $('liveUpdateBtn').classList.toggle('has-update', ready);
-    $('liveUpdateBtn').textContent = ready ? 'Update ready' : 'Check for updates';
+    $('liveUpdateLabel').textContent = ready ? 'Update ready' : 'Check for updates';
     if ($('liveTabSettings')) $('liveTabSettings').classList.toggle('has-update', ready);
   }
 
@@ -2106,7 +2111,7 @@
         setUpdate('done', result.message || 'Update installed. Reload the page.');
         showUpdateButtons({reload: true});
         $('liveUpdateBtn').classList.remove('has-update');
-        $('liveUpdateBtn').textContent = 'Check for updates';
+        $('liveUpdateLabel').textContent = 'Check for updates';
         return;
       }
       if (phase === 'error') {
@@ -2319,7 +2324,7 @@
     }
   };
 
-  /** Old pages land here with a hash: #roster, #settings, #cue, #dash. */
+  /** Old pages land here with a hash: #roster, #settings, #reset, #cue, #dash. */
   function route() {
     var hash = String(location.hash || '').replace(/^#/, '');
     var wait = 0;
@@ -2334,6 +2339,8 @@
     if (hash === 'settings') {
       showPanel('liveSettingsPanel');
       paintCodeState();
+    } else if (hash === 'reset') {
+      showPanel('liveProgressPanel');
     } else if (hash === 'updates') {
       toggleUpdateCard(true);
     } else if (hash === 'roster' || hash === 'dash' || hash === 'cue') {

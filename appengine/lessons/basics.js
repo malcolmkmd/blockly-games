@@ -468,6 +468,133 @@
     });
   }
 
+  // A smiling laptop: "This is a computer." (care scene and its teaching card).
+  var WHAT_ART = '<rect x="40" y="8" width="140" height="92" rx="10" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="4"/>' +
+      '<rect x="52" y="20" width="116" height="68" rx="5" fill="var(--sky-tint)" stroke="var(--ink)" stroke-width="2.5"/>' +
+      '<circle cx="86" cy="50" r="6" fill="var(--ink)"/><circle cx="134" cy="50" r="6" fill="var(--ink)"/>' +
+      '<path d="M94 66q16 12 32 0" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M22 104h176l16 26a6 6 0 0 1-5 9H11a6 6 0 0 1-5-9z" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>' +
+      '<rect x="90" y="120" width="40" height="10" rx="3" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="2"/>';
+
+  // -------------------------------------------------------------------
+  // Teach → then Question (ThinkaPlayer). Before each new idea a short
+  // teaching card shows the idea with big pictures and one line each; the
+  // Teacher can talk it through on the projector, or a child steps through
+  // it alone. "Try it!" starts the activity, which then asks about it.
+
+  function svgIcon(id) {
+    return '<svg viewBox="0 0 48 40">' + (ICON[id] || ICON.screen) + '</svg>';
+  }
+
+  var TEACH_KICKER = 'Week 1 · Let’s learn';
+
+  function teachCare() {
+    return {
+      kicker: TEACH_KICKER,
+      cards: [
+        {title: 'This is a computer', lead: 'A helpful machine that follows our instructions.',
+          art: '<svg viewBox="0 0 220 150">' + WHAT_ART + '</svg>',
+          points: [
+            {icon: svgIcon('keyboard'), text: 'We tell it what to do'},
+            {icon: svgIcon('screen'), text: 'It shows us the answer'}
+          ]},
+        {title: 'Look after it gently', lead: 'Four rules keep a laptop working.',
+          points: CARE.map(function(item) {
+            return {icon: '<svg viewBox="0 0 120 96">' + item.art + '</svg>', text: item.title, sub: item.say};
+          })}
+      ],
+      go: 'Try it!'
+    };
+  }
+
+  var PART_WORDS = {
+    screen: ['Screen', 'Shows pictures and words'],
+    keyboard: ['Keyboard', 'Types letters and numbers'],
+    trackpad: ['Trackpad', 'Moves the little arrow'],
+    power: ['Power button', 'Wakes it up'],
+    speakers: ['Speakers', 'Play sound'],
+    ports: ['Ports', 'Plug in a charger or mouse']
+  };
+
+  function teachParts(band) {
+    var b = band === 'senior' || band === 'intermediate' ? band : 'foundation';
+    var cards = [{
+      title: 'A laptop has parts',
+      lead: 'Each part has a job.',
+      points: partsFor(b).map(function(id) {
+        return {icon: svgIcon(id), text: PART_WORDS[id][0], sub: PART_WORDS[id][1]};
+      })
+    }];
+    if (b === 'intermediate') {
+      cards.push({title: 'How a computer thinks', lead: 'Your instructions go in, get worked on, then come out.', flow: true,
+        points: [
+          {icon: svgIcon('input'), text: 'Input', sub: 'Keyboard and trackpad'},
+          {icon: svgIcon('brain'), text: 'Brain', sub: 'Thinks super fast'},
+          {icon: svgIcon('memory'), text: 'Memory', sub: 'Remembers right now'},
+          {icon: svgIcon('output'), text: 'Output', sub: 'Screen and speakers'}
+        ]});
+    } else if (b === 'senior') {
+      cards.push({title: 'How a computer works', lead: 'Input \u2192 processing \u2192 output. Memory holds the work.',
+        points: [
+          {icon: svgIcon('input'), text: 'Input', sub: 'Data goes in'},
+          {icon: svgIcon('cpu'), text: 'CPU', sub: 'The brain: works on it'},
+          {icon: svgIcon('ram'), text: 'RAM', sub: 'Short-term memory'},
+          {icon: svgIcon('storage'), text: 'Storage (SSD)', sub: 'Keeps files when off'},
+          {icon: svgIcon('output'), text: 'Output', sub: 'Shows the result'}
+        ]});
+    }
+    return {kicker: TEACH_KICKER, cards: cards, go: 'Try it!'};
+  }
+
+  function teachBench() {
+    return {
+      kicker: 'Week 1 · Fix-it Bench',
+      cards: [{
+        title: 'Now be a laptop fixer!',
+        lead: 'Thinka Bot shows one job at a time.',
+        points: [
+          {icon: '🪛', text: 'Open the laptop', sub: 'Take out the screws'},
+          {icon: svgIcon('keyboard'), text: 'Follow a key press', sub: 'See where it goes'},
+          {icon: svgIcon('memory'), text: 'Fix loose parts', sub: 'Push them back in'},
+          {icon: '✅', text: 'Test it works', sub: 'Fixed!'}
+        ]
+      }],
+      go: 'Start fixing'
+    };
+  }
+
+  function teachHunt() {
+    return {
+      kicker: 'Week 1 · Workshop Hunt',
+      cards: [{
+        title: 'Find the part!',
+        lead: 'Thinka Bot asks about a computer part.',
+        points: [
+          {icon: '👀', text: 'Read the question', sub: 'Which part?'},
+          {icon: svgIcon('trackpad'), text: 'Tap the right part', sub: 'Look closely'},
+          {icon: '⭐', text: 'Find them all', sub: 'One at a time'}
+        ]
+      }],
+      go: 'Start the hunt'
+    };
+  }
+
+  function teachJobs() {
+    return {
+      kicker: 'Week 1 · Fix-it jobs',
+      cards: [{
+        title: 'Fix-it jobs',
+        lead: 'Each job ticket says what is wrong.',
+        points: [
+          {icon: '🎫', text: 'Read the ticket', sub: 'What is wrong?'},
+          {icon: '🔍', text: 'Test the part', sub: 'Find the broken one'},
+          {icon: '🔧', text: 'Pick the best fix', sub: 'Then test again'}
+        ]
+      }],
+      go: 'Start the jobs'
+    };
+  }
+
   // -------------------------------------------------------------------
   // Step 1: Welcome and gentle care.
 
@@ -485,21 +612,14 @@
           '<span class="kc-care-tick" aria-hidden="true">✓</span>' +
         '</button>';
     });
-    ctx.root.innerHTML = shell(0, 'Tap each picture to learn how to look after a laptop.',
+    ctx.root.innerHTML = shell(0, 'Your turn! Tap each picture to look after the laptop.',
         '<section class="kc-panel kc-welcome">' +
           '<div class="kc-hello">' +
             '<div class="kc-bot" id="kcBot"></div>' +
             '<p class="kc-bubble" id="kcSay">Hi! I am Thinka Bot.</p>' +
           '</div>' +
           '<div class="kc-what">' +
-            '<svg class="kc-what-art" viewBox="0 0 220 150" aria-hidden="true">' +
-              '<rect x="40" y="8" width="140" height="92" rx="10" fill="var(--paper-1)" stroke="var(--ink)" stroke-width="4"/>' +
-              '<rect x="52" y="20" width="116" height="68" rx="5" fill="var(--sky-tint)" stroke="var(--ink)" stroke-width="2.5"/>' +
-              '<circle cx="86" cy="50" r="6" fill="var(--ink)"/><circle cx="134" cy="50" r="6" fill="var(--ink)"/>' +
-              '<path d="M94 66q16 12 32 0" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>' +
-              '<path d="M22 104h176l16 26a6 6 0 0 1-5 9H11a6 6 0 0 1-5-9z" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>' +
-              '<rect x="90" y="120" width="40" height="10" rx="3" fill="var(--sun-tint)" stroke="var(--ink)" stroke-width="2"/>' +
-            '</svg>' +
+            '<svg class="kc-what-art" viewBox="0 0 220 150" aria-hidden="true">' + WHAT_ART + '</svg>' +
             '<h2 class="kc-h2">This is a computer.</h2>' +
             '<p class="kc-lead">A helpful machine that follows our instructions.</p>' +
           '</div>' +
@@ -966,8 +1086,8 @@
   // Week 1 module: education first, then the game.
 
   var EDUCATION = [
-    {id: 'care', caption: '', setup: setupCare},
-    {id: 'parts', caption: '', setup: setupParts},
+    {id: 'care', caption: '', setup: setupCare, teach: teachCare},
+    {id: 'parts', caption: '', setup: setupParts, teach: teachParts},
     {id: 'check', caption: '', setup: setupCheck}
   ];
 
@@ -983,7 +1103,8 @@
     var bench = root.ThinkaModules && ThinkaModules.bench;
     if (bench) {
       bench.scenes(band, grade).forEach(function(scene) {
-        list.push({id: scene.id, caption: scene.caption, setup: leaveBasics(scene.setup)});
+        list.push({id: scene.id, caption: scene.caption, setup: leaveBasics(scene.setup),
+          teach: scene.id === 'open' ? teachBench : null});
       });
     }
     return list;
@@ -995,15 +1116,16 @@
     var bench = root.ThinkaModules && ThinkaModules.bench;
     // Grades 1–3 practise with the Workshop Hunt: tap the part on the laptop.
     if (computer && (g ? g <= 3 : band === 'foundation')) {
-      return computer.exercise(band, grade).map(function(scene) {
-        return {id: scene.id, caption: scene.caption, setup: function(ctx) {
+      return computer.exercise(band, grade).map(function(scene, i) {
+        return {id: scene.id, caption: scene.caption, teach: i === 0 ? teachHunt : null, setup: function(ctx) {
           document.body.classList.remove('is-basics', 'is-bench');
           scene.setup(ctx);
         }};
       });
     }
-    return bench ? bench.exercise(band, grade).map(function(scene) {
-      return {id: scene.id, caption: scene.caption, setup: leaveBasics(scene.setup)};
+    return bench ? bench.exercise(band, grade).map(function(scene, i) {
+      return {id: scene.id, caption: scene.caption, setup: leaveBasics(scene.setup),
+        teach: i === 0 ? teachJobs : null};
     }) : [];
   }
 
@@ -1026,6 +1148,10 @@
       });
     },
     openReview: openReview,
-    laptopSvg: laptopSvg
+    laptopSvg: laptopSvg,
+    teachFor: function(sceneId, band) {
+      var make = {care: teachCare, parts: teachParts, bench: teachBench, hunt: teachHunt, jobs: teachJobs}[sceneId];
+      return make ? make(band) : null;
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

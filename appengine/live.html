@@ -45,7 +45,7 @@
       </nav>
       <div class="live-links" aria-label="Dashboard tools">
         <a class="live-btn live-btn--quiet" id="liveProjector" href="projector.html" target="_blank">Projector</a>
-        <button type="button" class="live-btn live-btn--quiet" id="liveLock">Lock</button>
+        <button type="button" class="live-btn live-btn--quiet" id="liveLock" title="Lock the dashboard. The teacher code opens it again.">Lock dashboard</button>
       </div>
     </header>
 
@@ -114,6 +114,10 @@
                 </div>
               </div>
               <div class="live-lanes" id="liveLanes"></div>
+              <div class="live-students-foot">
+                <button type="button" class="live-btn live-btn--quiet live-btn--sm" id="liveEditKids">+ Add or edit children</button>
+                <span class="live-students-tip">Tap a child to see their progress or give a games pass.</span>
+              </div>
             </div>
 
             <div class="live-card live-empty-box" id="liveEmptyState" hidden>
@@ -212,6 +216,12 @@
               <h3>Download progress</h3>
               <p>Spreadsheet of this class's results.</p>
               <button type="button" class="live-btn" id="liveExportCsvAct">Download CSV</button>
+            </div>
+            <div class="live-tile">
+              <div class="live-tile-ic" aria-hidden="true"><svg class="live-ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></div>
+              <h3>New term?</h3>
+              <p>Reset student progress so every child starts again. Names and classes stay.</p>
+              <button type="button" class="live-btn" id="liveResetTile">Reset student progress</button>
             </div>
           </div>
         </div>
@@ -324,14 +334,32 @@
       <section class="live-view" id="liveViewSettings" data-tab-view="settings" role="tabpanel" aria-labelledby="liveTabSettings" hidden>
         <div class="live-settings-shell">
           <nav class="live-snav live-card" aria-label="Settings sections">
-            <button type="button" class="live-snav-btn" id="liveEditClass" aria-expanded="false" data-panel="liveRosterPanel">Classes &amp; children</button>
-            <button type="button" class="live-snav-btn" id="liveSettings" aria-expanded="false" data-panel="liveSettingsPanel">Teacher code &amp; data</button>
-            <button type="button" class="live-snav-btn" id="liveBackupNav" aria-expanded="false" data-panel="liveBackupPanel">Backup &amp; restore</button>
-            <button type="button" class="live-snav-btn live-update-btn" id="liveUpdateBtn" aria-expanded="false" aria-controls="liveUpdateCard" data-panel="liveUpdateCard">Check for updates</button>
-            <button type="button" class="live-snav-btn" id="livePreviewLessons">Preview lessons ↗</button>
-            <div class="live-snav-sep">Danger zone</div>
-            <button type="button" class="live-snav-btn is-danger" id="liveDangerClearNav">Clear data on this laptop</button>
-            <button type="button" class="live-snav-btn is-danger" id="liveDangerResetNav">Reset all student progress</button>
+            <div class="live-snav-group" id="liveSnavClass">Class</div>
+            <button type="button" class="live-snav-btn" id="liveEditClass" aria-expanded="false" data-panel="liveRosterPanel">
+              <span class="live-snav-label">Classes &amp; children</span>
+              <span class="live-snav-hint">Names, grades, class code</span>
+            </button>
+            <button type="button" class="live-snav-btn" id="liveProgressNav" aria-expanded="false" data-panel="liveProgressPanel">
+              <span class="live-snav-label">Reset student progress</span>
+              <span class="live-snav-hint">Start everyone again</span>
+            </button>
+            <div class="live-snav-group">This laptop</div>
+            <button type="button" class="live-snav-btn" id="liveSettings" aria-expanded="false" data-panel="liveSettingsPanel">
+              <span class="live-snav-label">Teacher code</span>
+              <span class="live-snav-hint">Change it or turn it off</span>
+            </button>
+            <button type="button" class="live-snav-btn" id="liveBackupNav" aria-expanded="false" data-panel="liveBackupPanel">
+              <span class="live-snav-label">Backup &amp; restore</span>
+              <span class="live-snav-hint">Save or load class data</span>
+            </button>
+            <button type="button" class="live-snav-btn" id="liveGamesNav" aria-expanded="false" data-panel="liveGamesPanel">
+              <span class="live-snav-label">Lessons &amp; games</span>
+              <span class="live-snav-hint">Preview lessons, Movie 2.0</span>
+            </button>
+            <button type="button" class="live-snav-btn live-update-btn" id="liveUpdateBtn" aria-expanded="false" aria-controls="liveUpdateCard" data-panel="liveUpdateCard">
+              <span class="live-snav-label" id="liveUpdateLabel">Check for updates</span>
+              <span class="live-snav-hint">Get the newest version</span>
+            </button>
           </nav>
 
           <div class="live-settings-body">
@@ -340,13 +368,14 @@
               <div class="live-pane-head">
                 <h2 id="liveRosterTitle">Classes &amp; children</h2>
                 <span class="live-sub" id="liveRosterSummary"></span>
-                <button type="button" class="live-btn live-btn--sm live-close">Back to Today's Class</button>
               </div>
               <div class="live-roster">
                 <div class="live-card live-roster-side">
                   <div class="live-code-card">
-                    <span class="live-code-label">Class code · join at <span class="live-join" id="liveJoin">…</span></span>
+                    <span class="live-code-label">Class code</span>
                     <strong id="liveCode">—</strong>
+                    <span class="live-code-label">Students join at</span>
+                    <span class="live-join" id="liveJoin">…</span>
                   </div>
                   <div class="live-kv">
                     <label for="liveClassName">Class name</label>
@@ -393,17 +422,51 @@
               </div>
             </section>
 
-            <!-- Teacher code, Movie 2.0, and Danger zone -->
+            <!-- Reset student progress: easy to find, behind the masked teacher code. -->
+            <section class="live-panel live-settings-pane" id="liveProgressPanel" hidden aria-labelledby="liveProgressTitle">
+              <div class="live-pane-head">
+                <h2 id="liveProgressTitle">Reset student progress</h2>
+                <span class="live-sub">For a new term or a new group of children. You type the teacher code to confirm.</span>
+              </div>
+              <div class="live-settings-grid live-reset-grid" id="liveDangerZone">
+                <div class="live-card live-settings-card live-danger-card" id="liveResetAllCard">
+                  <h3>Reset all student progress</h3>
+                  <p class="live-sub">Every child in every class starts again from the beginning.</p>
+                  <ul class="live-keep-list" aria-label="What happens">
+                    <li class="is-clear"><b>Cleared</b> saved games, stars, scores, lessons, rewards, unlocks</li>
+                    <li class="is-keep"><b>Kept</b> student names, grades, classes, the teacher code</li>
+                  </ul>
+                  <div class="live-ctl-row">
+                    <button type="button" class="live-btn live-btn--danger" id="liveResetAll">Reset all student progress…</button>
+                    <button type="button" class="live-btn live-btn--quiet" id="liveResetBackup">Download a backup first</button>
+                  </div>
+                  <p class="live-note" id="liveResetAllNote" role="status"></p>
+                </div>
+                <div class="live-card live-settings-card live-danger-card" id="liveClearCard">
+                  <h3>Clear data on this laptop</h3>
+                  <p class="live-sub">Only this browser starts again. Use it on a laptop without the class hub.</p>
+                  <ul class="live-keep-list" aria-label="What happens">
+                    <li class="is-clear"><b>Cleared</b> progress saved in this browser</li>
+                    <li class="is-keep"><b>Kept</b> the class laptop's records, the teacher code</li>
+                  </ul>
+                  <div class="live-ctl-row">
+                    <button type="button" class="live-btn live-btn--danger" id="liveClearData">Clear data on this laptop…</button>
+                  </div>
+                  <p class="live-note" id="liveClearNote" role="status"></p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Teacher code -->
             <section class="live-panel live-settings-pane" id="liveSettingsPanel" hidden aria-labelledby="liveSettingsTitle">
               <div class="live-pane-head">
-                <h2 id="liveSettingsTitle">Teacher code &amp; data</h2>
-                <button type="button" class="live-btn live-btn--sm live-close">Back to Today's Class</button>
+                <h2 id="liveSettingsTitle">Teacher code</h2>
+                <span class="live-sub">Opens locked levels, the Teacher pass and this dashboard.</span>
               </div>
               <div class="live-settings-grid">
                 <div class="live-card live-settings-card">
-                  <h3>Teacher code</h3>
+                  <h3>Change the teacher code</h3>
                   <p class="live-code-state" id="liveCodeState">The teacher code is on.</p>
-                  <p class="live-sub">Opens locked levels, the Teacher pass and this dashboard (saved on this laptop).</p>
                   <div class="live-code-pair">
                     <label for="liveNewCode">New code</label>
                     <input id="liveNewCode" class="tk-code-input live-field" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
@@ -417,7 +480,30 @@
                   </div>
                   <p class="live-note" id="liveCodeNote" role="status"></p>
                 </div>
+                <div class="live-card live-settings-card live-help-card">
+                  <h3>Good to know</h3>
+                  <ul class="live-tips">
+                    <li>The code is saved on this laptop and the class laptop.</li>
+                    <li>Children never see the code. Its box shows dots, and browsers never offer to save it.</li>
+                    <li>Turn it off and locked levels open with no code.</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
 
+            <!-- Lessons & games -->
+            <section class="live-panel live-settings-pane" id="liveGamesPanel" hidden aria-labelledby="liveGamesTitle">
+              <div class="live-pane-head">
+                <h2 id="liveGamesTitle">Lessons &amp; games</h2>
+              </div>
+              <div class="live-settings-grid">
+                <div class="live-card live-settings-card">
+                  <h3>Preview lessons</h3>
+                  <p class="live-sub">Open every week as a Teacher, even weeks students cannot see yet. Opens in a new tab.</p>
+                  <div class="live-ctl-row">
+                    <button type="button" class="live-btn" id="livePreviewLessons">Preview lessons ↗</button>
+                  </div>
+                </div>
                 <div class="live-card live-settings-card">
                   <h3>Movie 2.0 studio</h3>
                   <p class="live-sub">Matches each student's grade automatically. Override if needed.</p>
@@ -432,24 +518,6 @@
                   <p class="live-note" id="liveMovie2TierNote" role="status"></p>
                 </div>
               </div>
-
-              <div class="live-danger-zone" id="liveDangerZone" aria-labelledby="liveDangerTitle">
-                <h3 class="live-danger-heading" id="liveDangerTitle">Danger zone</h3>
-                <div class="live-settings-grid">
-                  <div class="live-card live-settings-card live-danger-card">
-                    <h3>Clear data on this laptop</h3>
-                    <p class="live-sub">Clears saved progress in this browser only. Class laptop data and the teacher code stay.</p>
-                    <button type="button" class="live-btn live-btn--danger" id="liveClearData">Clear data…</button>
-                    <p class="live-note" id="liveClearNote" role="status"></p>
-                  </div>
-                  <div class="live-card live-settings-card live-danger-card" id="liveResetAllCard">
-                    <h3>Reset all student progress</h3>
-                    <p class="live-sub">Starts every student again from the beginning: saved games, stars, scores, lessons, rewards and unlocks for every child. Student names, classes and the teacher code stay.</p>
-                    <button type="button" class="live-btn live-btn--danger" id="liveResetAll">Reset all student progress…</button>
-                    <p class="live-note" id="liveResetAllNote" role="status"></p>
-                  </div>
-                </div>
-              </div>
             </section>
 
             <!-- Backup & restore -->
@@ -460,7 +528,7 @@
               <div class="live-settings-grid">
                 <div class="live-card live-settings-card">
                   <h3>Download class data</h3>
-                  <p class="live-sub">Save a full JSON backup before resetting progress, or export a CSV spreadsheet for this class.</p>
+                  <p class="live-sub">Save a full backup file before you reset progress, or download a spreadsheet of this class's results.</p>
                   <div class="live-ctl-row">
                     <button type="button" class="live-btn live-btn--go" id="liveBackup">Download backup</button>
                     <button type="button" class="live-btn" id="liveExportCsv">Download progress CSV</button>
@@ -468,7 +536,7 @@
                 </div>
                 <div class="live-card live-settings-card">
                   <h3>Restore from backup</h3>
-                  <p class="live-sub">Load a previously downloaded Thinka backup (.json) file onto this class laptop.</p>
+                  <p class="live-sub">Load a Thinka backup file (.json) you downloaded before onto this class laptop.</p>
                   <div class="live-ctl-row">
                     <label class="live-btn">Restore backup…<input type="file" id="liveRestore" accept="application/json,.json" hidden></label>
                   </div>

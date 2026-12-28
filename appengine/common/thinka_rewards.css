@@ -106,7 +106,7 @@
 }
 
 .badge-toast-text strong {
-  font-size: 11px;
+  font-size: 14px;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--ink-2, #5B5170);

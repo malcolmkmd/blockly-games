@@ -364,7 +364,7 @@ body.lesson-page {
 
 .lesson-soon-grid .lesson-parts li {
   padding: 2px 8px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .lesson-soon-grid .lesson-status {
@@ -406,7 +406,7 @@ body.lesson-page {
     font-size: 1.15rem;
   }
   .lesson-soon-grid .lesson-badge {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     padding: 2px 8px;
   }
   .lesson-soon-grid .lesson-card p {
@@ -499,7 +499,7 @@ body.lesson-page {
   border-radius: 999px;
   border: 2px solid var(--line);
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 
@@ -517,7 +517,7 @@ body.lesson-page {
 
 .lesson-flag-note {
   color: var(--ink-2);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -572,7 +572,7 @@ body.is-teacher-view .lesson-bands button { min-height: 52px; }
     align-items: flex-start;
     gap: 4px;
   }
-  .lesson-soon-grid .lesson-flag-link { font-size: 0.8rem; }
+  .lesson-soon-grid .lesson-flag-link { font-size: 0.875rem; }
 }
 
 /* Teacher view shows all eight weeks on one 1366x768 screen. */

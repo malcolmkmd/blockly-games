@@ -10,8 +10,9 @@
  *     its next sync instead of uploading it again, and can save new progress
  *     afterwards;
  *   - an unsigned laptop clears its own saved progress on its next page load;
- *   - the dashboard button sits in "Teacher code & data" behind the masked,
- *     non-autofill teacher code dialog (never type="password");
+ *   - the dashboard button has its own Settings section, "Reset student
+ *     progress", behind the masked, non-autofill teacher code dialog (never
+ *     type="password");
  *   - on a single laptop without a class hub the button clears this browser.
  *
  * Run: CHROME=… THINKA_SHOTS=… node build/test_reset_progress.js
@@ -153,12 +154,10 @@ async function openDashboardSettings(cdp, base) {
     await typeInto(cdp, '#liveGateCode', 'thinka');
     await chrome.click(cdp, '#liveGateGo');
   }
-  await chrome.waitFor(cdp, "document.getElementById('liveSettings') && document.body.getAttribute('data-live')", 8000);
-  const open = await chrome.evaluate(cdp, "!document.getElementById('liveSettingsPanel').hidden");
-  if (!open) {
-    await chrome.click(cdp, '#liveSettings');
-  }
-  await chrome.waitFor(cdp, "!document.getElementById('liveSettingsPanel').hidden && document.getElementById('liveResetAll')", 8000);
+  await chrome.waitFor(cdp, "document.getElementById('liveProgressNav') && document.body.getAttribute('data-live')", 8000);
+  await chrome.click(cdp, '#liveTabSettings');
+  await chrome.click(cdp, '#liveProgressNav');
+  await chrome.waitFor(cdp, "!document.getElementById('liveProgressPanel').hidden && document.getElementById('liveResetAll')", 8000);
 }
 
 async function confirmReset(cdp, code) {
@@ -266,12 +265,14 @@ async function main() {
       "var c = document.getElementById('liveResetAllCard');\n" +
       "var clear = document.getElementById('liveClearData');\n" +
       "return {sameSection: !!(c && clear && c.parentNode === clear.closest('.live-settings-card').parentNode),\n" +
-      "  heading: c.querySelector('h3').textContent, text: c.querySelector('p').textContent,\n" +
+      "  heading: c.querySelector('h3').textContent, text: c.textContent.replace(/\\s+/g, ' '),\n" +
+      "  nav: document.querySelector('#liveProgressNav .live-snav-label').textContent,\n" +
       "  button: document.getElementById('liveResetAll').textContent};\n" +
       "})()");
-    assert.strictEqual(card.sameSection, true, 'reset card is in Teacher code & data');
+    assert.strictEqual(card.sameSection, true, 'reset card sits next to Clear data in Reset student progress');
+    assert.strictEqual(card.nav, 'Reset student progress', 'Settings names the section plainly');
     assert.strictEqual(card.heading, 'Reset all student progress');
-    assert.ok(/stars, scores, lessons/.test(card.text) && /names, classes and the teacher code stay/.test(card.text), card.text);
+    assert.ok(/Cleared saved games, stars, scores, lessons/.test(card.text) && /Kept student names, grades, classes, the teacher code/.test(card.text), card.text);
     await chrome.evaluate(tcdp, "document.getElementById('liveResetAllCard').scrollIntoView({block: 'center'})");
     await shot(tcdp, 'reset-progress-settings.png');
 

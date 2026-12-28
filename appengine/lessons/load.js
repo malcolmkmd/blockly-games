@@ -381,6 +381,7 @@
       exerciseHref: (exerciseScenes && exerciseScenes.length) ? '' : (infoBand.exerciseHref || ''),
       exerciseScenes: exerciseScenes,
       lessonId: (lesson && lesson.id) || ('t1w' + weekNum),
+      module: slug,
       lessonLevels: infoBand.levels || 1,
       progressKey: root.ThinkaLessons ?
           ThinkaLessons.progressKey(weekNum, 'explainer') :

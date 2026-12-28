@@ -38,9 +38,17 @@ function info(cdp) {
   return chrome.evaluate(cdp, 'window.ThinkaComputerPhaser ? ThinkaComputerPhaser.debug() : null');
 }
 
-/** Wait until round n is mounted and drawn, then return debug(). */
+/**
+ * Wait until round n is mounted and drawn, then return debug(). Round 1
+ * opens on the Workshop Hunt teaching card (Teach → then Question) unless
+ * fast=1; press its button the way a child does.
+ */
 async function waitRound(cdp, n, timeout) {
   await chrome.waitFor(cdp, `(function(){
+    if (window.ThinkaPlayer && ThinkaPlayer.teachState && ThinkaPlayer.teachState().open) {
+      document.getElementById('xpTeachGo').click();
+      return false;
+    }
     var d = window.ThinkaComputerPhaser && ThinkaComputerPhaser.debug();
     var root = document.getElementById('xpRoot');
     return !!(d && d.ready && d.round === ${n} && root && root.getAttribute('data-scene') === 'hunt${n}');

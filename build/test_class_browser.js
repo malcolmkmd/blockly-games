@@ -264,7 +264,7 @@ async function main() {
     await chrome.screenshot(cdp, path.join(SHOTS, 'teacher-dashboard.png'));
     const rosterNames = await chrome.evaluate(cdp, "Array.prototype.map.call(document.querySelectorAll('#liveKidTable .live-kid-first'), function(i){return i.value;})");
     assert.ok(rosterNames.indexOf('Amahle') !== -1, 'Amahle is on the roster: ' + rosterNames.join(','));
-    await chrome.click(cdp, '#liveRosterPanel .live-close');
+    await chrome.click(cdp, '#liveTabToday');
     test('class.html redirects to the Teacher Dashboard roster, which shows Amahle after the teacher code');
 
     const now = Math.floor(Date.now() / 1000);

@@ -8,24 +8,34 @@
  *   const basics = require('./basics_walk');
  *   await basics.pass(chrome, cdp);            // ends on the bench 'open' scene
  *   await basics.pass(chrome, cdp, {until: 'check'});
+ *
+ * Teach → then Question: when a step opens with its teaching card (not in
+ * fast=1 mode unless teach=1), the walk presses Next / Try it! the way a
+ * child does before it looks for the activity.
  */
 'use strict';
 
 const SCENE = "document.getElementById('xpRoot') && document.getElementById('xpRoot').getAttribute('data-scene')";
 
+/** cond, once any teaching card is stepped through (each poll presses its button). */
+function taught(cond) {
+  return "((window.ThinkaPlayer && ThinkaPlayer.teachState && ThinkaPlayer.teachState().open) ? " +
+      "(document.getElementById('xpTeachGo').click(), false) : (" + cond + "))";
+}
+
 async function scene(chrome, cdp, id, timeout) {
-  await chrome.waitFor(cdp, SCENE + " === " + JSON.stringify(id), timeout || 10000);
+  await chrome.waitFor(cdp, taught(SCENE + " === " + JSON.stringify(id)), timeout || 10000);
 }
 
 async function pass(chrome, cdp, opts) {
   const options = opts || {};
   const ev = (x) => chrome.evaluate(cdp, x);
-  await chrome.waitFor(cdp, SCENE + " === 'care' && document.querySelector('.kc-care')", options.timeout || 10000);
+  await chrome.waitFor(cdp, taught(SCENE + " === 'care' && document.querySelector('.kc-care')"), options.timeout || 10000);
   await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
   await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
   if (options.until === 'care') return;
   await ev("document.getElementById('kcNextParts').click();1");
-  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-pill')", 8000);
+  await chrome.waitFor(cdp, taught(SCENE + " === 'parts' && document.querySelector('.kc-pill')"), 8000);
   await ev("document.querySelectorAll('.kc-pill').forEach(function(b){b.click();});1");
   await chrome.waitFor(cdp, "!document.getElementById('kcReady').disabled");
   await ev("document.getElementById('kcReady').click();1");
@@ -50,4 +60,4 @@ async function pass(chrome, cdp, opts) {
   await scene(chrome, cdp, 'open', 10000);
 }
 
-module.exports = {pass, scene};
+module.exports = {pass, scene, taught};

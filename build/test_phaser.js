@@ -464,7 +464,7 @@ async function g1w1(cdp, base) {
 
   // Fallback: no Phaser -> the DOM/SVG hunt still works.
   await chrome.go(cdp, base + HUNT_URL + '&phaser=0');
-  await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-scene') === 'hunt1' && document.querySelector('.ws-laptop')", 10000);
+  await chrome.waitFor(cdp, require('./basics_walk').taught("document.getElementById('xpRoot').getAttribute('data-scene') === 'hunt1' && document.querySelector('.ws-laptop')"), 10000);
   const fb = await chrome.evaluate(cdp, `({canvas: document.querySelectorAll('canvas').length, phaser: document.getElementById('xpRoot').getAttribute('data-phaser'),
       caption: document.getElementById('xpCaption').textContent})`);
   assert.deepStrictEqual(fb, {canvas: 0, phaser: null, caption: 'Tap the screen'});
@@ -474,7 +474,7 @@ async function g1w1(cdp, base) {
   await cdp.send('Network.setBlockedURLs', {urls: ['*phaser.min.js*']});
   try {
     await chrome.go(cdp, base + HUNT_URL);
-    await chrome.waitFor(cdp, "document.getElementById('xpRoot').getAttribute('data-phaser') === 'fallback' && document.querySelector('.ws-laptop')", 15000);
+    await chrome.waitFor(cdp, require('./basics_walk').taught("document.getElementById('xpRoot').getAttribute('data-phaser') === 'fallback' && document.querySelector('.ws-laptop')"), 15000);
     const rt = await chrome.evaluate(cdp, `({canvas: document.querySelectorAll('canvas').length, stage: document.body.classList.contains('is-phaser-stage'),
         caption: document.getElementById('xpCaption').textContent})`);
     assert.deepStrictEqual(rt, {canvas: 0, stage: false, caption: 'Tap the screen'});
@@ -671,7 +671,7 @@ async function dashboard(cdp, base) {
   await chrome.click(cdp, '#liveTabSettings');
   await chrome.waitFor(cdp, "ThinkaLive.state().tab === 'settings'", 8000);
   const btn = await chrome.evaluate(cdp, `(function(){var b=document.getElementById('liveUpdateBtn');var r=b.getBoundingClientRect();
-    return {text: b.textContent, visible: r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth};})()`);
+    return {text: document.getElementById('liveUpdateLabel').textContent, visible: r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth};})()`);
   assert.deepStrictEqual(btn, {text: 'Check for updates', visible: true}, 'Check for updates is in the Settings menu');
   await chrome.click(cdp, '#liveUpdateBtn');
   await chrome.waitFor(cdp, "document.getElementById('liveUpdateStatus').getAttribute('data-state') === 'newest'", 10000);
@@ -685,7 +685,7 @@ async function dashboard(cdp, base) {
   assert.strictEqual(card.install, true);
   await noScroll(cdp, 'Teacher Dashboard with updates');
   await layout(cdp, 'Teacher Dashboard updates', ['.live-bar', '#liveUpdateCard', '.live-snav'], [['.live-bar', '#liveUpdateCard'], ['.live-snav', '#liveUpdateCard']]);
-  const step3 = await chrome.evaluate(cdp, "(function(){var h=document.getElementById('liveUpdateBtn');var r=h.getBoundingClientRect();var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {text:h.textContent, visible: !!e && h.contains(e)};})()");
+  const step3 = await chrome.evaluate(cdp, "(function(){var h=document.getElementById('liveUpdateBtn');var r=h.getBoundingClientRect();var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {text:document.getElementById('liveUpdateLabel').textContent, visible: !!e && h.contains(e)};})()");
   assert.deepStrictEqual(step3, {text: 'Check for updates', visible: true}, 'the Settings menu stays visible while the updates card is open');
   await allLocal(cdp, 'Teacher Dashboard');
   await shot(cdp, 'v2-teacher-dashboard.png');

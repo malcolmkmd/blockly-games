@@ -622,7 +622,7 @@ async function facilitator(cdp, base, port, dataDir) {
   const tabs = await chrome.evaluate(cdp, `(function(){
     var vis = function(el){ if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.closest('[hidden]'); };
     var names = Array.prototype.map.call(document.querySelectorAll('.live-bar .live-tab'), function(t){ return t.textContent.trim(); });
-    var dz = document.querySelector('#liveViewSettings .live-snav-sep');
+    var resetNav = document.querySelector('#liveViewSettings .live-snav #liveProgressNav .live-snav-label');
     return {
       names: names,
       top: ['liveClassPick', 'liveJoinBtn', 'liveProjector', 'liveLock'].every(function(id){ return vis(document.getElementById(id)); }),
@@ -630,8 +630,8 @@ async function facilitator(cdp, base, port, dataDir) {
       startSeparate: !!document.getElementById('liveStart'),
       scroll: document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1,
       passwords: document.querySelectorAll('input[type=password]').length,
-      dangerLabel: dz ? dz.textContent.trim() : '',
-      dangerInSettings: !!(document.querySelector('#liveViewSettings #liveDangerZone #liveClearData') && document.querySelector('#liveViewSettings #liveDangerZone #liveResetAll')),
+      resetLabel: resetNav ? resetNav.textContent.trim() : '',
+      dangerInSettings: !!(document.querySelector('#liveViewSettings #liveProgressPanel #liveClearData') && document.querySelector('#liveViewSettings #liveProgressPanel #liveResetAll')),
       dangerOutside: document.querySelectorAll('#liveViewToday #liveResetAll, #liveViewActivities #liveResetAll, .live-bar #liveResetAll').length,
       facilitator: /facilitator/i.test(document.getElementById('livePage').innerText)
     };
@@ -642,17 +642,17 @@ async function facilitator(cdp, base, port, dataDir) {
   assert.strictEqual(tabs.startSeparate, true, 'Start Today\'s Lesson stays its own button');
   assert.strictEqual(tabs.scroll, true, 'Today\'s Class fits 1366×768 with no scrolling');
   assert.strictEqual(tabs.passwords, 0, 'no password fields on the dashboard');
-  assert.strictEqual(tabs.dangerLabel, 'Danger zone');
-  assert.strictEqual(tabs.dangerInSettings, true, 'Clear data and Reset all student progress sit in the Settings danger zone');
+  assert.strictEqual(tabs.resetLabel, 'Reset student progress', 'Settings lists Reset student progress as its own section');
+  assert.strictEqual(tabs.dangerInSettings, true, 'Clear data and Reset all student progress sit in Settings → Reset student progress');
   assert.strictEqual(tabs.dangerOutside, 0, 'danger actions are not on the other tabs');
   assert.strictEqual(tabs.facilitator, false, 'the dashboard says Teacher, never facilitator');
-  ok('3-tab Teacher Dashboard: Today\'s Class | Activities & Reports | Settings, cue card on Today\'s Class, zero scroll at 1366×768, no password fields, Danger zone inside Settings');
+  ok('3-tab Teacher Dashboard: Today\'s Class | Activities & Reports | Settings, cue card on Today\'s Class, zero scroll at 1366×768, no password fields, Reset student progress inside Settings');
   ok('Start Today\'s Lesson starts Week 1 for the class; Today\'s Class shows the lesson, open weeks, students and cue card with no clipping, overlap or scrolling at 1366×768');
 
   // Settings: Class & children (was class.html).
   await realClick(cdp, '#liveTabSettings');
   await realClick(cdp, '#liveEditClass');
-  await chrome.waitFor(cdp, "!document.getElementById('liveRosterPanel').hidden && document.querySelectorAll('#liveKidTable tr[data-kid]').length === 5 && /http/.test(document.getElementById('liveJoin').textContent)", 6000);
+  await chrome.waitFor(cdp, "!document.getElementById('liveRosterPanel').hidden && document.querySelectorAll('#liveKidTable tr[data-kid]').length === 5 && /^(\\d+\\.){3}\\d+:\\d+$|^localhost/.test(document.getElementById('liveJoin').textContent)", 6000);
   const head = await chrome.evaluate(cdp, `({code: document.getElementById('liveCode').textContent, name: document.getElementById('liveClassName').value,
     todayHidden: document.getElementById('liveViewToday').hidden, expanded: document.getElementById('liveEditClass').getAttribute('aria-expanded')})`);
   assert.strictEqual(head.code, classId.replace(/^c_/, '').slice(0, 4).toUpperCase(), 'the class code shows');
@@ -682,7 +682,7 @@ async function facilitator(cdp, base, port, dataDir) {
   await realClick(cdp, row + ' .live-kid-remove');
   await chrome.waitFor(cdp, "document.querySelectorAll('#liveKidTable tr[data-kid]').length === 5");
   assert.strictEqual(storeData(dataDir).students[zola.id], undefined);
-  await realClick(cdp, '#liveRosterPanel .live-close');
+  await realClick(cdp, '#liveTabToday');
   await chrome.waitFor(cdp, "ThinkaLive.state().tab === 'today' && !document.getElementById('liveMonitor').hidden");
   ok('Settings: Class & children shows the class code and address, adds a child with a grade, renames and re-grades them, and removes them (two taps), all on the dashboard');
 
@@ -708,6 +708,8 @@ async function facilitator(cdp, base, port, dataDir) {
   await typeInto(cdp, '#liveNewCode2', 'abc2');
   await realClick(cdp, '#liveSaveCode');
   assert.match(await chrome.evaluate(cdp, "document.getElementById('liveCodeNote').textContent"), /not the same/);
+  await realClick(cdp, '#liveProgressNav');
+  await chrome.waitFor(cdp, "!document.getElementById('liveProgressPanel').hidden");
   await realClick(cdp, '#liveClearData');
   await chrome.waitFor(cdp, "document.getElementById('thinkaCodeDialog') && !document.getElementById('thinkaCodeDialog').hidden && document.getElementById('thinkaCodeInput')");
   await codeBoxOk(cdp, '#thinkaCodeInput', 'Clear data confirmation');
@@ -722,8 +724,8 @@ async function facilitator(cdp, base, port, dataDir) {
   await chrome.waitFor(cdp, "/cleared/.test(document.getElementById('liveClearNote').textContent)");
   assert.deepStrictEqual(await chrome.evaluate(cdp, "[localStorage.getItem('puzzle1'), localStorage.getItem('arcade_player'), document.getElementById('liveGate').hidden]"),
       [null, null, true], 'the right code clears this laptop and the dashboard stays open');
-  await layoutCheck(cdp, 'dashboard settings', {within: ['#liveSettingsPanel', '#liveClearData', '#liveSaveCode'], apart: [['.live-settings-card', '.live-settings-card']]});
-  await realClick(cdp, '#liveSettingsPanel .live-close');
+  await layoutCheck(cdp, 'dashboard settings', {within: ['#liveProgressPanel', '#liveClearData', '#liveResetAll'], apart: [['.live-settings-card', '.live-settings-card']]});
+  await realClick(cdp, '#liveTabToday');
   ok('Clear data is only on the Teacher Dashboard, behind the teacher code in a masked dialog: a wrong code clears nothing, the right one clears this laptop');
 
   // Old teacher pages land on the dashboard (meta refresh + JS + fallback link).

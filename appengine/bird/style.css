@@ -49,3 +49,24 @@ button.primary {
 html[dir="RTL"] button.primary {
   text-align: right;
 }
+
+/* Sky Drone Rescue (Cycle 11): angles as a picture on the map, not a
+   sentence in the panel. A small compass in the bottom-right corner. */
+#dronePhaserStage .dr-compass {
+  position: absolute; z-index: 30; right: 10px; bottom: 64px;
+  width: 108px; height: 108px; box-sizing: border-box;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.86);
+  border: 3px solid #241C35; box-shadow: 0 3px 0 #241C35;
+  font: 800 14px/1 Andika, system-ui, sans-serif; color: #241C35;
+  pointer-events: none;
+}
+#dronePhaserStage .dr-compass > span { position: absolute; display: flex; align-items: center; gap: 1px; white-space: nowrap; }
+#dronePhaserStage .dr-compass b { font-size: 17px; color: #FF5A1F; }
+#dronePhaserStage .dr-compass .dr-c-n { top: 6px; left: 50%; transform: translateX(-50%); flex-direction: column-reverse; }
+#dronePhaserStage .dr-compass .dr-c-s { bottom: 6px; left: 50%; transform: translateX(-50%); flex-direction: column-reverse; }
+#dronePhaserStage .dr-compass .dr-c-e { right: 5px; top: 50%; transform: translateY(-50%); flex-direction: row-reverse; }
+#dronePhaserStage .dr-compass .dr-c-w { left: 4px; top: 50%; transform: translateY(-50%); flex-direction: row-reverse; }
+#dronePhaserStage .dr-compass > i {
+  position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  border-radius: 50%; background: #241C35;
+}

@@ -12,6 +12,18 @@
  * Offline-first: no network, no images, no dependencies. Works for the
  * Wave 3-4 Phaser games and for the Blockly games.
  *
+ * Direct mode (Cycle 11, the default; Malcolm: "Too much reading yo";
+ * "Tutorial on the main screen showing them what to do"): the coach, the
+ * level's one-line goal, the "New block!" card and the failure nudge all
+ * sit on the game screen (opts.stage), never in the left panel. The bubble
+ * says a few big words (a step's `cue`), a hand points at the exact thing to
+ * touch ("Tap this"), a see-through copy of the block glides to where a tap
+ * puts it, and a step's `look` (a rect or element in the game world) gets a
+ * pulsing ring; `demo(on)` lets the game play a short preview in its world.
+ * `panelHide` (selectors) leaves the panel holding only blocks, the program
+ * and the controls; `panelQuiet` keeps a status line for screen readers
+ * only. `direct: false` keeps the old in-panel strip (2D Maze, 3D Maze).
+ *
  *   var coach = ThinkaTutorial.mount({
  *     id: 'trafficboss',
  *     panel: '#tbPanel',             // the coach strip goes at the top of this
@@ -308,6 +320,60 @@
 
   function now() { return Date.now(); }
 
+  /* ---------- Direct mode: the game screen hosts the tutorial ---------- */
+
+  /** The overlay layer on the game screen (one per stage). */
+  function stageBarIn(host) {
+    for (var i = 0; i < host.children.length; i++) {
+      if (host.children[i].classList.contains('tt-stagebar')) return host.children[i];
+    }
+    if (root.getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.classList.add('tt-stage-host');
+    var bar = el('div', 'tt-stagebar');
+    host.appendChild(bar);
+    return bar;
+  }
+
+  /** Every mission line on the page moves to the top of the game screen. */
+  function adoptMissions(bar) {
+    var all = doc.querySelectorAll('.tt-mission');
+    for (var i = all.length - 1; i >= 0; i--) {
+      if (all[i].parentNode !== bar) bar.insertBefore(all[i], bar.firstChild);
+    }
+  }
+
+  /** A few big words for the bubble: the step's own `cue`, else a short line. */
+  function shortCue(kind, say) {
+    if (kind === 'run') return 'Ready? Run it and watch!';
+    if (kind === 'detour') return 'Oops! Take that block out.';
+    if (kind === 'win') return 'You did it!';
+    var parts = String(say || '').replace(/^\W*🎉\s*/, '').split(/(?<=[.!?])\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    var first = parts[0];
+    return missionWords(first) <= 8 ? first : parts[parts.length - 1];
+  }
+
+  var directCss = null;
+  function directStyles(hide, quiet, next) {
+    if (!doc.head) return;
+    if (!directCss) {
+      directCss = el('style');
+      directCss.id = 'tt-direct-style';
+      doc.head.appendChild(directCss);
+    }
+    var css = '';
+    if (hide) css += 'body.tt-direct ' + String(hide).split(',').join(', body.tt-direct ') + ' { display: none !important; }\n';
+    // The panel's Next button waits until the level is done (one primary button).
+    if (next) css += 'body.tt-direct:not(.tt-level-done) ' + String(next).split(',').join(', body.tt-direct:not(.tt-level-done) ') + ' { display: none !important; }\n';
+    if (quiet) {
+      css += 'body.tt-direct ' + String(quiet).split(',').join(', body.tt-direct ') +
+          ' { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important;' +
+          ' padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important;' +
+          ' white-space: nowrap !important; border: 0 !important; }\n';
+    }
+    directCss.textContent = css;
+  }
+
   function Coach(opts) {
     this.opts = opts || {};
     this.steps = this.opts.steps || [];
@@ -321,6 +387,7 @@
     this.spotEls = [];
     this.lastLevel = undefined;
     this.lastSig = undefined;
+    this.direct = this.opts.direct !== false;
     this.build();
     var self = this;
     this.onEvent = function() { self.schedule(); };
@@ -366,7 +433,17 @@
 
     var panel = find(o.panel);
     var before = o.before ? find(o.before) : null;
-    if (panel) {
+    var host = this.direct ? find(o.coachStage || o.stage) : null;
+    this.stageHost = isElement(host) ? host : null;
+    if (this.stageHost) {
+      // Direct mode: the bubble lives on the game screen, not in the panel.
+      this.stageBar = stageBarIn(this.stageHost);
+      this.stageBar.appendChild(strip);
+      adoptMissions(this.stageBar);
+      doc.body.classList.add('tt-direct');
+      if (o.stageBarAt === 'bottom') this.stageBar.classList.add('prefer-bottom', 'at-bottom');
+      directStyles(o.panelHide, o.panelQuiet, o.nextButton);
+    } else if (panel) {
       if (before && before.parentNode === panel) panel.insertBefore(strip, before);
       else panel.insertBefore(strip, firstAfterMission(panel));
     }
@@ -384,6 +461,16 @@
     this.ring.hidden = true;
     doc.body.appendChild(this.ring);
     doc.body.appendChild(this.pointer);
+    // Show, don't tell: a see-through copy of the block glides to where a
+    // tap puts it, and a ring pulses on the thing in the game world.
+    this.ghost = el('div', 'tt-ghost');
+    this.ghost.setAttribute('aria-hidden', 'true');
+    this.ghost.hidden = true;
+    this.look = el('div', 'tt-look');
+    this.look.setAttribute('aria-hidden', 'true');
+    this.look.hidden = true;
+    doc.body.appendChild(this.ghost);
+    doc.body.appendChild(this.look);
     this.buildMech(panel, before);
   };
 
@@ -420,7 +507,9 @@
       ev.stopPropagation();
       self.dismissMech('close');
     });
-    if (panel) {
+    if (this.stageBar) {
+      this.stageBar.appendChild(card);
+    } else if (panel) {
       if (this.strip.parentNode === panel) panel.insertBefore(card, this.strip.nextSibling);
       else panel.insertBefore(card, firstAfterMission(panel));
     }
@@ -572,7 +661,7 @@
     var say = val(s.say, s) || '';
     var badge = val(s.badge, s);
     if (!badge) {
-      badge = now.kind === 'run' ? 'Press Run!' : (now.kind === 'win' ? 'Next!' : (now.kind === 'detour' ? 'Tap ×' : 'Tap here!'));
+      badge = now.kind === 'run' ? 'Press Run!' : (now.kind === 'win' ? 'Next!' : (now.kind === 'detour' ? 'Tap ×' : 'Tap this'));
     }
     if (!say) {
       if (now.kind === 'run') say = 'Awesome! Now press Run to watch it work!';
@@ -583,13 +672,17 @@
     var head = this.opts.goalPreview && !missionShown() ? '' : (this.opts.title || 'Level 1 tutorial');
     var kicker = (head ? head + ' · ' : '') +
         (now.kind === 'win' ? 'Done!' : ('Step ' + stepNo + ' of ' + total));
-    if (badge === 'Tap here!' && val(s.action, s) === 'drag') badge = 'Drag me!';
-    var key = [now.kind, now.index, say, kicker].join('|');
+    if ((badge === 'Tap this' || badge === 'Tap here!') && val(s.action, s) === 'drag') badge = 'Drag this';
+    var cue = val(s.cue, s) || shortCue(now.kind, say);
+    var key = [now.kind, now.index, say, kicker, cue].join('|');
     if (key !== this.key) {
       this.key = key;
       this.kickerEl.textContent = kicker;
-      this.sayEl.textContent = say;
-      this.strip.className = 'tt-coach' + (this.opts.stripClass ? ' ' + this.opts.stripClass : '') +
+      // Direct mode: a few big words; the full sentence stays for screen readers and "?".
+      this.sayEl.textContent = this.stageBar ? cue : say;
+      if (this.stageBar) this.strip.setAttribute('aria-label', kicker + '. ' + say);
+      this.runDemo(s);
+      this.strip.className = 'tt-coach' + (this.stageBar ? ' tt-coach--stage' : (this.opts.stripClass ? ' ' + this.opts.stripClass : '')) +
           (now.kind === 'detour' ? ' is-detour' : '') +
           (now.kind === 'run' ? ' is-run' : '') + (now.kind === 'win' ? ' is-win' : '');
       botPose(this.botEl, now.kind === 'detour' ? 'think' : (now.kind === 'win' ? 'cheer' : 'point'));
@@ -601,7 +694,11 @@
         this.dotsEl.appendChild(li);
       }
     }
-    this.strip.hidden = false;
+    // Direct mode: once the level is won the win card does the cheering and
+    // holds the one Next button, so the bubble steps aside (no second cheer).
+    var quietWin = !!(this.stageBar && now.kind === 'win');
+    this.strip.hidden = quietWin;
+    if (this.stageBar) this.stageBar.classList.toggle('has-coach', !quietWin);
     // Narrow panels: the "Step 1 of 3" words already show progress, so the
     // dots step aside and the kicker + goal keep to one 14px line.
     var sw = this.strip.offsetWidth;
@@ -614,7 +711,7 @@
     this.stepRef = s;
     this.info = {
       active: true, step: stepNo, total: total, won: this.won, detour: now.kind === 'detour',
-      kind: now.kind, say: say,
+      kind: now.kind, say: say, cue: this.stageBar ? cue : say, direct: !!this.stageBar,
       action: val(s.action, s) || (now.kind === 'run' ? 'run' : 'tap'),
       want: s.want != null ? val(s.want, s) : null,
       drop: s.drop != null ? val(s.drop, s) : null
@@ -631,15 +728,121 @@
 
   Coach.prototype.hide = function() {
     this.strip.hidden = true;
+    doc.body.classList.remove('tt-coach-elsewhere');
+    if (this.stageBar) this.stageBar.classList.remove('has-coach');
     doc.body.classList.remove('tt-coach-on');
     this.pointer.hidden = true;
     this.ring.hidden = true;
+    this.ghost.hidden = true;
+    doc.body.classList.remove('tt-ghost-on');
+    this.look.hidden = true;
+    this.runDemo(null);
     this.clearTarget();
     this.key = '';
   };
 
+  /** A step's demo(on): the game plays a short preview in its own world. */
+  Coach.prototype.runDemo = function(step) {
+    if (this.demoStep === step) return;
+    var prev = this.demoStep;
+    this.demoStep = step || null;
+    if (prev && typeof prev.demo === 'function') { try { prev.demo.call(prev, false); } catch (e) {} }
+    if (step && typeof step.demo === 'function') { try { step.demo.call(step, true); } catch (e) {} }
+  };
+
+  /** Ring on the thing in the game world this step is about (step.look). */
+  Coach.prototype.placeLook = function() {
+    var lk = this.look;
+    var s = this.stepRef;
+    var t = this.stageBar && s && s.look ? find(s.look, s) : null;
+    var r = null;
+    if (isElement(t)) r = visible(t) ? shownRect(t) : null;
+    else if (t && t.width > 0 && t.height > 0) r = {left: t.left, top: t.top, width: t.width, height: t.height};
+    if (!r) { lk.hidden = true; return; }
+    var ls = lk.style;
+    ls.left = Math.round(r.left - 6) + 'px';
+    ls.top = Math.round(r.top - 6) + 'px';
+    ls.width = Math.round(r.width + 12) + 'px';
+    ls.height = Math.round(r.height + 12) + 'px';
+    lk.hidden = false;
+  };
+
+  /**
+   * Show what a tap does: a see-through copy of the palette block glides
+   * into the program, again and again, until the child does it. Blockly
+   * drag steps glide an outline from the block to its drop point.
+   */
+  Coach.prototype.placeGhost = function(t, rect) {
+    var g = this.ghost;
+    var action = this.info && this.info.action;
+    var dest = null;
+    var palette = isElement(t) && t.closest ? t.closest('.tt-palette, [data-tt-palette]') : null;
+    if (this.stageBar && this.kind === 'step' && rect) {
+      if (action === 'tap' && palette) {
+        var box = this.opts.program ? find(this.opts.program) : null;
+        if (box && visible(box)) {
+          var br = box.getBoundingClientRect();
+          var rows = [].filter.call(box.children, function(c) {
+            return c.nodeType === 1 && !c.classList.contains('tt-empty') && !c.classList.contains('tb-drop-slot') && c.offsetHeight > 0;
+          });
+          var last = rows.length ? rows[rows.length - 1].getBoundingClientRect() : null;
+          var y = last ? Math.min(br.bottom - rect.height - 4, last.bottom + 4) : br.top + 10;
+          dest = {x: br.left + 10, y: Math.max(br.top + 4, y)};
+        }
+      } else if (action === 'drag' && this.info.drop) {
+        dest = {x: this.info.drop.x, y: this.info.drop.y};
+      }
+    }
+    doc.body.classList.toggle('tt-ghost-on', !!dest);
+    if (!dest) { g.hidden = true; return; }
+    var key = this.key + '|' + Math.round(rect.left) + ',' + Math.round(rect.top);
+    if (g.__key !== key) {
+      g.__key = key;
+      g.innerHTML = '';
+      if (isElement(t)) {
+        var copy = t.cloneNode(true);
+        copy.removeAttribute('id');
+        [].forEach.call(copy.querySelectorAll('[id]'), function(n) { n.removeAttribute('id'); });
+        copy.classList.remove('tt-target', 'tt-target--run', 'tt-target--oops', 'tt-spotlight', 'tt-spotlight--hint', 'tb-is-dragging');
+        copy.setAttribute('tabindex', '-1');
+        // Outside the palette the block loses its styles: carry them over.
+        var cs = root.getComputedStyle(t);
+        ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'color', 'backgroundColor', 'backgroundImage',
+          'borderTop', 'borderRight', 'borderBottom', 'borderLeft', 'borderRadius', 'padding', 'display',
+          'alignItems', 'justifyContent', 'gap', 'textAlign', 'whiteSpace'].forEach(function(k) { copy.style[k] = cs[k]; });
+        copy.style.width = Math.round(rect.width) + 'px';
+        copy.style.height = Math.round(rect.height) + 'px';
+        copy.style.margin = '0';
+        copy.style.boxSizing = 'border-box';
+        g.appendChild(copy);
+        g.classList.remove('is-outline');
+      } else {
+        g.classList.add('is-outline');
+        g.style.width = Math.round(rect.width) + 'px';
+        g.style.height = Math.round(rect.height) + 'px';
+      }
+      g.appendChild(el('span', 'tt-ghost-hand', '👆'));
+    }
+    g.style.left = Math.round(rect.left) + 'px';
+    g.style.top = Math.round(rect.top) + 'px';
+    g.style.setProperty('--tt-gx', Math.round(dest.x - rect.left) + 'px');
+    g.style.setProperty('--tt-gy', Math.round(dest.y - rect.top) + 'px');
+    g.hidden = false;
+  };
+
   /** Ring + pointer badge next to the target, kept fully on screen. */
   Coach.prototype.place = function() {
+    // (The win check comes first: in direct mode the bubble is hidden on a win.)
+    if (this.stageBar && this.kind === 'win') {
+      // The win card holds the one Next button: no second pointer.
+      this.clearTarget();
+      this.pointer.hidden = true;
+      this.ring.hidden = true;
+      this.ghost.hidden = true;
+      doc.body.classList.remove('tt-ghost-on', 'tt-coach-elsewhere');
+      this.look.hidden = true;
+      return;
+    }
     if (this.strip.hidden) return;
     var t = find(this.target, this.stepRef);
     var rect = null;
@@ -671,7 +874,12 @@
       }
     }
     var p = this.pointer;
-    if (!rect) { p.hidden = true; return; }
+    this.placeLook();
+    this.placeGhost(t, rect);
+    // The empty program's hand points at the palette only when that is the next thing.
+    var palStep = !!(this.stageBar && isElement(t) && t.closest && t.closest('.tt-palette, [data-tt-palette]'));
+    doc.body.classList.toggle('tt-coach-elsewhere', !!this.stageBar && !palStep);
+    if (!rect) { p.hidden = true; if (this.stageBar) this.dodge(null, null); return; }
     if (this.pointerText.textContent !== this.badgeText) this.pointerText.textContent = this.badgeText;
     p.className = 'tt-pointer' + (this.kind === 'run' || this.kind === 'win' ? ' is-run' : '') +
         (this.kind === 'detour' ? ' is-oops' : '');
@@ -700,13 +908,41 @@
     p.style.setProperty('--tt-arrow-x', Math.round(Math.max(12, Math.min(pw - 12, cx - left))) + 'px');
     var hand = p.classList.contains('is-right') ? '👈' : (p.classList.contains('is-below') ? '👆' : '👇');
     if (this.pointerHand.textContent !== hand) this.pointerHand.textContent = hand;
+    this.dodge(rect, {left: left, top: top, right: left + pw, bottom: top + ph});
+  };
+
+  /**
+   * Direct mode: the bubble never sits on the thing to touch. When the
+   * target, its hand or the world ring is under the bubble at the top of the
+   * game screen, the bubble moves to the bottom.
+   */
+  Coach.prototype.dodge = function(rect, ptr) {
+    var bar = this.stageBar;
+    if (!bar) return;
+    var wasLow = bar.classList.contains('at-bottom');
+    var prefLow = bar.classList.contains('prefer-bottom');
+    bar.classList.toggle('at-bottom', prefLow);
+    var b = bar.getBoundingClientRect();
+    var hits = function(r) {
+      return r && r.right > b.left - 6 && r.left < b.right + 6 && r.bottom > b.top - 6 && r.top < b.bottom + 6;
+    };
+    var lk = this.look.hidden ? null : this.look.getBoundingClientRect();
+    var clash = b.height > 0 && (hits(rect) || hits(ptr) || hits(lk));
+    var low = clash ? !prefLow : prefLow;
+    bar.classList.toggle('at-bottom', low);
+    if (low !== wasLow && !this.dodging) {
+      // Moving the bubble can move nothing else; place the pointer once more.
+      this.dodging = true;
+      try { this.placeHand(); } finally { this.dodging = false; }
+    }
   };
 
   /** Level 1 goal preview line ("Goal: ..." with a tiny picture). */
   Coach.prototype.updateGoal = function() {
     var g = val(this.opts.goalPreview, this.opts);
     // The level's mission line (Cycle 6) already says the goal: no second copy.
-    if (!g || missionShown()) { this.goalEl.hidden = true; return; }
+    // Direct mode: the bubble says one thing only (the next action).
+    if (!g || this.stageBar || missionShown()) { this.goalEl.hidden = true; return; }
     if (typeof g === 'string') g = {text: g};
     var key = (g.icon || '') + '|' + (g.text || '');
     if (this.goalKey !== key) {
@@ -777,10 +1013,12 @@
     if (!this.mechVisible(coachActive)) {
       if (this.mechEl) this.mechEl.hidden = true;
       if (this.handEl) this.handEl.hidden = true;
+      if (this.stageBar) this.stageBar.classList.remove('has-mech');
       doc.body.classList.remove('tt-mech-on');
       this.clearSpot();
       return;
     }
+    if (this.stageBar) this.stageBar.classList.add('has-mech');
     // The palette (which scrolls) gives up the card's height, not the program.
     doc.body.classList.add('tt-mech-on');
     var s = m.spec;
@@ -878,7 +1116,9 @@
       api.clearRunHighlights();
     }
     doc.body.classList.remove('tt-mech-on');
-    [this.strip, this.pointer, this.ring, this.mechEl, this.handEl].forEach(function(n) {
+    this.runDemo(null);
+    if (this.stageBar) this.stageBar.classList.remove('has-coach', 'has-mech');
+    [this.strip, this.pointer, this.ring, this.mechEl, this.handEl, this.ghost, this.look].forEach(function(n) {
       if (n && n.parentNode) n.parentNode.removeChild(n);
     });
     if (current === this) current = null;
@@ -1155,10 +1395,15 @@
     n.__tip.textContent = tip ? 'Try this: ' + tip : '';
     n.__tip.hidden = !tip;
     // Slot: just above the code canvas (or o.before), else the top of the panel.
+    // Direct mode: on the game screen, near the bottom, where the child is looking.
     var co = current ? current.opts : {};
     var before = o.before ? find(o.before) : (box || null);
     var panel = find(o.panel || co.panel);
-    if (before && before.parentNode) {
+    var stageHost = current && current.stageHost;
+    n.classList.toggle('tt-nudge--stage', !!stageHost);
+    if (stageHost) {
+      if (n.parentNode !== stageHost) stageHost.appendChild(n);
+    } else if (before && before.parentNode) {
       if (n.parentNode !== before.parentNode || n.nextSibling !== before) before.parentNode.insertBefore(n, before);
     } else if (panel) {
       if (n.parentNode !== panel) panel.insertBefore(n, panel.firstChild);
@@ -1166,7 +1411,7 @@
       return null;
     }
     n.hidden = false;
-    doc.body.classList.add('tt-nudge-on');
+    if (!stageHost) doc.body.classList.add('tt-nudge-on');
     run.nudge = {title: title, message: title, tip: tip};
     run.nudgeSig = current ? current.progSig() : '';
     return n;
@@ -1275,6 +1520,7 @@
     if (keyOf(key) !== tries.key) resetHints();
     else closeHint();
     closeHelp();
+    if (doc && doc.body && keyOf(key) !== tries.key) doc.body.classList.remove('tt-level-done');
     tries = {key: keyOf(key), runs: 0, firstTry: false};
     return tryInfo();
   }
@@ -1546,7 +1792,7 @@
     c.hidden = false;
     // The card is the one "Next level" button: game panels hide their own
     // duplicate Next button while it is open (thinka-tutorial.css).
-    doc.body.classList.add('tt-win-open');
+    doc.body.classList.add('tt-win-open', 'tt-level-done');
     if (auto) {
       c.__bar.hidden = false;
       c.__fill.style.width = '0%';
@@ -1897,10 +2143,16 @@
    *       {into: '#fbGoal', before: '#fbGoalHead', desc: '#fbLevelDesc', id: 'farmbot'});
    * Reuses the line already in `into` (one per panel). An empty text hides it.
    */
+  // The longer level text: off the panel in direct mode, shown by "?".
+  var missionDesc = null;
+
   function missionLine(icon, text, o) {
     o = o || {};
     if (!doc) return null;
     var host = o.into ? find(o.into) : null;
+    // Direct mode: the goal line sits on the game screen, not in the panel.
+    var bar = current && current.stageBar;
+    if (bar) { host = bar; o = Object.assign({}, o, {before: null}); }
     var line = null;
     if (host) {
       for (var i = 0; i < host.children.length; i++) {
@@ -1936,6 +2188,7 @@
     // The palette (which scrolls) gives up the line's height, not the program.
     if (doc.body) doc.body.classList.toggle('tt-mission-on', !!words);
     var desc = o.desc ? find(o.desc) : null;
+    missionDesc = desc || null;
     if (desc && desc.classList) {
       desc.classList.add('tt-mission-desc');
       // A short level text that only says the mission again is not shown twice.
@@ -1988,6 +2241,7 @@
     var body = el('div', 'tt-help-body');
     var badge = el('span', 'tt-help-badge');
     var title = el('div', 'tt-help-title');
+    var detail = el('div', 'tt-help-detail');
     var diagram = el('div', 'tt-help-diagram');
     var steps = el('ol', 'tt-help-steps');
     var tip = el('div', 'tt-help-tip');
@@ -1998,6 +2252,7 @@
     acts.appendChild(got);
     body.appendChild(badge);
     body.appendChild(title);
+    body.appendChild(detail);
     body.appendChild(diagram);
     body.appendChild(steps);
     body.appendChild(tip);
@@ -2007,7 +2262,7 @@
     got.addEventListener('click', function(ev) { ev.stopPropagation(); closeHelp(); });
     c.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
     c.addEventListener('click', function(ev) { ev.stopPropagation(); });
-    c.__bot = bot; c.__badge = badge; c.__title = title; c.__diagram = diagram; c.__steps = steps; c.__tip = tip; c.__got = got;
+    c.__bot = bot; c.__badge = badge; c.__title = title; c.__detail = detail; c.__diagram = diagram; c.__steps = steps; c.__tip = tip; c.__got = got;
     doc.body.appendChild(c);
     doc.addEventListener('keydown', function(ev) {
       if (help.open && (ev.key === 'Escape' || ev.key === 'Esc')) closeHelp();
@@ -2103,6 +2358,12 @@
     c.className = 'tt-help is-' + card.kind + (/rule/i.test(card.badge) ? ' is-rule' : '');
     c.__title.innerHTML = iconSvg(card.icon || 'star', 18);
     c.__title.appendChild(el('span', 'tt-help-title-text', card.title || ''));
+    // Direct mode: the level's longer text left the panel; it lives here.
+    var detail = card.detail != null ? card.detail :
+        (missionDesc && card.kind !== 'tutorial' && (!visible(missionDesc) || (current && current.stageBar)) ?
+          String(missionDesc.textContent || '').replace(/\s+/g, ' ').trim() : '');
+    c.__detail.textContent = detail;
+    c.__detail.hidden = !detail;
     c.__diagram.hidden = !card.diagram;
     if (card.diagram) renderDiagram(c.__diagram, card.diagram);
     else c.__diagram.innerHTML = '';
@@ -2217,6 +2478,7 @@
     return {
       open: !!help.open, kind: help.open ? help.kind : '', level: help.level,
       badge: c ? c.__badge.textContent : '', title: c ? c.__title.textContent : '',
+      detail: c && !c.__detail.hidden ? c.__detail.textContent : '',
       steps: c ? [].slice.call(c.__steps.querySelectorAll('.tt-help-step-text')).map(function(s) { return s.textContent; }) : [],
       buttons: c && help.open ? [].slice.call(c.querySelectorAll('button')).filter(vis).map(function(b) { return b.textContent; }) : [],
       button: !!(help.btn && help.btn.isConnected && !help.btn.hidden),
@@ -2433,7 +2695,17 @@
     clearRunHighlights: clearRunHighlights,
     showFailureNudge: showFailureNudge,
     runState: runInfo,
-    icon: iconSvg
+    icon: iconSvg,
+    // Direct mode (Cycle 11): a page rect for a spot on a game canvas drawn
+    // at logical size lw x lh (letterboxing counted), for a step's `look`.
+    canvasRect: function(canvas, x, y, w, h, lw, lh) {
+      var c = typeof canvas === 'string' ? doc.querySelector(canvas) : canvas;
+      if (!c || !c.getBoundingClientRect) return null;
+      var r = c.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      var sx = r.width / (lw || c.width || r.width), sy = r.height / (lh || c.height || r.height);
+      return {left: r.left + x * sx, top: r.top + y * sy, width: w * sx, height: h * sy};
+    }
   };
   Object.defineProperty(api, 'current', {get: function() { return current; }});
   root.ThinkaTutorial = api;

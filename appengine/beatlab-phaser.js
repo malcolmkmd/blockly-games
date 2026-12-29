@@ -948,6 +948,8 @@
     T.mount({
       id: 'beatlab',
       panel: '#blPanel',
+      panelHide: '.bl-goal',
+      panelQuiet: '#blFeedback',
       active: function() { return state.mode === 'level' && state.levelIdx === 0; },
       signature: function() { return JSON.stringify([state.grid, state.blocks]); },
       level: function() { return state.mode === 'level' ? LEVELS[state.levelIdx].id : null; },
@@ -964,6 +966,7 @@
            return n === 0 ? 'Tap the first orange Kick drum pad on the beat maker.'
                : 'Great! Tap the next Kick drum pad (' + n + ' of 4 on).';
          },
+         cue: function() { return kicksOn() === 0 ? 'Tap the 4 Kick drum pads' : kicksOn() + ' of 4 Kick pads on'; },
          target: function() { var i = nextKick(); return i < 0 ? null : padRect('kick', i); },
          done: function() { return kicksOn() === 4; }}
       ],
@@ -976,7 +979,7 @@
         return {say: 'This beat only needs the pads. Tap × to take that block away.',
                 target: function() { var r = rows()[extra]; return r && r.querySelector('.bl-rm'); }};
       },
-      run: {target: '#blPlayBtn', say: 'Awesome! 4 kicks in a row. Now press Play Beat to hear it!'},
+      run: {target: '#blPlayBtn', say: 'Awesome! 4 kicks in a row. Now press Play Beat to hear it!', cue: 'Play it and listen!'},
       next: {target: function() { var d = document.querySelectorAll('#blLevels button'); return d[1]; },
              badge: 'Level 2', say: '🎉 You did it! That is “four on the floor”. Tap 2 for the next level.'}
     });

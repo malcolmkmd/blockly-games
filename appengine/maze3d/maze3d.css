@@ -211,6 +211,13 @@ body.m3-page .tt-coach-kicker { display: none; }
 body.m3-page.tt-coach-on .m3-story { display: none; }
 body.m3-young .m3-story,
 body.m3-young .tt-step-label .tt-step-sub { display: none; }
+/* Cycle 11 (direct, don't explain): the panel holds blocks, the program and
+   the controls only, for every grade. The level's story line lives behind
+   "?"; the empty program shows a bouncing hand, not a sentence. */
+body.m3-page .m3-story,
+body.m3-page .tt-step-label .tt-step-sub { display: none !important; }
+body.m3-page .m3-program > .m3-empty { min-height: 64px; display: flex; align-items: center; justify-content: center; }
+body.m3-page .m3-program > .m3-empty::before { font-size: 34px; }
 
 /* ---------- Dragging: labels always stay visible ---------- */
 body.m3-page .m3-chip, body.m3-page .m3-block, body.m3-page .m3-block .tb-block-row { color: var(--tb-fg) !important; }

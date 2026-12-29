@@ -712,6 +712,9 @@
     T.mount({
       id: 'pixelpet',
       panel: '#ppPanel',
+      panelHide: '.pp-goal',
+      nextButton: '#ppNextBtn',
+      panelQuiet: '#ppFeedback',
       active: function() { return state.mode === 'level' && state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return state.mode === 'level' ? LEVELS[state.levelIdx].id : null; },
@@ -723,7 +726,7 @@
       resetButtons: '#ppResetBtn, #ppClearBtn',
       runButton: '#ppRunBtn',
       steps: [
-        {say: 'Pixel is hungry! Tap “Feed pet” to add it to your rules.',
+        {say: 'Pixel is hungry! Tap “Feed pet” to add it to your rules.', cue: 'Pixel is hungry! Feed it',
          target: '#ppPalette [data-add="feed"]',
          done: function() { var b = state.blocks[0]; return !!b && b.type === 'action' && b.action === 'feed'; }}
       ],
@@ -736,7 +739,7 @@
         return {say: 'Oops! Pixel only needs food right now. Tap × to take that block away.',
                 target: function() { var r = rows()[extra]; return r && r.querySelector('.pp-rm'); }};
       },
-      run: {target: '#ppRunBtn', say: 'Awesome! Now press Run Rules to feed Pixel!'},
+      run: {target: '#ppRunBtn', say: 'Awesome! Now press Run Rules to feed Pixel!', cue: 'Run it and watch Pixel eat!'},
       next: {target: '#ppNextBtn', place: 'right', say: '🎉 You did it! Pixel is full and happy. Tap Next Level when you are ready.'}
     });
   }

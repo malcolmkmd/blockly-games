@@ -768,6 +768,8 @@
     T.mount({
       id: 'botfactory',
       panel: '#bfPanel',
+      panelHide: '.bf-order',
+      panelQuiet: '#bfFeedback',
       active: function() { return !game.freeBuild && game.levelIdx === 0; },
       signature: function() { return JSON.stringify(game.program); },
       level: function() { return game.freeBuild ? null : LEVELS[game.levelIdx].id; },
@@ -779,7 +781,7 @@
       resetButtons: '#bfResetBtn, #bfClearBtn',
       runButton: '#bfRunBtn',
       steps: [
-        {say: 'The Order Card wants an orange bot. Tap “🎨 Paint”.',
+        {say: 'The Order Card wants an orange bot. Tap “🎨 Paint”.', cue: 'Paint the bot orange',
          target: '#bfPalette [data-add="paint"]',
          done: function() { var s = game.program[0]; return !!s && s.type === 'paint'; }}
       ],
@@ -797,7 +799,7 @@
         }
         return null;
       },
-      run: {target: '#bfRunBtn', say: 'Awesome! Now press Run Belt to paint the bot!'},
+      run: {target: '#bfRunBtn', say: 'Awesome! Now press Run Belt to paint the bot!', cue: 'Run the belt and watch!'},
       next: {target: function() { return win.document.querySelectorAll('#bfLevelDots button')[1]; },
              badge: 'Level 2', say: '🎉 You did it! Order matched. Tap 2 for the next order.'}
     });

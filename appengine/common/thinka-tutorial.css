@@ -758,3 +758,139 @@ body.thinka-blocks .tt-help button.tt-help-got, html[data-theme] body .tt-help b
 @media (prefers-reduced-motion: reduce) {
   .tt-help { animation: none !important; }
 }
+
+/* =====================================================================
+ * Direct mode (Cycle 11): direct, don't explain.
+ * Malcolm 29 Dec: "Too much reading yo, it should be clear what I should
+ * do"; "Tutorial on the main screen showing them what to do". The coach,
+ * the one-line goal, "New block!" and the miss nudge sit on the game screen;
+ * the left panel holds only blocks, the program and the controls.
+ * ===================================================================== */
+.tt-stage-host { position: relative; }
+/* No line-box gap under an inline game canvas (the stage would scroll by 4px). */
+.tt-stage-host > canvas { vertical-align: top; }
+.tt-stagebar {
+  position: absolute; z-index: 40; top: 10px; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 24px); box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  pointer-events: none;
+}
+.tt-stagebar > * { pointer-events: auto; max-width: 100%; }
+/* One line at a time: the bubble or the new-block card stands in for the goal. */
+.tt-stagebar.has-coach > .tt-mission,
+.tt-stagebar.has-mech > .tt-mission { display: none !important; }
+
+/* The goal line on the game screen: big, one line, a soft pill. */
+.tt-stagebar > .tt-mission {
+  margin: 0; min-height: 46px; padding: 4px 18px 4px 5px; gap: 10px;
+  box-shadow: 0 4px 0 var(--lip, #F0D3A0), 0 8px 18px rgba(36, 28, 53, 0.18);
+  animation: tt-stage-in 0.3s ease-out both;
+}
+.tt-stagebar > .tt-mission .tt-mission-ico { width: 36px; height: 36px; font-size: 20px; }
+.tt-stagebar > .tt-mission .tt-mission-text { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The coach bubble: Thinka Bot + a few big words + progress dots. */
+.tt-coach.tt-coach--stage {
+  min-height: 58px; padding: 6px 16px 6px 10px; gap: 12px; border-width: 3px; border-radius: 22px;
+  box-shadow: 0 4px 0 var(--coach-lip), 0 10px 22px rgba(36, 28, 53, 0.2);
+  animation: tt-stage-in 0.3s ease-out both;
+}
+.tt-coach--stage .tt-coach-kicker,
+.tt-coach--stage .tt-coach-goal { display: none !important; }
+.tt-coach--stage .tt-coach-say { font-size: 21px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.tt-coach--stage .tt-coach-bot.has-tb { width: 42px; height: 54px; margin: -8px 0 -6px; }
+.tt-coach--stage.is-narrow .tt-coach-dots { display: flex; }
+.tt-coach--stage .tt-coach-dots li { width: 12px; height: 12px; }
+.tt-coach--stage .tt-coach-dots li.now { width: 22px; }
+@keyframes tt-stage-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* "New block!" / "New rule!" on the game screen. */
+.tt-stagebar > .tt-mech {
+  margin: 0; min-height: 52px; padding: 3px 10px 4px 10px; border-width: 3px; border-left-width: 8px; border-radius: 20px; row-gap: 2px;
+  box-shadow: 0 4px 0 var(--lip), 0 10px 22px rgba(36, 28, 53, 0.2);
+}
+.tt-stagebar > .tt-mech .tt-mech-title { font-size: 18px; line-height: 1.15; white-space: nowrap; }
+.tt-stagebar > .tt-mech .tt-mech-diagram { font-size: 15px; }
+.tt-stagebar > .tt-mech .tt-dg-block { font-size: 14px; min-height: 24px; padding: 0 7px; }
+.tt-stagebar > .tt-mech .tt-mech-badge { font-size: 15px; }
+
+/* The miss nudge: on the game screen, near the bottom. */
+.tt-nudge.tt-nudge--stage {
+  /* Centred with margins: the nudge's shake animation owns transform. */
+  position: absolute; z-index: 41; left: 12px; right: 12px; bottom: 12px;
+  width: max-content; max-width: calc(100% - 24px); margin: 0 auto; box-sizing: border-box;
+  padding: 7px 10px; border-width: 3px; border-radius: 20px;
+  box-shadow: 0 4px 0 var(--oops-line), 0 10px 22px rgba(36, 28, 53, 0.2);
+}
+.tt-nudge--stage .tt-nudge-title { font-size: 18px; }
+.tt-nudge--stage .tt-nudge-tip { font-size: 16px; }
+
+/* The hand at the exact thing to touch: big, few words. */
+body.tt-direct .tt-pointer { font-size: 18px; padding: 7px 14px; border-width: 3px; }
+body.tt-direct .tt-pointer-hand { font-size: 20px; }
+
+/* Show what a tap does: a see-through copy glides into the program. */
+.tt-ghost {
+  position: fixed; z-index: 8980; left: 0; top: 0; pointer-events: none; box-sizing: border-box;
+  opacity: 0; animation: tt-ghost-fly 2.6s ease-in-out 0.4s infinite;
+}
+.tt-ghost[hidden] { display: none !important; }
+.tt-ghost > :not(.tt-ghost-hand) {
+  display: flex; box-sizing: border-box; pointer-events: none;
+  outline: 3px dashed var(--sun) !important; outline-offset: 2px; animation: none !important;
+  box-shadow: 0 8px 18px rgba(36, 28, 53, 0.25) !important;
+}
+.tt-ghost.is-outline {
+  border: 3px dashed var(--sun); border-radius: 10px; background: rgba(255, 194, 51, 0.25);
+}
+.tt-ghost-hand {
+  position: absolute; right: -6px; bottom: -14px; font-size: 26px; line-height: 1;
+  filter: drop-shadow(0 2px 0 rgba(36, 28, 53, 0.35));
+}
+@keyframes tt-ghost-fly {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  12% { opacity: 0.88; transform: translate(0, 0) scale(1.04); }
+  62% { opacity: 0.88; transform: translate(var(--tt-gx, 0), var(--tt-gy, 0)) scale(1); }
+  82% { opacity: 0.6; transform: translate(var(--tt-gx, 0), var(--tt-gy, 0)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--tt-gx, 0), var(--tt-gy, 0)) scale(1); }
+}
+
+/* A ring on the thing in the game world this step is about. */
+.tt-look {
+  position: fixed; z-index: 8970; pointer-events: none; box-sizing: border-box;
+  border: 4px dashed var(--sun); border-radius: 18px;
+  animation: tt-look 1.2s ease-in-out infinite;
+}
+.tt-look[hidden] { display: none !important; }
+@keyframes tt-look {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 51, 0.75); transform: scale(1); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 194, 51, 0.2); transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-ghost { animation: none !important; opacity: 0.8; transform: translate(var(--tt-gx, 0), var(--tt-gy, 0)); }
+  .tt-look, .tt-stagebar > *, .tt-coach--stage { animation: none !important; }
+}
+
+/* The left panel: blocks, the program and the controls, roomier and larger.
+   No helper subtitles, no essays in the empty program box. */
+body.tt-direct .tt-step-label .tt-step-sub { display: none !important; }
+body.tt-direct .tt-step-label { font-size: 17px; }
+body.tt-direct .tt-palette,
+body.tt-direct.tt-mission-on .tt-palette,
+body.tt-direct.tt-mech-on .tt-palette,
+body.tt-direct.tt-nudge-on .tt-palette { max-height: var(--tt-palette-max, 40vh) !important; }
+body.tt-direct .tt-palette > button { font-size: 16px; min-height: 46px; }
+body.tt-direct .tt-program > .tt-row,
+body.tt-direct .tt-program > :not(.tt-empty) { font-size: 16px; min-height: 44px; }
+body.tt-direct .tt-empty {
+  font-size: 0 !important; line-height: 0; padding: 16px 10px; min-height: 72px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+}
+body.tt-direct .tt-empty::before { font-size: 34px; line-height: 1; margin: 0; animation: tt-hand-bounce-up 1s ease-in-out infinite; }
+/* The bubble moves to the bottom of the game when the target is up top. */
+.tt-stagebar.at-bottom { top: auto; bottom: 10px; }
+body.tt-coach-on.tt-coach-elsewhere .tt-empty::before,
+body.tt-ghost-on .tt-empty::before { visibility: hidden; }

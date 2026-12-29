@@ -646,7 +646,7 @@
       '</header>' +
       '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
         '<section style="flex:0 0 544px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
-          '<div id="drLevelCard" style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 12px;box-shadow:0 3px 0 #241C35;">' +
+          '<div id="drLevelCard" hidden style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 12px;box-shadow:0 3px 0 #241C35;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
               '<strong id="drLevelTitle" style="font-family:Bricolage Grotesque,sans-serif;font-size:16px;color:#241C35;">' + activeLevel.title + '</strong>' +
               '<span id="drRadarBadge" style="padding:2px 8px;border-radius:999px;background:#DDF0FE;border:1.5px solid #241C35;font-size:14px;font-weight:800;color:#241C35;white-space:nowrap;">📡 Radar Live</span>' +
@@ -668,8 +668,8 @@
           '</div>' +
         '</section>' +
         '<section id="drCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
-          '<div style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-            '<span style="font-weight:800;font-size:14px;color:#241C35;">🧩 Flight blocks: snap them here. Each “if” shades a radar zone on the map</span>' +
+          '<div id="drCodeHead" hidden style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
+            '<span style="font-weight:800;font-size:14px;color:#241C35;">🧩 Flight blocks</span>' +
             '<span id="drZoneSummary" style="font-size:14px;font-weight:700;color:#5B5170;">Ready</span>' +
           '</div>' +
           '<div id="drBlocklySlot" style="flex:1;min-height:0;position:relative;"></div>' +
@@ -677,6 +677,17 @@
       '</main>';
 
     document.body.appendChild(shell);
+    // Angles as a picture on the map (Cycle 11), not a sentence in the panel.
+    var stageHost = document.getElementById('dronePhaserStage');
+    if (stageHost) {
+      var compass = document.createElement('div');
+      compass.className = 'dr-compass';
+      compass.setAttribute('role', 'img');
+      compass.setAttribute('aria-label', 'Angles: 0 degrees right, 90 up, 180 left, 270 down');
+      compass.innerHTML = '<span class="dr-c-n">90°<b>↑</b></span><span class="dr-c-e"><b>→</b>0°</span>' +
+          '<span class="dr-c-s"><b>↓</b>270°</span><span class="dr-c-w">180°<b>←</b></span><i></i>';
+      stageHost.appendChild(compass);
+    }
     // One-line mission (Cycle 6) before Phaser measures the map, so the map fits below it.
     if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) {
       root.ThinkaTutorial.missionLine(activeLevel.mission[0], activeLevel.mission[1], {into: '#drLevelCard', desc: '#drPrompt', id: 'drone'});
@@ -1302,6 +1313,14 @@
       root.ThinkaDronePhaser.current = {
         handle: handle,
         launch: launchDrone,
+        // Direct tutorial (Cycle 11): where a map spot is on the page.
+        worldRect: function(gx, gy, half) {
+          var c = document.querySelector('#dronePhaserStage canvas');
+          var h = half || 7;
+          return root.ThinkaTutorial && root.ThinkaTutorial.canvasRect(c, toPxX(gx - h), toPxY(gy + h),
+              (2 * h / 100) * MAP_W, (2 * h / 100) * MAP_H, STAGE_W, STAGE_H);
+        },
+        crate: function() { return activeLevel.crate || null; },
         // Test hook: how the child's blocks would fly, without the animation.
         simulate: function() {
           var sim = simulateFlight(root.BlocklyInterface && root.BlocklyInterface.workspace, activeLevel);
@@ -1411,11 +1430,17 @@
       var a = angle();
       return !isNaN(a) && Math.abs(a - 45) <= 4;
     }
+    function crateRing() {
+      var cur = root.ThinkaDronePhaser.current;
+      var c = cur && cur.crate && cur.crate();
+      return c && cur.worldRect ? cur.worldRect(c.x, c.y, 7) : null;
+    }
     var coach = TT.mount({
       id: 'bird',
       panel: '#drCodePanel',
       before: '#drBlocklySlot',
       stripClass: 'tt-coach--inset',
+      panelHide: '#drLevelCard, #drCodeHead',
       active: function() { return levelNum === 1; },
       // Guided flow: goal line, "New block!" cards, run highlights, win card.
       level: function() { return levelNum; },
@@ -1433,19 +1458,23 @@
             return 'Tap the ' + (isNaN(a) ? '90' : Math.round(a)) + '° on the “fly at angle” block.';
           },
           badge: function() { var a = angle(); return 'Tap ' + (isNaN(a) ? 90 : Math.round(a)) + '°'; },
+          cue: 'Aim the drone at the crate',
+          look: crateRing,
           target: angleRect,
           done: function() { return angleOk() || B.editing(angleRect()); }
         },
         {
           say: 'Type 45, then press Enter. 45° flies halfway between right → and up ↑, through the crate.',
           badge: 'Type 45',
+          cue: '45° flies to the crate',
+          look: crateRing,
           action: 'type',
           want: '45',
           target: function() { return B.editorInput(); },
           done: angleOk
         }
       ],
-      run: {target: '#drRunBtn', say: 'Awesome! Now press Launch Drone to watch it fly!'},
+      run: {target: '#drRunBtn', say: 'Awesome! Now press Launch Drone to watch it fly!', cue: 'Launch it and watch it fly!'},
       next: {target: '[data-dr-level="2"]', say: '🎉 You did it! The crate is safe on the rescue pad. Tap Level 2 when you are ready.'},
       signature: function() { return JSON.stringify(B.program()); }
     });

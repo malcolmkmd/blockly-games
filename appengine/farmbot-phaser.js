@@ -759,6 +759,9 @@
     T.mount({
       id: 'farmbot',
       panel: '#fbPanel',
+      panelHide: '.fb-goal',
+      nextButton: '#fbNextBtn',
+      panelQuiet: '#fbFeedback',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return LEVELS[state.levelIdx].id; },
@@ -770,10 +773,10 @@
       resetButtons: '#fbResetBtn, #fbClearBtn',
       runButton: '#fbRunBtn',
       steps: [
-        {say: 'The soil is one square ahead. Tap “Move forward”.',
+        {say: 'The soil is one square ahead. Tap “Move forward”.', cue: 'Drive to the soil',
          target: '#fbPalette [data-add="drive"]',
          done: function() { return at(0, 'drive'); }},
-        {say: 'Now the rover is on the soil. Tap “Plant seed”.',
+        {say: 'Now the rover is on the soil. Tap “Plant seed”.', cue: 'Now plant a seed',
          target: '#fbPalette [data-add="plant"]',
          done: function() { return at(1, 'plant'); }}
       ],
@@ -783,7 +786,7 @@
         return {say: 'Oops! That block is not needed here. Tap × to take it away.',
                 target: function() { var r = rows()[extra]; return r && r.querySelector('.fb-rm'); }};
       },
-      run: {target: '#fbRunBtn', say: 'Awesome! Now press Run Rover to watch it plant!'},
+      run: {target: '#fbRunBtn', say: 'Awesome! Now press Run Rover to watch it plant!', cue: 'Run it and watch it plant!'},
       next: {target: '#fbNextBtn', place: 'right', say: '🎉 You did it! A sunflower is planted. Tap Next Level when you are ready.'}
     });
   }

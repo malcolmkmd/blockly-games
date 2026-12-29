@@ -628,6 +628,9 @@
     T.mount({
       id: 'rhythmrunner',
       panel: '#rrPanel',
+      panelHide: '.rr-goal',
+      nextButton: '#rrNextBtn',
+      panelQuiet: '#rrFeedback',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return LEVELS[state.levelIdx].id; },
@@ -639,7 +642,7 @@
       resetButtons: '#rrResetBtn, #rrClearBtn',
       runButton: '#rrRunBtn',
       steps: [
-        {say: 'Hurdles are coming! Tap “When hurdle ahead → Jump”.',
+        {say: 'Hurdles are coming! Tap “When hurdle ahead → Jump”.', cue: 'Hurdles ahead! Add a jump',
          target: '#rrPalette [data-add="when"]',
          done: function() { var b = state.blocks[0]; return !!b && b.type === 'when'; }}
       ],
@@ -662,7 +665,7 @@
         }
         return null;
       },
-      run: {target: '#rrRunBtn', say: 'Awesome! Now press Run Track to watch Thinka Runner jump!'},
+      run: {target: '#rrRunBtn', say: 'Awesome! Now press Run Track to watch Thinka Runner jump!', cue: 'Run it and watch the jumps!'},
       next: {target: '#rrNextBtn', place: 'right', say: '🎉 You did it! All 3 hurdles cleared. Tap Next Course when you are ready.'}
     });
   }

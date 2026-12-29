@@ -601,7 +601,7 @@ async function mechCard(cdp) {
     var ico = card ? card.querySelectorAll('svg.tt-ico').length : 0;
     var badge = card ? card.querySelector('.tt-mech-badge') : null;
     return {m: m, rect: r ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null, h: r ? Math.round(r.height) : 0,
-      text: card ? card.textContent : '', icons: ico, badgeBg: badge ? getComputedStyle(badge).backgroundColor : '',
+      onStage: !!(card && card.closest('.tt-stagebar')), text: card ? card.textContent : '', icons: ico, badgeBg: badge ? getComputedStyle(badge).backgroundColor : '',
       spots: spots.length, svgSpot: spots.some(function(e) { return e.namespaceURI === 'http://www.w3.org/2000/svg'; }),
       spotOnScreen: spots.some(function(e) { var q = e.getBoundingClientRect(); return q.width > 0 && q.top >= 0 && q.bottom <= innerHeight + 1 && q.left >= 0 && q.right <= innerWidth + 1; }),
       showMe: !!(show && !show.hidden && show.getBoundingClientRect().width > 0),
@@ -613,7 +613,9 @@ async function mechCard(cdp) {
 function assertMechCard(c, tag, wantSpot) {
   assert.ok(c.m.visible && c.rect, tag + ': "New block!" card shows ' + JSON.stringify(c.m));
   assert.ok(/^New (block|blocks|rule)!$/.test(c.m.badge), tag + ': pill badge says New block!/New rule!: ' + c.m.badge);
-  assert.ok(c.h >= 44 && c.h <= 68, tag + ': card is 44-68px tall (' + c.h + ')');
+  // Cycle 11: on the game screen (not the left panel) a card may wrap to a second diagram line.
+  const maxH = c.onStage ? 100 : 68;
+  assert.ok(c.h >= 44 && c.h <= maxH, tag + ': card is 44-' + maxH + 'px tall (' + c.h + ')');
   assert.ok(c.icons >= 1, tag + ': card has a tiny picture');
   assert.ok(!c.cut, tag + ': card text is not cut off');
   assert.ok(!JARGON.test(c.text), tag + ': card has no jargon: ' + c.text);

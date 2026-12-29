@@ -165,7 +165,9 @@
     if (!state.blocks.length) {
       var emp = document.createElement('div');
       emp.className = 'tt-empty m3-empty';
-      emp.textContent = 'Tap a block above to add it here.';
+      // A bouncing hand, not a sentence (Cycle 11); screen readers still hear it.
+      emp.setAttribute('role', 'note');
+      emp.setAttribute('aria-label', 'Your program is empty. Tap a block above to add it here.');
       box.appendChild(emp);
     } else {
       state.blocks.forEach(function(b, i) { box.appendChild(buildRow(b, state.blocks, i)); });
@@ -347,6 +349,7 @@
     function at(i, type) { var b = state.blocks[i]; return !!b && b.type === type; }
     T.mount({
       id: APP,
+      direct: false,   // not redesigned this cycle (Cycle 11)
       panel: '#m3Panel',
       active: function() { return state.idx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },

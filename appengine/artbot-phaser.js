@@ -1201,6 +1201,9 @@
     var coach = TT.mount({
       id: 'turtle',
       panel: '#abCodePanel',
+      // Direct mode (Cycle 11): the level text lives behind "?", not over the blocks.
+      panelHide: '#abMissionBar',
+      panelQuiet: '#abPrompt',
       before: '#abBlocklySlot',
       stripClass: 'tt-coach--inset',
       active: function() { return levelNum === 1; },
@@ -1216,12 +1219,14 @@
       steps: [
         {
           say: 'Tap the purple “Loops” button.',
+          cue: 'Open the Loops blocks',
           place: 'right',
           target: function() { return B.category('Loops'); },
           done: function() { return !!repeatBlock() || !!B.flyoutBlockRect(REPEAT); }
         },
         {
           say: 'Drag “repeat 4 times” into the big space.',
+          cue: 'Drag out “repeat 4 times”',
           action: 'drag',
           place: 'right',
           target: function() { return B.flyoutBlockRect(REPEAT); },
@@ -1230,6 +1235,7 @@
         },
         {
           say: 'Drag “move forward by 100” into the gap inside “repeat 4 times”.',
+          cue: 'Put “move forward” inside',
           action: 'drag',
           target: function() { var m = outside(MOVE); return m ? B.blockRect(m.id) : null; },
           drop: function() { var r = repeatBlock(); return r ? B.dropUnder(r.id, 'DO') : null; },
@@ -1237,12 +1243,14 @@
         },
         {
           say: 'Tap the blue “Turtle” button.',
+          cue: 'Open the Turtle blocks',
           place: 'right',
           target: function() { return B.category('Turtle'); },
           done: function() { return turnAfterMove() || !!outside(TURN) || !!B.flyoutBlockRect(TURN); }
         },
         {
           say: 'Drag “turn right by 90°” under “move forward”, inside the repeat.',
+          cue: 'Add “turn right” under it',
           action: 'drag',
           place: 'right',
           target: function() {
@@ -1264,13 +1272,14 @@
         if (!extra) return null;
         return {
           say: 'Oops! One block is outside the repeat. Drag it back to the left to throw it away.',
+          cue: 'Oops! Drag it to the bin',
           badge: 'Drag to bin',
           action: 'drag',
           target: function() { return B.blockRect(extra.node.id); },
           drop: function() { var c = B.category('Turtle'); var r = c && c.getBoundingClientRect(); return r ? {x: r.left + 10, y: r.top} : null; }
         };
       },
-      run: {target: '#abRunBtn', say: 'Awesome! Now press Paint It! to watch Art Bot draw your square!'},
+      run: {target: '#abRunBtn', say: 'Awesome! Now press Paint It! to watch Art Bot draw your square!', cue: 'Paint it and watch!'},
       next: {target: '[data-ab-level="2"]', say: '🎉 You did it! Art Bot painted your square. Tap Level 2 when you are ready.'},
       signature: function() { return JSON.stringify(B.program()); }
     });

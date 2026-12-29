@@ -871,6 +871,9 @@
     T.mount({
       id: 'codebreaker',
       panel: '#cbPanel',
+      panelHide: '.cb-goal',
+      nextButton: '#cbNextBtn',
+      panelQuiet: '#cbFeedback',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return LEVELS[state.levelIdx].id; },
@@ -882,18 +885,19 @@
       resetButtons: '#cbResetBtn, #cbClearBtn',
       runButton: '#cbRunBtn',
       steps: [
-        {say: 'Tap “switch a lamp”. It switches lamp 4 on.',
+        {say: 'Tap “switch a lamp”. It switches lamp 4 on.', cue: 'Switch on lamp 4',
          target: '#cbPalette [data-add="set_bit"]',
          done: function() { return lamps().length >= 1; }},
-        {say: 'We need one more lamp. Tap “switch a lamp” again.',
+        {say: 'We need one more lamp. Tap “switch a lamp” again.', cue: 'Add one more lamp',
          target: '#cbPalette [data-add="set_bit"]',
          done: function() { return lamps().length >= 2; }},
         {say: function() { return '4 + 1 = 5. In the new block, change the lamp to ' + (missing()[0] || 1) + '.'; },
+         cue: function() { return '4 + 1 = 5. Make this lamp ' + (missing()[0] || 1); },
          badge: function() { return 'Pick ' + (missing()[0] || 1); },
          action: 'choose', want: function() { return String(missing()[0] || 1); },
          target: function() { var i = wrongLamp(); var r = rows()[i]; return r && r.querySelector('select'); },
          done: function() { return lamps().length >= 2 && missing().length === 0; }},
-        {say: 'Lamps 4 and 1 are on. Tap “read the number” to add them up.',
+        {say: 'Lamps 4 and 1 are on. Tap “read the number” to add them up.', cue: 'Now read the number',
          target: '#cbPalette [data-add="decode_bin"]',
          done: function() { var b = state.blocks[2]; return !!b && b.type === 'decode_bin'; }}
       ],
@@ -911,7 +915,7 @@
         }
         return null;
       },
-      run: {target: '#cbRunBtn', say: 'Awesome! Now press Crack Code to unlock the vault!'},
+      run: {target: '#cbRunBtn', say: 'Awesome! Now press Crack Code to unlock the vault!', cue: 'Crack the code and watch!'},
       next: {target: '#cbNextBtn', place: 'right', say: '🎉 You did it! 4 + 1 = 5 in binary. Tap Next Level when you are ready.'}
     });
   }

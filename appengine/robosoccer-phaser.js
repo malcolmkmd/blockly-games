@@ -911,6 +911,9 @@
     T.mount({
       id: 'robosoccer',
       panel: '#rsPanel',
+      panelHide: '.rs-goal',
+      nextButton: '#rsNextBtn',
+      panelQuiet: '#rsFeedback',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return LEVELS[state.levelIdx].id; },
@@ -922,10 +925,10 @@
       resetButtons: '#rsResetBtn',
       runButton: '#rsRunBtn',
       steps: [
-        {say: 'The goal is 3 steps away. Tap “Run forward 3”.',
+        {say: 'The goal is 3 steps away. Tap “Run forward 3”.', cue: 'Run 3 steps to the goal',
          target: '#rsPalette [data-add="move_3"]',
          done: function() { return sameBlock(state.blocks[0], WANT[0]); }},
-        {say: 'Now you are close to the goal. Tap “Kick straight ahead”.',
+        {say: 'Now you are close to the goal. Tap “Kick straight ahead”.', cue: 'Now kick it in!',
          target: '#rsPalette [data-add="kick_ahead"]',
          done: function() { return sameBlock(state.blocks[1], WANT[1]); }}
       ],
@@ -939,7 +942,7 @@
         }
         return null;
       },
-      run: {target: '#rsRunBtn', say: 'Awesome! Now press Kick Off to watch your bot score!'},
+      run: {target: '#rsRunBtn', say: 'Awesome! Now press Kick Off to watch your bot score!', cue: 'Kick off and watch!'},
       next: {target: '#rsNextBtn', say: '🎉 GOAL! You did it! Tap Next Level when you are ready.'}
     });
   }
@@ -1055,6 +1058,9 @@
           });
         },
         update: function() {
+          // Direct mode: the goal line and tutorial bubble sit where the title
+          // was (the page header already names the game).
+          if (this.titleTxt) this.titleTxt.setVisible(!document.body.classList.contains('tt-direct'));
           var g = this.g;
           var lv = LEVELS[state.levelIdx];
           g.clear();

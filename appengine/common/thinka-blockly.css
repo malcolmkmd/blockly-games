@@ -125,6 +125,30 @@ body.thinka-blocks .blocklyPath.thinka-running-path {
   fill-opacity: 1 !important;
 }
 
+/* Insertion preview while dragging (Malcolm: block words must never vanish
+   mid-drag). The rule above forces every path solid with an ink stroke,
+   which turned Blockly's faint insertion marker into a blank dark block.
+   The preview is now a pale yellow ghost with a dashed outline that shows
+   the dragged block's words; the blocks around it keep theirs. */
+body.thinka-blocks .blocklyInsertionMarker > .blocklyPath {
+  fill: var(--sun, #FFC233) !important;
+  fill-opacity: 0.32 !important;
+  stroke: var(--ink) !important;
+  stroke-opacity: 0.85 !important;
+  stroke-width: 2.5px !important;
+  stroke-dasharray: 7 5;
+}
+body.thinka-blocks .blocklyInsertionMarker > .blocklyPathLight,
+body.thinka-blocks .blocklyInsertionMarker > .blocklyPathDark { display: none !important; }
+body.thinka-blocks .blocklyInsertionMarker > g,
+body.thinka-blocks .blocklyInsertionMarker > text { display: inline !important; }
+body.thinka-blocks .blocklyInsertionMarker .blocklyText { fill: var(--ink) !important; }
+body.thinka-blocks .blocklyInsertionMarker .blocklyEditableText > text,
+body.thinka-blocks .blocklyInsertionMarker .blocklyNonEditableText > text { fill: var(--ink) !important; }
+/* The block under the finger stays solid, words and all. */
+body.thinka-blocks .blocklyDragging > .blocklyPath { fill-opacity: 1 !important; }
+body.thinka-blocks .blocklyDragging .blocklyText { opacity: 1 !important; }
+
 body.thinka-blocks .blocklyDraggable {
   cursor: grab;
   opacity: 1 !important;

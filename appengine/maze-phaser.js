@@ -1847,6 +1847,7 @@
 
     var coach = TT.mount({
       id: 'maze',
+      direct: false,   // the 2D Maze keeps its own strip (replaced by the 3D Maze)
       panel: '#mwRightPane',
       before: '#mwBlocklySlot',
       stripClass: 'tt-coach--inset',

@@ -481,9 +481,9 @@
     },
     {
       id: 9, grades: 'Gr 8–9', concept: 'If blocks', parBlocks: 3, requireRule: 'if_cond',
-      title: 'Teal Vault Filter',
-      mission: ['🎨', 'Turn the beam teal for the teal door'],
-      goal: 'Move onto the plate. Then use "If the plate is pressed → make the beam teal" to open the teal vault door!',
+      title: 'Green Vault Filter',
+      mission: ['🎨', 'Turn the beam green for the green door'],
+      goal: 'Move onto the plate. Then use "If the plate is pressed → make the beam green" to open the green vault door!',
       hints: [
         'What colour is the vault door? What colour is the beam?',
         'An If block can change the beam when the plate is pressed.',
@@ -551,8 +551,8 @@
     {
       id: 12, grades: 'Gr 8–9', concept: 'Master vault', parBlocks: 5,
       title: 'The Grand Laser Vault',
-      mission: ['🏆', 'Open both gold vault doors'],
-      goal: 'Push the crate onto plate 1 (your bot ends up on plate 2). Make the beam gold, then aim mirror 1 at the splitter to open both gold doors!',
+      mission: ['🏆', 'Open both yellow vault doors'],
+      goal: 'Push the crate onto plate 1 (your bot ends up on plate 2). Make the beam yellow, then aim mirror 1 at the splitter to open both yellow doors!',
       hints: [
         'What colour are the doors? What switches the laser on?',
         'You know every block here from earlier vaults.',
@@ -586,8 +586,8 @@
     rotate_m1_r: { label: 'Turn mirror 2 right', block: { type: 'rotate_mirror', index: 1, dir: 'right' }, color: '#FFC233' },
     rotate_m2_r: { label: 'Turn mirror 3 right', block: { type: 'rotate_mirror', index: 2, dir: 'right' }, color: '#FFC233' },
     rotate_next_r: { label: 'Turn the next mirror right', block: { type: 'rotate_mirror', index: 'next', dir: 'right' }, color: '#FFC233' },
-    colour_teal: { label: 'Make the beam teal', block: { type: 'change_colour', color: 'teal' }, color: '#14B8A6' },
-    colour_gold: { label: 'Make the beam gold', block: { type: 'change_colour', color: 'gold' }, color: '#FFC233' },
+    colour_teal: { label: 'Make the beam green', block: { type: 'change_colour', color: 'teal' }, color: '#14B8A6' },
+    colour_gold: { label: 'Make the beam yellow', block: { type: 'change_colour', color: 'gold' }, color: '#FFC233' },
     fire_beam: { label: 'Fire laser', block: { type: 'fire_beam' }, color: '#FF5A1F' },
     repeat_4_next: {
       label: 'Repeat 4 times: turn the next mirror',
@@ -600,7 +600,7 @@
       color: '#8B6CF6'
     },
     if_plate_teal: {
-      label: 'If the plate is pressed → make the beam teal',
+      label: 'If the plate is pressed → make the beam green',
       block: { type: 'if_cond', cond: 'plate_pressed', thenBody: [{ type: 'change_colour', color: 'teal' }], elseBody: [] },
       color: '#8B6CF6'
     },
@@ -625,7 +625,7 @@
     if (b.type === 'fire_beam') return 'Fire laser';
     if (b.type === 'repeat') return 'Repeat ' + b.times + ' times: turn the next mirror';
     if (b.type === 'repeat_until') return 'Keep turning mirror 1 until the beam hits the vault';
-    if (b.type === 'if_cond') return 'If the plate is pressed → make the beam teal';
+    if (b.type === 'if_cond') return 'If the plate is pressed → make the beam green';
     if (b.type === 'define') return 'Make “Aim next mirror”: turn + fire';
     if (b.type === 'call') return 'Aim next mirror';
     return b.type;
@@ -835,7 +835,7 @@
         diagram: [{i: 'laser'}, '→', 'crystal', '→', 'one beam up + one beam down', '= 2 doors!'],
         target: chip('rotate_m0_r'), tip: 'Aim mirror 1 at the crystal'},
     9: {badge: 'New block!', icon: 'check', title: 'If the plate is pressed',
-        diagram: [blk('if_plate_teal', 'If the plate is pressed → teal beam'), '=', 'teal door opens!'],
+        diagram: [blk('if_plate_teal', 'If the plate is pressed → green beam'), '=', 'green door opens!'],
         target: chip('if_plate_teal'), tip: 'Stand on the plate, then use the If block'},
     10: {badge: 'New rule!', icon: 'box', title: 'Both plates at once (AND)',
         diagram: ['crate on plate 1', 'and', 'bot on plate 2', '=', 'laser on!'],
@@ -885,9 +885,23 @@
     if (!T) return;
     var WANT = [{type: 'rotate_mirror', index: 0, dir: 'right'}, {type: 'fire_beam'}];
     function rows() { var l = $('lvProgram'); return l ? l.querySelectorAll(':scope > .lv-block') : []; }
+    // Spots in the vault (canvas 880 x 660, tiles 84 px from x 62, y 88).
+    function cell(x, y) {
+      return function() { return T.canvasRect('#lvStage canvas', 62 + x * 84, 88 + y * 84, 84, 84, 880, 660); };
+    }
+    var lv1 = LEVELS[0];
+    var mirror = cell(lv1.mirrors[0].x, lv1.mirrors[0].y);
+    var door = cell(lv1.doors[0].x, lv1.doors[0].y);
+    // Show, don't tell: a see-through mirror turns and its new beam bounces into the door.
+    function preview(on) {
+      state.demo = on ? {sim: simulateLevel(lv1, [WANT[0], WANT[1]]), t0: Date.now()} : null;
+    }
     T.mount({
       id: 'laservault',
       panel: '#lvPanel',
+      panelHide: '.lv-goal',
+      nextButton: '#lvNextBtn',
+      panelQuiet: '#lvFeedback',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return LEVELS[state.levelIdx].id; },
@@ -900,9 +914,11 @@
       runButton: '#lvRunBtn',
       steps: [
         {say: 'The laser hits mirror 1 and misses the door. Tap “Turn mirror 1 right”.',
+         cue: 'Turn this mirror to the door', look: mirror, demo: preview,
          target: '#lvPalette [data-add="rotate_m0_r"]',
          done: function() { return sameBlock(state.blocks[0], WANT[0]); }},
         {say: 'Now the mirror points at the vault door. Tap “Fire laser”.',
+         cue: 'Now fire the laser', look: door,
          target: '#lvPalette [data-add="fire_beam"]',
          done: function() { return sameBlock(state.blocks[1], WANT[1]); }}
       ],
@@ -910,13 +926,13 @@
         for (var i = 0; i < state.blocks.length; i++) {
           if (i >= WANT.length || !sameBlock(state.blocks[i], WANT[i])) {
             var at = i;
-            return {say: 'Not quite! That block sends the laser off course. Tap × to take it away.',
+            return {say: 'Not quite! That block sends the laser off course. Tap × to take it away.', cue: 'Oops! Take that one out',
                     target: function() { var r = rows()[at]; return r && r.querySelector('.lv-rm'); }};
           }
         }
         return null;
       },
-      run: {target: '#lvRunBtn', say: 'Awesome! Now press Run & Fire to open the vault!'},
+      run: {target: '#lvRunBtn', say: 'Awesome! Now press Run & Fire to open the vault!', cue: 'Run it and watch the laser!', look: door},
       next: {target: '#lvNextBtn', say: '🎉 You did it! The vault is open. Tap Next Vault when you are ready.'}
     });
   }
@@ -1006,6 +1022,9 @@
           var gl = this.glow;
           g.clear();
           gl.clear();
+          // Direct mode: the goal line and tutorial bubble sit where the title
+          // was (the page header already names the game).
+          this.titleTxt.setVisible(!document.body.classList.contains('tt-direct'));
 
           var sim = state.sim || simulateLevel(LEVELS[state.levelIdx], []);
           var st = sim.state;
@@ -1015,7 +1034,7 @@
           g.fillStyle(0x1B1530, 1);
           g.fillRoundedRect(0, 0, W, H, 16);
 
-          this.powerTxt.setText(tr.powered ? ('LASER: ' + ({ ember: 'ORANGE', teal: 'TEAL', gold: 'GOLD' }[st.emitter.color] || String(st.emitter.color).toUpperCase())) : 'STEP ON THE PLATE TO SWITCH ON');
+          this.powerTxt.setText(tr.powered ? ('LASER: ' + ({ ember: 'ORANGE', teal: 'GREEN', gold: 'YELLOW' }[st.emitter.color] || String(st.emitter.color).toUpperCase())) : 'LASER: OFF');
           this.powerTxt.setColor(tr.powered ? '#14B8A6' : '#FFC233');
 
           // Grid floor tiles
@@ -1116,6 +1135,36 @@
             g.lineStyle(3, 0xFBF6EC, 0.95);
             g.lineBetween(x1, y1, x2, y2);
           });
+
+          // Tutorial preview (Cycle 11): a see-through mirror turns and its
+          // new beam bounces on to the door, so the child sees what the block does.
+          var demo = state.demo;
+          if (demo && demo.sim) {
+            var ph = ((Date.now() - demo.t0) % 2600) / 2600;
+            var a = ph < 0.15 ? ph / 0.15 : (ph > 0.85 ? (1 - ph) / 0.15 : 1);
+            demo.sim.state.mirrors.forEach(function(m, mi) {
+              if (m.angle === st.mirrors[mi].angle) return;
+              var mx = cx(m.x), my = cy(m.y);
+              g.lineStyle(7, 0xFFC233, 0.75 * a);
+              var ang = ((m.angle % 4) + 4) % 4;
+              if (ang === 0) g.lineBetween(mx - 24, my, mx + 24, my);
+              else if (ang === 1) g.lineBetween(mx - 20, my + 20, mx + 20, my - 20);
+              else if (ang === 2) g.lineBetween(mx, my - 24, mx, my + 24);
+              else g.lineBetween(mx - 20, my - 20, mx + 20, my + 20);
+            });
+            var reach = Math.min(1, ph / 0.7);
+            var segs = demo.sim.trace.segments;
+            segs.forEach(function(seg, si) {
+              var f = Math.max(0, Math.min(1, reach * segs.length - si));
+              if (f <= 0) return;
+              var x1 = cx(seg.x1), y1 = cy(seg.y1);
+              var x2 = x1 + (cx(seg.x2) - x1) * f, y2 = y1 + (cy(seg.y2) - y1) * f;
+              gl.lineStyle(12, 0xFFC233, 0.45 * a);
+              gl.lineBetween(x1, y1, x2, y2);
+              g.lineStyle(3, 0xFFF4D6, 0.9 * a);
+              g.lineBetween(x1, y1, x2, y2);
+            });
+          }
 
           // Thinka Bot
           var bx = cx(st.bot.x), by = cy(st.bot.y);

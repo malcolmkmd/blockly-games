@@ -755,10 +755,10 @@
       var rowGap = 118;
 
       // Column headers
-      roundLayer.add(scene.add.text(250, 174, '1. PICK OR DRAG A PIECE', {
+      roundLayer.add(scene.add.text(250, 174, 'PIECES', {
         fontFamily: FONTS.display, fontSize: '16px', fontStyle: '800', color: CSS.ink2
       }).setOrigin(0.5));
-      roundLayer.add(scene.add.text(920, 174, '2. SNAP ONTO THE MATCHING CLUE', {
+      roundLayer.add(scene.add.text(920, 174, 'CLUES', {
         fontFamily: FONTS.display, fontSize: '16px', fontStyle: '800', color: CSS.ink2
       }).setOrigin(0.5));
 
@@ -1425,6 +1425,9 @@
     return TT.mount({
       id: 'puzzle',
       title: 'Round 1 tutorial',
+      // Direct mode (Cycle 11): the bubble sits under the board, so Thinka
+      // Bot's goal line at the top stays readable.
+      stageBarAt: 'bottom',
       panel: 'body',
       before: '#puzzlePhaserStage',
       stripClass: 'tt-coach--bar',
@@ -1442,6 +1445,7 @@
       steps: [
         {
           say: function() { var c = first(); return 'Tap the ' + (c ? c.label : 'first') + ' piece to pick it up.'; },
+          cue: function() { var c = first(); return 'Pick up the ' + (c ? c.label : 'first piece'); },
           target: function() { var c = first(); return c && !c.matched ? c.rect : null; },
           done: function() { var c = first(); var v = view(); return !!(c && (c.matched || (v && v.selected === c.id))); }
         },
@@ -1451,11 +1455,13 @@
             var sl = c ? slot(c.id) : null;
             return 'Now tap its clue: “' + (sl ? sl.label : '') + '”.';
           },
+          cue: 'Now tap its clue',
           target: function() { var c = first(); var sl = c ? slot(c.id) : null; return sl ? sl.rect : null; },
           done: function() { var c = first(); return !!(c && matched(c.id)); }
         },
         {
           say: 'Your turn! Match the other animals the same way: tap a piece, then its clue.',
+          cue: 'Your turn! Match the rest',
           target: nextTarget,
           done: function() { var v = view(); return !!(v && v.cards.length && v.cards.every(function(c) { return c.matched; })); }
         }

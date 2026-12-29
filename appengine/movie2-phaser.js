@@ -1408,7 +1408,7 @@
     var plans = {
       A: {
         steps: [
-          {say: 'Every movie needs a stage. Tap “🎨 Backdrop”. It starts on Safari.',
+          {say: 'Every movie needs a stage. Tap “🎨 Backdrop”. It starts on Safari.', cue: 'Pick a stage',
            target: '#m2Palette [data-add="backdrop"]',
            done: function() { return is(0, 'backdrop'); }}
         ],
@@ -1423,7 +1423,7 @@
         // Thinka Bot" the moment a child picked Mountains there, so Mountains
         // looked impossible to pick. The coach now follows the child's order.
         steps: [
-          {say: 'Tap “📚 Layer”. It puts Thinka Bot on the front layer.',
+          {say: 'Tap “📚 Layer”. It puts Thinka Bot on the front layer.', cue: 'Put Thinka Bot in front',
            target: '#m2Palette [data-add="layer"]',
            done: function() { return layerCount() >= 1; }},
           {say: function() {
@@ -1431,10 +1431,10 @@
             },
            target: '#m2Palette [data-add="layer"]',
            done: function() { return layerCount() >= 2; }},
-          {say: 'In the new Layer block, pick Mountains.', badge: 'Pick Mountains', action: 'choose', want: 'mountains',
+          {say: 'In the new Layer block, pick Mountains.', cue: 'Pick the mountains', badge: 'Pick Mountains', action: 'choose', want: 'mountains',
            target: function() { return sel(spareLayer(), 0)(); },
            done: function() { return layerOf('mountains') >= 0; }},
-          {say: 'Pick “back” so the mountains go behind Thinka Bot.', badge: 'Pick back', action: 'choose', want: 'back',
+          {say: 'Pick “back” so the mountains go behind Thinka Bot.', cue: 'Put them at the back', badge: 'Pick back', action: 'choose', want: 'back',
            target: function() { return sel(layerOf('mountains'), 1)(); },
            done: function() { var i = layerOf('mountains'); return i >= 0 && P()[i].layer === 'back'; }}
         ],
@@ -1463,10 +1463,10 @@
       },
       C: {
         steps: [
-          {say: 'Tap “✨ Add character”. It adds the Soccer Ball on the left.',
+          {say: 'Tap “✨ Add character”. It adds the Soccer Ball on the left.', cue: 'Add the Soccer Ball',
            target: '#m2Palette [data-add="add"]',
            done: function() { return is(0, 'add'); }},
-          {say: 'Now tap “📈 Smooth move (easing)”. It starts on “slow down at the end”.',
+          {say: 'Now tap “📈 Smooth move (easing)”. It starts on “slow down at the end”.', cue: 'Make it slow down',
            target: '#m2Palette [data-add="ease_move"]',
            done: function() { return is(1, 'ease_move'); }}
         ],
@@ -1484,6 +1484,8 @@
     T.mount({
       id: 'movie2',
       panel: '#m2Panel',
+      panelHide: '.m2-goal',
+      panelQuiet: '#m2Feedback',
       title: 'Mission 1 tutorial',
       active: function() { return !studio.freeStudio && studio.missionIdx === 0; },
       signature: function() { return JSON.stringify(studio.program); },
@@ -1497,7 +1499,7 @@
       runButton: '#m2PlayBtn, #m2ReplayBtn',
       steps: plan.steps,
       detour: plan.detour,
-      run: {target: '#m2PlayBtn', say: plan.run},
+      run: {target: '#m2PlayBtn', say: plan.run, cue: 'Play your movie!'},
       next: {target: function() { return win.document.querySelectorAll('#m2MissionDots button')[1]; },
              badge: 'Mission 2', say: '🎉 You did it! Mission 1 done. Tap the next mission when you are ready.'}
     });

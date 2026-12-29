@@ -118,7 +118,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 var(--tb-ink) !important;
 }
 .tt-palette > button.tb-block.tb-is-dragging {
-  opacity: 0.55;
+  opacity: 0.72;
   cursor: grabbing;
 }
 
@@ -351,24 +351,42 @@
 }
 
 /* ---------- Drag-and-drop snap feedback ---------- */
+/* The block left behind while its copy is carried: a dashed outline, words
+   still fully readable (Malcolm: block text must never disappear mid-drag). */
 .tb-block.tb-is-dragging {
-  opacity: 0.45 !important;
-  transform: scale(0.98);
+  opacity: 0.72 !important;
+  outline: 3px dashed var(--tb-ink) !important;
+  outline-offset: 1px;
   cursor: grabbing !important;
 }
+.tt-palette > button.tb-block.tb-is-dragging { opacity: 0.72 !important; }
 
-.tb-drop-slot {
-  flex: 0 0 auto;
-  height: 10px;
-  margin: 2px 4px;
-  border-radius: 999px;
-  background: var(--tb-value);
-  border: 2px solid var(--tb-event);
-  box-shadow: 0 0 0 3px rgba(255, 194, 51, 0.45);
+/* Insertion preview: a tinted ghost of the dragged block with its words,
+   in the gap where it will land. Neighbours move apart; none is covered. */
+.tb-drop-slot,
+.tt-program > .tb-drop-slot,
+.tb-stack > .tb-drop-slot {
+  flex: 0 0 auto !important;
+  display: flex; align-items: center;
+  min-height: 34px !important; height: auto !important;
+  margin: 3px 2px !important;
+  padding: 4px 12px !important;
+  box-sizing: border-box;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--tb-bg, var(--tb-value)) 22%, #FFFFFF) !important;
+  border: 3px dashed var(--tb-bg, var(--tb-event)) !important;
+  box-shadow: 0 0 0 3px rgba(255, 194, 51, 0.45) !important;
+  opacity: 1 !important;
+  color: var(--tb-ink);
   pointer-events: none;
   position: relative;
   z-index: 200;
 }
+.tb-drop-label {
+  font-size: 15px; font-weight: 800; line-height: 1.15;
+  color: var(--tb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tb-drop-label:empty::before { content: '\2193'; }
 
 .tb-stack.tb-drop-active {
   outline: 2.5px dashed var(--tb-event);

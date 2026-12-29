@@ -18,8 +18,48 @@
       dropSlotEl = document.createElement('div');
       dropSlotEl.className = 'tb-drop-slot';
       dropSlotEl.setAttribute('aria-hidden', 'true');
+      dropSlotEl.appendChild(document.createElement('span')).className = 'tb-drop-label';
     }
     return dropSlotEl;
+  }
+
+  /**
+   * The words on a block, as a child reads them: no grip, step number or ×,
+   * and a drop-down counts only its chosen option.
+   */
+  function blockWords(el) {
+    var out = [];
+    (function walk(node) {
+      if (!node) return;
+      if (node.nodeType === 3) { out.push(node.nodeValue); return; }
+      if (node.nodeType !== 1) return;
+      var tag = node.tagName;
+      if (node.classList && (node.classList.contains('tb-grip') || node.classList.contains('tt-step-num') ||
+          node.classList.contains('tb-nested') || node.classList.contains('tb-c-body'))) return;
+      if (tag === 'BUTTON' && node !== el) return;
+      if (tag === 'SELECT') {
+        var opt = node.options && node.options[node.selectedIndex];
+        out.push(opt ? opt.text : '');
+        return;
+      }
+      if (tag === 'INPUT') { out.push(node.value || ''); return; }
+      for (var i = 0; i < node.childNodes.length; i++) walk(node.childNodes[i]);
+    })(el);
+    return out.join(' ').replace(/[+×✕]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  /**
+   * The insertion preview: a tinted ghost of the block being dragged, with its
+   * words in full, in the gap where it will land. The blocks around it move
+   * apart, so nothing is ever drawn on top of another block's label.
+   */
+  function dressDropSlot(slot) {
+    var src = dragState && (dragState.btn || dragState.row);
+    var cat = src ? (src.getAttribute('data-tb-cat-resolved') || 'move') : 'move';
+    var words = src ? blockWords(src) : '';
+    slot.className = 'tb-drop-slot tb-cat--' + cat;
+    var label = slot.firstChild;
+    if (label && label.textContent !== words) label.textContent = words;
   }
 
   function clearDropSlot() {
@@ -163,7 +203,7 @@
             addKey: btn.getAttribute('data-add') || '',
             paletteEl: palEl
           };
-          btn.classList.add('tb-is-dragging');
+          markLifted(btn);
           if (ev.dataTransfer) {
             ev.dataTransfer.effectAllowed = 'copy';
             try { ev.dataTransfer.setData('text/plain', dragState.addKey || 'block'); } catch (_) {}
@@ -203,12 +243,31 @@
 
   function placeDropSlot(progEl, idx) {
     var slot = ensureDropSlot();
+    dressDropSlot(slot);
     var rows = getProgramRows(progEl);
+    // Only move the preview when the spot changes (no flicker, no re-render).
     if (idx >= rows.length) {
-      progEl.appendChild(slot);
-    } else {
+      if (slot.parentNode !== progEl || slot.nextElementSibling) progEl.appendChild(slot);
+    } else if (slot.parentNode !== progEl || slot.nextElementSibling !== rows[idx]) {
       progEl.insertBefore(slot, rows[idx]);
     }
+    // Keep the whole preview in view inside a scrolling program box.
+    var box = progEl.getBoundingClientRect(), r = slot.getBoundingClientRect();
+    if (progEl.scrollHeight > progEl.clientHeight + 1) {
+      if (r.bottom > box.bottom - 4) progEl.scrollTop += Math.ceil(r.bottom - box.bottom + 8);
+      else if (r.top < box.top + 4) progEl.scrollTop -= Math.ceil(box.top - r.top + 8);
+    }
+  }
+
+  /**
+   * Mark the lifted block a moment after dragstart: Chrome and Safari take
+   * the picture under the finger during dragstart, so the block the child
+   * carries stays bright, with its words fully readable.
+   */
+  function markLifted(el) {
+    root.setTimeout(function() {
+      if (dragState && (dragState.btn === el || dragState.row === el)) el.classList.add('tb-is-dragging');
+    }, 0);
   }
 
   function performReorder(progEl, fromIdx, toIdx) {
@@ -392,7 +451,7 @@
             programEl: progEl,
             overProgram: progEl
           };
-          row.classList.add('tb-is-dragging');
+          markLifted(row);
           if (ev.dataTransfer) {
             ev.dataTransfer.effectAllowed = 'move';
             try { ev.dataTransfer.setData('text/plain', String(currentIdx)); } catch (_) {}
@@ -512,6 +571,7 @@
     register: register,
     enhance: enhanceAll,
     classify: classifyBlock,
+    words: blockWords,
     reorder: function(progElOrSel, fromIdx, toIdx) {
       var el = typeof progElOrSel === 'string' ? document.querySelector(progElOrSel) : progElOrSel;
       return el ? performReorder(el, fromIdx, toIdx) : false;

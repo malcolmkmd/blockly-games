@@ -140,7 +140,8 @@ function helperChecks() {
       'the card replays the tutorial, the New block! card, or How to play');
   assert.ok(/function noteRun\(pass, key\) \{[\s\S]{0,260}closeHelp\(\);/.test(tut), 'Run closes the card');
   assert.ok(/function levelVisit\(key\) \{[\s\S]{0,300}closeHelp\(\);/.test(tut), 'a new level closes the card');
-  assert.ok(/if \(!g \|\| missionShown\(\)\) \{ this\.goalEl\.hidden = true;/.test(tut),
+  // Cycle 11: direct mode (the bubble on the game screen) drops it as well.
+  assert.ok(/if \(!g \|\| (this\.stageBar \|\| )?missionShown\(\)\) \{ this\.goalEl\.hidden = true;/.test(tut),
       'the Level 1 coach drops its own "Goal:" line while the mission line shows');
 
   const css = read('appengine/common/thinka-tutorial.css');
@@ -258,6 +259,16 @@ const PAGE_LIB = `
 const MISSION_JS = `(function(){ ${PAGE_LIB}
   var lines = [].slice.call(document.querySelectorAll('.tt-mission')).filter(vis);
   var out = {count: lines.length, state: ThinkaTutorial.missionState(), scroll: scroll()};
+  // Cycle 11 (direct mode): while the coach bubble or a "New block!" card
+  // is on the game screen, the goal line steps aside (one thing to read).
+  var bar = document.querySelector('.tt-stagebar.has-coach, .tt-stagebar.has-mech');
+  if (bar && !lines.length) {
+    var all = document.querySelectorAll('.tt-mission');
+    out.stepAside = {bubble: !!bar.querySelector('.tt-coach:not([hidden]), .tt-mech:not([hidden])'),
+      count: all.length, inBar: !!(all[0] && all[0].parentNode.classList.contains('tt-stagebar')),
+      text: all[0] ? all[0].querySelector('.tt-mission-text').textContent : '',
+      icon: all[0] ? all[0].querySelector('.tt-mission-ico').textContent : ''};
+  }
   var line = lines[0];
   if (line) {
     var t = line.querySelector('.tt-mission-text'), ic = line.querySelector('.tt-mission-ico');
@@ -316,6 +327,16 @@ const HELP_JS = `(function(){ ${PAGE_LIB}
 })()`;
 
 function assertMission(m, tag, want) {
+  if (m.stepAside) {
+    const a = m.stepAside;
+    assert.ok(a.bubble && a.count === 1 && a.inBar, tag + ': the goal line waits on the game screen behind the bubble/card ' + JSON.stringify(a));
+    assert.strictEqual(a.text, want[1], tag + ': the waiting goal line is the level\'s mission');
+    assert.strictEqual(a.icon, want[0], tag + ': with the mission icon');
+    assert.strictEqual(m.q, 1, tag + ': one "?" button');
+    assert.ok(m.qOnScreen && m.qNearHint, tag + ': "?" on screen, right next to Hint');
+    assert.ok(m.scroll.sh <= m.scroll.ch + 1 && m.scroll.sw <= m.scroll.cw + 1, tag + ': zero scroll');
+    return;
+  }
   assert.strictEqual(m.count, 1, tag + ': one mission line ' + JSON.stringify(m));
   assert.strictEqual(m.state.text, want[1], tag + ': shows the level\'s mission');
   assert.strictEqual(m.icon, want[0], tag + ': shows the mission icon');

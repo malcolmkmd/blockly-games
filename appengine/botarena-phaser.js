@@ -243,7 +243,7 @@
           '</section>' +
           '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
             '<div id="baCodePanel" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
-              '<div style="height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
+              '<div id="baCodeHead" style="height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
                 '<span style="font-weight:800;font-size:14px;color:#241C35;">🧩 Plan your bot: snap blocks here</span>' +
                 '<span id="baRosterCount" style="font-size:14px;font-weight:800;color:#5B5170;"></span>' +
               '</div>' +
@@ -1412,6 +1412,9 @@
     var coach = TT.mount({
       id: 'pond-tutor',
       panel: '#baCodePanel',
+      // Direct mode (Cycle 11): the panel holds blocks, code and controls only.
+      panelHide: '#baCodeHead',
+      panelQuiet: '#baStatusBanner',
       before: '#baWorkspaceSlot',
       stripClass: 'tt-coach--inset',
       active: function() { return levelNum === 1; },
@@ -1427,12 +1430,14 @@
       steps: [
         {
           say: function() { return 'Tap the ' + shown('DEGREE', 0) + '° on the cannon block. Target Bot is straight up ↑ from your bot.'; },
+          cue: 'Aim the cannon up at Target Bot',
           badge: function() { return 'Tap ' + shown('DEGREE', 0) + '°'; },
           target: function() { return rect('DEGREE'); },
           done: function() { return angleOk() || B.editing(rect('DEGREE')); }
         },
         {
           say: 'Type 90 (up ↑), then press Enter.',
+          cue: '90° aims up ↑',
           badge: 'Type 90',
           action: 'type',
           want: '90',
@@ -1441,12 +1446,14 @@
         },
         {
           say: function() { return 'Now tap the ' + shown('RANGE', 70) + ': that is how far the tag ring flies.'; },
+          cue: 'Now set how far it flies',
           badge: function() { return 'Tap ' + shown('RANGE', 70); },
           target: function() { return rect('RANGE'); },
           done: function() { return rangeOk() || B.editing(rect('RANGE')); }
         },
         {
           say: 'Type 40, then press Enter. Target Bot is 40 steps away.',
+          cue: 'Target Bot is 40 steps away',
           badge: 'Type 40',
           action: 'type',
           want: '40',
@@ -1454,7 +1461,7 @@
           done: rangeOk
         }
       ],
-      run: {target: '#baStartBtn', say: 'Awesome! Now press Start Match to fire your tag ring!'},
+      run: {target: '#baStartBtn', say: 'Awesome! Now press Start Match to fire your tag ring!', cue: 'Start the match and watch!'},
       next: {target: '[data-ba-level="2"]', say: '🎉 You did it! Bullseye on Target Bot. Tap Level 2 when you are ready.'},
       signature: function() {
         return hasBlocks ? JSON.stringify(B.program()) : (root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '');

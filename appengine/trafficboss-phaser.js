@@ -1296,6 +1296,9 @@
     T.mount({
       id: 'trafficboss',
       panel: '#tbPanel',
+      panelHide: '.tb-goal',
+      nextButton: '#tbNextBtn',
+      panelQuiet: '#tbFeedback',
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return LEVELS[state.levelIdx].id; },
@@ -1307,13 +1310,13 @@
       resetButtons: '#tbResetBtn, #tbClearBtn',
       runButton: '#tbRunBtn',
       steps: [
-        {say: 'Tap “Up-Down road light” below. It turns that light green.',
+        {say: 'Tap “Up-Down road light” below. It turns that light green.', cue: 'Turn this light green',
          target: '#tbPalette [data-add="set_ns"]',
          done: function() { return at(0, 'set_ns'); }},
-        {say: 'Now tap “wait seconds”, so the cars have time to drive.',
+        {say: 'Now tap “wait seconds”, so the cars have time to drive.', cue: 'Give the cars time to drive',
          target: '#tbPalette [data-add="wait"]',
          done: function() { return at(1, 'wait'); }},
-        {say: 'One car crosses each second. Change the 2 to a 4 for all 4 cars.',
+        {say: 'One car crosses each second. Change the 2 to a 4 for all 4 cars.', cue: '4 cars need 4 seconds',
          badge: 'Type 4', action: 'type', want: '4',
          target: function() { var r = rows()[1]; return r && r.querySelector('input'); },
          done: function() { return at(1, 'wait') && state.blocks[1].n === 4; }}
@@ -1331,7 +1334,7 @@
         }
         return null;
       },
-      run: {target: '#tbRunBtn', say: 'Awesome! Now press Run Traffic to watch the cars go!'},
+      run: {target: '#tbRunBtn', say: 'Awesome! Now press Run Traffic to watch the cars go!', cue: 'Run it and watch the cars!'},
       next: {target: '#tbNextBtn', place: 'right', say: '🎉 You did it! No bumps. Tap Next Level when you are ready.'}
     });
   }

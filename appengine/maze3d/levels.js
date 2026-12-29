@@ -173,7 +173,7 @@
       id: 7, title: 'Stair tower', concept: 'Loops: zigzag pattern',
       theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'The flag is on top of the stair tower. Spot the moves that repeat!',
-      mission: ['🗼', 'Climb the stairs with a loop'],
+      mission: ['🪜', 'Climb the stairs with a loop'],
       map: ['#.#.#',
             '...3.',
             '#.23#',

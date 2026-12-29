@@ -14,8 +14,9 @@
  * the one-line mission, the "?" card and the win card with the one star rule.
  * Since Cycle 13 the coach, goal line and "New block!" cards run on the game
  * screen (direct mode); the left panel holds only blocks, program, controls.
- * A level's first visit opens with a short camera fly-over from Thinka Bot
- * along the route to the flag (any tap ends it; never on a retry).
+ * A level's first visit opens with a short camera sweep from Thinka Bot over
+ * the board to the flag, never along the answer (any tap ends it; never on
+ * a retry).
  *
  * URL: ?level=N opens level N. ?fast=1 speeds up the animation (tests).
  * ?gl=0 uses the simple view (as on a laptop without WebGL).
@@ -225,8 +226,8 @@
   }
 
   // ---------- level fly-over (Cycle 13) ----------
-  // The first time a level opens (this visit), the camera glides from
-  // Thinka Bot along the route to the flag, then settles. Never on a retry.
+  // The first time a level opens (this visit), the camera sweeps from
+  // Thinka Bot over the board to the flag, then settles. Never on a retry.
   function flown() {
     try { return JSON.parse(root.sessionStorage.getItem(FLY_KEY) || '[]'); } catch (e) { return []; }
   }
@@ -245,26 +246,19 @@
     if (state.flownHere[lv.id]) return false;
     return flown().indexOf(lv.id) === -1;
   }
-  /** Squares from Thinka Bot to the flag along the level's own route. */
-  function routeCells(lv) {
-    var cells = [{x: lv.start[0], y: lv.start[1], h: M.cellAt(lv, lv.start[0], lv.start[1]).h}];
-    var res = M.simulate(lv, clone(lv.solution || []));
-    res.events.forEach(function(ev) {
-      var t = ev.to;
-      if (!t || (ev.type !== 'move' && ev.type !== 'jump')) return;
-      var last = cells[cells.length - 1];
-      if (last.x !== t.x || last.y !== t.y) cells.push({x: t.x, y: t.y, h: t.h});
-    });
-    var end = cells[cells.length - 1];
-    if (end.x !== lv.goal[0] || end.y !== lv.goal[1]) {
-      cells.push({x: lv.goal[0], y: lv.goal[1], h: M.cellAt(lv, lv.goal[0], lv.goal[1]).h});
-    }
-    return cells;
+  /**
+   * Where the fly-over starts and ends: Thinka Bot's square and the flag's.
+   * Only these two (Cycle 14): the camera sweeps over the whole board, so
+   * the opening never traces the answer.
+   */
+  function flyCells(lv) {
+    return [{x: lv.start[0], y: lv.start[1], h: M.cellAt(lv, lv.start[0], lv.start[1]).h},
+      {x: lv.goal[0], y: lv.goal[1], h: M.cellAt(lv, lv.goal[0], lv.goal[1]).h}];
   }
   function startFly(lv) {
     if (!state.view || !state.view.flyOver || !flyWanted(lv)) return false;
     markFlown(lv.id);
-    var ok = state.view.flyOver(routeCells(lv), function() {
+    var ok = state.view.flyOver(flyCells(lv), function() {
       document.body.classList.remove('m3-flying');
       if (T && T.update) T.update();
     });
@@ -574,7 +568,7 @@
     program: function() { return clone(state.blocks); },
     view: function() { return state.view; },
     skipFly: skipFly,
-    routeCells: function() { return routeCells(level()); },
+    flyCells: function() { return flyCells(level()); },
     state: function() {
       var v = state.view && state.view.debug ? state.view.debug() : {mode: 'none'};
       return {level: level().id, idx: state.idx, running: state.running, blocks: M.countBlocks(state.blocks),

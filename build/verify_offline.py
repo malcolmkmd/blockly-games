@@ -99,6 +99,9 @@ REQUIRED = [
     GAMES + 'maze3d.html',
     GAMES + 'maze3d/levels.js',
     GAMES + 'maze3d/world.js',
+    # The 3D Thinka Bot (Cycle 14): generated model + rig, plain scripts.
+    GAMES + 'maze3d/bot-model.js',
+    GAMES + 'maze3d/bot.js',
     GAMES + 'maze3d/flat.js',
     GAMES + 'maze3d/game.js',
     GAMES + 'maze3d/maze3d.css',

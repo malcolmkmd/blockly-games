@@ -3,9 +3,10 @@
  * Cycle 13: Thinka Quest (the 3D world, formerly "Thinka Bot's 3D Maze").
  *
  * ITEM 1: a cuter 3D Thinka Bot, a better camera and a level fly-over.
- *   - the bot renders in WebGL, big enough to read (on-screen height), with
- *     its face turned toward the camera from every facing direction (the
- *     head may cheat; the body still faces the way it walks);
+ *   - the bot renders in WebGL, big enough to read (on-screen height); the
+ *     body faces the way it walks. (Cycle 13's big head-turn toward the
+ *     camera was superseded in Cycle 14: the head stays with the body, only
+ *     a slight cheat, so the facing is obvious; see test_cycle14.js.)
  *   - the chosen camera angle is the default; several candidates are
  *     rendered side by side (cycle13-camera-*.png) when THINKA_SHOTS is set;
  *   - the fly-over plays on a level's first visit only: not on a retry
@@ -65,9 +66,11 @@ function read(rel) {
 
 function staticChecks() {
   const world = read('appengine/maze3d/world.js');
-  for (const part of ['wind-up key', 'blush', 'halo', 'glint', 'ear pills', 'function lively', 'flyOver', 'skipFly', 'faceToCamera']) {
+  // Cycle 14 replaced the Cycle 13 bot with the sculpted one in maze3d/bot.js.
+  for (const part of ['Maze3DBot.build', 'function lively', 'flyOver', 'skipFly', 'faceToCamera']) {
     assert.ok(world.indexOf(part) !== -1, 'world.js has ' + part);
   }
+  assert.ok(read('appengine/maze3d/bot.js').indexOf('blush') !== -1, 'the bot still blushes');
   assert.match(world, /var CAM = \{pitch: 38, yaw: 18, fov: 30\}/, 'the chosen camera angle is the default');
   const game = read('appengine/maze3d/game.js');
   assert.ok(!/direct: false/.test(game), 'Thinka Quest runs the tutorial on the game screen');
@@ -196,16 +199,19 @@ async function botChecks(cdp, base) {
   assert.ok(e.colors >= 12, 'the 3D world shows a real scene (' + e.colors + ' colours)');
   assert.ok(e.rect.height >= 90 && e.rect.left >= stage.left && e.rect.left + e.rect.width <= stage.right && e.rect.top >= stage.top,
       'Thinka Bot is on screen and big ' + JSON.stringify([e.rect, stage]));
-  for (const d of Object.keys(seen)) {
-    assert.ok(seen[d].face >= 0.3, 'the face turns toward you facing ' + d + ' (' + seen[d].face + ')');
-  }
+  // Cycle 14: the face shows when Thinka Bot faces you or sideways, and
+  // facing away you see the plain back of its head (no looking back).
+  assert.ok(seen.S.face >= 0.5 && seen.E.face > 0, 'the face reads facing S and E ' + JSON.stringify([seen.S.face, seen.E.face]));
+  assert.ok(seen.N.face < 0, 'facing away, you see the back of the head (' + seen.N.face + ')');
   const dirs = Object.keys(seen).map((d) => seen[d].dbg.cell.dir);
   assert.deepStrictEqual(dirs, [1, 0, 3, 2], 'Thinka Bot really faces east, north, west, south');
   const n = seen.N.dbg;
-  assert.ok(Math.abs(n.headYaw) > 1.2 && Math.abs(n.headYaw) <= 2.15, 'facing away, the head looks back over its shoulder (' + n.headYaw + ' rad)');
+  for (const d of Object.keys(seen)) {
+    assert.ok(Math.abs(seen[d].dbg.headYaw) <= 0.35, 'the head stays with the body facing ' + d + ' (' + seen[d].dbg.headYaw + ' rad)');
+  }
   assert.deepStrictEqual(n.cam, {pitch: 38, yaw: 18, fov: 30}, 'the chosen camera');
-  ok('the new Thinka Bot renders (' + Math.round(e.rect.height) + 'px), its face reads facing E/N/W/S (' +
-      ['E', 'N', 'W', 'S'].map((d) => seen[d].face).join(' / ') + '), the body still faces the way it walks');
+  ok('Thinka Bot renders (' + Math.round(e.rect.height) + 'px); face to camera E/N/W/S ' +
+      ['E', 'N', 'W', 'S'].map((d) => seen[d].face).join(' / ') + ' (head stays with the body); it really faces the way it walks');
 }
 
 async function cameraCandidates(cdp, base) {
@@ -293,10 +299,13 @@ async function flyChecks(cdp, base) {
   assert.strictEqual((await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly')).plays, 0, '?fast=1 skips it');
   await open(cdp, base, '?level=5&fly=0');
   assert.strictEqual((await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly')).plays, 0, '?fly=0 skips it');
-  const route = await chrome.evaluate(cdp, 'ThinkaMaze3D.routeCells()');
+  // Cycle 14: the fly-over only knows Thinka Bot's square and the flag's
+  // (it sweeps over the board and never traces the answer).
+  const ends = await chrome.evaluate(cdp, 'ThinkaMaze3D.flyCells()');
   const lv5 = LEVELS[4];
-  assert.deepStrictEqual([route[0].x, route[0].y], lv5.start.slice(0, 2));
-  assert.deepStrictEqual([route[route.length - 1].x, route[route.length - 1].y], lv5.goal, 'the fly-over follows the route from Thinka Bot to the flag');
+  assert.strictEqual(ends.length, 2);
+  assert.deepStrictEqual([ends[0].x, ends[0].y], lv5.start.slice(0, 2));
+  assert.deepStrictEqual([ends[1].x, ends[1].y], lv5.goal, 'the fly-over goes from Thinka Bot to the flag');
   ok('fly-over: plays on first entry (' + f.dur + ' s), a tap ends it (a block tap still adds the block), never on Run / Start over / picking the level again / a reload; settles by itself; ?fast=1 and ?fly=0 skip it');
 }
 

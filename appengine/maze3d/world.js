@@ -24,7 +24,8 @@
   var STEP = 0.2;          // world height of one half step
   var BASE = 0.28;         // top of a height-0 tile
   var WATER_Y = 0.06;
-  var BOT_SCALE = 1.45;
+  var BOT_SCALE = 1.72;    // the Cycle 14 bot is 0.83 units tall: about 1.4 squares
+  var ARROW_AHEAD = 0.44;  // the facing arrow's middle, in front of the feet (world units)
 
   var C = {
     path: 0xFFE6A6, pathHi: 0xFFF4D2, pathSide: 0xF2B85F,
@@ -98,7 +99,7 @@
 
   function create(host, opts) {
     opts = opts || {};
-    if (!THREE || !host || !webglOk()) return null;
+    if (!THREE || !host || !webglOk() || !root.Maze3DBot || !root.Maze3DBotModel) return null;
     var renderer;
     try {
       renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'low-power'});
@@ -309,193 +310,82 @@
       if (trailLife <= 0) trail.forEach(function(d) { d.visible = false; });
     }
 
-    // ---------- Thinka Bot ----------
-    var bot = buildBot();
+    // ---------- Thinka Bot (Cycle 14: maze3d/bot.js + bot-model.js) ----------
+    // A sculpted toy character with soft studio reflections, a warm rim
+    // light, a soft contact shadow and squash-and-stretch clips.
+    var envSoft = root.Maze3DBot.makeEnv(THREE, renderer, false);
+    var envGlass = root.Maze3DBot.makeEnv(THREE, renderer, true);
+    var rig = root.Maze3DBot.build(THREE, {envMap: envSoft, glassEnv: envGlass});
+    var bot = buildGround();
+    bot.root = rig.root;
+    bot.head = rig.head;
+    bot.headYaw = 0;
     scene.add(bot.root);
     scene.add(bot.ground);
+    scene.add(bot.pointer);
 
-    function buildBot() {
-      // Cycle 13: a softer, chibi Thinka Bot that matches the approved 2D
-      // bot (common/thinka-bot.js): a big cream pillow head with a dark
-      // teal screen face, big glowing eyes with glints, pink blush, teal
-      // ear pills, a sunny antenna, a small coral bean body with a cream
-      // belly, sunny mittens and berry feet. A little wind-up key on its
-      // back shows which way it faces even when the face looks at you.
-      var rootG = new THREE.Group();
-      // Shadow and direction arrow stay on the ground (a jump really leaves it).
+    function softSpot(inner, outer) {
+      var c = document.createElement('canvas');
+      c.width = c.height = 128;
+      var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(110,62,28,' + inner + ')');
+      gr.addColorStop(0.5, 'rgba(110,62,28,' + outer + ')');
+      gr.addColorStop(1, 'rgba(110,62,28,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 128);
+      var t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    function buildGround() {
+      // The shadow stays on the ground (a jump really leaves it): a soft
+      // wide shade plus a darker contact core under the feet.
       var ground = new THREE.Group();
-      var shadow = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({color: 0x7A4A20, transparent: true, opacity: 0.18, depthWrite: false}));
-      shadow.scale.set(0.62, 1, 0.62);
+      var shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: softSpot(0.42, 0.2), transparent: true, depthWrite: false}));
+      shadow.geometry.rotateX(-Math.PI / 2);
+      shadow.scale.set(0.62, 1, 0.5);
       shadow.position.y = 0.012;
+      shadow.renderOrder = 1;
       ground.add(shadow);
-      // Direction marker: a big soft teal arrow on the floor, in front of the feet.
-      var arrowShape = new THREE.Shape();
-      arrowShape.moveTo(0, 0.15);
-      arrowShape.lineTo(0.15, -0.02);
-      arrowShape.lineTo(0.06, -0.02);
-      arrowShape.lineTo(0.06, -0.11);
-      arrowShape.lineTo(-0.06, -0.11);
-      arrowShape.lineTo(-0.06, -0.02);
-      arrowShape.lineTo(-0.15, -0.02);
-      arrowShape.closePath();
-      var arrowGeo = new THREE.ShapeGeometry(arrowShape);
-      arrowGeo.rotateX(-Math.PI / 2);
-      // Drawn on top of everything, so it still shows when Thinka Bot faces
-      // away from you and its big head would hide the floor in front of it.
-      var arrow = new THREE.Mesh(arrowGeo, basic(C.teal, {transparent: true, opacity: 0.9, depthWrite: false, depthTest: false}));
-      arrow.renderOrder = 5;
-      arrow.position.set(0, 0.018, 0.46);
-      // ShapeGeometry points +y; after rotateX it points -z. Flip so it points +z (forward).
-      arrow.scale.set(1.2, 1, -1.2);
-      ground.add(arrow);
-
-      var body = new THREE.Group();          // squash and stretch pivot (feet)
-      rootG.add(body);
-      var footMat = pho(C.berry, 40);
-      var feet = [];
-      [-1, 1].forEach(function(side) {
-        var f = new THREE.Mesh(sphere, footMat);
-        f.scale.set(0.075, 0.05, 0.095);
-        f.position.set(side * 0.085, 0.05, 0.02);
-        body.add(f);
-        feet.push(f);
-      });
-      var torso = new THREE.Mesh(sphere, pho(C.coral, 60));
-      torso.scale.set(0.175, 0.17, 0.155);
-      torso.position.y = 0.22;
-      body.add(torso);
-      var belly = new THREE.Mesh(sphere, pho(C.cream, 30));
-      belly.scale.set(0.095, 0.08, 0.04);
-      belly.position.set(0, 0.2, 0.128);
-      body.add(belly);
-      var btnA = new THREE.Mesh(sphere, basic(C.teal));
-      btnA.scale.set(0.022, 0.022, 0.012);
-      btnA.position.set(-0.035, 0.205, 0.165);
-      body.add(btnA);
-      var btnB = new THREE.Mesh(sphere, basic(C.sun));
-      btnB.scale.set(0.022, 0.022, 0.012);
-      btnB.position.set(0.035, 0.205, 0.165);
-      body.add(btnB);
-      // The wind-up key on its back (turns slowly; it marks the back).
-      var key = new THREE.Group();
-      key.position.set(0, 0.24, -0.16);
-      var keyStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.07, 8), pho(C.sun, 60));
-      keyStem.rotation.x = Math.PI / 2;
-      keyStem.position.z = -0.03;
-      key.add(keyStem);
-      var keyBow = new THREE.Group();
-      keyBow.position.z = -0.07;
-      [-1, 1].forEach(function(side) {
-        var lobe = new THREE.Mesh(sphere, pho(C.sun, 60));
-        lobe.scale.set(0.05, 0.035, 0.015);
-        lobe.position.x = side * 0.045;
-        keyBow.add(lobe);
-      });
-      key.add(keyBow);
-      body.add(key);
-      var hands = [];
-      [-1, 1].forEach(function(side) {
-        var arm = new THREE.Group();
-        arm.position.set(side * 0.16, 0.27, 0);
-        var sleeve = new THREE.Mesh(sphere, pho(C.coral, 60));
-        sleeve.scale.set(0.04, 0.065, 0.04);
-        sleeve.position.set(side * 0.025, -0.04, 0);
-        sleeve.rotation.z = side * 0.5;
-        arm.add(sleeve);
-        var hnd = new THREE.Mesh(sphere, pho(C.sun, 50));
-        hnd.scale.setScalar(0.058);
-        hnd.position.set(side * 0.05, -0.1, 0.01);
-        arm.add(hnd);
-        body.add(arm);
-        hands.push(arm);
-      });
-      // Head: a big soft pillow (about half of Thinka Bot's height).
-      var neck = new THREE.Group();          // bobs a little behind the body
-      neck.position.y = 0.38;
-      body.add(neck);
-      var head = new THREE.Group();          // turns (and may look at you)
-      head.position.y = 0.22;
-      neck.add(head);
-      var skullGeo = new THREE.ExtrudeGeometry(roundedRect(0.46, 0.3, 0.13), {depth: 0.22, bevelEnabled: true,
-        bevelThickness: 0.1, bevelSize: 0.075, bevelSegments: 5, curveSegments: 8});
-      skullGeo.center();
-      var skull = new THREE.Mesh(skullGeo, pho(C.cream, 50));
-      head.add(skull);
-      var FRONT = 0.21;
-      var screenGeo = new THREE.ExtrudeGeometry(roundedRect(0.42, 0.27, 0.11), {depth: 0.012, bevelEnabled: true,
-        bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 2, curveSegments: 8});
-      screenGeo.center();
-      var screen = new THREE.Mesh(screenGeo, pho(C.screen, 90));
-      screen.position.set(0, -0.005, FRONT + 0.006);
-      head.add(screen);
-      var disc = new THREE.CircleGeometry(1, 28);
-      var faceZ = FRONT + 0.028;   // just in front of the screen (its front is at FRONT + 0.022)
-      var eyes = [], happy = [];
-      var arcGeo = new THREE.TorusGeometry(0.042, 0.012, 6, 14, Math.PI);
-      [-1, 1].forEach(function(side) {
-        var eg = new THREE.Group();
-        eg.position.set(side * 0.095, 0.012, faceZ);
-        var halo = new THREE.Mesh(disc, basic(C.face, {transparent: true, opacity: 0.28, depthWrite: false}));
-        halo.scale.set(0.078, 0.092, 1);
-        eg.add(halo);
-        var white = new THREE.Mesh(disc, basic(C.face));
-        white.scale.set(0.056, 0.068, 1);
-        white.position.z = 0.003;
-        eg.add(white);
-        var shine = new THREE.Mesh(disc, basic(0xE9FFFB, {transparent: true, opacity: 0.8}));
-        shine.scale.set(0.024, 0.018, 1);
-        shine.position.set(-0.018, 0.03, 0.005);
-        eg.add(shine);
-        var pupil = new THREE.Mesh(disc, basic(0x0E3138));
-        pupil.scale.set(0.029, 0.036, 1);
-        pupil.position.set(side * 0.006, -0.008, 0.007);
-        eg.add(pupil);
-        var glint = new THREE.Mesh(disc, basic(0xFFFFFF));
-        glint.scale.setScalar(0.011);
-        glint.position.set(side * 0.006 + 0.01, 0.006, 0.009);
-        eg.add(glint);
-        head.add(eg);
-        eyes.push(eg);
-        var h = new THREE.Mesh(arcGeo, basic(C.face));
-        h.position.set(side * 0.095, -0.005, faceZ + 0.004);
-        h.visible = false;
-        head.add(h);
-        happy.push(h);
-        // Pink blush on the lower corners of the face.
-        var blush = new THREE.Mesh(disc, basic(0xFF8D7B, {transparent: true, opacity: 0.85}));
-        blush.scale.set(0.04, 0.024, 1);
-        blush.position.set(side * 0.165, -0.078, faceZ + 0.002);
-        head.add(blush);
-        // Teal ear pills on both sides.
-        var ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.09, 4, 10), pho(C.teal, 60));
-        ear.position.set(side * 0.315, -0.01, 0);
-        head.add(ear);
-      });
-      var smile = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 6, 14, Math.PI), basic(C.face));
-      smile.rotation.z = Math.PI;
-      smile.position.set(0, -0.07, faceZ + 0.004);
-      head.add(smile);
-      // A soft white shine on the top of the head, like the 2D bot.
-      var gloss = new THREE.Mesh(sphere, basic(0xFFFFFF, {transparent: true, opacity: 0.55, depthWrite: false}));
-      gloss.scale.set(0.09, 0.02, 0.05);
-      gloss.position.set(-0.12, 0.218, 0.1);
-      head.add(gloss);
-      var antenna = new THREE.Group();
-      antenna.position.set(0, 0.24, 0);
-      head.add(antenna);
-      var stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.13, 8), basic(C.plum));
-      stick.position.y = 0.065;
-      antenna.add(stick);
-      var ball = new THREE.Mesh(sphere, pho(C.sun, 80, {emissive: 0x7A5200}));
-      ball.scale.setScalar(0.055);
-      ball.position.y = 0.15;
-      antenna.add(ball);
-      var ballGlow = new THREE.Mesh(sphere, basic(C.sun, {transparent: true, opacity: 0.25, depthWrite: false}));
-      ballGlow.scale.setScalar(0.085);
-      ballGlow.position.y = 0.15;
-      antenna.add(ballGlow);
-      return {root: rootG, ground: ground, body: body, neck: neck, head: head, eyes: eyes, happy: happy, smile: smile, hands: hands,
-        feet: feet, antenna: antenna, shadow: shadow, arrow: arrow, ball: ball, key: keyBow, headYaw: 0};
+      var core = new THREE.Mesh(shadow.geometry, new THREE.MeshBasicMaterial({map: softSpot(0.55, 0.25), transparent: true, depthWrite: false}));
+      core.scale.set(0.34, 1, 0.28);
+      core.position.set(0, 0.014, 0.02);
+      core.renderOrder = 1;
+      ground.add(core);
+      // The facing arrow: a chunky teal arrow with a white edge on the
+      // floor in front of the feet. Where Thinka Bot (or a tree) hides it,
+      // a see-through copy is drawn on top, so it shows from every facing.
+      var pointer = new THREE.Group();
+      function arrowGeo(grow) {
+        var sh = new THREE.Shape(), w = 0.17 + grow, n = 0.065 + grow * 0.6, tip = 0.2 + grow * 1.4, back = -0.1 - grow;
+        sh.moveTo(0, tip);
+        sh.lineTo(w, 0.02);
+        sh.lineTo(n, 0.02);
+        sh.lineTo(n, back);
+        sh.lineTo(-n, back);
+        sh.lineTo(-n, 0.02);
+        sh.lineTo(-w, 0.02);
+        sh.closePath();
+        var g = new THREE.ShapeGeometry(sh);
+        g.rotateX(-Math.PI / 2);
+        g.scale(1, 1, -1);   // ShapeGeometry's +y now points forward (+z)
+        return g;
+      }
+      var edgeGeo = arrowGeo(0.035), fillGeo = arrowGeo(0);
+      var edge = new THREE.Mesh(edgeGeo, new THREE.MeshBasicMaterial({color: 0xFFFFFF, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide}));
+      var fill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({color: C.teal, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide}));
+      edge.position.y = 0.016; fill.position.y = 0.02;
+      edge.renderOrder = 2; fill.renderOrder = 3;
+      // The see-through copy: only where something stands in front of it.
+      var ghost = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({color: 0x2FE0CC, transparent: true, opacity: 0.72,
+        depthWrite: false, depthFunc: THREE.GreaterDepth, side: THREE.DoubleSide}));
+      var ghostEdge = new THREE.Mesh(edgeGeo, new THREE.MeshBasicMaterial({color: 0xFFFFFF, transparent: true, opacity: 0.7,
+        depthWrite: false, depthFunc: THREE.GreaterDepth, side: THREE.DoubleSide}));
+      ghost.position.y = 0.02; ghostEdge.position.y = 0.016;
+      ghostEdge.renderOrder = 8; ghost.renderOrder = 9;
+      [edge, fill, ghostEdge, ghost].forEach(function(m) { m.position.z = ARROW_AHEAD; pointer.add(m); });
+      return {ground: ground, shadow: shadow, core: core, pointer: pointer, arrow: fill, arrowParts: [edge, fill, ghostEdge, ghost]};
     }
 
     // ---------- level state ----------
@@ -884,39 +774,39 @@
       }
     }
 
-    // ---------- level fly-over (Cycle 13) ----------
+    // ---------- level fly-over (Cycle 13, sweep in Cycle 14) ----------
     // On a level's first visit the camera starts close on Thinka Bot,
-    // glides along the route to the flag, then settles on the play view.
-    // Brief (under 4 s), any tap ends it (skipFly), never on a retry (the
-    // page decides when to call it).
-    var fly = {on: false, t: 0, dur: 0, pts: null, len: 0, cum: null, settle: 0, from: null, done: null, skipped: false, plays: 0};
-    var FLY = {hold: 0.55, perCell: 0.24, minTravel: 0.9, maxTravel: 1.9, goalHold: 0.45, back: 0.9};
+    // sweeps up and over the whole board toward the flag, holds on the
+    // flag, then settles on the play view. It only knows where Thinka Bot
+    // and the flag are, never the answer: the look point glides on one
+    // smooth curve through the middle of the board, the camera pulls back
+    // to show every square and swings gently round. Under 4.5 s; any tap
+    // ends it (skipFly); never on a retry (the page decides when to call it).
+    var fly = {on: false, t: 0, dur: 0, A: null, B: null, C: null, settle: 0, from: null, done: null, skipped: false, plays: 0};
+    var FLY = {hold: 0.55, travel: 2.0, goalHold: 0.45, back: 0.9, swing: 26, rise: 14};
     function flyLook(k) {
-      // A point on the route at fraction k of its length.
-      var want = k * fly.len, c = fly.cum, p = fly.pts;
-      for (var i = 1; i < p.length; i++) {
-        if (c[i] >= want || i === p.length - 1) {
-          var seg = c[i] - c[i - 1] || 1, u = clamp01((want - c[i - 1]) / seg);
-          return new THREE.Vector3(lerp(p[i - 1].x, p[i].x, u), lerp(p[i - 1].y, p[i].y, u), lerp(p[i - 1].z, p[i].z, u));
-        }
-      }
-      return p[p.length - 1].clone();
+      // A quadratic curve from Thinka Bot to the flag through the board's middle.
+      var A = fly.A, B = fly.B, Cc = fly.C, u = 1 - k;
+      return new THREE.Vector3(u * u * A.x + 2 * u * k * Cc.x + k * k * B.x, u * u * A.y + 2 * u * k * Cc.y + k * k * B.y,
+          u * u * A.z + 2 * u * k * Cc.z + k * k * B.z);
     }
-    function flyClose(look) {
-      // The close camera: a little lower than the play view, about 4 squares back.
-      var d = Math.min(playView.dist * 0.62, 6);
-      return look.clone().addScaledVector(camDir(CAM.pitch - 4, CAM.yaw), d);
+    function flyClose(look, k) {
+      // Close at both ends, pulled back to the whole board in the middle.
+      var wide = Math.sin(clamp01(k) * Math.PI);
+      var d = lerp(Math.min(playView.dist * 0.62, 6), playView.dist * 0.92, wide);
+      var yaw = CAM.yaw + lerp(-FLY.swing, FLY.swing * 0.4, clamp01(k));
+      return look.clone().addScaledVector(camDir(CAM.pitch - 4 + FLY.rise * wide, yaw), d);
     }
     function flyOver(cells, done) {
       if (!level || !cells || !cells.length) { if (done) done(false); return false; }
-      var pts = cells.map(function(c) { return new THREE.Vector3(wx(c.x), topY(c.h || 0) + 0.45, wz(c.y)); });
-      if (pts.length === 1) pts.push(pts[0].clone());
-      var cum = [0];
-      for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
-      var travel = Math.max(FLY.minTravel, Math.min(FLY.maxTravel, cum[cum.length - 1] * FLY.perCell));
-      fly = {on: true, t: 0, pts: pts, cum: cum, len: cum[cum.length - 1] || 1, travel: travel,
-        dur: FLY.hold + travel + FLY.goalHold + FLY.back, settle: 0, from: null, done: done || null,
-        skipped: false, plays: fly.plays + 1};
+      var a = cells[0], b = cells[cells.length - 1];
+      var A = new THREE.Vector3(wx(a.x), topY(a.h || 0) + 0.45, wz(a.y));
+      var B = new THREE.Vector3(wx(b.x), topY(b.h || 0) + 0.45, wz(b.y));
+      var mid = new THREE.Vector3(0, topY((board && board.userData.maxH) || 0) * 0.5 + 0.3, 0);
+      // Control point so the curve passes through the board's middle halfway.
+      var Cc = mid.clone().multiplyScalar(2).sub(A.clone().add(B).multiplyScalar(0.5));
+      fly = {on: true, t: 0, A: A, B: B, C: Cc, travel: FLY.travel, dur: FLY.hold + FLY.travel + FLY.goalHold + FLY.back,
+        settle: 0, from: null, done: done || null, skipped: false, plays: fly.plays + 1, cells: cells.length};
       stepFly(0);
       return true;
     }
@@ -954,19 +844,20 @@
       fly.t += dt;
       var t = fly.t, a = FLY.hold, b = a + fly.travel, c = b + FLY.goalHold;
       if (t < a) {
-        look = fly.pts[0].clone();
-        pos = flyClose(look);
+        look = flyLook(0);
+        pos = flyClose(look, 0);
       } else if (t < b) {
-        look = flyLook(ease((t - a) / fly.travel));
-        pos = flyClose(look);
+        var kk = ease((t - a) / fly.travel);
+        look = flyLook(kk);
+        pos = flyClose(look, kk);
       } else if (t < c) {
-        look = fly.pts[fly.pts.length - 1].clone();
-        pos = flyClose(look);
+        look = flyLook(1);
+        pos = flyClose(look, 1);
       } else {
         var k = ease(clamp01((t - c) / FLY.back));
-        var end = fly.pts[fly.pts.length - 1];
+        var end = flyLook(1);
         look = end.clone().lerp(playView.target, k);
-        pos = flyClose(end).lerp(playView.pos, k);
+        pos = flyClose(end, 1).lerp(playView.pos, k);
       }
       fly.lastLook = look;
       camera.position.copy(pos);
@@ -976,28 +867,18 @@
 
     // ---------- bot placement ----------
     function placeBot(s) {
+      rig.rest();
       bot.root.position.set(wx(s.x), topY(s.h), wz(s.y));
       bot.root.rotation.set(0, dirAngle(s.dir), 0);
       bot.root.scale.setScalar(BOT_SCALE);
-      bot.body.scale.set(1, 1, 1);
-      bot.body.position.set(0, 0, 0);
-      bot.body.rotation.set(0, 0, 0);
-      bot.head.rotation.set(0, 0, 0);
-      bot.hands[0].rotation.set(0, 0, 0);
-      bot.hands[1].rotation.set(0, 0, 0);
-      setHappy(false);
       bot.root.visible = true;
       bot.ground.visible = true;
-      bot.arrow.visible = true;
-    }
-
-    function setHappy(on) {
-      bot.eyes.forEach(function(e) { e.visible = !on; });
-      bot.happy.forEach(function(e) { e.visible = on; });
+      bot.pointer.visible = true;
     }
 
     function reset() {
       stopAnim();
+      cheer = 0;
       if (!level) return;
       state = {x: level.start[0], y: level.start[1], dir: level.start[2],
         h: root.Maze3DLevels.cellAt(level, level.start[0], level.start[1]).h};
@@ -1033,7 +914,7 @@
     }
 
     function durFor(ev) {
-      var d = {move: 0.46, turn: 0.32, jump: 0.7, bump: 0.62, teeter: 1.0, splash: 1.1, shrug: 0.6,
+      var d = {move: 0.5, turn: 0.4, jump: 0.8, bump: 0.75, teeter: 1.0, splash: 1.1, shrug: 0.7,
         pickup: 0.62, press: 0.95, done: 1.6}[ev.type] || 0.4;
       return d / speed;
     }
@@ -1069,65 +950,61 @@
 
     function applyClip(a) {
       var ev = a.ev, k = clamp01(a.t / a.dur), f = ev.from, to = ev.to;
-      var b = bot;
-      b.body.scale.set(1, 1, 1);
-      b.body.position.set(0, 0, 0);
-      b.body.rotation.set(0, 0, 0);
+      var R = bot.root;
       var fx = wx(f.x), fz = wz(f.y), fy = topY(f.h);
       var fwd = new THREE.Vector3(Math.sin(dirAngle(f.dir)), 0, Math.cos(dirAngle(f.dir)));
+      R.rotation.y = dirAngle(f.dir);
       if (ev.type === 'move') {
         var e = ease(k);
-        var bounce = Math.abs(Math.sin(k * Math.PI * 2));
-        b.root.position.set(lerp(fx, wx(to.x), e), lerp(fy, topY(to.h), e) + bounce * 0.1, lerp(fz, wz(to.y), e));
-        b.body.scale.set(1 + 0.08 * (1 - bounce), 1 - 0.1 * (1 - bounce) + 0.04 * bounce, 1 + 0.08 * (1 - bounce));
-        b.body.rotation.x = 0.1 * Math.sin(k * Math.PI);
-        b.feet[0].position.z = 0.02 + Math.sin(k * Math.PI * 2) * 0.06;
-        b.feet[1].position.z = 0.02 - Math.sin(k * Math.PI * 2) * 0.06;
-        b.hands[0].rotation.x = Math.sin(k * Math.PI * 2) * 0.6;
-        b.hands[1].rotation.x = -Math.sin(k * Math.PI * 2) * 0.6;
+        R.position.set(lerp(fx, wx(to.x), e), lerp(fy, topY(to.h), e), lerp(fz, wz(to.y), e));
+        rig.clip('walk', k);
+        // A little puff at each footfall.
+        [0.02, 0.5].forEach(function(at, i) {
+          if (k >= at && !a.fx['step' + i]) {
+            a.fx['step' + i] = true;
+            emit(R.position.x, R.position.y + 0.03, R.position.z, 3, {colors: [0xFFFFFF, 0xFFF1D0], flat: true, speed: 0.5, gravity: 0.3, life: 0.4, size: 0.8});
+          }
+        });
       } else if (ev.type === 'turn') {
-        var a0 = dirAngle(f.dir), a1 = a0 + angleTo(a0, dirAngle(to.dir));
-        b.root.rotation.y = lerp(a0, a1, ease(k));
-        b.root.position.set(fx, fy + Math.sin(k * Math.PI) * 0.06, fz);
-        b.body.scale.set(1 + Math.sin(k * Math.PI) * 0.05, 1 - Math.sin(k * Math.PI) * 0.05, 1);
+        var a0 = dirAngle(f.dir), d = angleTo(a0, dirAngle(to.dir));
+        // The eyes and head lead; the body turns during its little hop.
+        R.rotation.y = a0 + d * ease(clamp01((k - 0.15) / 0.65));
+        R.position.set(fx, fy, fz);
+        rig.clip('turn', k, {dir: d >= 0 ? 1 : -1});
       } else if (ev.type === 'jump' || ev.type === 'splash') {
         var tx = wx(to.x), tz = wz(to.y), ty = ev.type === 'splash' ? WATER_Y - 0.2 : topY(to.h);
-        if (k < 0.2) {
-          var q = k / 0.2;
-          b.root.position.set(fx, fy, fz);
-          b.body.scale.set(1 + 0.16 * q, 1 - 0.24 * q, 1 + 0.16 * q);
-          b.hands[0].rotation.x = b.hands[1].rotation.x = 0.8 * q;
+        var UP = 0.22, DOWN = 0.8;
+        if (k < UP) {
+          var q = k / UP;
+          R.position.set(fx, fy, fz);
+          rig.clip('jump', q * 0.25);
           if (q > 0.85 && !a.fx.puff) {
             a.fx.puff = true;
             showTrail(fx, fy, fz, ev);
             emit(fx, fy + 0.03, fz, 8, {colors: [0xFFFFFF, 0xFFF1D0], flat: true, speed: 1, gravity: 0.4, life: 0.5, size: 1.2});
           }
-        } else if (k < 0.82 || ev.type === 'splash') {
-          var air = clamp01((k - 0.2) / 0.62);
+        } else if (k < DOWN || ev.type === 'splash') {
+          var air = clamp01((k - UP) / (DOWN - UP));
           var peak = 1.0 + Math.max(0, ty - fy);
-          b.root.position.set(lerp(fx, tx, air), lerp(fy, ty, air) + Math.sin(air * Math.PI) * peak, lerp(fz, tz, air));
-          var st = Math.max(0, 1 - air * 2.2);
-          b.body.scale.set(1 - 0.1 * st, 1 + 0.18 * st, 1 - 0.1 * st);
-          b.body.rotation.x = -0.25 + air * 0.5;
-          b.hands[0].rotation.x = b.hands[1].rotation.x = -2.4 * Math.sin(air * Math.PI);
-          b.hands[0].rotation.z = -0.4 * Math.sin(air * Math.PI);
-          b.hands[1].rotation.z = 0.4 * Math.sin(air * Math.PI);
+          R.position.set(lerp(fx, tx, air), lerp(fy, ty, air) + Math.sin(air * Math.PI) * peak, lerp(fz, tz, air));
+          rig.clip('jump', 0.25 + air * 0.75);
           if (ev.type === 'splash' && air >= 1 && !a.fx.splash) {
             a.fx.splash = true;
             emit(tx, WATER_Y + 0.05, tz, 26, {colors: [0xFFFFFF, C.water, 0xBFF1F5], up: 2.6, speed: 1.4, life: 0.9});
             sfx('bonk');
           }
-          if (ev.type === 'splash' && k > 0.82) {
+          if (ev.type === 'splash' && k > DOWN) {
             // Bobbing in the water, then a friendly "boing" back to the start square.
-            var bob = (k - 0.82) / 0.18;
-            b.root.position.set(tx, ty + Math.sin(bob * Math.PI * 3) * 0.05, tz);
-            if (bob > 0.98) { b.root.position.set(fx, fy, fz); }
+            var bob = (k - DOWN) / (1 - DOWN);
+            rig.rest();
+            rig.clip('splash', bob);
+            R.position.set(tx, ty + Math.sin(bob * Math.PI * 3) * 0.05, tz);
+            if (bob > 0.98) { R.position.set(fx, fy, fz); }
           }
         } else {
-          var land = (k - 0.82) / 0.18;
-          b.root.position.set(tx, ty, tz);
-          var sq = Math.sin(land * Math.PI);
-          b.body.scale.set(1 + 0.2 * sq, 1 - 0.26 * sq, 1 + 0.2 * sq);
+          var land = (k - DOWN) / (1 - DOWN);
+          R.position.set(tx, ty, tz);
+          rig.clip('land', land);
           if (!a.fx.dust) {
             a.fx.dust = true;
             emit(tx, ty + 0.03, tz, 10, {colors: [0xFFFFFF, 0xFFF1D0], flat: true, speed: 1.2, gravity: 0.4, life: 0.55, size: 1.3});
@@ -1135,63 +1012,50 @@
           }
         }
         if (hold.type === ev.type && !hold.held && k >= 0.48) {
+          // Test hook: freeze at exactly the same moment, however fast it runs.
           hold.held = true;
           a.frozen = true;
+          a.t = a.dur * 0.48;
+          rig.rest();
+          applyClip(a);
         }
       } else if (ev.type === 'bump') {
         var out = k < 0.3 ? ease(k / 0.3) : 1 - ease((k - 0.3) / 0.7);
-        b.root.position.set(fx + fwd.x * 0.24 * out, fy, fz + fwd.z * 0.24 * out);
-        if (k >= 0.3) {
-          var wob = (1 - (k - 0.3) / 0.7);
-          b.body.rotation.z = Math.sin((k - 0.3) * 40) * 0.16 * wob;
-          var sq2 = Math.max(0, 1 - (k - 0.3) / 0.25);
-          b.body.scale.set(1 + 0.14 * sq2, 1 - 0.12 * sq2, 1 - 0.18 * sq2);
-          if (!a.fx.boop) {
-            a.fx.boop = true;
-            emit(fx + fwd.x * 0.45, fy + 0.5, fz + fwd.z * 0.45, 7, {colors: [C.sun, 0xFFFFFF], up: 1.2, speed: 1, life: 0.6, gravity: 1});
-            sfx('bonk');
-          }
+        R.position.set(fx + fwd.x * 0.24 * out, fy, fz + fwd.z * 0.24 * out);
+        rig.clip('oops', k);
+        if (k >= 0.3 && !a.fx.boop) {
+          a.fx.boop = true;
+          emit(fx + fwd.x * 0.45, fy + 0.8, fz + fwd.z * 0.45, 7, {colors: [C.sun, 0xFFFFFF], up: 1.2, speed: 1, life: 0.6, gravity: 1});
+          sfx('bonk');
         }
-        b.eyes.forEach(function(e) { e.scale.y = k > 0.3 && k < 0.8 ? 0.2 : 1; });
       } else if (ev.type === 'teeter') {
         var lean = k < 0.25 ? ease(k / 0.25) : (k < 0.75 ? 1 : 1 - ease((k - 0.75) / 0.25));
-        b.root.position.set(fx + fwd.x * 0.2 * lean, fy, fz + fwd.z * 0.2 * lean);
-        b.body.rotation.x = 0.32 * lean + Math.sin(k * 30) * 0.06 * lean;
-        b.hands[0].rotation.x = -1.6 - Math.sin(k * 26) * 0.9 * lean;
-        b.hands[1].rotation.x = -1.6 + Math.sin(k * 26) * 0.9 * lean;
-        b.head.rotation.x = 0.25 * lean;
+        R.position.set(fx + fwd.x * 0.2 * lean, fy, fz + fwd.z * 0.2 * lean);
+        rig.clip('teeter', k);
       } else if (ev.type === 'shrug') {
-        var s = Math.sin(k * Math.PI);
-        b.root.position.set(fx, fy, fz);
-        b.hands[0].rotation.z = -1.2 * s;
-        b.hands[1].rotation.z = 1.2 * s;
-        b.head.rotation.z = 0.2 * s;
+        R.position.set(fx, fy, fz);
+        rig.clip('shrug', k);
       } else if (ev.type === 'pickup') {
-        b.root.position.set(fx, fy, fz);
-        var dip = Math.sin(clamp01(k / 0.4) * Math.PI);
-        b.body.scale.set(1 + 0.1 * dip, 1 - 0.14 * dip, 1 + 0.1 * dip);
-        b.hands[0].rotation.x = b.hands[1].rotation.x = -1.2 * Math.sin(k * Math.PI);
+        R.position.set(fx, fy, fz);
+        rig.clip('pickup', k);
         var g = starAt(ev.star);
         if (g) {
           var fl = clamp01((k - 0.25) / 0.6);
           g.userData.fly = fl;
-          g.userData.star.position.y = 0.32 + fl * 0.5;
+          g.userData.star.position.y = 0.32 + fl * 0.75;
           g.userData.star.scale.setScalar(1 - fl * 0.9);
           if (fl >= 1 && !a.fx.got) {
             a.fx.got = true;
             g.visible = false;
             g.userData.taken = true;
-            emit(fx, fy + 0.8, fz, 16, {colors: [C.sun, 0xFFFFFF, 0xFFE08A], up: 1.6, speed: 1.4, life: 0.8, gravity: 2});
+            emit(fx, fy + 1.1, fz, 16, {colors: [C.sun, 0xFFFFFF, 0xFFE08A], up: 1.6, speed: 1.4, life: 0.8, gravity: 2});
             sfx('star');
           }
         }
       } else if (ev.type === 'press') {
-        b.root.position.set(fx, fy + Math.max(0, Math.sin(clamp01(k / 0.35) * Math.PI)) * 0.18, fz);
+        R.position.set(fx, fy + Math.max(0, Math.sin(clamp01((k - 0.1) / 0.25) * Math.PI)) * 0.2, fz);
+        rig.clip('press', k);
         if (k > 0.3 && button) button.userData.cap.position.y = 0.09 - 0.05 * clamp01((k - 0.3) / 0.1);
-        if (k > 0.3 && k < 0.5) {
-          var sq3 = Math.sin(clamp01((k - 0.3) / 0.2) * Math.PI);
-          b.body.scale.set(1 + 0.16 * sq3, 1 - 0.2 * sq3, 1 + 0.16 * sq3);
-        }
         if (k > 0.35 && !a.fx.bridge) {
           a.fx.bridge = true;
           (ev.bridge || []).forEach(function(c) {
@@ -1203,42 +1067,39 @@
           sfx('star');
         }
       } else if (ev.type === 'done') {
-        b.root.position.set(fx, fy, fz);
+        R.position.set(fx, fy, fz);
         var hop1 = clamp01(k / 0.35), hop2 = clamp01((k - 0.4) / 0.45);
-        var y = Math.sin(hop1 * Math.PI) * 0.3 + Math.sin(hop2 * Math.PI) * 0.45;
-        b.root.position.y = fy + y;
+        R.position.y = fy + Math.sin(hop1 * Math.PI) * 0.3 + Math.sin(hop2 * Math.PI) * 0.45;
         // One happy spin that ends facing you.
         var a0d = dirAngle(f.dir);
-        b.root.rotation.y = a0d + ease(hop2) * (angleTo(a0d, 0) + Math.PI * 2);
-        b.hands[0].rotation.x = b.hands[1].rotation.x = -2.6 * Math.min(1, k * 3);
-        b.hands[0].rotation.z = -0.5; b.hands[1].rotation.z = 0.5;
-        setHappy(true);
+        R.rotation.y = a0d + ease(hop2) * (angleTo(a0d, 0) + Math.PI * 2);
+        var landing = Math.max(bump01(k, 0.35, 0.08), bump01(k, 0.85, 0.08));
+        rig.clip('celebrate', k, {hop: Math.max(Math.sin(hop1 * Math.PI), Math.sin(hop2 * Math.PI)), land: landing});
         if (!a.fx.confetti) {
           a.fx.confetti = true;
-          emit(fx, fy + 0.9, fz, 70, {up: 3.4, speed: 1.6, life: 1.8, gravity: 4});
+          emit(fx, fy + 1.1, fz, 70, {up: 3.4, speed: 1.6, life: 1.8, gravity: 4});
           if (flag) emit(flag.position.x + 0.24, flag.position.y + 0.8, flag.position.z - 0.2, 24, {colors: [C.sun, 0xFFFFFF], up: 2, speed: 1, life: 1.2, gravity: 2});
-        }
-        if (k > 0.9) {
-          b.body.scale.set(1, 1, 1);
         }
       }
     }
+    /** 1 at `at`, falling to 0 within `w` either side. */
+    function bump01(k, at, w) { return Math.max(0, 1 - Math.abs(k - at) / w); }
 
     function finishClip(a) {
       var ev = a.ev, to = ev.to;
-      bot.feet[0].position.z = bot.feet[1].position.z = 0.02;
-      bot.hands.forEach(function(h) { h.rotation.set(0, 0, 0); });
-      bot.head.rotation.set(0, 0, 0);
-      bot.eyes.forEach(function(e) { e.scale.y = 1; });
-      bot.body.scale.set(1, 1, 1);
-      bot.body.rotation.set(0, 0, 0);
+      rig.rest();
       if (ev.type === 'splash' || ev.type === 'bump' || ev.type === 'teeter' || ev.type === 'shrug') {
         state = {x: ev.from.x, y: ev.from.y, h: ev.from.h, dir: ev.from.dir};
       } else if (to) {
         state = {x: to.x, y: to.y, h: to.h, dir: to.dir};
       }
       if (ev.type !== 'done') placeBot(state);
-      else { bot.root.rotation.y = 0; bot.root.position.y = topY(state.h); bot.arrow.visible = false; }
+      else {
+        bot.root.rotation.y = 0;
+        bot.root.position.y = topY(state.h);
+        bot.pointer.visible = false;
+        cheer = 2.5;   // keep smiling a while
+      }
     }
 
     /** Ground height under a world point (tile top, or the water). */
@@ -1259,8 +1120,13 @@
       bot.ground.rotation.y = bot.root.rotation.y;
       var s = BOT_SCALE * Math.max(0.45, 1 - above * 0.45);
       bot.ground.scale.set(s, 1, s);
-      bot.shadow.material.opacity = 0.18 * Math.max(0.35, 1 - above * 0.6);
+      var fade = Math.max(0.3, 1 - above * 0.7);
+      bot.shadow.material.opacity = fade;
+      bot.core.material.opacity = Math.max(0, 1 - above * 2.5);
       bot.ground.visible = bot.root.visible;
+      // The arrow sits on the square Thinka Bot stands on (not up in a jump).
+      bot.pointer.position.set(p.x, groundAt(p.x, p.z), p.z);
+      bot.pointer.rotation.y = bot.root.rotation.y;
     }
 
     function starAt(cell) {
@@ -1271,49 +1137,15 @@
       return null;
     }
 
-    // ---------- idle life ----------
-    var idle = {blinkAt: 1.5, blinkT: -1, lookAt: 3, lookT: -1, lookDir: 1, hopAt: 1.2, hopT: 0};
+    // ---------- idle life: breathing, blinks, glances, the odd hop or wave (maze3d/bot.js) ----------
+    var cheer = 0;
     function idleLife(dt, t) {
-      var breathe = 1 + Math.sin(t * 2.3) * 0.022;
-      bot.body.scale.set(1 + (1 - breathe) * 0.6, breathe, 1 + (1 - breathe) * 0.6);
-      // Every few seconds a happy little bounce on the spot.
-      idle.hopAt -= dt;
-      if (idle.hopAt <= 0) {
-        idle.hopT += dt;
-        var hq = idle.hopT / 0.5;
-        var lift = Math.sin(clamp01(hq) * Math.PI);
-        bot.body.position.y = lift * 0.07;
-        var sq = hq < 0.15 ? Math.sin(hq / 0.15 * Math.PI) : (hq > 0.85 && hq < 1.15 ? Math.sin((hq - 0.85) / 0.3 * Math.PI) : 0);
-        bot.body.scale.set(1 + 0.1 * sq, 1 - 0.12 * sq + lift * 0.05, 1 + 0.1 * sq);
-        if (hq >= 1.15) { idle.hopT = 0; idle.hopAt = 2.6 + Math.random() * 2.4; bot.body.position.y = 0; }
+      if (cheer > 0) {
+        cheer -= dt;
+        rig.clip('celebrate', 0.5 + Math.sin(t * 2) * 0.05, {hop: 0});
+        return;
       }
-      bot.hands[0].rotation.z = Math.sin(t * 2.3) * 0.05;
-      bot.hands[1].rotation.z = -Math.sin(t * 2.3) * 0.05;
-      idle.lookAt -= dt;
-      if (idle.lookAt <= 0 && idle.lookT < 0) {
-        idle.lookT = 0;
-        idle.lookDir = Math.random() < 0.5 ? -1 : 1;
-      }
-      if (idle.lookT >= 0) {
-        idle.lookT += dt;
-        var lk = idle.lookT / 1.6;
-        bot.head.rotation.y = Math.sin(clamp01(lk) * Math.PI) * 0.45 * idle.lookDir;
-        if (lk >= 1) { idle.lookT = -1; idle.lookAt = 3 + Math.random() * 3; bot.head.rotation.y = 0; }
-      }
-    }
-    function blink(dt) {
-      idle.blinkAt -= dt;
-      if (idle.blinkAt <= 0 && idle.blinkT < 0) idle.blinkT = 0;
-      if (idle.blinkT >= 0) {
-        idle.blinkT += dt;
-        var s = idle.blinkT < 0.07 ? 1 - idle.blinkT / 0.07 : (idle.blinkT - 0.07) / 0.07;
-        bot.eyes.forEach(function(e) { e.scale.y = Math.max(0.12, Math.min(1, s)); });
-        if (idle.blinkT >= 0.14) {
-          idle.blinkT = -1;
-          idle.blinkAt = 2.2 + Math.random() * 2.6;
-          bot.eyes.forEach(function(e) { e.scale.y = 1; });
-        }
-      }
+      rig.clip('idle', 0, {dt: dt, t: t});
     }
 
     // ---------- ambient world motion ----------
@@ -1341,10 +1173,7 @@
         pos.needsUpdate = true;
         flag.userData.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.05);
       }
-      bot.antenna.rotation.z = Math.sin(t * 3.1) * 0.12;
-      bot.antenna.rotation.x = Math.cos(t * 2.4) * 0.08;
-      bot.ball.material.emissive.setHex(Math.sin(t * 4) > 0 ? 0x8A5E00 : 0x5A3A00);
-      bot.arrow.material.opacity = 0.65 + Math.sin(t * 4) * 0.25;
+      bot.arrow.material.opacity = 0.82 + Math.sin(t * 4) * 0.14;
       bridgeTiles.forEach(function(b) {
         if (!b.userData.up) return;
         b.userData.rise += dt * speed * 1.6;
@@ -1357,29 +1186,35 @@
       });
     }
 
-    // ---------- lively (Cycle 13): bouncy head, wind-up key, a face that finds you ----------
-    // The head may turn part of the way toward the camera, so the face
-    // reads from every facing direction. The body, feet, wind-up key and
-    // the floor arrow still show the real facing direction.
-    var HEAD = {share: 0.72, max: 2.1, moving: 0.5};
-    var live = {neckOff: 0, lastY: null};
+    // ---------- head cheat (Cycle 14: only a slight one) ----------
+    // The head stays with the body so the facing is obvious (the back of
+    // the head has no face, just the vent); it may turn a little toward the
+    // camera so a side view still shows the eyes. Head lag and the antenna
+    // spring live in maze3d/bot.js.
+    var HEAD = {share: 0.2, max: 0.32, moving: 0.08};
     function lively(dt) {
       if (dt <= 0) return;
       var p = bot.root.position;
       var camYaw = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
       var delta = angleTo(bot.root.rotation.y, camYaw);
       var kind = anim ? anim.ev.type : '';
-      var share = kind === 'done' ? 0 : (kind ? HEAD.moving : HEAD.share);
+      // Facing away, the head does not try to look back.
+      var share = kind === 'done' || Math.abs(delta) > 2.2 ? 0 : (kind ? HEAD.moving : HEAD.share);
       var want = Math.max(-HEAD.max, Math.min(HEAD.max, delta * share));
-      bot.headYaw += (want - bot.headYaw) * Math.min(1, dt * 7);
-      bot.neck.rotation.y = bot.headYaw;
-      // The head lags a moment behind hops and landings (a soft jiggle).
-      var vy = live.lastY == null ? 0 : (p.y - live.lastY) / dt;
-      live.lastY = p.y;
-      var target = -Math.max(-0.05, Math.min(0.05, vy * 0.025));
-      live.neckOff += (target - live.neckOff) * Math.min(1, dt * 14);
-      bot.neck.position.y = 0.38 + live.neckOff;
-      bot.key.rotation.z += dt * 2.2;
+      bot.headYaw += (want - bot.headYaw) * Math.min(1, dt * 6);
+      rig.p.head.y += bot.headYaw;
+    }
+
+    // ---------- close-up camera (test hook: compare with the reference turnaround) ----------
+    var portrait = null;
+    var freeze = null;   // test hook: hold one clip pose {name, k}
+    function aimPortrait() {
+      var p = bot.root.position, yaw = bot.root.rotation.y + portrait.yaw;
+      var centre = new THREE.Vector3(p.x, p.y + rig.height * BOT_SCALE * 0.49, p.z);
+      var d = rig.height * BOT_SCALE * (portrait.dist || 2.9);
+      camera.position.set(centre.x + Math.sin(yaw) * d, centre.y + d * 0.07, centre.z + Math.cos(yaw) * d);
+      camera.lookAt(centre);
+      camera.updateMatrixWorld();
     }
 
     // ---------- loop ----------
@@ -1390,6 +1225,7 @@
       var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
       last = now;
       elapsed += dt;
+      rig.rest();
       if (anim) {
         if (!anim.frozen) anim.t += dt;
         applyClip(anim);
@@ -1397,23 +1233,25 @@
           var done = anim;
           finishClip(done);
           nextClip();
+          if (anim) applyClip(anim); else idleLife(0, elapsed);
         }
-        blinkIfIdle(dt, false);
+      } else if (freeze) {
+        rig.clip(freeze.name, freeze.k, {dir: 1, hop: freeze.hop || 0, dt: 0, t: elapsed});
       } else {
         idleLife(dt, elapsed);
-        blinkIfIdle(dt, true);
       }
       ambient(dt, elapsed);
       stepFly(dt);
       lively(dt);
+      rig.update(dt, elapsed);
       stepParticles(dt);
       stepTrail(dt);
       trackGround();
+      if (portrait) aimPortrait();
       renderer.render(scene, camera);
       frames++;
       raf = root.requestAnimationFrame(frame);
     }
-    function blinkIfIdle(dt, isIdle) { if (isIdle) blink(dt); }
 
     function start() {
       if (running) return;
@@ -1464,7 +1302,17 @@
       skipFly: skipFly,
       flyState: function() {
         return {on: fly.on, t: Math.round(fly.t * 100) / 100, dur: Math.round((fly.dur || 0) * 100) / 100,
-          settling: !!fly.settle, skipped: fly.skipped, plays: fly.plays};
+          settling: !!fly.settle, skipped: fly.skipped, plays: fly.plays, path: fly.A ? 'sweep' : '', cells: fly.cells || 0};
+      },
+      /** Test hook: n points of the fly-over's look path, in board squares {x, y}. */
+      flyPath: function(n) {
+        if (!fly.A) return [];
+        var out = [];
+        for (var i = 0; i <= n; i++) {
+          var v = flyLook(i / n);
+          out.push({x: Math.round((v.x / TILE + (cols - 1) / 2) * 100) / 100, y: Math.round((v.z / TILE + (rows - 1) / 2) * 100) / 100});
+        }
+        return out;
       },
       /** Page rect of a board square's top (for the coach's look ring). */
       cellRect: function(x, y) {
@@ -1504,6 +1352,65 @@
         var toCam = camera.position.clone().sub(hp).normalize();
         return Math.round(n.dot(toCam) * 100) / 100;
       },
+      /** Test hook: the model and its clips. */
+      botInfo: function() {
+        var names = [];
+        rig.root.traverse(function(o) { if (o.isMesh) names.push(o.name); });
+        var M = root.Maze3DBotModel || {};
+        return {tris: rig.stats.tris, buildMs: rig.stats.buildMs, parts: names, clips: rig.clips.slice(),
+          model: {version: M.version, source: M.source, tris: M.tris}, scale: BOT_SCALE, height: Math.round(rig.height * BOT_SCALE * 100) / 100,
+          face: rig.face ? {mode: rig.face.st.mode, draws: rig.face.draws()} : null,
+          materials: [rig.mats.cream.type, rig.mats.coral.type], env: !!envSoft};
+      },
+      /** Test hook: every clip poses the body (how far each moves it from standing, and its face). */
+      clipProbe: function() {
+        var out = {};
+        function flat(o, pre, acc) {
+          for (var k in o) { if (typeof o[k] === 'object') flat(o[k], pre + k + '.', acc); else acc[pre + k] = o[k]; }
+          return acc;
+        }
+        rig.clips.forEach(function(name) {
+          var most = 0, faces = {};
+          [0.15, 0.4, 0.6, 0.9].forEach(function(k) {
+            rig.rest();
+            var base = flat(rig.p, '', {});
+            rig.clip(name, k, {dir: 1, hop: 0.6, land: 0.3, dt: 0.4, t: 3 + k});
+            var now = flat(rig.p, '', {}), moved = 0;
+            for (var key in base) moved += Math.abs(now[key] - base[key]);
+            most = Math.max(most, moved);
+            var f = rig.faceNow();
+            if (f) faces[f] = 1;
+          });
+          out[name] = {moved: Math.round(most * 1000) / 1000, faces: Object.keys(faces)};
+        });
+        rig.rest();
+        return out;
+      },
+      /** Test hook: hold Thinka Bot in one clip's pose at progress k (null: back to idle). */
+      freezePose: function(name, k, hop) { freeze = name ? {name: name, k: k || 0, hop: hop || 0} : null; return !!freeze; },
+      /** Test hook: a close camera on Thinka Bot from 'front', 'side' or 'back' (null: back to play). */
+      portrait: function(view) {
+        // Trees and bushes step aside so nothing stands between camera and bot.
+        trees.forEach(function(g) { g.visible = !view; });
+        clouds.forEach(function(g) { g.visible = !view; });
+        if (!view) { portrait = null; camera.position.copy(playView.pos); camera.lookAt(playView.target); return null; }
+        portrait = {yaw: {front: 0, side: Math.PI / 2, back: Math.PI, three: -0.6}[view] || 0, dist: arguments[1] || 2.9};
+        aimPortrait();
+        return view;
+      },
+      /** Test hook: page point in the middle of the facing arrow's head and the colour drawn there. */
+      arrowCheck: function() {
+        bot.pointer.updateMatrixWorld(true);
+        var w = new THREE.Vector3(0, 0.02, ARROW_AHEAD + 0.06).applyMatrix4(bot.pointer.matrixWorld);
+        var v = w.clone().project(camera), r = canvas.getBoundingClientRect();
+        renderer.render(scene, camera);
+        var gl = renderer.getContext(), px = new Uint8Array(4);
+        var bx = Math.round((v.x + 1) / 2 * gl.drawingBufferWidth), by = Math.round((v.y + 1) / 2 * gl.drawingBufferHeight);
+        gl.readPixels(bx, by, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        var teal = px[1] > px[0] + 50 && px[2] > px[0] + 30;
+        return {x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height),
+          rgb: [px[0], px[1], px[2]], teal: teal, visible: bot.pointer.visible};
+      },
       /** Test hook: how many different colours a 9×9 grid of the frame shows. */
       sample: function() {
         renderer.render(scene, camera);
@@ -1530,6 +1437,7 @@
           pixelRatio: renderer.getPixelRatio(),
           fly: fly.on, flyPlays: fly.plays, cam: {pitch: CAM.pitch, yaw: CAM.yaw, fov: CAM.fov},
           headYaw: Math.round(bot.headYaw * 100) / 100, bodyYaw: Math.round(bot.root.rotation.y * 100) / 100,
+          pose: {squash: Math.round(rig.p.squash * 1000) / 1000, face: rig.faceNow()},
           webgl: gl ? (gl instanceof (root.WebGL2RenderingContext || function() {}) ? 2 : 1) : 0
         };
       },

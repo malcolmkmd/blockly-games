@@ -76,6 +76,12 @@ test-levels:
 test-quest:
 	node build/quest_check.js $(if $(LEVEL),--level $(LEVEL)) $(if $(THEME),--theme $(THEME))
 
+# The 3D Thinka Bot model for Thinka Quest (appengine/maze3d/bot-model.js,
+# tracked): sculpted, simplified and baked by build/make_quest_bot.js.
+# Run after changing the sculpt; test_cycle14 fails if the file is stale.
+quest-bot:
+	node build/make_quest_bot.js
+
 test: test-levels
 	node build/test_teacher_unlock.js
 	node build/test_offline_first.js
@@ -142,6 +148,7 @@ test: test-levels
 	node build/test_cycle11.js
 	node build/test_cycle12.js
 	node build/test_cycle13.js
+	node build/test_cycle14.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves
@@ -213,4 +220,4 @@ clean-deps:
 	rm -rf build/third-party-downloads
 
 # Prevent non-traditional rules from exiting with no changes.
-.PHONY: deps phaser three games test test-levels test-quest offline
+.PHONY: deps phaser three games test test-levels test-quest quest-bot offline

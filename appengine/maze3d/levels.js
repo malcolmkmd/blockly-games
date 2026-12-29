@@ -4,11 +4,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Thinka Bot's 3D Maze: levels and the rules (no drawing here).
+ * Thinka Quest (the 3D world, formerly "Thinka Bot's 3D Maze"): levels and
+ * the rules (no drawing here).                     @thinka-quest-levels
  *
- * The same file runs in the page (window.Maze3DLevels) and in Node
- * (build/test_cycle9_maze3d.js), so every level is proven winnable by its
- * stored solution through exactly the code the game uses.
+ * The same file runs in the page (window.Maze3DLevels) and in Node. The
+ * level checker (build/quest_check.js, `make test-quest`, also run by
+ * `make test-levels`) finds every level here by itself and proves each one
+ * can be completed through exactly this code: its solver plays act(), the
+ * one rule for what a block does, and the reference solution must win
+ * through simulate(). How to add a level: docs/plans/thinka-quest-levels.md.
+ *
+ * Every level names its theme (a group of levels, e.g. 'garden'), its
+ * mapType ('grid3d': this grid world) and its challenge ('build' from an
+ * empty program, or 'debug': fix the starter). The checker refuses types it
+ * has no check for.
  *
  * Map: one string per row, row 0 is the far side of the board.
  *   '.'  water (a gap: Thinka Bot can Jump over one square of it)
@@ -46,6 +55,7 @@
   var LEVELS = [
     {
       id: 1, title: 'Walk home', concept: 'Sequencing',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'Thinka Bot got lost in the toy garden. Help it walk home to the flag!',
       mission: ['🏁', 'Walk Thinka Bot to the flag'],
       map: ['##.#.',
@@ -63,6 +73,7 @@
     },
     {
       id: 2, title: 'Round the corner', concept: 'Sequencing with turns',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'The path bends. Thinka Bot has to turn to stay on it.',
       mission: ['↻', 'Turn the corner to the flag'],
       map: ['#.000',
@@ -80,6 +91,7 @@
     },
     {
       id: 3, title: 'Hop the gap', concept: 'New action: Jump',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'Splash! A little stream crosses the path. Thinka Bot can jump!',
       mission: ['⤴', 'Jump over the water'],
       map: ['#.##.',
@@ -98,6 +110,7 @@
     },
     {
       id: 4, title: 'Rock and steps', concept: 'Sequencing: jump and climb',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'A big rock blocks the path, and the flag is up some steps.',
       mission: ['🪨', 'Hop the rock, climb the steps'],
       map: ['#..2#',
@@ -116,6 +129,7 @@
     },
     {
       id: 5, title: 'Star snacks', concept: 'New action: Pick up',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'Thinka Bot loves star snacks! Pick up both stars on the way home.',
       mission: ['⭐', 'Pick up both stars'],
       map: ['000.#',
@@ -135,6 +149,7 @@
     },
     {
       id: 6, title: 'Pond loop', concept: 'Loops: repeat a pattern',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'Four stars sit around the pond. The same moves happen again and again.',
       mission: ['🔁', 'Get 4 stars with a loop'],
       map: ['#.#.#',
@@ -156,6 +171,7 @@
     },
     {
       id: 7, title: 'Stair tower', concept: 'Loops: zigzag pattern',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'The flag is on top of the stair tower. Spot the moves that repeat!',
       mission: ['🗼', 'Climb the stairs with a loop'],
       map: ['#.#.#',
@@ -175,6 +191,7 @@
     },
     {
       id: 8, title: 'Fix the path', concept: 'Debugging',
+      theme: 'garden', mapType: 'grid3d', challenge: 'debug',
       story: 'Thinka Bot wrote a plan, but it has a bug! Run it, watch, and fix it.',
       mission: ['🐞', 'Find the bug and fix it'],
       map: ['#2.11',
@@ -194,6 +211,7 @@
     },
     {
       id: 9, title: 'Bridge home', concept: 'New action: Press button + loops',
+      theme: 'garden', mapType: 'grid3d', challenge: 'build',
       story: 'Thinka Bot can see home! Press the button to lift the bridge.',
       mission: ['🌉', 'Press the button, cross home'],
       map: ['#.##.#',
@@ -250,102 +268,135 @@
     return {kind: 'path', h: h, rock: hasAt(lv.rocks, x, y)};
   }
 
-  var MAX_STEPS = 240;
-  var MAX_REPEAT = 12;
+  /**
+   * The child's limits, shared by the page (game.js) and the level checker
+   * (build/quest_check.js): the most blocks in a program, the numbers a
+   * Repeat block can show (− / + buttons), and a safety cap on steps.
+   */
+  var LIMITS = {maxBlocks: 24, repeatMin: 2, repeatMax: 9, repeatDefault: 3, maxSteps: 240, maxRepeat: 12};
+  var MAX_STEPS = LIMITS.maxSteps;
+  var MAX_REPEAT = LIMITS.maxRepeat;
+
+  /** Thinka Bot and the world at the start of a level. */
+  function startState(lv) {
+    var st = {x: lv.start[0], y: lv.start[1], dir: lv.start[2], h: 0, bridgeUp: false, stars: {}};
+    (lv.stars || []).forEach(function(s) { st.stars[cellKey(s[0], s[1])] = true; });
+    st.h = cellAt(lv, st, st.x, st.y).h;
+    return st;
+  }
+
+  /**
+   * THE rule for one action block (forward, left, right, jump, pickup,
+   * press): the only place the game decides what a block does. Pure: it
+   * never changes `st`. Returns {ok: true, st: next, ev} or
+   * {ok: false, reason, tip, ev} (ev is the event the 3D view animates).
+   * Thinka Bot's world state: {x, y, h, dir, bridgeUp, stars: {"x,y": true}}.
+   */
+  function act(lv, st, type, b) {
+    var from = {x: st.x, y: st.y, h: st.h, dir: st.dir};
+    var nx, ny, c;
+    function no(reason, tip, ev) { ev.block = b; return {ok: false, reason: reason, tip: tip, ev: ev}; }
+    function go(patch, ev) {
+      var next = {x: st.x, y: st.y, h: st.h, dir: st.dir, bridgeUp: st.bridgeUp, stars: st.stars};
+      for (var k in patch) next[k] = patch[k];
+      ev.block = b; ev.from = from; ev.to = {x: next.x, y: next.y, h: next.h, dir: next.dir};
+      return {ok: true, st: next, ev: ev};
+    }
+    if (type === 'forward') {
+      nx = st.x + DX[st.dir]; ny = st.y + DY[st.dir];
+      c = cellAt(lv, st, nx, ny);
+      if (c.kind === 'water') {
+        return no('Oops! Water ahead. Thinka Bot stopped at the edge.', 'Use Jump to hop over one square of water.',
+            {type: 'teeter', from: from, to: from});
+      }
+      if (c.kind === 'tree') {
+        return no('A bush is in the way.', 'Turn first, then move along the path.',
+            {type: 'bump', from: from, to: from, toward: [nx, ny]});
+      }
+      if (c.rock) {
+        return no('A rock is in the way.', 'Jump over the rock.', {type: 'bump', from: from, to: from, toward: [nx, ny]});
+      }
+      if (Math.abs(c.h - st.h) > 1) {
+        return no('That step is too big to walk.', 'Find the small steps, or jump up.',
+            {type: 'bump', from: from, to: from, toward: [nx, ny]});
+      }
+      return go({x: nx, y: ny, h: c.h}, {type: 'move'});
+    }
+    if (type === 'left' || type === 'right') {
+      return go({dir: (st.dir + (type === 'left' ? 3 : 1)) % 4}, {type: 'turn', side: type});
+    }
+    if (type === 'jump') {
+      var mx = st.x + DX[st.dir], my = st.y + DY[st.dir];
+      var mid = cellAt(lv, st, mx, my);
+      if (mid.kind === 'tree' || (mid.kind === 'path' && mid.h > st.h + 2)) {
+        return no('That is too tall to jump over.', 'Jump over water or a rock.',
+            {type: 'bump', from: from, to: from, toward: [mx, my]});
+      }
+      nx = st.x + 2 * DX[st.dir]; ny = st.y + 2 * DY[st.dir];
+      c = cellAt(lv, st, nx, ny);
+      if (c.kind === 'water') {
+        return no('That jump lands in the water. Splash!', 'Jump when only one square of water is in front.',
+            {type: 'splash', from: from, to: {x: nx, y: ny, h: -0.6, dir: st.dir}});
+      }
+      if (c.kind === 'tree' || c.rock || Math.abs(c.h - st.h) > 1) {
+        return no('Thinka Bot cannot land there.', 'Jump onto a free path square at about the same height.',
+            {type: 'bump', from: from, to: from, toward: [mx, my]});
+      }
+      return go({x: nx, y: ny, h: c.h}, {type: 'jump', over: [mx, my]});
+    }
+    if (type === 'pickup') {
+      var k = cellKey(st.x, st.y);
+      if (!st.stars[k]) return no('There is no star here.', 'Stand on a star, then Pick up.', {type: 'shrug', from: from, to: from});
+      var left = {};
+      for (var s in st.stars) if (s !== k) left[s] = true;
+      return go({stars: left}, {type: 'pickup', star: [st.x, st.y]});
+    }
+    if (type === 'press') {
+      if (!lv.switchAt || lv.switchAt[0] !== st.x || lv.switchAt[1] !== st.y) {
+        return no('There is no button here.', 'Stand on the round button, then press it.', {type: 'shrug', from: from, to: from});
+      }
+      return go({bridgeUp: true}, {type: 'press', bridge: st.bridgeUp ? [] : clone(lv.bridge || [])});
+    }
+    return no('Thinka Bot does not know that block.', '', {type: 'shrug', from: from, to: from});
+  }
+
+  /** Is this the end of the level: on the flag with every star picked up? */
+  function isWin(lv, st) {
+    return st.x === lv.goal[0] && st.y === lv.goal[1] && Object.keys(st.stars).length === 0;
+  }
+
+  /** The count a Repeat block really runs (the page shows 2–9). */
+  function repeatTimes(b) {
+    return Math.max(1, Math.min(MAX_REPEAT, Math.round(Number(b.count) || 1)));
+  }
 
   /**
    * Run a program through a level. Returns
    *   {pass, reason, tip, events, blocks, failBlock, end, starsLeft}
    * events: [{type, block, from, to, ...}] in the order they happen, for the
    * 3D view to animate. type: move | turn | jump | pickup | press | bump |
-   * teeter | splash (a jump into water) | done.
+   * teeter | splash (a jump into water) | shrug | done.
    */
   function simulate(lv, program) {
-    var world = {bridgeUp: false, stars: {}};
-    (lv.stars || []).forEach(function(s) { world.stars[cellKey(s[0], s[1])] = true; });
-    var bot = {x: lv.start[0], y: lv.start[1], dir: lv.start[2]};
-    bot.h = cellAt(lv, world, bot.x, bot.y).h;
+    var st = startState(lv);
     var events = [];
     var fail = null;
     var steps = 0;
 
-    function snap() { return {x: bot.x, y: bot.y, h: bot.h, dir: bot.dir}; }
-    function stop(reason, tip, block, extra) {
-      fail = {reason: reason, tip: tip, block: block};
-      if (extra) events.push(extra);
-    }
+    function snap() { return {x: st.x, y: st.y, h: st.h, dir: st.dir}; }
 
     function step(b) {
       if (fail) return;
-      if (++steps > MAX_STEPS) { stop('That is a lot of steps! Try a smaller plan.', '', b); return; }
-      var from = snap();
-      var nx, ny, c;
-      if (b.type === 'forward') {
-        nx = bot.x + DX[bot.dir]; ny = bot.y + DY[bot.dir];
-        c = cellAt(lv, world, nx, ny);
-        if (c.kind === 'water') {
-          return stop('Oops! Water ahead. Thinka Bot stopped at the edge.', 'Use Jump to hop over one square of water.', b,
-              {type: 'teeter', block: b, from: from, to: from});
-        }
-        if (c.kind === 'tree') {
-          return stop('A bush is in the way.', 'Turn first, then move along the path.', b,
-              {type: 'bump', block: b, from: from, to: from, toward: [nx, ny]});
-        }
-        if (c.rock) {
-          return stop('A rock is in the way.', 'Jump over the rock.', b,
-              {type: 'bump', block: b, from: from, to: from, toward: [nx, ny]});
-        }
-        if (Math.abs(c.h - bot.h) > 1) {
-          return stop('That step is too big to walk.', 'Find the small steps, or jump up.', b,
-              {type: 'bump', block: b, from: from, to: from, toward: [nx, ny]});
-        }
-        bot.x = nx; bot.y = ny; bot.h = c.h;
-        events.push({type: 'move', block: b, from: from, to: snap()});
-      } else if (b.type === 'left' || b.type === 'right') {
-        bot.dir = (bot.dir + (b.type === 'left' ? 3 : 1)) % 4;
-        events.push({type: 'turn', block: b, from: from, to: snap(), side: b.type});
-      } else if (b.type === 'jump') {
-        var mx = bot.x + DX[bot.dir], my = bot.y + DY[bot.dir];
-        var mid = cellAt(lv, world, mx, my);
-        if (mid.kind === 'tree' || (mid.kind === 'path' && mid.h > bot.h + 2)) {
-          return stop('That is too tall to jump over.', 'Jump over water or a rock.', b,
-              {type: 'bump', block: b, from: from, to: from, toward: [mx, my]});
-        }
-        nx = bot.x + 2 * DX[bot.dir]; ny = bot.y + 2 * DY[bot.dir];
-        c = cellAt(lv, world, nx, ny);
-        if (c.kind === 'water') {
-          return stop('That jump lands in the water. Splash!', 'Jump when only one square of water is in front.', b,
-              {type: 'splash', block: b, from: from, to: {x: nx, y: ny, h: -0.6, dir: bot.dir}});
-        }
-        if (c.kind === 'tree' || c.rock || Math.abs(c.h - bot.h) > 1) {
-          return stop('Thinka Bot cannot land there.', 'Jump onto a free path square at about the same height.', b,
-              {type: 'bump', block: b, from: from, to: from, toward: [mx, my]});
-        }
-        bot.x = nx; bot.y = ny; bot.h = c.h;
-        events.push({type: 'jump', block: b, from: from, to: snap(), over: [mx, my]});
-      } else if (b.type === 'pickup') {
-        var k = cellKey(bot.x, bot.y);
-        if (!world.stars[k]) {
-          return stop('There is no star here.', 'Stand on a star, then Pick up.', b,
-              {type: 'shrug', block: b, from: from, to: from});
-        }
-        delete world.stars[k];
-        events.push({type: 'pickup', block: b, from: from, to: from, star: [bot.x, bot.y]});
-      } else if (b.type === 'press') {
-        if (!lv.switchAt || lv.switchAt[0] !== bot.x || lv.switchAt[1] !== bot.y) {
-          return stop('There is no button here.', 'Stand on the round button, then press it.', b,
-              {type: 'shrug', block: b, from: from, to: from});
-        }
-        if (!world.bridgeUp) {
-          world.bridgeUp = true;
-          events.push({type: 'press', block: b, from: from, to: from, bridge: clone(lv.bridge || [])});
-        } else {
-          events.push({type: 'press', block: b, from: from, to: from, bridge: []});
-        }
-      } else if (b.type === 'repeat') {
-        var n = Math.max(1, Math.min(MAX_REPEAT, Math.round(Number(b.count) || 1)));
+      if (++steps > MAX_STEPS) { fail = {reason: 'That is a lot of steps! Try a smaller plan.', tip: '', block: b}; return; }
+      if (b.type === 'repeat') {
+        var n = repeatTimes(b);
         for (var i = 0; i < n && !fail; i++) runList(b.body || []);
+        return;
       }
+      var r = act(lv, st, b.type, b);
+      events.push(r.ev);
+      if (!r.ok) { fail = {reason: r.reason, tip: r.tip, block: b}; return; }
+      st = r.st;
     }
 
     function runList(list) {
@@ -356,13 +407,13 @@
     var blocks = countBlocks(list);
     if (!blocks) {
       return {pass: false, reason: 'Add some blocks, then press Run.', tip: '', events: [], blocks: 0,
-        failBlock: null, end: snap(), starsLeft: Object.keys(world.stars).length, empty: true};
+        failBlock: null, end: snap(), starsLeft: Object.keys(st.stars).length, empty: true};
     }
     runList(list);
-    var left = Object.keys(world.stars).length;
-    var atGoal = bot.x === lv.goal[0] && bot.y === lv.goal[1];
+    var left = Object.keys(st.stars).length;
+    var atGoal = st.x === lv.goal[0] && st.y === lv.goal[1];
     var res = {pass: false, reason: '', tip: '', events: events, blocks: blocks, failBlock: null,
-      end: snap(), starsLeft: left, bridgeUp: world.bridgeUp};
+      end: snap(), starsLeft: left, bridgeUp: st.bridgeUp};
     if (fail) {
       res.reason = fail.reason; res.tip = fail.tip; res.failBlock = fail.block;
       return res;
@@ -405,6 +456,11 @@
     clone: clone,
     countBlocks: countBlocks,
     cellAt: function(lv, x, y, bridgeUp) { return cellAt(lv, {bridgeUp: !!bridgeUp}, x, y); },
+    LIMITS: LIMITS,
+    startState: startState,
+    act: act,
+    isWin: isWin,
+    repeatTimes: repeatTimes,
     simulate: simulate,
     describe: describe
   };

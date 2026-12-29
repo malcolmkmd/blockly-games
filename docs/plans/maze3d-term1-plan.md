@@ -3,7 +3,10 @@
 Status: proposal, 29 Dec 2026, plus a first playable slice (Cycle 9). Nothing existing was removed or replaced yet.
 
 > **Decision (29 Dec 2026):** Malcolm previewed 3D Maze Level 3 and approved **replacing the 2D Maze with the 3D Maze everywhere**. The full migration (lesson links, Games page, progress keys, tests) is a **later queued item**. It is not part of Cycle 9, so the 2D Maze still runs today. See §5.1.
-Slice: `appengine/maze3d.html` (Games page → Logic & Puzzles → **3D Maze**; also Teacher Dashboard → Open Games).
+> **Name (Cycle 13):** the 3D world is now called **Thinka Quest** on student screens (page header, Games card). Files and progress keys keep the `maze3d` name.
+> **Levels (Cycle 13):** every Thinka Quest level is proven completable by the level checker (`build/quest_check.js`; `make test-quest`, also run by `make test-levels`). How to add and check a level: `thinka-quest-levels.md`.
+
+Slice: `appengine/maze3d.html` (Games page → Logic & Puzzles → **Thinka Quest**; also Teacher Dashboard → Open Games).
 Read with: `term1-2027-plan.md` (whole school, Grades 1–3 detail) and `gr4-9-term1-plan.md` (Thinka Studio, Grades 4–9).
 
 ---
@@ -12,7 +15,7 @@ Read with: `term1-2027-plan.md` (whole school, Grades 1–3 detail) and `gr4-9-t
 
 Malcolm (29 Dec 2026): *"I think we can teach all of these and other using maze but adding animation better ui will make the game more fun … jump over something … making the world 3D."*
 
-**One toy world that grows every week.** Thinka Bot lives on a floating island garden: path tiles over a pond, steps, rocks, stars, a button that lifts a bridge, and its home. Each coding week adds **one new action** and **one new kind of puzzle** to the same world, so children never start from zero. Every level is proven winnable by a test (`build/test_cycle9_maze3d.js`, also `make test-levels`).
+**One toy world that grows every week.** Thinka Bot lives on a floating island garden: path tiles over a pond, steps, rocks, stars, a button that lifts a bridge, and its home. Each coding week adds **one new action** and **one new kind of puzzle** to the same world, so children never start from zero. Every level is proven winnable by the Thinka Quest level checker (`make test-quest`, also `make test-levels`).
 
 The slice already has 9 levels that walk this path: walk home → turn → jump → steps and rocks → pick up stars → loop round a pond → loop up a stair tower → fix a buggy plan → press a button and cross home.
 

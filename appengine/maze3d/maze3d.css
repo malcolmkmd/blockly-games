@@ -228,3 +228,19 @@ body.m3-page .tb-drop-slot { flex: 0 0 auto; }
 body.m3-page .m3-story.tt-mission-desc { font-size: 16px !important; }
 body.m3-page .tt-pointer-hand, body.m3-page .tt-hint-hand-ico { font-size: 18px; }
 body.m3-page .tt-mech-title { white-space: nowrap; }
+
+/* ---------- Cycle 13: Thinka Quest, direct mode ----------
+   The coach, goal line and "New block!" card sit at the top centre of the
+   game screen. The level name already shows in the level dots, so its chip
+   steps aside; the target pill stays in the top right corner. */
+body.tt-direct .m3-level-chip { display: none; }
+body.tt-direct .m3-hud { justify-content: flex-end; }
+.m3-stage-wrap .tt-stagebar { max-width: calc(100% - 260px); left: calc(50% - 110px); }
+body.m3-flying .m3-stage-wrap { cursor: pointer; }
+/* Big text on the game screen too (nothing children read under 15px). */
+body.m3-page .tt-stagebar > .tt-mech .tt-dg-block,
+body.m3-page .tt-stagebar > .tt-mech .tt-mech-diagram,
+body.m3-page .tt-stagebar > .tt-mech .tt-mech-badge { font-size: 15px; }
+body.m3-page .tt-nudge--stage .tt-nudge-tip { font-size: 16px; }
+/* The coach bubble on the game screen keeps its big words (the 17px rule above was for the old panel strip). */
+body.m3-page .tt-coach--stage .tt-coach-say { font-size: 21px; line-height: 1.2; }

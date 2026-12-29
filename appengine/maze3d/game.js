@@ -4,16 +4,22 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Thinka Bot's 3D Maze: the page controller.
+ * Thinka Quest (the 3D world, formerly "Thinka Bot's 3D Maze"): the page
+ * controller.
  *
  * Blocks use the shared Thinka code blocks (common/thinka-blocks.js: same
  * colours, puzzle-piece shapes, tap / drag / reorder as the other games).
  * The guided flow is the shared one (common/thinka-tutorial.js): Level 1
  * coach, "New block!" cards, run highlights, gentle nudges, three hints,
  * the one-line mission, the "?" card and the win card with the one star rule.
+ * Since Cycle 13 the coach, goal line and "New block!" cards run on the game
+ * screen (direct mode); the left panel holds only blocks, program, controls.
+ * A level's first visit opens with a short camera fly-over from Thinka Bot
+ * along the route to the flag (any tap ends it; never on a retry).
  *
  * URL: ?level=N opens level N. ?fast=1 speeds up the animation (tests).
  * ?gl=0 uses the simple view (as on a laptop without WebGL).
+ * ?fly=0 / ?fly=1 turn the fly-over off / on (?fast=1 turns it off).
  * Progress: localStorage maze3d<N> = '1' (the Games page counts these).
  */
 (function(root) {
@@ -23,12 +29,15 @@
   var T = root.ThinkaTutorial;
   var LEVELS = M.LEVELS;
   var APP = 'maze3d';
-  var MAX_BLOCKS = 24;
+  var LIM = M.LIMITS;   // shared with the level checker (build/quest_check.js)
+  var MAX_BLOCKS = LIM.maxBlocks;
   var QS = String(root.location.search || '');
   var FAST = /[?&]fast=1\b/.test(QS);
   var NO_GL = /[?&]gl=0\b/.test(QS);
+  var FLY_PARAM = (/[?&]fly=([01])\b/.exec(QS) || [])[1];
+  var FLY_KEY = 'thinkaQuestFlown';
 
-  var state = {idx: 0, blocks: [], target: null, running: false, dirty: false, view: null, last: null};
+  var state = {idx: 0, blocks: [], target: null, running: false, dirty: false, view: null, last: null, flownHere: {}};
 
   function $(id) { return document.getElementById(id); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
@@ -101,8 +110,8 @@
       plus.className = 'm3-step';
       plus.textContent = '+';
       plus.setAttribute('aria-label', 'More times');
-      minus.addEventListener('click', function(ev) { ev.stopPropagation(); if (state.running) return; b.count = Math.max(2, b.count - 1); edited(); });
-      plus.addEventListener('click', function(ev) { ev.stopPropagation(); if (state.running) return; b.count = Math.min(9, b.count + 1); edited(); });
+      minus.addEventListener('click', function(ev) { ev.stopPropagation(); if (state.running) return; b.count = Math.max(LIM.repeatMin, b.count - 1); edited(); });
+      plus.addEventListener('click', function(ev) { ev.stopPropagation(); if (state.running) return; b.count = Math.min(LIM.repeatMax, b.count + 1); edited(); });
       row.appendChild(minus);
       row.appendChild(num);
       row.appendChild(plus);
@@ -195,7 +204,7 @@
     }
     var dest = state.target || state.blocks;
     if (kind === 'repeat') {
-      var rep = {type: 'repeat', count: 3, body: []};
+      var rep = {type: 'repeat', count: LIM.repeatDefault, body: []};
       state.blocks.push(rep);       // a Repeat always goes on the main program
       state.target = rep.body;
     } else {
@@ -213,6 +222,58 @@
       b.hidden = lv.palette.indexOf(k) === -1;
       b.classList.toggle('is-new', lv.newBlock === k);
     });
+  }
+
+  // ---------- level fly-over (Cycle 13) ----------
+  // The first time a level opens (this visit), the camera glides from
+  // Thinka Bot along the route to the flag, then settles. Never on a retry.
+  function flown() {
+    try { return JSON.parse(root.sessionStorage.getItem(FLY_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function markFlown(id) {
+    var list = flown();
+    if (list.indexOf(id) === -1) list.push(id);
+    try { root.sessionStorage.setItem(FLY_KEY, JSON.stringify(list)); } catch (e) {}
+    state.flownHere[id] = true;
+  }
+  function flyWanted(lv) {
+    if (FLY_PARAM === '0') return false;
+    if (FLY_PARAM !== '1') {
+      if (FAST) return false;
+      try { if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) {}
+    }
+    if (state.flownHere[lv.id]) return false;
+    return flown().indexOf(lv.id) === -1;
+  }
+  /** Squares from Thinka Bot to the flag along the level's own route. */
+  function routeCells(lv) {
+    var cells = [{x: lv.start[0], y: lv.start[1], h: M.cellAt(lv, lv.start[0], lv.start[1]).h}];
+    var res = M.simulate(lv, clone(lv.solution || []));
+    res.events.forEach(function(ev) {
+      var t = ev.to;
+      if (!t || (ev.type !== 'move' && ev.type !== 'jump')) return;
+      var last = cells[cells.length - 1];
+      if (last.x !== t.x || last.y !== t.y) cells.push({x: t.x, y: t.y, h: t.h});
+    });
+    var end = cells[cells.length - 1];
+    if (end.x !== lv.goal[0] || end.y !== lv.goal[1]) {
+      cells.push({x: lv.goal[0], y: lv.goal[1], h: M.cellAt(lv, lv.goal[0], lv.goal[1]).h});
+    }
+    return cells;
+  }
+  function startFly(lv) {
+    if (!state.view || !state.view.flyOver || !flyWanted(lv)) return false;
+    markFlown(lv.id);
+    var ok = state.view.flyOver(routeCells(lv), function() {
+      document.body.classList.remove('m3-flying');
+      if (T && T.update) T.update();
+    });
+    if (ok) document.body.classList.add('m3-flying');
+    return ok;
+  }
+  /** Any tap or key ends the fly-over. */
+  function skipFly() {
+    if (state.view && state.view.skipFly && state.view.flyState && state.view.flyState().on) state.view.skipFly();
   }
 
   // ---------- level ----------
@@ -239,6 +300,7 @@
     renderLevels();
     renderProgram();
     if (state.view) state.view.setLevel(lv);
+    startFly(lv);
     status('Level ' + lv.id + ': ' + lv.mission[1]);
     try {
       var url = new URL(root.location.href);
@@ -258,6 +320,7 @@
   // ---------- run ----------
   function run() {
     if (state.running) return null;
+    skipFly();
     var lv = level();
     if (T && T.cancelAutoAdvance) T.cancelAutoAdvance();
     if (T && T.clearRunHighlights) T.clearRunHighlights();
@@ -347,34 +410,45 @@
   function mountCoach() {
     if (!T || !T.mount) return;
     function at(i, type) { var b = state.blocks[i]; return !!b && b.type === type; }
+    /** A ring on the flag in the world (not while the camera is still flying). */
+    function flagRing() {
+      var v = state.view;
+      if (!v || !v.cellRect || (v.flyState && v.flyState().on)) return null;
+      var g = level().goal;
+      return v.cellRect(g[0], g[1]);
+    }
     T.mount({
       id: APP,
-      direct: false,   // not redesigned this cycle (Cycle 11)
+      // Direct mode (Cycle 13, the Cycle 11 pattern): the coach, goal line,
+      // "New block!" card and tips sit on the game screen. The panel keeps
+      // the blocks, the program and the controls only.
       panel: '#m3Panel',
+      stage: '#m3StageWrap',
+      panelHide: '#m3Story',
+      panelQuiet: '#m3Status',
       active: function() { return state.idx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return level().id; },
       goalPreview: {icon: 'flag', text: 'Goal: walk to the flag'},
       mechanics: MECHANICS,
       program: '#m3Program',
-      stage: '#m3StageWrap',
       levelNav: '#m3Levels',
       resetButtons: '#m3ResetBtn',
       runButton: '#m3RunBtn',
       steps: [
-        {say: 'The flag is 3 squares away. Tap “Move forward”.', target: chip('forward'),
-          done: function() { return at(0, 'forward'); }},
-        {say: 'One square done! Tap “Move forward” again.', target: chip('forward'),
+        {say: 'The flag is 3 squares away. Tap “Move forward”.', cue: 'Walk to the flag', target: chip('forward'),
+          look: flagRing, done: function() { return at(0, 'forward'); }},
+        {say: 'One square done! Tap “Move forward” again.', cue: 'One more step', target: chip('forward'),
           done: function() { return at(1, 'forward'); }},
-        {say: 'One more square to go. Tap it once more.', target: chip('forward'),
+        {say: 'One more square to go. Tap it once more.', cue: 'And one more', target: chip('forward'),
           done: function() { return at(2, 'forward'); }}
       ],
       detour: function() {
         if (state.blocks.length <= 3) return null;
-        return {say: 'That is one too many. Tap × to take one away.',
+        return {say: 'That is one too many. Tap × to take one away.', cue: 'Oops! One too many',
           target: function() { var r = document.querySelectorAll('#m3Program > .m3-block'); var e = r[r.length - 1]; return e && e.querySelector('.m3-rm'); }};
       },
-      run: {target: '#m3RunBtn', say: 'Now press Run and watch Thinka Bot walk home!'},
+      run: {target: '#m3RunBtn', say: 'Now press Run and watch Thinka Bot walk home!', cue: 'Run it and watch!'},
       next: {say: '🎉 You did it! Thinka Bot is home.'}
     });
   }
@@ -415,8 +489,11 @@
         ]}});
     }
     document.addEventListener('keydown', function(ev) {
+      skipFly();
       if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) run();
     });
+    // A tap anywhere ends the level fly-over (and still does what it taps).
+    document.addEventListener('pointerdown', skipFly, true);
   }
 
   function mountView() {
@@ -496,11 +573,14 @@
     },
     program: function() { return clone(state.blocks); },
     view: function() { return state.view; },
+    skipFly: skipFly,
+    routeCells: function() { return routeCells(level()); },
     state: function() {
       var v = state.view && state.view.debug ? state.view.debug() : {mode: 'none'};
       return {level: level().id, idx: state.idx, running: state.running, blocks: M.countBlocks(state.blocks),
         program: clone(state.blocks), last: state.last ? {pass: state.last.pass, reason: state.last.reason} : null,
-        view: v, done: LEVELS.filter(function(lv) { return done(lv.id); }).length};
+        view: v, done: LEVELS.filter(function(lv) { return done(lv.id); }).length,
+        fly: state.view && state.view.flyState ? state.view.flyState() : {on: false, plays: 0}};
     }
   };
 

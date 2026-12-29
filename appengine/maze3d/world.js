@@ -24,7 +24,7 @@
   var STEP = 0.2;          // world height of one half step
   var BASE = 0.28;         // top of a height-0 tile
   var WATER_Y = 0.06;
-  var BOT_SCALE = 1.32;
+  var BOT_SCALE = 1.45;
 
   var C = {
     path: 0xFFE6A6, pathHi: 0xFFF4D2, pathSide: 0xF2B85F,
@@ -315,6 +315,12 @@
     scene.add(bot.ground);
 
     function buildBot() {
+      // Cycle 13: a softer, chibi Thinka Bot that matches the approved 2D
+      // bot (common/thinka-bot.js): a big cream pillow head with a dark
+      // teal screen face, big glowing eyes with glints, pink blush, teal
+      // ear pills, a sunny antenna, a small coral bean body with a cream
+      // belly, sunny mittens and berry feet. A little wind-up key on its
+      // back shows which way it faces even when the face looks at you.
       var rootG = new THREE.Group();
       // Shadow and direction arrow stay on the ground (a jump really leaves it).
       var ground = new THREE.Group();
@@ -322,23 +328,24 @@
       shadow.scale.set(0.62, 1, 0.62);
       shadow.position.y = 0.012;
       ground.add(shadow);
-      // Direction marker: a soft teal arrow on the floor, in front of the feet.
+      // Direction marker: a big soft teal arrow on the floor, in front of the feet.
       var arrowShape = new THREE.Shape();
-      arrowShape.moveTo(0, 0.13);
-      arrowShape.lineTo(0.13, -0.03);
-      arrowShape.lineTo(0.05, -0.03);
-      arrowShape.lineTo(0.05, -0.1);
-      arrowShape.lineTo(-0.05, -0.1);
-      arrowShape.lineTo(-0.05, -0.03);
-      arrowShape.lineTo(-0.13, -0.03);
+      arrowShape.moveTo(0, 0.15);
+      arrowShape.lineTo(0.15, -0.02);
+      arrowShape.lineTo(0.06, -0.02);
+      arrowShape.lineTo(0.06, -0.11);
+      arrowShape.lineTo(-0.06, -0.11);
+      arrowShape.lineTo(-0.06, -0.02);
+      arrowShape.lineTo(-0.15, -0.02);
       arrowShape.closePath();
       var arrowGeo = new THREE.ShapeGeometry(arrowShape);
       arrowGeo.rotateX(-Math.PI / 2);
-      var arrow = new THREE.Mesh(arrowGeo, basic(C.teal, {transparent: true, opacity: 0.9, depthWrite: false}));
-      arrow.position.set(0, 0.018, 0.43);
-      arrow.rotation.y = Math.PI;
-      // ShapeGeometry points +y; after rotateX it points -z. Turn so it points +z (forward).
-      arrow.rotation.y = 0;
+      // Drawn on top of everything, so it still shows when Thinka Bot faces
+      // away from you and its big head would hide the floor in front of it.
+      var arrow = new THREE.Mesh(arrowGeo, basic(C.teal, {transparent: true, opacity: 0.9, depthWrite: false, depthTest: false}));
+      arrow.renderOrder = 5;
+      arrow.position.set(0, 0.018, 0.46);
+      // ShapeGeometry points +y; after rotateX it points -z. Flip so it points +z (forward).
       arrow.scale.set(1.2, 1, -1.2);
       ground.add(arrow);
 
@@ -348,93 +355,147 @@
       var feet = [];
       [-1, 1].forEach(function(side) {
         var f = new THREE.Mesh(sphere, footMat);
-        f.scale.set(0.085, 0.06, 0.11);
-        f.position.set(side * 0.1, 0.06, 0.02);
+        f.scale.set(0.075, 0.05, 0.095);
+        f.position.set(side * 0.085, 0.05, 0.02);
         body.add(f);
         feet.push(f);
       });
-      var torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.1, 6, 16), pho(C.coral, 60));
-      torso.position.y = 0.3;
-      torso.scale.set(1.08, 1, 0.92);
+      var torso = new THREE.Mesh(sphere, pho(C.coral, 60));
+      torso.scale.set(0.175, 0.17, 0.155);
+      torso.position.y = 0.22;
       body.add(torso);
       var belly = new THREE.Mesh(sphere, pho(C.cream, 30));
-      belly.scale.set(0.09, 0.07, 0.03);
-      belly.position.set(0, 0.29, 0.145);
+      belly.scale.set(0.095, 0.08, 0.04);
+      belly.position.set(0, 0.2, 0.128);
       body.add(belly);
-      var beltL = new THREE.Mesh(sphere, basic(C.teal));
-      beltL.scale.set(0.022, 0.022, 0.01);
-      beltL.position.set(-0.03, 0.29, 0.172);
-      body.add(beltL);
-      var beltR = beltL.clone();
-      beltR.material = basic(C.sun);
-      beltR.position.x = 0.03;
-      body.add(beltR);
+      var btnA = new THREE.Mesh(sphere, basic(C.teal));
+      btnA.scale.set(0.022, 0.022, 0.012);
+      btnA.position.set(-0.035, 0.205, 0.165);
+      body.add(btnA);
+      var btnB = new THREE.Mesh(sphere, basic(C.sun));
+      btnB.scale.set(0.022, 0.022, 0.012);
+      btnB.position.set(0.035, 0.205, 0.165);
+      body.add(btnB);
+      // The wind-up key on its back (turns slowly; it marks the back).
+      var key = new THREE.Group();
+      key.position.set(0, 0.24, -0.16);
+      var keyStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.07, 8), pho(C.sun, 60));
+      keyStem.rotation.x = Math.PI / 2;
+      keyStem.position.z = -0.03;
+      key.add(keyStem);
+      var keyBow = new THREE.Group();
+      keyBow.position.z = -0.07;
+      [-1, 1].forEach(function(side) {
+        var lobe = new THREE.Mesh(sphere, pho(C.sun, 60));
+        lobe.scale.set(0.05, 0.035, 0.015);
+        lobe.position.x = side * 0.045;
+        keyBow.add(lobe);
+      });
+      key.add(keyBow);
+      body.add(key);
       var hands = [];
       [-1, 1].forEach(function(side) {
         var arm = new THREE.Group();
-        arm.position.set(side * 0.19, 0.36, 0);
+        arm.position.set(side * 0.16, 0.27, 0);
+        var sleeve = new THREE.Mesh(sphere, pho(C.coral, 60));
+        sleeve.scale.set(0.04, 0.065, 0.04);
+        sleeve.position.set(side * 0.025, -0.04, 0);
+        sleeve.rotation.z = side * 0.5;
+        arm.add(sleeve);
         var hnd = new THREE.Mesh(sphere, pho(C.sun, 50));
-        hnd.scale.set(0.06, 0.06, 0.06);
-        hnd.position.set(side * 0.03, -0.1, 0.02);
+        hnd.scale.setScalar(0.058);
+        hnd.position.set(side * 0.05, -0.1, 0.01);
         arm.add(hnd);
         body.add(arm);
         hands.push(arm);
       });
-      var head = new THREE.Group();
-      head.position.y = 0.64;
-      body.add(head);
-      var skullGeo = new THREE.ExtrudeGeometry(roundedRect(0.5, 0.38, 0.15), {depth: 0.3, bevelEnabled: true,
-        bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 6});
+      // Head: a big soft pillow (about half of Thinka Bot's height).
+      var neck = new THREE.Group();          // bobs a little behind the body
+      neck.position.y = 0.38;
+      body.add(neck);
+      var head = new THREE.Group();          // turns (and may look at you)
+      head.position.y = 0.22;
+      neck.add(head);
+      var skullGeo = new THREE.ExtrudeGeometry(roundedRect(0.46, 0.3, 0.13), {depth: 0.22, bevelEnabled: true,
+        bevelThickness: 0.1, bevelSize: 0.075, bevelSegments: 5, curveSegments: 8});
       skullGeo.center();
-      var skull = new THREE.Mesh(skullGeo, pho(C.cream, 70));
+      var skull = new THREE.Mesh(skullGeo, pho(C.cream, 50));
       head.add(skull);
-      var screenGeo = new THREE.ExtrudeGeometry(roundedRect(0.42, 0.27, 0.1), {depth: 0.02, bevelEnabled: true,
-        bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 6});
+      var FRONT = 0.21;
+      var screenGeo = new THREE.ExtrudeGeometry(roundedRect(0.42, 0.27, 0.11), {depth: 0.012, bevelEnabled: true,
+        bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 2, curveSegments: 8});
       screenGeo.center();
       var screen = new THREE.Mesh(screenGeo, pho(C.screen, 90));
-      screen.position.set(0, -0.005, 0.205);
+      screen.position.set(0, -0.005, FRONT + 0.006);
       head.add(screen);
-      var faceMat = basic(C.face);
+      var disc = new THREE.CircleGeometry(1, 28);
+      var faceZ = FRONT + 0.028;   // just in front of the screen (its front is at FRONT + 0.022)
       var eyes = [], happy = [];
-      var arcGeo = new THREE.TorusGeometry(0.03, 0.009, 6, 12, Math.PI);
+      var arcGeo = new THREE.TorusGeometry(0.042, 0.012, 6, 14, Math.PI);
       [-1, 1].forEach(function(side) {
-        var e = new THREE.Mesh(sphere, faceMat);
-        e.scale.set(0.036, 0.046, 0.01);
-        e.position.set(side * 0.085, 0.02, 0.228);
-        head.add(e);
-        eyes.push(e);
-        var h = new THREE.Mesh(arcGeo, faceMat);
-        h.position.set(side * 0.085, 0.0, 0.232);
+        var eg = new THREE.Group();
+        eg.position.set(side * 0.095, 0.012, faceZ);
+        var halo = new THREE.Mesh(disc, basic(C.face, {transparent: true, opacity: 0.28, depthWrite: false}));
+        halo.scale.set(0.078, 0.092, 1);
+        eg.add(halo);
+        var white = new THREE.Mesh(disc, basic(C.face));
+        white.scale.set(0.056, 0.068, 1);
+        white.position.z = 0.003;
+        eg.add(white);
+        var shine = new THREE.Mesh(disc, basic(0xE9FFFB, {transparent: true, opacity: 0.8}));
+        shine.scale.set(0.024, 0.018, 1);
+        shine.position.set(-0.018, 0.03, 0.005);
+        eg.add(shine);
+        var pupil = new THREE.Mesh(disc, basic(0x0E3138));
+        pupil.scale.set(0.029, 0.036, 1);
+        pupil.position.set(side * 0.006, -0.008, 0.007);
+        eg.add(pupil);
+        var glint = new THREE.Mesh(disc, basic(0xFFFFFF));
+        glint.scale.setScalar(0.011);
+        glint.position.set(side * 0.006 + 0.01, 0.006, 0.009);
+        eg.add(glint);
+        head.add(eg);
+        eyes.push(eg);
+        var h = new THREE.Mesh(arcGeo, basic(C.face));
+        h.position.set(side * 0.095, -0.005, faceZ + 0.004);
         h.visible = false;
         head.add(h);
         happy.push(h);
-      });
-      var smile = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 12, Math.PI), faceMat);
-      smile.rotation.z = Math.PI;
-      smile.position.set(0, -0.045, 0.232);
-      head.add(smile);
-      [-1, 1].forEach(function(side) {
-        var ch = new THREE.Mesh(sphere, basic(0xFF8D7B));
-        ch.scale.set(0.025, 0.015, 0.01);
-        ch.position.set(side * 0.235, -0.07, 0.205);
-        head.add(ch);
-        var ear = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 16), pho(C.teal, 60));
-        ear.rotation.z = Math.PI / 2;
-        ear.position.set(side * 0.31, 0, 0);
+        // Pink blush on the lower corners of the face.
+        var blush = new THREE.Mesh(disc, basic(0xFF8D7B, {transparent: true, opacity: 0.85}));
+        blush.scale.set(0.04, 0.024, 1);
+        blush.position.set(side * 0.165, -0.078, faceZ + 0.002);
+        head.add(blush);
+        // Teal ear pills on both sides.
+        var ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.09, 4, 10), pho(C.teal, 60));
+        ear.position.set(side * 0.315, -0.01, 0);
         head.add(ear);
       });
+      var smile = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 6, 14, Math.PI), basic(C.face));
+      smile.rotation.z = Math.PI;
+      smile.position.set(0, -0.07, faceZ + 0.004);
+      head.add(smile);
+      // A soft white shine on the top of the head, like the 2D bot.
+      var gloss = new THREE.Mesh(sphere, basic(0xFFFFFF, {transparent: true, opacity: 0.55, depthWrite: false}));
+      gloss.scale.set(0.09, 0.02, 0.05);
+      gloss.position.set(-0.12, 0.218, 0.1);
+      head.add(gloss);
       var antenna = new THREE.Group();
-      antenna.position.set(0, 0.23, 0);
+      antenna.position.set(0, 0.24, 0);
       head.add(antenna);
-      var stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), basic(C.plum));
-      stick.position.y = 0.06;
+      var stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.13, 8), basic(C.plum));
+      stick.position.y = 0.065;
       antenna.add(stick);
       var ball = new THREE.Mesh(sphere, pho(C.sun, 80, {emissive: 0x7A5200}));
-      ball.scale.setScalar(0.04);
-      ball.position.y = 0.13;
+      ball.scale.setScalar(0.055);
+      ball.position.y = 0.15;
       antenna.add(ball);
-      return {root: rootG, ground: ground, body: body, head: head, eyes: eyes, happy: happy, smile: smile, hands: hands,
-        feet: feet, antenna: antenna, shadow: shadow, arrow: arrow, ball: ball};
+      var ballGlow = new THREE.Mesh(sphere, basic(C.sun, {transparent: true, opacity: 0.25, depthWrite: false}));
+      ballGlow.scale.setScalar(0.085);
+      ballGlow.position.y = 0.15;
+      antenna.add(ballGlow);
+      return {root: rootG, ground: ground, body: body, neck: neck, head: head, eyes: eyes, happy: happy, smile: smile, hands: hands,
+        feet: feet, antenna: antenna, shadow: shadow, arrow: arrow, ball: ball, key: keyBow, headYaw: 0};
     }
 
     // ---------- level state ----------
@@ -707,6 +768,7 @@
     }
 
     function buildBoard(lv) {
+      if (fly.on) { fly.done = null; endFly(true); }
       clearBoard();
       level = lv;
       var d = root.Maze3DLevels.describe(lv);
@@ -747,14 +809,27 @@
     }
 
     // ---------- camera: a tilted three-quarter view where "up the screen" stays north ----------
-    var PITCH = 47 * Math.PI / 180;
-    var YAW = 14 * Math.PI / 180;
+    // Cycle 13: compared several angles (screenshots cycle13-camera-*.png).
+    // A lower pitch shows Thinka Bot's face and body from every side while
+    // the grid and the facing arrow stay easy to read. ?cam=pitch,yaw,fov
+    // (degrees) lets a test try other angles.
+    var CAM = {pitch: 38, yaw: 18, fov: 30};
+    (function() {
+      var m = /[?&]cam=([\d.]+),(-?[\d.]+),([\d.]+)/.exec(String(root.location && root.location.search || ''));
+      if (m) CAM = {pitch: Number(m[1]), yaw: Number(m[2]), fov: Number(m[3])};
+    })();
+    var playView = {pos: new THREE.Vector3(0, 8, 8), target: new THREE.Vector3(0, 0.25, 0.15), dist: 10};
+    function camDir(pitchDeg, yawDeg) {
+      var p = pitchDeg * Math.PI / 180, y = yawDeg * Math.PI / 180;
+      return new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+    }
     function fitCamera() {
       var w = host.clientWidth || 800, h = host.clientHeight || 600;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      camera.fov = CAM.fov;
       camera.updateProjectionMatrix();
-      var top = topY(board && board.userData.maxH || 0) + 0.75;
+      var top = topY(board && board.userData.maxH || 0) + 1.0;
       var hx = cols / 2 + 0.15, hz = rows / 2 + 0.15;
       var pts = [];
       [-hx, hx].forEach(function(x) {
@@ -763,22 +838,140 @@
           pts.push(new THREE.Vector3(x, top, z));
         });
       });
-      var target = new THREE.Vector3(0, 0.25, 0.15);
-      var dirV = new THREE.Vector3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH));
-      var lo = 2, hi = 40;
-      for (var it = 0; it < 22; it++) {
-        var mid = (lo + hi) / 2;
-        camera.position.copy(target).addScaledVector(dirV, mid);
+      var target = new THREE.Vector3(0, 0.25, 0.1);
+      var dirV = camDir(CAM.pitch, CAM.yaw);
+      // Room at the top for the goal line and the coach on the game screen.
+      var TOP = 0.7, BOTTOM = -0.94, SIDE = 0.93;
+      function project(d) {
+        camera.position.copy(target).addScaledVector(dirV, d);
         camera.lookAt(target);
         camera.updateMatrixWorld();
-        var fits = pts.every(function(p) {
+        var b = {minX: 9, maxX: -9, minY: 9, maxY: -9};
+        pts.forEach(function(p) {
           var v = p.clone().project(camera);
-          return Math.abs(v.x) <= 0.93 && v.y <= 0.78 && v.y >= -0.93;
+          b.minX = Math.min(b.minX, v.x); b.maxX = Math.max(b.maxX, v.x);
+          b.minY = Math.min(b.minY, v.y); b.maxY = Math.max(b.maxY, v.y);
         });
-        if (fits) hi = mid; else lo = mid;
+        return b;
       }
-      camera.position.copy(target).addScaledVector(dirV, hi);
-      camera.lookAt(target);
+      function fitDistance() {
+        var lo = 2, hi = 40;
+        for (var it = 0; it < 22; it++) {
+          var mid = (lo + hi) / 2, b = project(mid);
+          if (b.minX >= -SIDE && b.maxX <= SIDE && b.maxY <= TOP && b.minY >= BOTTOM) hi = mid; else lo = mid;
+        }
+        return hi;
+      }
+      // Fit, then slide the view so the board sits in the middle of the free
+      // space (no wide empty strip under it), and fit again: the board and
+      // Thinka Bot come out as big as the screen allows.
+      var hi = fitDistance();
+      for (var pass = 0; pass < 3; pass++) {
+        var b = project(hi);
+        var halfH = Math.tan(camera.fov * Math.PI / 360) * hi, halfW = halfH * camera.aspect;
+        var dy = (b.minY + b.maxY) / 2 - (TOP + BOTTOM) / 2, dx = (b.minX + b.maxX) / 2;
+        var up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+        var right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        target.addScaledVector(up, dy * halfH).addScaledVector(right, dx * halfW);
+        hi = fitDistance();
+      }
+      playView.pos.copy(target).addScaledVector(dirV, hi);
+      playView.target.copy(target);
+      playView.dist = hi;
+      if (!fly.on) {
+        camera.position.copy(playView.pos);
+        camera.lookAt(playView.target);
+      }
+    }
+
+    // ---------- level fly-over (Cycle 13) ----------
+    // On a level's first visit the camera starts close on Thinka Bot,
+    // glides along the route to the flag, then settles on the play view.
+    // Brief (under 4 s), any tap ends it (skipFly), never on a retry (the
+    // page decides when to call it).
+    var fly = {on: false, t: 0, dur: 0, pts: null, len: 0, cum: null, settle: 0, from: null, done: null, skipped: false, plays: 0};
+    var FLY = {hold: 0.55, perCell: 0.24, minTravel: 0.9, maxTravel: 1.9, goalHold: 0.45, back: 0.9};
+    function flyLook(k) {
+      // A point on the route at fraction k of its length.
+      var want = k * fly.len, c = fly.cum, p = fly.pts;
+      for (var i = 1; i < p.length; i++) {
+        if (c[i] >= want || i === p.length - 1) {
+          var seg = c[i] - c[i - 1] || 1, u = clamp01((want - c[i - 1]) / seg);
+          return new THREE.Vector3(lerp(p[i - 1].x, p[i].x, u), lerp(p[i - 1].y, p[i].y, u), lerp(p[i - 1].z, p[i].z, u));
+        }
+      }
+      return p[p.length - 1].clone();
+    }
+    function flyClose(look) {
+      // The close camera: a little lower than the play view, about 4 squares back.
+      var d = Math.min(playView.dist * 0.62, 6);
+      return look.clone().addScaledVector(camDir(CAM.pitch - 4, CAM.yaw), d);
+    }
+    function flyOver(cells, done) {
+      if (!level || !cells || !cells.length) { if (done) done(false); return false; }
+      var pts = cells.map(function(c) { return new THREE.Vector3(wx(c.x), topY(c.h || 0) + 0.45, wz(c.y)); });
+      if (pts.length === 1) pts.push(pts[0].clone());
+      var cum = [0];
+      for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+      var travel = Math.max(FLY.minTravel, Math.min(FLY.maxTravel, cum[cum.length - 1] * FLY.perCell));
+      fly = {on: true, t: 0, pts: pts, cum: cum, len: cum[cum.length - 1] || 1, travel: travel,
+        dur: FLY.hold + travel + FLY.goalHold + FLY.back, settle: 0, from: null, done: done || null,
+        skipped: false, plays: fly.plays + 1};
+      stepFly(0);
+      return true;
+    }
+    function endFly(skipped) {
+      if (!fly.on) return;
+      fly.on = false;
+      fly.skipped = !!skipped;
+      camera.position.copy(playView.pos);
+      camera.lookAt(playView.target);
+      var cb = fly.done;
+      fly.done = null;
+      if (cb) { try { cb(!!skipped); } catch (e) { if (root.console) console.error(e); } }
+    }
+    function skipFly() {
+      if (!fly.on || fly.settle) return false;
+      // A quick ease (0.3 s) to the play view, so a tap never jolts the picture.
+      fly.settle = 0.3;
+      fly.settleT = 0;
+      fly.from = {pos: camera.position.clone(), look: fly.lastLook ? fly.lastLook.clone() : playView.target.clone()};
+      return true;
+    }
+    function stepFly(dt) {
+      if (!fly.on) return;
+      var look, pos;
+      if (fly.settle) {
+        fly.settleT += dt;
+        var q = ease(clamp01(fly.settleT / fly.settle));
+        pos = fly.from.pos.clone().lerp(playView.pos, q);
+        look = fly.from.look.clone().lerp(playView.target, q);
+        camera.position.copy(pos);
+        camera.lookAt(look);
+        if (q >= 1) endFly(true);
+        return;
+      }
+      fly.t += dt;
+      var t = fly.t, a = FLY.hold, b = a + fly.travel, c = b + FLY.goalHold;
+      if (t < a) {
+        look = fly.pts[0].clone();
+        pos = flyClose(look);
+      } else if (t < b) {
+        look = flyLook(ease((t - a) / fly.travel));
+        pos = flyClose(look);
+      } else if (t < c) {
+        look = fly.pts[fly.pts.length - 1].clone();
+        pos = flyClose(look);
+      } else {
+        var k = ease(clamp01((t - c) / FLY.back));
+        var end = fly.pts[fly.pts.length - 1];
+        look = end.clone().lerp(playView.target, k);
+        pos = flyClose(end).lerp(playView.pos, k);
+      }
+      fly.lastLook = look;
+      camera.position.copy(pos);
+      camera.lookAt(look);
+      if (t >= fly.dur) endFly(false);
     }
 
     // ---------- bot placement ----------
@@ -884,7 +1077,9 @@
       var fwd = new THREE.Vector3(Math.sin(dirAngle(f.dir)), 0, Math.cos(dirAngle(f.dir)));
       if (ev.type === 'move') {
         var e = ease(k);
-        b.root.position.set(lerp(fx, wx(to.x), e), lerp(fy, topY(to.h), e) + Math.abs(Math.sin(k * Math.PI * 2)) * 0.07, lerp(fz, wz(to.y), e));
+        var bounce = Math.abs(Math.sin(k * Math.PI * 2));
+        b.root.position.set(lerp(fx, wx(to.x), e), lerp(fy, topY(to.h), e) + bounce * 0.1, lerp(fz, wz(to.y), e));
+        b.body.scale.set(1 + 0.08 * (1 - bounce), 1 - 0.1 * (1 - bounce) + 0.04 * bounce, 1 + 0.08 * (1 - bounce));
         b.body.rotation.x = 0.1 * Math.sin(k * Math.PI);
         b.feet[0].position.z = 0.02 + Math.sin(k * Math.PI * 2) * 0.06;
         b.feet[1].position.z = 0.02 - Math.sin(k * Math.PI * 2) * 0.06;
@@ -957,7 +1152,7 @@
             sfx('bonk');
           }
         }
-        b.eyes.forEach(function(e) { e.scale.y = k > 0.3 && k < 0.8 ? 0.012 : 0.046; });
+        b.eyes.forEach(function(e) { e.scale.y = k > 0.3 && k < 0.8 ? 0.2 : 1; });
       } else if (ev.type === 'teeter') {
         var lean = k < 0.25 ? ease(k / 0.25) : (k < 0.75 ? 1 : 1 - ease((k - 0.75) / 0.25));
         b.root.position.set(fx + fwd.x * 0.2 * lean, fy, fz + fwd.z * 0.2 * lean);
@@ -1034,7 +1229,7 @@
       bot.feet[0].position.z = bot.feet[1].position.z = 0.02;
       bot.hands.forEach(function(h) { h.rotation.set(0, 0, 0); });
       bot.head.rotation.set(0, 0, 0);
-      bot.eyes.forEach(function(e) { e.scale.y = 0.046; });
+      bot.eyes.forEach(function(e) { e.scale.y = 1; });
       bot.body.scale.set(1, 1, 1);
       bot.body.rotation.set(0, 0, 0);
       if (ev.type === 'splash' || ev.type === 'bump' || ev.type === 'teeter' || ev.type === 'shrug') {
@@ -1077,10 +1272,21 @@
     }
 
     // ---------- idle life ----------
-    var idle = {blinkAt: 1.5, blinkT: -1, lookAt: 3, lookT: -1, lookDir: 1};
+    var idle = {blinkAt: 1.5, blinkT: -1, lookAt: 3, lookT: -1, lookDir: 1, hopAt: 1.2, hopT: 0};
     function idleLife(dt, t) {
-      var breathe = 1 + Math.sin(t * 2.3) * 0.018;
+      var breathe = 1 + Math.sin(t * 2.3) * 0.022;
       bot.body.scale.set(1 + (1 - breathe) * 0.6, breathe, 1 + (1 - breathe) * 0.6);
+      // Every few seconds a happy little bounce on the spot.
+      idle.hopAt -= dt;
+      if (idle.hopAt <= 0) {
+        idle.hopT += dt;
+        var hq = idle.hopT / 0.5;
+        var lift = Math.sin(clamp01(hq) * Math.PI);
+        bot.body.position.y = lift * 0.07;
+        var sq = hq < 0.15 ? Math.sin(hq / 0.15 * Math.PI) : (hq > 0.85 && hq < 1.15 ? Math.sin((hq - 0.85) / 0.3 * Math.PI) : 0);
+        bot.body.scale.set(1 + 0.1 * sq, 1 - 0.12 * sq + lift * 0.05, 1 + 0.1 * sq);
+        if (hq >= 1.15) { idle.hopT = 0; idle.hopAt = 2.6 + Math.random() * 2.4; bot.body.position.y = 0; }
+      }
       bot.hands[0].rotation.z = Math.sin(t * 2.3) * 0.05;
       bot.hands[1].rotation.z = -Math.sin(t * 2.3) * 0.05;
       idle.lookAt -= dt;
@@ -1101,11 +1307,11 @@
       if (idle.blinkT >= 0) {
         idle.blinkT += dt;
         var s = idle.blinkT < 0.07 ? 1 - idle.blinkT / 0.07 : (idle.blinkT - 0.07) / 0.07;
-        bot.eyes.forEach(function(e) { e.scale.y = 0.046 * Math.max(0.12, Math.min(1, s)); });
+        bot.eyes.forEach(function(e) { e.scale.y = Math.max(0.12, Math.min(1, s)); });
         if (idle.blinkT >= 0.14) {
           idle.blinkT = -1;
           idle.blinkAt = 2.2 + Math.random() * 2.6;
-          bot.eyes.forEach(function(e) { e.scale.y = 0.046; });
+          bot.eyes.forEach(function(e) { e.scale.y = 1; });
         }
       }
     }
@@ -1151,6 +1357,31 @@
       });
     }
 
+    // ---------- lively (Cycle 13): bouncy head, wind-up key, a face that finds you ----------
+    // The head may turn part of the way toward the camera, so the face
+    // reads from every facing direction. The body, feet, wind-up key and
+    // the floor arrow still show the real facing direction.
+    var HEAD = {share: 0.72, max: 2.1, moving: 0.5};
+    var live = {neckOff: 0, lastY: null};
+    function lively(dt) {
+      if (dt <= 0) return;
+      var p = bot.root.position;
+      var camYaw = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
+      var delta = angleTo(bot.root.rotation.y, camYaw);
+      var kind = anim ? anim.ev.type : '';
+      var share = kind === 'done' ? 0 : (kind ? HEAD.moving : HEAD.share);
+      var want = Math.max(-HEAD.max, Math.min(HEAD.max, delta * share));
+      bot.headYaw += (want - bot.headYaw) * Math.min(1, dt * 7);
+      bot.neck.rotation.y = bot.headYaw;
+      // The head lags a moment behind hops and landings (a soft jiggle).
+      var vy = live.lastY == null ? 0 : (p.y - live.lastY) / dt;
+      live.lastY = p.y;
+      var target = -Math.max(-0.05, Math.min(0.05, vy * 0.025));
+      live.neckOff += (target - live.neckOff) * Math.min(1, dt * 14);
+      bot.neck.position.y = 0.38 + live.neckOff;
+      bot.key.rotation.z += dt * 2.2;
+    }
+
     // ---------- loop ----------
     var last = 0, raf = 0, running = false, elapsed = 0;
     function frame(now) {
@@ -1173,6 +1404,8 @@
         blinkIfIdle(dt, true);
       }
       ambient(dt, elapsed);
+      stepFly(dt);
+      lively(dt);
       stepParticles(dt);
       stepTrail(dt);
       trackGround();
@@ -1225,6 +1458,52 @@
         if (anim) anim.frozen = false;
       },
       setFast: function(on) { speed = on ? 4 : 1; },
+      /** Fly the camera from Thinka Bot along cells [{x, y, h}] to the flag, then settle. */
+      flyOver: flyOver,
+      /** A tap ends the fly-over (a quick ease to the play view). */
+      skipFly: skipFly,
+      flyState: function() {
+        return {on: fly.on, t: Math.round(fly.t * 100) / 100, dur: Math.round((fly.dur || 0) * 100) / 100,
+          settling: !!fly.settle, skipped: fly.skipped, plays: fly.plays};
+      },
+      /** Page rect of a board square's top (for the coach's look ring). */
+      cellRect: function(x, y) {
+        if (!level) return null;
+        var c = root.Maze3DLevels.cellAt(level, x, y);
+        var r = canvas.getBoundingClientRect(), minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+        [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]].forEach(function(d) {
+          [0, 0.9].forEach(function(up) {
+            var v = new THREE.Vector3(wx(x) + d[0], topY(c.h || 0) + up, wz(y) + d[1]).project(camera);
+            var px = r.left + (v.x + 1) / 2 * r.width, py = r.top + (1 - v.y) / 2 * r.height;
+            minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+          });
+        });
+        return {left: minX, top: minY, width: maxX - minX, height: maxY - minY};
+      },
+      /** Page rect around Thinka Bot (test hook: the bot is on screen and big enough). */
+      botRect: function() {
+        // The real silhouette: every vertex of Thinka Bot, projected.
+        bot.root.updateMatrixWorld(true);
+        var r = canvas.getBoundingClientRect(), minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, v = new THREE.Vector3();
+        bot.root.traverse(function(o) {
+          if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return;
+          var pos = o.geometry.attributes.position;
+          for (var i = 0; i < pos.count; i += 3) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).project(camera);
+            var px = r.left + (v.x + 1) / 2 * r.width, py = r.top + (1 - v.y) / 2 * r.height;
+            minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+          }
+        });
+        return {left: minX, top: minY, width: maxX - minX, height: maxY - minY};
+      },
+      /** Test hook: is the face toward the camera? cos of the angle between the face normal and the view. */
+      faceToCamera: function() {
+        bot.head.updateMatrixWorld(true);
+        var n = new THREE.Vector3(0, 0, 1).transformDirection(bot.head.matrixWorld);
+        var hp = new THREE.Vector3().setFromMatrixPosition(bot.head.matrixWorld);
+        var toCam = camera.position.clone().sub(hp).normalize();
+        return Math.round(n.dot(toCam) * 100) / 100;
+      },
       /** Test hook: how many different colours a 9×9 grid of the frame shows. */
       sample: function() {
         renderer.render(scene, camera);
@@ -1249,6 +1528,8 @@
           stars: stars.filter(function(s) { return s.visible; }).length,
           bridgeUp: bridgeTiles.some(function(b) { return b.userData.up; }),
           pixelRatio: renderer.getPixelRatio(),
+          fly: fly.on, flyPlays: fly.plays, cam: {pitch: CAM.pitch, yaw: CAM.yaw, fov: CAM.fov},
+          headYaw: Math.round(bot.headYaw * 100) / 100, bodyYaw: Math.round(bot.root.rotation.y * 100) / 100,
           webgl: gl ? (gl instanceof (root.WebGL2RenderingContext || function() {}) ? 2 : 1) : 0
         };
       },

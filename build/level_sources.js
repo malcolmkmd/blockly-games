@@ -815,13 +815,14 @@ const mazeWorlds = {
   },
 };
 
-// Thinka Bot's 3D Maze (Cycle 9): its own rules (heights, jump, pick up,
-// press button), so each level is proven by running its stored solution
-// through the game's own simulator (build/test_cycle9_maze3d.js also checks
-// par against a breadth-first solver).
+// Thinka Quest (the 3D world, Cycle 9; was "Thinka Bot's 3D Maze"): its own
+// rules (heights, jump, pick up, press button). Here each level's stored
+// solution runs through the game's simulator and the no-repeat check runs;
+// the full proof (data checks, an independent solver, debugging starters,
+// the target) is build/quest_check.js, which `make test-levels` also runs.
 const maze3d = {
   id: 'maze3d',
-  label: "Thinka Bot's 3D Maze (appengine/maze3d/levels.js)",
+  label: "Thinka Quest (appengine/maze3d/levels.js)",
   files: ['appengine/maze3d/levels.js'],
   load() {
     const M = require(path.join(ROOT, 'appengine', 'maze3d', 'levels.js'));
@@ -838,7 +839,7 @@ const maze3d = {
     }
     return [{
       id: 'maze3d',
-      label: "Thinka Bot's 3D Maze",
+      label: "Thinka Quest",
       levels: M.LEVELS.map((lv) => {
         const res = M.simulate(lv, M.clone(lv.solution));
         const acts = flat(lv.solution);

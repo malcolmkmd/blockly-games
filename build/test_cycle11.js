@@ -330,6 +330,7 @@ const DIRECT_GAMES = [
   {key: 'drone', name: 'Sky Drone Rescue', page: 'bird.html?level=1', ready: 'window.ThinkaBlocklyBridge && ThinkaTutorial.current', panel: '#drCodePanel', hide: '#drLevelCard, #drCodeHead', stage: '#dronePhaserStage', blockly: true, shot: 'cycle11-skydrone-tutorial.png'},
   {key: 'artbot', name: 'Art Bot', page: 'turtle.html?level=1', ready: 'window.ThinkaBlocklyBridge && ThinkaTutorial.current', panel: '#abCodePanel', hide: '#abMissionBar', stage: '#artBotPhaserStage', blockly: true},
   {key: 'botarena', name: 'Bot Arena Tutor', page: 'pond-tutor.html?level=1', ready: 'window.ThinkaBlocklyBridge && ThinkaTutorial.current', panel: '#baCodePanel', hide: '#baCodeHead', stage: '#botArenaPhaserStage', blockly: true},
+  {key: 'maze3d', name: 'Thinka Quest', page: 'maze3d.html?level=1&gl=0', ready: 'window.ThinkaMaze3D', panel: '#m3Panel', hide: '#m3Story', stage: '#m3StageWrap'},
   {key: 'puzzle', name: 'Puzzle Warm-Up', page: 'puzzle.html', ready: 'window.ThinkaPuzzlePhaser && ThinkaPuzzlePhaser.current && ThinkaTutorial.current', panel: null, stage: '#puzzlePhaserStage'},
 ];
 
@@ -498,7 +499,7 @@ async function laterLevels(cdp, base) {
   }
 }
 
-/** The 3D Maze keeps its panel, minus the story line and the empty-box sentence. */
+/** Thinka Quest's panel: no story line and no empty-box sentence. */
 async function maze3dText(cdp, base) {
   await seed(cdp, base);
   await chrome.go(cdp, base + '/maze3d.html?level=4&gl=0&autoadvance=0');
@@ -517,11 +518,11 @@ async function maze3dText(cdp, base) {
 function directStatic() {
   const js = fs.readFileSync(path.join(ROOT, 'common/thinka-tutorial.js'), 'utf8');
   assert.ok(/this\.direct = this\.opts\.direct !== false/.test(js), 'direct mode is the default for the coach');
-  for (const f of ['maze-phaser.js', 'maze3d/game.js']) {
-    assert.ok(/direct: false/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f + ' keeps its own strip (2D Maze is being replaced; 3D Maze not redesigned)');
-  }
+  assert.ok(/direct: false/.test(fs.readFileSync(path.join(ROOT, 'maze-phaser.js'), 'utf8')), 'the 2D Maze keeps its own strip (it is being replaced)');
+  // Cycle 13: Thinka Quest (the 3D world) runs its tutorial on the game screen too.
+  assert.ok(!/direct: false/.test(fs.readFileSync(path.join(ROOT, 'maze3d/game.js'), 'utf8')), 'Thinka Quest uses direct mode');
   assert.ok(!/TEAL|'Make the beam teal'|beam gold/.test(fs.readFileSync(path.join(ROOT, 'laservault-phaser.js'), 'utf8')), 'Laser Vault uses basic colour words');
-  ok('static: direct mode is the default; 2D and 3D Maze keep their strip; Laser Vault says green/yellow, not teal/gold');
+  ok('static: direct mode is the default (Thinka Quest too); the 2D Maze keeps its strip; Laser Vault says green/yellow, not teal/gold');
 }
 
 async function directChecks(cdp, base) {

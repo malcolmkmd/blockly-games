@@ -63,9 +63,18 @@ common:
 	@echo
 
 # Every maze/path/grid level in the repo is solvable and no two in a row
-# repeat (docs/plans/gr4-9-term1-plan.md §4.12). Also runs test_maze_levels.js.
+# repeat (docs/plans/gr4-9-term1-plan.md §4.12). Also runs test_maze_levels.js
+# and the Thinka Quest level checker (every Quest level proven completable).
 test-levels:
 	node build/test_levels.js
+	node build/quest_check.js
+
+# Thinka Quest level checker on its own (docs/plans/thinka-quest-levels.md):
+#   make test-quest                 every level, plus the checker's self-test
+#   make test-quest LEVEL=3         one level (id, or theme/id like garden/3)
+#   make test-quest THEME=garden    one theme
+test-quest:
+	node build/quest_check.js $(if $(LEVEL),--level $(LEVEL)) $(if $(THEME),--theme $(THEME))
 
 test: test-levels
 	node build/test_teacher_unlock.js
@@ -132,6 +141,7 @@ test: test-levels
 	node build/test_cycle10.js
 	node build/test_cycle11.js
 	node build/test_cycle12.js
+	node build/test_cycle13.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves
@@ -203,4 +213,4 @@ clean-deps:
 	rm -rf build/third-party-downloads
 
 # Prevent non-traditional rules from exiting with no changes.
-.PHONY: deps phaser three games test test-levels offline
+.PHONY: deps phaser three games test test-levels test-quest offline

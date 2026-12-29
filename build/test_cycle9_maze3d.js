@@ -4,15 +4,13 @@
  * slice of a 3D animated maze, beside the existing games.
  *
  * Node checks (no browser):
- *   - every level is completable: its stored solution runs through the same
- *     rules the game uses (appengine/maze3d/levels.js) and reaches the flag
- *     with every star; the solution fits the level's target (par);
- *   - par is honest: a breadth-first solver over plain moves finds the same
- *     shortest program on sequence levels, and a longer one on loop levels
- *     (so a Repeat really helps there);
- *   - 6–10 levels, all different maps; they cover sequencing, jump, pick up,
- *     loops, debugging and press button; blocks unlock week-by-week style
- *     (each palette keeps the last one's blocks);
+ *   - every level is completable: the Thinka Quest level checker
+ *     (build/quest_check.js; Cycle 13) proves each one with an independent
+ *     solver and the stored solution through the game's own rules, checks
+ *     the target (par) and the data, and catches broken levels in its
+ *     self-test;
+ *   - all different maps; they cover sequencing, jump, pick up, loops,
+ *     debugging and press button; a "New block!" level brings a new block;
  *   - the debugging level starts unsolved: a pre-filled program with one
  *     changed block that does not reach the flag;
  *   - each level has a one-line mission and three gentle hints; child copy
@@ -94,77 +92,35 @@ function stripComments(src) {
 
 const M = require(path.join(ROOT, 'maze3d', 'levels.js'));
 const LEVELS = M.LEVELS;
+// The browser part plays every level while there are only a few; with many
+// it plays a sample (first, each new block, each debugging level, last).
+// The Node level checker proves every single level either way.
+const BROWSER_LEVELS = LEVELS.length <= 12 ? LEVELS
+  : LEVELS.filter((lv, i) => i === 0 || lv.newBlock || lv.debug || i === LEVELS.length - 1);
 
 function uses(list, type) {
   return (list || []).some((b) => b.type === type || (b.body && uses(b.body, type)));
-}
-
-/** Breadth-first search over plain moves (no Repeat): the shortest program. */
-function shortestPlain(lv) {
-  const acts = lv.palette.filter((k) => k !== 'repeat');
-  const startStars = (lv.stars || []).map((s) => s.join(','));
-  const start = {x: lv.start[0], y: lv.start[1], dir: lv.start[2], stars: startStars, bridge: false};
-  const key = (s) => [s.x, s.y, s.dir, s.stars.slice().sort().join('|'), s.bridge].join(';');
-  const seen = new Set([key(start)]);
-  let frontier = [start];
-  for (let depth = 1; depth <= 18; depth++) {
-    const next = [];
-    for (const s of frontier) {
-      for (const a of acts) {
-        const lv2 = JSON.parse(JSON.stringify(lv));
-        lv2.start = [s.x, s.y, s.dir];
-        lv2.stars = s.stars.map((t) => t.split(',').map(Number));
-        if (s.bridge) {
-          lv2.map = lv2.map.map((row, y) => row.split('').map((ch, x) =>
-            (lv.bridge || []).some((c) => c[0] === x && c[1] === y) ? '0' : ch).join(''));
-        }
-        const res = M.simulate(lv2, [{type: a}]);
-        if (res.events.some((e) => /bump|teeter|splash|shrug/.test(e.type))) continue;
-        const ev = res.events[0];
-        const n = {x: res.end.x, y: res.end.y, dir: res.end.dir, stars: s.stars.slice(), bridge: s.bridge || !!res.bridgeUp};
-        if (ev && ev.type === 'pickup') n.stars = n.stars.filter((t) => t !== ev.star.join(','));
-        if (n.x === lv.goal[0] && n.y === lv.goal[1] && !n.stars.length) return depth;
-        const k = key(n);
-        if (seen.has(k)) continue;
-        seen.add(k);
-        next.push(n);
-      }
-    }
-    frontier = next;
-  }
-  return Infinity;
 }
 
 // ---------------------------------------------------------------------------
 // Node checks
 
 function levelChecks() {
-  assert.ok(LEVELS.length >= 6 && LEVELS.length <= 10, '6-10 levels, got ' + LEVELS.length);
-  LEVELS.forEach((lv, i) => {
-    assert.strictEqual(lv.id, i + 1, 'level ids run 1..N');
-    const res = M.simulate(lv, M.clone(lv.solution));
-    assert.ok(res.pass, 'level ' + lv.id + ' stored solution wins: ' + res.reason);
-    assert.strictEqual(res.starsLeft, 0);
-    assert.deepStrictEqual([res.end.x, res.end.y], lv.goal, 'level ' + lv.id + ' ends on the flag');
-    assert.ok(res.events.some((e) => e.type === 'done'), 'level ' + lv.id + ' ends with the celebration');
-    assert.ok(M.countBlocks(lv.solution) <= lv.par, 'level ' + lv.id + ' solution fits the target');
-    lv.solution.forEach(function walk(b) {
-      assert.ok(lv.palette.indexOf(b.type) !== -1, 'level ' + lv.id + ' solution only uses its palette (' + b.type + ')');
-      (b.body || []).forEach(walk);
-    });
-    assert.strictEqual(M.simulate(lv, []).pass, false, 'level ' + lv.id + ': an empty program does not win');
-  });
-  ok('all ' + LEVELS.length + ' levels are completable by their stored solutions (same rules as the game)');
-
-  for (const lv of LEVELS) {
-    const plain = shortestPlain(lv);
-    if (uses(lv.solution, 'repeat')) {
-      assert.ok(plain > lv.par, 'level ' + lv.id + ': a loop beats plain moves (' + plain + ' > ' + lv.par + ')');
-    } else {
-      assert.strictEqual(plain, lv.par, 'level ' + lv.id + ': par is the true shortest program');
-    }
-  }
-  ok('par is honest: a solver finds the same shortest program on sequence levels and a longer one without loops');
+  // Completability, the target, the data and the debugging starters are the
+  // Thinka Quest level checker's job (build/quest_check.js, `make
+  // test-quest`, also in `make test-levels`): it finds every level by itself,
+  // runs an independent solver through the game's own rules and checks the
+  // stored solutions. Here it runs once more so this test keeps the coverage.
+  const Q = require('./quest_check.js');
+  const self = Q.selfTest();
+  assert.deepStrictEqual(self.fails, [], 'the level checker catches every deliberately broken level');
+  const rep = Q.checkAll({});
+  assert.deepStrictEqual(rep.issues, [], 'no level data problems');
+  const bad = rep.results.filter((r) => r.errors.length).map((r) => 'level ' + r.id + ': ' + r.errors.join('; '));
+  assert.deepStrictEqual(bad, [], 'every level is proven completable');
+  assert.strictEqual(rep.results.length, LEVELS.length, 'the checker saw every level');
+  ok('all ' + LEVELS.length + ' levels are proven completable by the Thinka Quest level checker (independent solver + stored solutions, same rules as the game; ' +
+      rep.results.filter((r) => r.method === 'search').length + ' by search)');
 
   const maps = LEVELS.map((lv) => lv.map.join('/'));
   assert.strictEqual(new Set(maps).size, maps.length, 'every level has its own map');
@@ -176,17 +132,16 @@ function levelChecks() {
       'jumps over water and over a rock');
   assert.ok(LEVELS.some((lv) => /[1-4]/.test(lv.map.join(''))), 'height: raised tiles and steps');
   assert.ok(LEVELS.filter((lv) => uses(lv.solution, 'repeat')).length >= 2, 'at least two loop levels');
+  // A "New block!" level really brings in a block the level before it (same theme) did not have.
   for (let i = 1; i < LEVELS.length; i++) {
-    const prev = LEVELS[i - 1].palette, cur = LEVELS[i].palette;
-    assert.ok(prev.every((k) => cur.indexOf(k) !== -1), 'level ' + LEVELS[i].id + ' keeps the blocks already unlocked');
-    if (LEVELS[i].newBlock) {
-      assert.ok(prev.indexOf(LEVELS[i].newBlock) === -1 && cur.indexOf(LEVELS[i].newBlock) !== -1,
-          'level ' + LEVELS[i].id + ' unlocks ' + LEVELS[i].newBlock);
+    const lv = LEVELS[i], prev = LEVELS[i - 1];
+    if (lv.newBlock && prev.theme === lv.theme) {
+      assert.ok(prev.palette.indexOf(lv.newBlock) === -1, 'level ' + lv.id + ' unlocks ' + lv.newBlock);
     }
   }
   assert.deepStrictEqual(LEVELS[0].palette, ['forward'], 'level 1 starts with one block');
   assert.ok(/home|lost|friend/i.test(LEVELS[0].story), 'level 1 has a small story hook');
-  ok('levels are varied: own maps, sequencing → jump → pick up → loops → debugging → press button, blocks unlock in order, heights and rocks');
+  ok('levels are varied: own maps, sequencing, jump, pick up, loops, debugging and press button all taught, new blocks really new, heights and rocks');
 
   const bugs = LEVELS.filter((lv) => lv.debug);
   assert.ok(bugs.length >= 1, 'at least one debugging level');
@@ -195,9 +150,6 @@ function levelChecks() {
     const res = M.simulate(lv, M.clone(lv.starter));
     assert.strictEqual(res.pass, false, 'debugging level ' + lv.id + ' starts unsolved');
     assert.ok(res.failBlock, 'the starter stops on a block');
-    assert.strictEqual(lv.starter.length, lv.solution.length);
-    const diff = lv.starter.filter((b, i) => JSON.stringify(b) !== JSON.stringify(lv.solution[i])).length;
-    assert.strictEqual(diff, 1, 'exactly one block is the bug');
   }
   ok('debugging level starts unsolved: a pre-filled program with one changed block that stops before the flag');
 
@@ -389,6 +341,7 @@ async function browserChecks(cdp, base, errors) {
       ttRun: document.querySelectorAll('button.tt-run').length,
       skip: Array.prototype.some.call(document.querySelectorAll('button, a'), function(b){ return /^\\s*skip\\b/i.test(b.textContent) && b.getBoundingClientRect().width > 0; }),
       mission: ThinkaTutorial.missionState(), coach: ThinkaTutorial.state(), help: !!document.getElementById('ttHelpBtn'),
+      stageMission: (function(){ var m = document.querySelector('#m3StageWrap .tt-stagebar .tt-mission .tt-mission-text'); return m ? m.textContent : ''; })(),
       text: document.body.innerText};
   })()`);
   assert.strictEqual(s.view, '3d', '3D view with WebGL');
@@ -398,7 +351,10 @@ async function browserChecks(cdp, base, errors) {
   assert.ok(s.dbg.pixelRatio <= 1.5, 'pixel ratio capped');
   assert.ok(s.palBlock, 'palette chips are the shared Thinka code blocks');
   assert.deepStrictEqual([s.runs, s.ttRun, s.skip], [1, 1, false], 'one Run button, no Skip');
-  assert.ok(s.mission.visible && s.mission.game === 'maze3d' && s.mission.text === LEVELS[0].mission[1], 'mission line');
+  // Direct mode (Cycle 13): the goal line lives on the game screen; on Level 1
+  // the coach bubble stands in for it (one line at a time).
+  assert.strictEqual(s.stageMission, LEVELS[0].mission[1], 'mission line on the game screen');
+  assert.ok(!s.mission.visible || (s.mission.game === 'maze3d' && s.mission.text === LEVELS[0].mission[1]), 'mission line');
   assert.ok(s.coach.active, 'Level 1 coach is on');
   assert.ok(s.help, 'the "?" help button');
   assert.ok(!/facilitator/i.test(s.text), 'no "facilitator" on the student screen');
@@ -414,7 +370,7 @@ async function browserChecks(cdp, base, errors) {
   ok('3D world renders through WebGL (three.js r188, ' + s.coach.step + '/' + s.coach.total + ' coach steps), shared blocks, one Run, mission, hints, "?"; pixel ratio capped');
 
   // 2. Layout on every level: idle with the solution loaded, and with a tip open.
-  for (const lv of LEVELS) {
+  for (const lv of BROWSER_LEVELS) {
     await openLevel(cdp, base, '?level=' + lv.id + '&fast=1&autoadvance=0');
     await chrome.evaluate(cdp, 'ThinkaMaze3D.loadSolution(); 1');
     await chrome.sleep(120);
@@ -435,7 +391,7 @@ async function browserChecks(cdp, base, errors) {
     assert.ok(L.sh <= H && L.panelOver <= 1 && L.clipped.length === 0 && L.runInView,
         'level ' + lv.id + ' fits with a tip open ' + JSON.stringify(L));
   }
-  ok('all ' + LEVELS.length + ' levels fit 1366×768: zero page scroll, panel never overflows, palette whole, Run visible (also with a tip open)');
+  ok('all ' + BROWSER_LEVELS.length + ' levels played here fit 1366×768: zero page scroll, panel never overflows, palette whole, Run visible (also with a tip open)');
 
   // 2b. Big text everywhere children read, and less of it for Grades 1–3.
   const smallSeen = {};
@@ -496,7 +452,7 @@ async function browserChecks(cdp, base, errors) {
 
   // 3. Every level is won in the browser by its stored solution.
   await seed(cdp, base, '');
-  for (const lv of LEVELS) {
+  for (const lv of BROWSER_LEVELS) {
     await openLevel(cdp, base, '?level=' + lv.id + '&fast=1');
     await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
     await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 25000);
@@ -525,7 +481,7 @@ async function browserChecks(cdp, base, errors) {
   assert.deepStrictEqual([adv.stars, adv.starLine], [2, 'Use 2 fewer blocks for 3 stars!'], 'one star rule: par+2 → 2 stars');
   await chrome.waitFor(cdp, 'ThinkaMaze3D.state().level === 3 && !ThinkaTutorial.autoAdvanceState().open', 8000);
   const games = await chrome.evaluate(cdp, "document.querySelector('.m3-dot.is-done') ? document.querySelectorAll('.m3-dot.is-done').length : 0");
-  assert.strictEqual(games, LEVELS.length, 'every level dot shows done');
+  assert.strictEqual(games, BROWSER_LEVELS.length, 'every level won here shows done');
   ok('every level is won in the browser by its stored solution: 3 stars, next-star line, auto-advance, "What\'s next →" on Level ' + LEVELS.length + '; par+2 gives 2 stars');
 
   // 4. The debugging level starts unsolved and stops with a violet nudge.

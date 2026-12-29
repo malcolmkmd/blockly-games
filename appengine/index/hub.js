@@ -732,15 +732,25 @@
   function readResume(week) {
     var raw;
     var rec;
+    var learned = lessonPartDone(week, 'explainer');
+    if (lessonPartDone(week, 'exercise')) {
+      return null;
+    }
     try {
       raw = localStorage.getItem('thinkaResume_t1w' + week);
       rec = raw ? JSON.parse(raw) : null;
     } catch (e) {
       rec = null;
     }
-    if (!rec || typeof rec !== 'object' || !(Number(rec.index) > 0) || lessonPartDone(week, 'exercise') ||
-        (rec.band && rec.band !== lessonBand())) {
-      return null;
+    if (!rec || typeof rec !== 'object' || (rec.band && rec.band !== lessonBand()) ||
+        ((rec.part || 'explainer') === 'explainer' && learned)) {
+      rec = null;
+    }
+    // Cycle 10: any started lesson counts, including Step 1 and "Learn done,
+    // Practise not started yet" (Cycle 8 needed Step 2+, so a child back
+    // from Practise Step 1 still saw Start).
+    if (!rec && learned) {
+      return {index: 0, part: 'exercise', label: '', next: true};
     }
     return rec;
   }
@@ -758,7 +768,8 @@
       play.removeAttribute('aria-label');
       return;
     }
-    words = 'Week ' + week + ' · Step ' + (Number(rec.index) + 1) + ': ' + (rec.label || 'Keep going');
+    words = rec.next ? 'Week ' + week + ' · Practise next' :
+        'Week ' + week + ' · Step ' + ((Number(rec.index) || 0) + 1) + ': ' + (rec.label || 'Keep going');
     href = play.getAttribute('href') || ('lesson-play.html?week=' + week);
     if (rec.part === 'exercise' && href.indexOf('part=exercise') === -1) {
       href += '&part=exercise';

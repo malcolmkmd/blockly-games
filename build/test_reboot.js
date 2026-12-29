@@ -34,7 +34,7 @@ test('the game is a local folder with no network fetches', () => {
   assert.match(html, /reboot\/reboot\.css/);
   assert.doesNotMatch(html, /https?:\/\//);
   assert.doesNotMatch(jobsSrc, /https?:\/\//);
-  ['jobs.js', 'engine.js', 'main.js', 'music.js', 'bonus-jobs.js', 'workbench.js', 'reboot.css'].forEach((name) => {
+  ['jobs.js', 'engine.js', 'main.js', 'music.js', 'workbench.js', 'reboot.css'].forEach((name) => {
     assert.ok(fs.existsSync(path.join(ROOT, 'appengine', 'reboot', name)), name);
   });
 });
@@ -115,12 +115,12 @@ test('the kinder ending and the workbench are in the game', () => {
   assert.match(engine, /hint ladder|Hint |function hint/);
   assert.doesNotMatch(read("appengine/reboot/workbench.js"), /friend/i);
   assert.doesNotMatch(read("appengine/reboot/workbench.js"), /Make a job/);
-  const bonus = read('appengine/reboot/bonus-jobs.js');
-  assert.match(bonus, /Depot Bonus/);
-  assert.match(bonus, /week1/);
-  assert.match(bonus, /week8/);
+  // Cycle 10: the placeholder weekly Depot Bonus jobs are gone for good.
+  assert.ok(!fs.existsSync(path.join(ROOT, 'appengine', 'reboot', 'bonus-jobs.js')));
+  assert.doesNotMatch(mainSrc, /bonus-shelf|bootBonus|RebootBonus/);
+  assert.doesNotMatch(html, /bonus-jobs\.js|reboot_bonus\.js/);
   assert.match(mainSrc, /chapterRange/);
-  assert.match(read('appengine/arcade.html'), /reboot_bonus\.js/);
+  assert.doesNotMatch(read('appengine/arcade.html'), /reboot_bonus\.js/);
   assert.match(read('appengine/reboot/reboot.css'), /hint-chip\[hidden\]/);
   assert.match(read('appengine/reboot/reboot.css'), /flex-wrap:\s*nowrap/);
   assert.match(engine, /dressCombo/);

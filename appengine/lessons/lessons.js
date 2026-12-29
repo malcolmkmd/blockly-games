@@ -6,9 +6,14 @@
 /**
  * The lessons list. Students only ever see the weeks their Teacher opened
  * (common/lesson_gate.js): no locked cards, no "coming soon", no padlocks.
- * Every open week has ONE primary button, Start lesson, which always starts
- * at the beginning of the lesson (Week 1: Knowing Your Computer, then the
- * Fix-it Bench), so nobody skips the learning part.
+ * Every open week has ONE primary button. Before a child starts, it says
+ * Start lesson and begins at the start (Week 1: Knowing Your Computer, then
+ * the Fix-it Bench), so nobody skips the learning part. Once started it says
+ * Continue lesson, shows a progress bar with "Step 3 of 7 · Quick check",
+ * and resumes at that exact step (lessons/player.js saves thinkaResume_t1wN).
+ * The page repaints when the browser brings it back with Back (bfcache),
+ * when class sync brings in a child's saved progress, and when another tab
+ * changes it.
  *
  * Teacher view (teacher code, a masked text box, never type="password")
  * shows all eight weeks: "Open to students" or "Teacher preview" on each
@@ -114,10 +119,140 @@
     return 'lesson-play.html?week=' + week + '&amp;band=' + band;
   }
 
+  function readResume(week) {
+    try {
+      var raw = window.localStorage.getItem('thinkaResume_t1w' + week);
+      var rec = raw ? JSON.parse(raw) : null;
+      return rec && typeof rec === 'object' ? rec : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /**
+   * Where this child is in a week: 'new', 'going' (with the exact step, a
+   * bar and a resume link) or 'done'. Mirrors lessons/player.js maybeResume:
+   * a saved step from another grade track does not count, step 1 needs no
+   * jump, and a finished Learn part goes straight on to Practise.
+   */
+  function progressOf(week, band, fresh) {
+    var learned = flag(progressKey(week, 'explainer'));
+    var rec = readResume(week);
+    var p = {state: 'new', url: lessonHref(week, band), part: '', step: 0, total: 0, label: '', segs: [], done: 0};
+    var steps;
+    var eN;
+    var xN;
+    var i;
+    if (fresh) {
+      // Teacher view previews the lesson from the start.
+      return p;
+    }
+    if (flag(progressKey(week, 'exercise'))) {
+      p.state = 'done';
+      return p;
+    }
+    if (rec && rec.band && rec.band !== band) {
+      rec = null;
+    }
+    if (rec && (rec.part || 'explainer') === 'explainer' && learned) {
+      // Left on the last Learn screen: Practise is next.
+      rec = null;
+    }
+    if (!rec && !learned) {
+      return p;
+    }
+    p.state = 'going';
+    if (!rec) {
+      p.part = 'exercise';
+      p.label = '';
+      p.segs = ['done', 'next'];
+      p.done = 1;
+      return p;
+    }
+    p.part = rec.part === 'exercise' ? 'exercise' : 'explainer';
+    p.step = (Number(rec.index) || 0) + 1;
+    p.total = Number(rec.total) || p.step;
+    p.label = String(rec.label || '');
+    steps = rec.steps || {};
+    eN = Number(steps.explainer) || 0;
+    xN = Number(steps.exercise) || 0;
+    if (p.part === 'explainer') {
+      eN = eN || p.total;
+    } else {
+      xN = xN || p.total;
+    }
+    // One segment per step: done, now, still to come; a gap between parts.
+    for (i = 0; i < eN; i++) {
+      p.segs.push(p.part === 'exercise' || i < p.step - 1 ? 'done' : (i === p.step - 1 ? 'now' : 'todo'));
+    }
+    if (eN && xN) {
+      p.segs.push('gap');
+    }
+    for (i = 0; i < xN; i++) {
+      p.segs.push(p.part === 'explainer' ? 'todo' : (i < p.step - 1 ? 'done' : (i === p.step - 1 ? 'now' : 'todo')));
+    }
+    p.done = p.segs.filter(function(x) { return x === 'done'; }).length;
+    if (p.step > 1) {
+      p.url += (p.part === 'exercise' ? '&amp;part=exercise' : '') + '&amp;resume=1';
+    }
+    return p;
+  }
+
+  /** "Step 3 of 7 · Quick check" (Grades 1–3: just "Quick check"). */
+  function progressWords(p, band) {
+    if (p.state !== 'going') {
+      return '';
+    }
+    if (!p.step) {
+      return band === 'foundation' ? 'Practise next' : 'Learn done · Practise next';
+    }
+    if (band === 'foundation') {
+      return p.label || ('Step ' + p.step);
+    }
+    return 'Step ' + p.step + ' of ' + p.total + (p.label ? ' · ' + p.label : '');
+  }
+
+  function progressBar(p) {
+    var html = '<span class="lesson-bar-track" aria-hidden="true">';
+    var i;
+    for (i = 0; i < p.segs.length; i++) {
+      html += '<i class="is-' + p.segs[i] + '"></i>';
+    }
+    return html + '</span>';
+  }
+
+  /** The started-lesson block: part, exact step, and one bar for the lesson. */
+  function progressBlock(p, band, ids) {
+    if (p.state !== 'going') {
+      return '';
+    }
+    var words = progressWords(p, band);
+    var part = p.part === 'exercise' ? 'Practise' : 'Learn';
+    return '<div class="lesson-progress"' + (ids ? ' id="lessonProgress"' : '') + ' data-part="' + p.part +
+        '" data-step="' + p.step + '" data-total="' + p.total + '" role="group" aria-label="My progress: ' +
+        esc(part + ', ' + words) + '">' +
+        (band === 'foundation' ? '' : '<span class="lesson-progress-part">' + part + '</span>') +
+        '<span class="lesson-progress-words"' + (ids ? ' id="lessonProgressWords"' : '') + '>' + esc(words) + '</span>' +
+        progressBar(p) +
+      '</div>';
+  }
+
+  function goLabel(p) {
+    if (p.state === 'going') {
+      return 'Continue lesson';
+    }
+    if (p.state === 'done') {
+      return 'Keep going';
+    }
+    return 'Start lesson';
+  }
+
   function statusChips(week, ids) {
     return '<div class="lesson-status">' +
-        '<span' + (ids ? ' id="statusExplainer"' : '') + (flag(progressKey(week, 'explainer')) ? ' class="is-on"' : '') + '>Learn</span>' +
-        '<span' + (ids ? ' id="statusExercise"' : '') + (flag(progressKey(week, 'exercise')) ? ' class="is-on"' : '') + '>Practise</span>' +
+        '<span' + (ids ? ' id="statusExplainer"' : '') + (flag(progressKey(week, 'explainer')) ? ' class="is-on"' : '') + '>Learn' +
+          (flag(progressKey(week, 'explainer')) ? ' ✓' : '') + '</span>' +
+        '<span' + (ids ? ' id="statusExercise"' : '') + (flag(progressKey(week, 'exercise')) ? ' class="is-on"' : '') + '>Practise' +
+          (flag(progressKey(week, 'exercise')) ? ' ✓' : '') + '</span>' +
       '</div>';
   }
 
@@ -148,16 +283,18 @@
       if (!lesson.ready || !lesson.bands || !lesson.bands[band]) {
         continue;
       }
+      var prog = progressOf(lesson.week, band, teacher);
       html += '<article class="lesson-card is-ready is-week' + (teacher && !isOpen(lesson.week) ? ' is-preview' : '') +
-          '" data-week="' + lesson.week + '">' +
+          (prog.state === 'going' ? ' is-going' : '') + '" data-week="' + lesson.week + '" data-progress="' + prog.state + '">' +
           '<div class="lesson-week"><h2>Week ' + lesson.week + '</h2>' +
           '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
           '<p>' + esc(lesson.title || lesson.concept) + '</p>' +
           statusChips(lesson.week, false) +
           partChips(lesson.parts) +
+          progressBlock(prog, band, false) +
           (teacher ? teacherRow(lesson.week) : '') +
           '<div class="lesson-actions">' +
-            '<a class="lesson-go" data-start-week="' + lesson.week + '" href="' + lessonHref(lesson.week, band) + '">Start lesson</a>' +
+            '<a class="lesson-go" data-start-week="' + lesson.week + '" href="' + prog.url + '">' + goLabel(prog) + '</a>' +
           '</div>' +
         '</article>';
     }
@@ -200,22 +337,26 @@
       }
       bandControl += '</div>';
     }
+    // Teacher view previews the lesson from the start; a child's card shows
+    // their own place in it.
+    var prog = progressOf(lesson.week, band, teacher);
+    var words = progressWords(prog, band);
     $('lessonReady').innerHTML =
         '<article class="lesson-card is-ready is-featured' + (teacher && !isOpen(lesson.week) ? ' is-preview' : '') +
-          '" id="week1" data-week="' + lesson.week + '">' +
+          (prog.state === 'going' ? ' is-going' : '') + '" id="week1" data-week="' + lesson.week + '" data-progress="' + prog.state + '">' +
           '<div class="lesson-week"><h2>Week ' + lesson.week + ' · ' + esc(lesson.title || lesson.concept) + '</h2>' +
           '<span class="lesson-badge">' + lesson.minutes + ' min</span></div>' +
-          statusChips(lesson.week, true) +
+          '<div class="lesson-meta">' + statusChips(lesson.week, true) + bandControl + '</div>' +
           partChips(lesson.parts) +
+          progressBlock(prog, band, true) +
           (teacher ? teacherRow(lesson.week) : '') +
-          bandControl +
           '<div class="lesson-actions">' +
-            '<a class="lesson-go" id="startExplainer" data-start-week="' + lesson.week + '" href="' +
-              lessonHref(lesson.week, band) + '">Start lesson</a>' +
+            '<a class="lesson-go" id="startExplainer" data-start-week="' + lesson.week + '" href="' + prog.url + '"' +
+              (words ? ' aria-label="' + esc(goLabel(prog) + ': ' + words) + '"' : '') + '>' + goLabel(prog) + '</a>' +
             (teacher ? '<button type="button" class="lesson-soft lesson-notes-btn" id="teacherNotes">Teacher notes</button>' : '') +
+            (lesson.week === 1 ? '<p class="lesson-note" id="exerciseLabel">Knowing Your Computer, then the Fix-it Bench</p>' :
+              '<p class="lesson-note" id="exerciseLabel">' + esc(info.exerciseLabel || '') + '</p>') +
           '</div>' +
-          (lesson.week === 1 ? '<p class="lesson-note" id="exerciseLabel">Knowing Your Computer, then the Fix-it Bench</p>' :
-            '<p class="lesson-note" id="exerciseLabel">' + esc(info.exerciseLabel || '') + '</p>') +
         '</article>';
     if (compact && $('bandSelect')) {
       $('bandSelect').addEventListener('change', function() {
@@ -336,6 +477,12 @@
     if (wanted && weeks.indexOf(wanted) !== -1) {
       return wanted;
     }
+    // A lesson left part-way comes first, so Continue is the big button.
+    for (i = 0; i < visible.length; i++) {
+      if (isOpen(visible[i].week) && progressOf(visible[i].week, resolvedBand().band).state === 'going') {
+        return visible[i].week;
+      }
+    }
     for (i = 0; i < visible.length; i++) {
       if (isOpen(visible[i].week) && !flag(progressKey(visible[i].week, 'exercise'))) {
         return visible[i].week;
@@ -386,8 +533,24 @@
     lastSig = sig();
   }
 
+  /** Every week's saved place, so a repaint follows class sync and other tabs. */
+  function progressSig() {
+    var out = [];
+    var w;
+    for (w = 1; w <= WEEKS; w++) {
+      try {
+        out.push((window.localStorage.getItem('thinkaResume_t1w' + w) || '').length + ':' +
+            (flag(progressKey(w, 'explainer')) ? 1 : 0) + (flag(progressKey(w, 'exercise')) ? 1 : 0));
+      } catch (err) {
+        out.push('');
+      }
+    }
+    return out.join(',');
+  }
+
   function sig() {
-    return openWeeks().join(',') + '|' + (teacherView() ? 't' : 's');
+    return openWeeks().join(',') + '|' + (teacherView() ? 't' : 's') + '|' + progressSig() +
+        '|' + (window.ThinkaClass && ThinkaClass.session ? ThinkaClass.session.studentId || 's' : '');
   }
 
   function enterTeacherView() {
@@ -440,7 +603,21 @@
       render();
     });
     window.addEventListener('storage', function(ev) {
-      if (!ev || ev.key === null || ev.key === 'thinkaOpenWeeks') {
+      if (!ev || ev.key === null || ev.key === 'thinkaOpenWeeks' ||
+          /^thinka(Resume|Lesson)_/.test(String(ev.key))) {
+        render();
+      }
+    });
+    // Browser Back from a lesson can bring this page back from the
+    // back/forward cache, painted as it was before the lesson started.
+    // Repaint so the card says Continue lesson with the new step.
+    window.addEventListener('pageshow', function(ev) {
+      if (ev && ev.persisted) {
+        render();
+      }
+    });
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && sig() !== lastSig) {
         render();
       }
     });

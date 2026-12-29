@@ -13,8 +13,11 @@
  * teacher laptop with one click (build/updater.py); it never touches class
  * lists, progress, launched games or the teacher code.
  * Panels open in the work area one at a time, so the page never scrolls at
- * 1366x768. A button that needs a class sends the teacher back to Step 1
- * with a visible note. The page opens behind the teacher code (a div
+ * 1366x768. With no class open, every tab offers the classes in place
+ * (Today's Class: class cards with an Add class form; no classes: Create
+ * class right there; Activities: a strip of classes; Settings: Which
+ * class?), and a button that needs a class lights those up with a note.
+ * An empty class shows an inline Add children form (Cycle 10). The page opens behind the teacher code (a div
  * dialog with a masked text box, so browsers never offer to save it).
  */
 'use strict';
@@ -30,6 +33,9 @@
   var openPanel = '';
   var activeTab = 'today';
   var statusFilter = 'all';
+  // Add children stays open in Today's Class while the teacher is adding.
+  var quickAdding = '';
+  var focusKids = false;
   var joinUrl = location.origin + '/';
   var ACTIVITY_PANELS = ['liveDashPanel', 'liveBotTourneyPanel', 'liveRoboSoccerPanel', 'liveLeaderPanel', 'liveTeamsPanel', 'liveBoardsPanel', 'liveArcadePanel'];
   var SETTINGS_PANELS = ['liveRosterPanel', 'liveProgressPanel', 'liveSettingsPanel', 'liveBackupPanel', 'liveGamesPanel', 'liveUpdateCard'];
@@ -269,17 +275,37 @@
     }
     if (alert) {
       alert.textContent = text || (online ?
-          (classes.length ? 'Pick a class first. Then press Start.' : 'Create a class first. It takes one minute.') :
+          (classes.length ? 'Pick a class first. Then press Start.' :
+            (activeTab === 'today' ? 'Create a class first. Type its name below.' : 'Create a class first. Tap Create class below.')) :
           'Double-click Start Class first, then open this page again.');
       alert.hidden = false;
     }
-    var target = classes.length ? $('liveClassPick') : $('liveNewClass');
-    if (online && target && !target.hidden) {
+    // The classes are right here on every tab: light them up and focus the
+    // first one (or the new class name when there are none yet).
+    var box = activeTab === 'activities' ? $('liveActPick') :
+        (activeTab === 'settings' ? $('liveSetPick') : $('liveEmptyState'));
+    if (box && !box.hidden) {
+      box.classList.remove('is-attention');
+      void box.offsetWidth;
+      box.classList.add('is-attention');
+    }
+    var target = null;
+    if (online && box && !box.hidden) {
+      target = box.querySelector(classes.length ? '[data-class-id]' : '#liveNewName');
+      if (!target && !classes.length) {
+        target = box.querySelector('.live-class-add, [data-add-class]');
+      }
+    }
+    if (!target) {
+      target = classes.length ? $('liveClassPick') : $('liveNewClass');
+    }
+    if (online && target && !target.hidden && target.getClientRects().length) {
       target.focus();
     }
     clearTimeout(alertTimer);
     alertTimer = setTimeout(function() {
       if (wrap) wrap.classList.remove('is-attention');
+      if (box) box.classList.remove('is-attention');
     }, 2400);
   }
 
@@ -369,18 +395,277 @@
     if ($('liveEmptyState')) {
       $('liveEmptyState').hidden = hasClass;
       if (!hasClass) {
-        $('liveEmptyTitle').textContent = !online ? 'Start Class is not running' :
-            (classes.length ? 'Pick a class to begin' : 'Create your first class');
-        $('liveEmptyText').textContent = !online ? 'Double-click Start Class, leave that window open, then reload this page.' :
-            (classes.length ? 'Choose today\'s class from the top bar to see students live.' : 'Add a class and your students to see them here.');
-        $('liveEmptyAction').hidden = !online || classes.length > 0;
+        paintEmptyToday();
       }
+    }
+    paintPickers(hasClass);
+    if (!hasClass) {
+      // The cue card still shows the chosen week, so nothing sits blank.
+      paintCue(Number(($('liveWeekPick') || {}).value) || 1);
     }
     $('liveMonitor').hidden = !hasClass;
     paintGuide(today);
     paintJoinViews();
     paintSwapButton();
     paintWeeks();
+  }
+
+  // -------------------------------------------------------------------
+  // Classes in place (Cycle 10). Each class is a card: name, children and
+  // grades, this week and day. Tapping it opens the class. The same cards
+  // appear on Today's Class, Settings and (as chips) Activities.
+
+  /** The week a class is on: today's lesson, else its newest open week. */
+  function classWeek(row) {
+    var weeks = (row && row.openWeeks) || [];
+    if (row && row.today && Number(row.today.week)) {
+      return Number(row.today.week);
+    }
+    return weeks.length ? Math.max.apply(null, weeks.map(Number)) : 1;
+  }
+
+  function classMeta(row) {
+    var n = Number(row.studentCount) || 0;
+    if (!n) {
+      return 'No children yet';
+    }
+    return classGradeLabel(row) + ' · ' + n + (n === 1 ? ' child' : ' children');
+  }
+
+  function classCardHtml(row, chip) {
+    var week = 'Week ' + classWeek(row) + (row.day ? ' · ' + row.day : '');
+    if (chip) {
+      return '<button type="button" class="live-class-chip" role="listitem" data-class-id="' + esc(row.id) + '">' +
+          '<b>' + esc(row.name) + '</b><span>' + esc(classMeta(row)) + '</span></button>';
+    }
+    return '<button type="button" class="live-class-card" role="listitem" data-class-id="' + esc(row.id) + '">' +
+        '<span class="live-class-name">' + esc(row.name) + '</span>' +
+        '<span class="live-class-meta">' + esc(classMeta(row)) + '</span>' +
+        '<span class="live-class-week">' + esc(week) + '</span></button>';
+  }
+
+  function classesSig() {
+    return classes.map(function(row) {
+      return [row.id, row.name, row.studentCount, classWeek(row), row.day, (row.grades || []).join('-')].join('|');
+    }).join(';');
+  }
+
+  /** Fill a host with class cards (or chips). Repaints only when they change. */
+  function paintClassList(host, opts) {
+    var sig = classesSig() + '#' + JSON.stringify(opts || {});
+    var html = '';
+    if (!host || host.getAttribute('data-sig') === sig) {
+      return;
+    }
+    host.setAttribute('data-sig', sig);
+    classes.forEach(function(row) {
+      html += classCardHtml(row, opts && opts.chip);
+    });
+    if (opts && opts.add) {
+      html += '<button type="button" class="' + (opts.chip ? 'live-class-chip' : 'live-class-card') +
+          ' live-class-add" role="listitem" data-add-class="' + opts.add + '">' +
+          '<span class="live-class-plus" aria-hidden="true">+</span>' +
+          '<span class="live-class-name">' + (classes.length ? 'Add class' : 'Create class') + '</span></button>';
+    }
+    host.innerHTML = html;
+  }
+
+  /** Open a class from any picker: same as choosing it in the top bar. */
+  function selectClass(id) {
+    classId = id || '';
+    statusFilter = 'all';
+    weekTouched = false;
+    try {
+      sessionStorage.setItem('thinkaLiveClass', classId);
+    } catch (err) {}
+    if (activeTab === 'settings' && openPanel === 'liveRosterPanel') {
+      openRoster();
+    } else if (activeTab === 'activities') {
+      showPanel('');
+    }
+    $('liveDrawer').hidden = true;
+    load();
+  }
+
+  function showNewForm(show) {
+    var form = $('liveNewForm');
+    if (!form) {
+      return;
+    }
+    form.hidden = !show;
+    note('liveNewMsg', '');
+    if (show) {
+      $('liveNewCancel').hidden = !classes.length;
+      setTimeout(function() {
+        if (!form.hidden) $('liveNewName').focus();
+      }, 0);
+    }
+  }
+
+  /** Today's Class with no class open: the classes, Add class, or Create. */
+  function paintEmptyToday() {
+    var cards = $('liveClassCards');
+    var form = $('liveNewForm');
+    var box = $('liveEmptyState');
+    box.setAttribute('data-empty', !online ? 'offline' : (classes.length ? 'pick' : 'none'));
+    $('liveEmptyAction').hidden = online;
+    if (!online) {
+      $('liveEmptyTitle').textContent = 'Start Class is not running';
+      $('liveEmptyText').textContent = 'Double-click Start Class, leave that window open, then press Check again.';
+      cards.hidden = true;
+      form.hidden = true;
+      return;
+    }
+    if (!classes.length) {
+      $('liveEmptyTitle').textContent = 'Create your first class';
+      $('liveEmptyText').textContent = 'Type the class name and pick its day. You add the children next.';
+      cards.hidden = true;
+      if (form.hidden) {
+        form.hidden = false;
+        note('liveNewMsg', '');
+      }
+      $('liveNewCancel').hidden = true;
+      return;
+    }
+    $('liveEmptyTitle').textContent = 'Pick today\'s class';
+    $('liveEmptyText').textContent = 'Tap a class to open it.';
+    cards.hidden = false;
+    paintClassList(cards, {add: 'today'});
+  }
+
+  /** Activities and Settings: the classes in place while none is open. */
+  function paintPickers(hasClass) {
+    var act = $('liveActPick');
+    var set = $('liveSetPick');
+    if (act) {
+      act.hidden = hasClass || !online;
+      if (!act.hidden) {
+        $('liveActPickLabel').textContent = classes.length ? 'Pick a class for races, boards and reports' :
+            'Create a class for races, boards and reports';
+        paintClassList($('liveActPickList'), {chip: true, add: 'wizard'});
+      }
+    }
+    if (set) {
+      set.hidden = hasClass || !online;
+      if ($('liveRosterBody')) $('liveRosterBody').hidden = !hasClass;
+      if (!set.hidden) {
+        paintClassList($('liveSetPickList'), {add: 'wizard'});
+      }
+    }
+  }
+
+  function createClassHere() {
+    var name = $('liveNewName').value.trim();
+    var btn = $('liveNewCreate');
+    if (!name) {
+      note('liveNewMsg', 'Type a class name first.', true);
+      $('liveNewName').focus();
+      return;
+    }
+    btn.disabled = true;
+    request('POST', '/class/api/classes', {name: name, grade: 4, day: $('liveNewDay').value}, function(status, data) {
+      btn.disabled = false;
+      if (!data || !data.ok || !data['class']) {
+        note('liveNewMsg', (data && data.error) || 'Could not create the class. Try again.', true);
+        return;
+      }
+      $('liveNewName').value = '';
+      $('liveNewForm').hidden = true;
+      quickAdding = data['class'].id;
+      focusKids = true;
+      selectClass(data['class'].id);
+    });
+  }
+
+  // Add children, inline, for an empty class (and while still adding).
+  function gradeOptions(selected) {
+    var html = '';
+    var n;
+    for (n = 1; n <= 9; n++) {
+      html += '<option value="' + n + '"' + (n === Number(selected) ? ' selected' : '') + '>Grade ' + n + '</option>';
+    }
+    return html;
+  }
+
+  function kidsAddEl() {
+    var el = $('liveKidsAdd');
+    if (el) {
+      return el;
+    }
+    el = document.createElement('div');
+    el.className = 'live-kids-add';
+    el.id = 'liveKidsAdd';
+    el.innerHTML = '<div class="live-kids-add-head"><h3 id="liveQuickTitle">Add the children</h3>' +
+          '<button type="button" class="live-btn live-btn--sm" id="liveQuickDone" hidden>Done adding</button></div>' +
+        '<div class="live-add-row">' +
+          '<input id="liveQuickFirst" class="live-field" maxlength="24" autocomplete="off" placeholder="First name" aria-label="First name">' +
+          '<input id="liveQuickInitial" class="live-field" maxlength="2" autocomplete="off" placeholder="Surname letter" aria-label="Surname letter">' +
+          '<select id="liveQuickGrade" class="live-field" aria-label="Grade">' + gradeOptions(4) + '</select>' +
+          '<button type="button" class="live-btn live-btn--go" id="liveQuickAdd">Add child</button>' +
+        '</div>' +
+        '<details class="live-paste"><summary>Paste a list of children</summary>' +
+          '<textarea id="liveQuickPaste" placeholder="Amahle, 4&#10;Thabo K, 2" aria-label="One child on each line, with a grade"></textarea>' +
+          '<button type="button" class="live-btn live-btn--sm" id="liveQuickImport">Add the list</button></details>' +
+        '<p class="live-note" id="liveQuickNote" role="status"></p>';
+    el.querySelector('#liveQuickAdd').onclick = quickAddChild;
+    el.querySelector('#liveQuickFirst').onkeydown = function(ev) {
+      if (ev.key === 'Enter') quickAddChild();
+    };
+    el.querySelector('#liveQuickInitial').onkeydown = function(ev) {
+      if (ev.key === 'Enter') quickAddChild();
+    };
+    el.querySelector('#liveQuickImport').onclick = quickImport;
+    el.querySelector('#liveQuickDone').onclick = function() {
+      quickAdding = '';
+      if (lastReport) paint(lastReport);
+    };
+    return el;
+  }
+
+  function quickAddChild() {
+    var first = $('liveQuickFirst').value.trim();
+    if (needClass()) return;
+    if (!first) {
+      note('liveQuickNote', 'Type the child\'s first name.', true);
+      $('liveQuickFirst').focus();
+      return;
+    }
+    request('POST', classUrl('/students'), {
+      firstName: first,
+      surnameInitial: $('liveQuickInitial').value,
+      grade: $('liveQuickGrade').value
+    }, function(status, data) {
+      if (!data || !data.ok) {
+        note('liveQuickNote', (data && data.error) || 'Could not add that child.', true);
+        return;
+      }
+      quickAdding = classId;
+      note('liveQuickNote', 'Added ' + first + '. Add the next child, or press Done adding.');
+      $('liveQuickFirst').value = '';
+      $('liveQuickInitial').value = '';
+      $('liveQuickFirst').focus();
+      load();
+    });
+  }
+
+  function quickImport() {
+    var rows = window.ThinkaWizard && ThinkaWizard.parseList ? ThinkaWizard.parseList($('liveQuickPaste').value) : [];
+    var i = 0;
+    if (needClass()) return;
+    if (!rows.length) {
+      note('liveQuickNote', 'Paste one child on each line, with a grade.', true);
+      return;
+    }
+    (function next() {
+      if (i >= rows.length) {
+        quickAdding = classId;
+        $('liveQuickPaste').value = '';
+        note('liveQuickNote', 'Added ' + rows.length + (rows.length === 1 ? ' child.' : ' children.'));
+        load();
+        return;
+      }
+      request('POST', classUrl('/students'), rows[i++], next);
+    })();
   }
 
   /** Play-Swap shows only once two or more children in the class launched a game. */
@@ -683,10 +968,40 @@
       ['done', 'Done', 'done', groups.done],
       ['away', 'Not signed in', 'away', groups.away]
     ];
-    var host = $('liveLanes');
+    var lanes = $('liveLanes');
+    var adder = kidsAddEl();
+    var host = $('liveLanesGrid');
+    if (!host) {
+      lanes.innerHTML = '';
+      lanes.appendChild(adder);
+      host = document.createElement('div');
+      host.id = 'liveLanesGrid';
+      lanes.appendChild(host);
+    }
     host.innerHTML = '';
+    // An empty class: Add children right here (and keep it open while adding).
+    var adding = !students.length || (quickAdding && quickAdding === classId);
+    var recordName = (report['class'] && report['class'].name) || 'this class';
+    adder.hidden = !adding;
+    $('liveMonitor').classList.toggle('is-empty', !students.length);
+    $('livePills').hidden = !students.length;
+    $('livePassAll').hidden = !students.length;
+    if (adding) {
+      $('liveQuickTitle').textContent = students.length ? 'Add more children to ' + recordName : 'Add the children in ' + recordName;
+      $('liveQuickDone').hidden = !students.length;
+      if (adder.getAttribute('data-class') !== classId) {
+        adder.setAttribute('data-class', classId);
+        note('liveQuickNote', '');
+        var cls = currentClass();
+        $('liveQuickGrade').value = String((cls && cls.grades && cls.grades.length ? cls.grades[0] : (cls && cls.grade)) || 4);
+      }
+      if (focusKids) {
+        focusKids = false;
+        setTimeout(function() { $('liveQuickFirst').focus(); }, 0);
+      }
+    }
     if (!students.length) {
-      host.innerHTML = '<p class="live-empty">No children in this class yet. Open Settings → Classes &amp; children to add them.</p>';
+      // Nothing more to show until the first child is added.
     } else {
       var grid = document.createElement('div');
       grid.className = 'live-grid';
@@ -762,7 +1077,12 @@
         });
       });
       if (!shown) {
-        host.innerHTML = '<p class="live-empty">No students in this filter right now.</p>';
+        host.innerHTML = '<p class="live-empty">No students in this filter right now. ' +
+            '<button type="button" class="live-btn live-btn--sm" id="liveShowAll">Show all students</button></p>';
+        $('liveShowAll').onclick = function() {
+          statusFilter = 'all';
+          if (lastReport) paint(lastReport);
+        };
       } else {
         host.appendChild(grid);
       }
@@ -1241,19 +1561,7 @@
       openWizard('');
       return;
     }
-    classId = val;
-    statusFilter = 'all';
-    weekTouched = false;
-    try {
-      sessionStorage.setItem('thinkaLiveClass', classId);
-    } catch (err) {}
-    if (activeTab === 'settings' && openPanel === 'liveRosterPanel') {
-      openRoster();
-    } else if (activeTab === 'activities') {
-      showPanel('');
-    }
-    $('liveDrawer').hidden = true;
-    load();
+    selectClass(val);
   };
   $('liveWeekPick').onchange = function() {
     weekTouched = true;
@@ -1270,14 +1578,44 @@
     }
   }
 
-  $('liveNewClass').onclick = function() { openWizard(''); };
+  // Create your first class (top bar): the form is right on Today's Class.
+  $('liveNewClass').onclick = function() {
+    if (!online) {
+      guideToStep1();
+      return;
+    }
+    switchTab('today');
+    showNewForm(true);
+  };
   $('liveAddClass').onclick = function() { openWizard(''); };
+  // Classes & children: with no class open it asks "Which class?" in place.
   $('liveEditClass').onclick = function() {
-    if (!needClass()) {
-      showPanel('liveRosterPanel');
+    showPanel('liveRosterPanel');
+    if (online && currentClass()) {
       openRoster();
+    } else {
+      paintPickers(false);
     }
   };
+  // Every class card, chip and Add class button, on any tab.
+  document.addEventListener('click', function(ev) {
+    var card = ev.target && ev.target.closest && ev.target.closest('[data-class-id], [data-add-class]');
+    if (!card || !document.getElementById('livePage').contains(card)) {
+      return;
+    }
+    if (card.hasAttribute('data-class-id')) {
+      selectClass(card.getAttribute('data-class-id'));
+    } else if (card.getAttribute('data-add-class') === 'today') {
+      showNewForm($('liveNewForm').hidden);
+    } else {
+      openWizard('');
+    }
+  });
+  $('liveNewCreate').onclick = createClassHere;
+  $('liveNewName').onkeydown = function(ev) {
+    if (ev.key === 'Enter') createClassHere();
+  };
+  $('liveNewCancel').onclick = function() { showNewForm(false); };
   if ($('liveBackupNav')) {
     $('liveBackupNav').onclick = function() { showPanel('liveBackupPanel'); };
   }
@@ -1297,8 +1635,9 @@
       openRoster();
     }
   };
+  // Start Class not running: check again without reloading.
   if ($('liveEmptyAction')) {
-    $('liveEmptyAction').onclick = function() { openWizard(''); };
+    $('liveEmptyAction').onclick = function() { load(); };
   }
   Array.prototype.forEach.call(document.querySelectorAll('.live-tab'), function(tabBtn) {
     tabBtn.addEventListener('click', function() {
@@ -1687,10 +2026,11 @@
     });
   }
 
-  function note(id, text) {
+  function note(id, text, isErr) {
     var el = $(id);
     if (el) {
       el.textContent = text || '';
+      el.classList.toggle('is-err', !!isErr);
     }
   }
 

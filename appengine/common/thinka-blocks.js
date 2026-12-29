@@ -415,6 +415,23 @@
           }
         });
 
+        // A drop-down or text box inside a block must work like a normal one.
+        // Some browsers (Safari, older Chrome) let a draggable row swallow the
+        // press, so the list never opens or a far-down choice (Movie 2.0's
+        // Mountains) cannot be picked. The row stops being draggable while a
+        // control is in use, and drags again once the choice is made.
+        var FORM_TAGS = /^(SELECT|INPUT|OPTION|TEXTAREA)$/i;
+        var restoreDrag = function() {
+          if (row.getAttribute('draggable') === 'false') row.setAttribute('draggable', 'true');
+        };
+        row.addEventListener('pointerdown', function(ev) {
+          if (ev.target && FORM_TAGS.test(ev.target.tagName)) {
+            row.setAttribute('draggable', 'false');
+          }
+        }, true);
+        row.addEventListener('change', restoreDrag);
+        row.addEventListener('focusout', restoreDrag);
+
         // Keyboard reorder: Alt+ArrowUp / Alt+ArrowDown
         row.addEventListener('keydown', function(ev) {
           if (!ev.altKey) return;

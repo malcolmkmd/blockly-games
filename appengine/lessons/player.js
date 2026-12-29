@@ -781,6 +781,74 @@
   }
 
   // -------------------------------------------------------------------
+  // Browser Back and Forward step through the lesson (Cycle 10). Each new
+  // step adds a same-URL history entry, so Back looks at the step before
+  // (in review, with the child's answer), like the stepper's ‹ Back. Back
+  // from the first step of a part leaves the lesson as before. Entries from
+  // an earlier part (Learn, once Practise has started) are skipped.
+
+  var popping = false;
+
+  function historyOk() {
+    return !!(root.history && root.history.replaceState && root.history.pushState);
+  }
+
+  function historyEntry() {
+    return {xp: 1, week: state.week, part: state.part || 'explainer', index: state.index};
+  }
+
+  function syncHistory() {
+    var now;
+    var entry;
+    if (!historyOk() || popping || !state) {
+      return;
+    }
+    now = root.history.state;
+    entry = historyEntry();
+    try {
+      if (!now || !now.xp || now.week !== entry.week) {
+        root.history.replaceState(entry, '');
+      } else if (now.part !== entry.part) {
+        root.history.pushState(entry, '');
+      } else if (entry.index > now.index) {
+        root.history.pushState(entry, '');
+      } else if (entry.index !== now.index) {
+        root.history.replaceState(entry, '');
+      }
+    } catch (err) {
+      // Sandboxed frames can refuse history calls; the stepper still works.
+    }
+  }
+
+  if (root.addEventListener) {
+    root.addEventListener('popstate', function(ev) {
+      var at = ev && ev.state;
+      if (!state || !at || !at.xp || at.week !== state.week) {
+        return;
+      }
+      if (at.part !== (state.part || 'explainer')) {
+        // An earlier part's steps: keep going back, out of the lesson.
+        try {
+          root.history.back();
+        } catch (err) {
+          // Ignore.
+        }
+        return;
+      }
+      if (at.index === state.index || at.index < 0 || at.index >= state.scenes.length ||
+          (!state.walkthrough && at.index > state.reached)) {
+        return;
+      }
+      popping = true;
+      try {
+        goToStep(at.index);
+      } finally {
+        popping = false;
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------
   // Save and resume. The current step and the answers so far live in
   // thinkaResume_t1wN (synced to the class hub like any lesson key), so a
   // refresh or a trip Home offers "Continue where you left off" at the exact
@@ -815,6 +883,12 @@
         scene: scene.id || '',
         label: stepLabel(scene, state.reached),
         total: state.scenes.length,
+        // Both parts' step counts, so the Lessons card can draw the whole
+        // lesson as one progress bar (Cycle 10).
+        steps: {
+          explainer: (state.explainerScenes || []).length,
+          exercise: (state.exerciseScenes || []).length
+        },
         band: state.band,
         grade: state.grade || 0,
         answers: state.answers || {},
@@ -1429,6 +1503,7 @@
       closeTeach();
     }
     saveResume();
+    syncHistory();
     var beat = sceneBeat(scene, state.index, state.part);
     var key = (state.part || 'explainer') + ':' + state.index + ':' + scene.id;
     // Looking back at a done step goes straight to it (Lesson guide still

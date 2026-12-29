@@ -1,10 +1,10 @@
 /**
- * Fix-it Depot shell: map, jobs, weekly bonus, lesson metrics.
+ * Fix-it Depot shell: map, jobs, lesson metrics. (The weekly Depot Bonus
+ * jobs were dropped in Cycle 10; old ?bonus= links open the job map.)
  */
 (function(root) {
   var track = 'standard';
   var play = null;
-  var bonusBeat = 0;
 
   function $(id) { return document.getElementById(id); }
 
@@ -196,15 +196,7 @@
     var main = $('depotMain');
     var range = chapterRange();
     var saved = readJobs();
-    var html = '<section class="bonus-shelf tk-card"><div class="shelf-head"><h2>Bonus shelf</h2>' +
-        '<span>One Depot Bonus job a week. Bonus points and badges only, never stars.</span></div><div class="weeks">';
-    for (var w = 1; w <= 8; w++) {
-      var open = root.RebootBonus && RebootBonus.classTaskDone(w);
-      html += '<a class="wk' + (open ? '' : ' locked') + '" href="' +
-          (open ? 'reboot.html?bonus=t1w' + w : '#') + '"><b>Week ' + w + '</b>' +
-          RebootBonus.jobs[w].title + (open ? '' : '<br>Finish Week ' + w + ' first') + '</a>';
-    }
-    html += '</div></section><div class="chapters">';
+    var html = '<div class="chapters">';
     RebootJobs.chapters.forEach(function(ch) {
       if (range && (ch.n < range.from || ch.n > range.to)) {
         return;
@@ -314,7 +306,7 @@
 
   function reportLesson(job, result) {
     var week = lessonWeek();
-    if (!week || !root.ThinkaMetrics || query('bonus')) {
+    if (!week || !root.ThinkaMetrics) {
       return;
     }
     ThinkaMetrics.exerciseDone({
@@ -380,40 +372,6 @@
         '<button type="button" class="tk-btn" id="certMap">Job map</button></div>';
     $('printCert').onclick = function() { window.print(); };
     $('certMap').onclick = map;
-  }
-
-  function liveBonus(week) {
-    if (root.ThinkaMetrics && ThinkaMetrics.saveLive) {
-      ThinkaMetrics.saveLive({
-        week: week,
-        part: 'bonus',
-        status: 'bonus',
-        scene: 'Reboot · W' + week + ' ' + RebootBonus.jobs[week].title,
-        needsHelp: false
-      });
-    }
-  }
-
-  function bootBonus(week) {
-    shell('Week ' + week + ' bonus');
-    liveBonus(week);
-    if (bonusBeat) {
-      clearInterval(bonusBeat);
-    }
-    bonusBeat = setInterval(function() { liveBonus(week); }, 60000);
-    if (root.ThinkaBonus) {
-      ThinkaBonus.snapshotLessonStars('t1w' + week);
-    }
-    RebootBonusJobs.boot(week, $('depotMain'), function(result) {
-      if (root.ThinkaBonus) {
-        ThinkaBonus.recordLevel('t1w' + week, 'reboot-t1w' + week, result || {ok: true, hints: 0});
-      }
-      $('depotMain').innerHTML =
-          '<div class="endcard tk-card"><h2>Machine fixed</h2><p>Bonus points only. Your lesson stars stay the same.</p>' +
-          '<button type="button" class="tk-btn tk-btn--go" id="bonusAgain">Another machine</button> ' +
-          '<a class="tk-btn" href="index.html">I\'m done</a></div>';
-      $('bonusAgain').onclick = function() { bootBonus(week); };
-    });
   }
 
   function whoCard() {
@@ -502,12 +460,7 @@
     track = pickTrack();
     document.body.setAttribute('data-track', track || 'standard');
     document.body.setAttribute('data-band', track === 'gentle' ? 'foundation' : (track === 'fast' ? 'senior' : 'intermediate'));
-    var bonus = query('bonus');
     var job = query('job');
-    if (bonus) {
-      bootBonus(Number(String(bonus).replace(/^t\d+w/, '')) || 1);
-      return;
-    }
     if (job) {
       if (!track) track = "standard";
       startJob(job);

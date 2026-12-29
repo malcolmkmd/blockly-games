@@ -615,3 +615,141 @@ body.is-teacher-view .lesson-soon-grid .lesson-card .lesson-actions .lesson-go {
 }
 
 .lesson-teacher-btn[hidden] { display: none; }
+
+/* ------------------------------------------------------------------
+   Cycle 10: a started lesson says Continue lesson and shows where the
+   child is: part, "Step 3 of 7 · Quick check" and one bar for the whole
+   lesson (done steps green, the current step pulsing coral). The featured
+   card is tighter: chips and grade on one row, the note beside the button. */
+.lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 10px 0 4px;
+}
+
+.lesson-meta .lesson-status,
+.lesson-meta .lesson-band-chip,
+.lesson-meta .lesson-bands {
+  margin: 0;
+}
+
+#lessonReady .lesson-actions {
+  align-items: center;
+  margin-top: 12px;
+}
+
+#lessonReady .lesson-actions .lesson-note {
+  margin: 0 0 0 6px;
+}
+
+.lesson-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 10px;
+  margin: 12px 0 0;
+  padding: 10px 14px 12px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper-2);
+}
+
+.lesson-progress-part {
+  border-radius: 999px;
+  padding: 2px 12px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.lesson-progress-words {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lesson-bar-track {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  height: 14px;
+}
+
+.lesson-bar-track i {
+  flex: 1;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+
+.lesson-bar-track i.is-done {
+  background: var(--fyn, #1FA463);
+  border-color: var(--fyn, #1FA463);
+}
+
+.lesson-bar-track i.is-now {
+  background: var(--go-fill);
+  border-color: var(--go-line, var(--line));
+  animation: lesson-now 1.6s ease-in-out infinite;
+}
+
+.lesson-bar-track i.is-next {
+  background: var(--sun-tint, var(--paper-2));
+}
+
+.lesson-bar-track i.is-gap {
+  flex: 0 0 6px;
+  background: none;
+  border: 0;
+}
+
+@keyframes lesson-now {
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-bar-track i.is-now { animation: none; }
+}
+
+/* Grades 1–3: no counter, just the step name and the bar. */
+.lesson-progress:not(:has(.lesson-progress-part)) .lesson-progress-words {
+  grid-column: 1 / -1;
+}
+
+/* Small week cards: a slim bar and the step, under the title. */
+.lesson-soon-grid .lesson-progress {
+  display: block;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.lesson-soon-grid .lesson-progress-part {
+  display: none;
+}
+
+.lesson-soon-grid .lesson-progress-words {
+  display: block;
+  font-family: var(--f-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.lesson-soon-grid .lesson-bar-track {
+  height: 8px;
+  gap: 2px;
+}
+
+.lesson-soon-grid .lesson-bar-track i {
+  border-width: 1px;
+}

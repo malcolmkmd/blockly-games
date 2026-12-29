@@ -153,10 +153,32 @@
               </div>
             </div>
 
+            <!-- No class open yet: the classes themselves, as cards that open
+                 the class, plus Add class. With no classes, the inline form
+                 creates the first one right here. -->
             <div class="live-card live-empty-box" id="liveEmptyState" hidden>
-              <h2 id="liveEmptyTitle">Pick a class to begin</h2>
-              <p id="liveEmptyText">Choose a class from the top bar, or create a new class to see students live.</p>
-              <button type="button" class="live-btn live-btn--go" id="liveEmptyAction">Create your first class</button>
+              <div class="live-empty-head">
+                <h2 id="liveEmptyTitle">Pick today's class</h2>
+                <p id="liveEmptyText"></p>
+              </div>
+              <div class="live-class-cards" id="liveClassCards" role="list" aria-label="Classes"></div>
+              <div class="live-new-class" id="liveNewForm" role="group" aria-label="New class" hidden>
+                <div class="live-new-row">
+                  <label class="live-new-field live-new-name">Class name
+                    <input id="liveNewName" class="live-field" maxlength="40" autocomplete="off" placeholder="Tuesday Coding Club">
+                  </label>
+                  <label class="live-new-field">Day
+                    <select id="liveNewDay" class="live-field">
+                      <option>Monday</option><option selected>Tuesday</option><option>Wednesday</option><option>Thursday</option>
+                      <option>Friday</option><option>Saturday</option><option>Sunday</option>
+                    </select>
+                  </label>
+                  <button type="button" class="live-btn live-btn--go" id="liveNewCreate">Create class</button>
+                  <button type="button" class="live-btn live-btn--quiet" id="liveNewCancel">Cancel</button>
+                </div>
+                <p class="live-note" id="liveNewMsg" role="status"></p>
+              </div>
+              <button type="button" class="live-btn live-btn--go" id="liveEmptyAction" hidden>Check again</button>
             </div>
           </div>
 
@@ -192,6 +214,12 @@
       <!-- ================= TAB 2: ACTIVITIES & REPORTS ================= -->
       <section class="live-view" id="liveViewActivities" data-tab-view="activities" role="tabpanel" aria-labelledby="liveTabActivities" hidden>
         <div class="live-act-grid" id="liveActGrid">
+          <!-- No class open: pick one right here (races, boards and reports
+               need a class). -->
+          <div class="live-card live-act-pick" id="liveActPick" hidden>
+            <span class="live-act-pick-label" id="liveActPickLabel">Pick a class for races, boards and reports</span>
+            <div class="live-class-chips" id="liveActPickList" role="list" aria-label="Classes"></div>
+          </div>
           <h3 class="live-sec-title">Class activities</h3>
           <div class="live-tiles">
             <div class="live-tile">
@@ -402,7 +430,12 @@
                 <h2 id="liveRosterTitle">Classes &amp; children</h2>
                 <span class="live-sub" id="liveRosterSummary"></span>
               </div>
-              <div class="live-roster">
+              <!-- No class open: choose which class to edit, or add one. -->
+              <div class="live-card live-set-pick" id="liveSetPick" hidden>
+                <h3>Which class?</h3>
+                <div class="live-class-cards" id="liveSetPickList" role="list" aria-label="Classes"></div>
+              </div>
+              <div class="live-roster" id="liveRosterBody">
                 <div class="live-card live-roster-side">
                   <div class="live-code-card">
                     <span class="live-code-label">Class code</span>

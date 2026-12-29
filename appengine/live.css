@@ -2228,3 +2228,313 @@ body.thinka-live .live-drawer-sec h3 {
   font-size: 13px;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------
+   Cycle 10: classes in place. No class open → the classes are cards right
+   on Today's Class (and Settings), chips on Activities; no classes → the
+   Create class form sits right there; an empty class → Add children
+   inline. Cards size to their content, so no big blank box. */
+.live-empty-box {
+  flex: none;
+  display: block;
+  text-align: left;
+  padding: 18px 20px 20px;
+}
+
+.live-empty-box.is-attention,
+.live-act-pick.is-attention,
+.live-set-pick.is-attention {
+  outline: 2.5px solid var(--ember);
+  outline-offset: 3px;
+}
+
+.live-empty-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.live-empty-head h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.live-empty-box .live-empty-head p {
+  margin: 0;
+  max-width: none;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.live-class-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.live-class-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 96px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ad-line-strong);
+  border-left: 4px solid var(--fyn);
+  border-radius: 12px;
+  background: var(--ad-surface);
+  color: var(--ink);
+  font-family: var(--f-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.live-class-card:hover,
+.live-class-card:focus-visible {
+  background: var(--ad-subtle);
+  border-color: var(--ink);
+  border-left-color: var(--fyn);
+  outline: none;
+}
+
+.live-class-name {
+  font-family: var(--f-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.live-class-meta,
+.live-class-week {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.live-class-week {
+  margin-top: auto;
+  color: var(--ink);
+}
+
+.live-class-add {
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  gap: 8px;
+  border: 1.5px dashed var(--ad-line-strong);
+  background: transparent;
+}
+
+.live-class-add .live-class-name {
+  font-size: 16px;
+}
+
+.live-class-plus {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ember-deep, var(--ink));
+}
+
+.live-new-class {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ad-line);
+}
+
+.live-empty-box[data-empty="none"] .live-new-class {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.live-new-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.live-new-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.live-new-name {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.live-new-row .live-btn {
+  height: 36px;
+}
+
+/* Activities: pick a class in place. */
+.live-act-pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.live-act-pick-label {
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.live-class-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.live-class-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 999px;
+  background: var(--ad-surface);
+  color: var(--ink);
+  font-family: var(--f-text);
+  font-size: 14px;
+  line-height: 34px;
+  cursor: pointer;
+}
+
+.live-class-chip span {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.live-class-chip:hover,
+.live-class-chip:focus-visible {
+  border-color: var(--ink);
+  background: var(--ad-subtle);
+  outline: none;
+}
+
+.live-class-chip.live-class-add {
+  border-style: dashed;
+  background: transparent;
+  align-items: center;
+}
+
+.live-class-chip .live-class-plus {
+  font-size: 18px;
+}
+
+.live-class-chip .live-class-name {
+  font-family: var(--f-text);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* Settings → Classes & children with no class open. */
+.live-set-pick {
+  padding: 16px 18px;
+}
+
+.live-set-pick h3 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+
+/* Empty class: the Students card shrinks to the Add children form. */
+.live-students.is-empty {
+  flex: none;
+}
+
+.live-students.is-empty .live-lanes {
+  flex: none;
+  overflow: visible;
+}
+
+.live-kids-add {
+  padding: 4px 0 10px;
+}
+
+#liveLanesGrid:not(:empty) {
+  margin-top: 2px;
+}
+
+.live-kids-add:not([hidden]) + #liveLanesGrid:not(:empty) {
+  padding-top: 12px;
+  border-top: 1px solid var(--ad-line);
+}
+
+.live-kids-add-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.live-kids-add-head h3 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.live-kids-add .live-add-row {
+  max-width: 820px;
+}
+
+.live-kids-add .live-paste {
+  max-width: 820px;
+}
+
+.live-empty .live-btn {
+  margin-left: 8px;
+}
+
+/* An empty class needs no "tap a child" tip or second add link. */
+.live-students.is-empty .live-students-foot {
+  display: none;
+}
+
+/* The cue card is as tall as its cues, not a tall blank column. */
+.cue-panel {
+  flex: 0 1 auto;
+}
+
+.live-side-foot {
+  margin-top: auto;
+}
+
+/* The top bar fits 1366px with a class open (Join link & QR showing). */
+.live-bar {
+  gap: 10px;
+}
+
+.live-tabs {
+  margin-left: 8px;
+}
+
+.live-tab {
+  padding: 0 12px;
+}
+
+.live-links .live-btn {
+  padding: 0 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* "Students in <class> see Week 1 only." shortens instead of spilling out. */
+.live-weeks-note {
+  flex: 0 1 auto;
+  min-width: 0;
+}

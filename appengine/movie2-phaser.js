@@ -134,7 +134,10 @@
     var cursor = 0; // time cursor for sequential Tier A actions
     var parallelMode = false;
 
-    function runStep(step, countMult) {
+    // countMult: how many times (Repeat). limited: true inside Repeat, so
+    // bounce, spin and wiggle stop after that many (Cycle 10: Repeat's count
+    // used to change nothing for them).
+    function runStep(step, countMult, limited) {
       if (!step || !step.type) return;
       state.usedBlocks[step.type] = (state.usedBlocks[step.type] || 0) + 1;
       var a;
@@ -198,6 +201,7 @@
         case 'bounce': {
           a = ensureActor(step.actor || 'ball', 'middle');
           var bt = Math.max(0, t - (parallelMode ? 0 : cursor * 0.2));
+          if (limited) bt = Math.min(bt, (countMult || 1) * Math.PI / 2.8);
           a.y -= Math.abs(Math.sin(bt * 2.8)) * 18;
           a.bounced = true;
           break;
@@ -205,7 +209,8 @@
         case 'spin': {
           a = ensureActor(step.actor || 'rocket', 'middle');
           var st = Math.max(0, t - (parallelMode ? 0 : cursor * 0.1));
-          a.rot += st * 140;
+          // In Repeat: one full turn a second, then stop after that many turns.
+          a.rot += limited ? Math.min(st * 360, (countMult || 1) * 360) : st * 140;
           break;
         }
         case 'grow': {
@@ -235,7 +240,8 @@
         }
         case 'wiggle': {
           a = ensureActor(step.actor || 'lion', 'middle');
-          a.rot += Math.sin(t * 7) * 16;
+          // One wiggle is about 0.9 s (a left-right shake).
+          if (!limited || t < (countMult || 1) * 0.9) a.rot += Math.sin(t * 7) * 16;
           break;
         }
         case 'hide': {
@@ -254,7 +260,7 @@
         case 'repeat': {
           var n = Math.max(2, Math.min(5, Number(step.count) || 3));
           var inner = step.action || 'hop';
-          runStep({type: inner, actor: step.actor || 'bot', dir: step.dir || 'right', dist: 'short'}, n);
+          runStep({type: inner, actor: step.actor || 'bot', dir: step.dir || 'right', dist: 'short'}, n, true);
           break;
         }
         case 'play_together': {
@@ -297,6 +303,10 @@
           a.pose = step.pose || 'jump';
           if (a.pose === 'jump' && t > 1.5) {
             a.y = a.baseY - Math.abs(Math.sin(t * 3)) * 12;
+          } else if (a.pose === 'walk') {
+            // A steady waddle: step, lean, step (Cycle 10: walk looked like idle).
+            a.y -= Math.abs(Math.sin(t * 6)) * 3;
+            a.rot += Math.sin(t * 6) * 8;
           }
           break;
         }
@@ -1002,7 +1012,7 @@
       var ov = win.localStorage && win.localStorage.getItem('thinkaMovie2TierOverride');
       if (ov === 'A' || ov === 'B' || ov === 'C') return ov;
     } catch (e) {}
-    var gm = qs.match(/[?&]grade=(d+)/);
+    var gm = qs.match(/[?&]grade=(\d+)/);
     var grade = gm ? Number(gm[1]) : (win.ThinkaClass && win.ThinkaClass.session && Number(win.ThinkaClass.session.grade)) || 3;
     if (grade <= 3) return 'A';
     if (grade <= 6) return 'B';
@@ -1368,6 +1378,22 @@
     function rows() { var el = $('m2Program'); return el ? el.querySelectorAll(':scope > .m2-step') : []; }
     function sel(i, k) { return function() { var r = rows()[i]; return r && r.querySelectorAll('select')[k]; }; }
     function is(i, type) { var s = P()[i]; return !!s && s.type === type; }
+    function layerCount() { return P().filter(function(st) { return st.type === 'layer'; }).length; }
+    /** Index of the Layer block for this actor (-1 when there is none). */
+    function layerOf(actor) {
+      for (var i = 0; i < P().length; i++) if (P()[i].type === 'layer' && P()[i].actor === actor) return i;
+      return -1;
+    }
+    /** The Layer block that is not Thinka Bot's (the newest one if both are). */
+    function spareLayer() {
+      var last = -1;
+      for (var i = P().length - 1; i >= 0; i--) {
+        if (P()[i].type !== 'layer') continue;
+        if (last < 0) last = i;
+        if (P()[i].actor !== 'bot') return i;
+      }
+      return last;
+    }
     function removeExtra(types, say) {
       var extra = T.firstExtra(P(), types);
       if (extra < 0) return null;
@@ -1392,24 +1418,46 @@
         run: 'Awesome! Now press Play Movie to see your Safari stage!'
       },
       B: {
+        // Cycle 10: Mountains can go in either Layer block (or an Add
+        // Character block). The old plan said "The first Layer block is for
+        // Thinka Bot" the moment a child picked Mountains there, so Mountains
+        // looked impossible to pick. The coach now follows the child's order.
         steps: [
           {say: 'Tap “📚 Layer”. It puts Thinka Bot on the front layer.',
            target: '#m2Palette [data-add="layer"]',
-           done: function() { return is(0, 'layer'); }},
-          {say: 'Now the mountains. Tap “📚 Layer” again.',
+           done: function() { return layerCount() >= 1; }},
+          {say: function() {
+              return layerOf('mountains') >= 0 ? 'Now Thinka Bot. Tap “📚 Layer” again.' : 'Now the mountains. Tap “📚 Layer” again.';
+            },
            target: '#m2Palette [data-add="layer"]',
-           done: function() { return is(1, 'layer'); }},
+           done: function() { return layerCount() >= 2; }},
           {say: 'In the new Layer block, pick Mountains.', badge: 'Pick Mountains', action: 'choose', want: 'mountains',
-           target: sel(1, 0),
-           done: function() { return is(1, 'layer') && P()[1].actor === 'mountains'; }},
+           target: function() { return sel(spareLayer(), 0)(); },
+           done: function() { return layerOf('mountains') >= 0; }},
           {say: 'Pick “back” so the mountains go behind Thinka Bot.', badge: 'Pick back', action: 'choose', want: 'back',
-           target: sel(1, 1),
-           done: function() { return is(1, 'layer') && P()[1].layer === 'back'; }}
+           target: function() { return sel(layerOf('mountains'), 1)(); },
+           done: function() { var i = layerOf('mountains'); return i >= 0 && P()[i].layer === 'back'; }}
         ],
         detour: function() {
-          return removeExtra(['layer', 'layer']) ||
-              pick(0, 0, 'actor', 'bot', 'Thinka Bot', 'The first Layer block is for Thinka Bot.') ||
-              pick(0, 1, 'layer', 'front', 'front', 'Thinka Bot goes on the front layer.');
+          var extra = -1;
+          var bots = 0;
+          P().forEach(function(st, i) {
+            if (extra < 0 && st.type !== 'layer' && st.type !== 'add') extra = i;
+            if (st.type === 'layer' && st.actor === 'bot') bots++;
+          });
+          if (extra >= 0) {
+            return {say: 'Oops! That block is not needed for this mission. Tap × to take it away.',
+                    target: function() { var r = rows()[extra]; return r && r.querySelector('.m2-step-rm'); }};
+          }
+          var bot = layerOf('bot');
+          if (layerOf('mountains') >= 0 && layerCount() >= 2 && bot < 0) {
+            var other = spareLayer();
+            return pick(other, 0, 'actor', 'bot', 'Thinka Bot', 'The other Layer block is for Thinka Bot.');
+          }
+          if (bot >= 0 && bots === 1) {
+            return pick(bot, 1, 'layer', 'front', 'front', 'Thinka Bot goes on the front layer.');
+          }
+          return null;
         },
         run: 'Awesome! Now press Play Movie to see the layers!'
       },
@@ -1728,6 +1776,15 @@
       g.strokeRect(cx - 56, cy - 68, 112, 136);
       g.lineStyle(2, 0xFFFFFF, 0.5);
       for (var gx = -40; gx <= 40; gx += 20) g.lineBetween(cx + gx, cy - 68, cx + gx, cy + 68);
+    } else if (a.id === 'tree') {
+      // Cycle 10: Tree had no picture of its own and drew a soccer player.
+      g.fillStyle(0x8B5A2B, 1); g.fillRect(cx - 12 * sc, cy - 6 * sc, 24 * sc, 70 * sc);
+      g.lineStyle(4, 0x241C35, 1); g.strokeRect(cx - 12 * sc, cy - 6 * sc, 24 * sc, 70 * sc);
+      g.fillStyle(0x1FA463, 1);
+      g.fillCircle(cx, cy - 40 * sc, 46 * sc); g.fillCircle(cx - 38 * sc, cy - 14 * sc, 32 * sc); g.fillCircle(cx + 38 * sc, cy - 14 * sc, 32 * sc);
+      g.strokeCircle(cx, cy - 40 * sc, 46 * sc);
+      g.fillStyle(0xFF5A1F, 1);
+      g.fillCircle(cx - 16 * sc, cy - 48 * sc, 6 * sc); g.fillCircle(cx + 20 * sc, cy - 30 * sc, 6 * sc); g.fillCircle(cx - 30 * sc, cy - 12 * sc, 6 * sc);
     } else {
       // Soccer player / generic
       g.fillStyle(0xFF5A1F, 1); g.fillRoundedRect(cx - 26 * sc, cy - 14 * sc, 52 * sc, 54 * sc, 12 * sc);
@@ -1822,6 +1879,15 @@
               var snx = (sn * 83 + Math.sin(studio.time + sn) * 30) % STAGE_W;
               var sny = (sn * 61 + studio.time * 130) % STAGE_H;
               g.fillCircle(snx, sny, 6);
+            }
+          } else if (st.weather === 'wind') {
+            // Wind: swooshing white streaks blow across (Cycle 10: wind drew nothing).
+            g.lineStyle(4, 0xFFFFFF, 0.8);
+            for (var wl = 0; wl < 14; wl++) {
+              var wx = ((wl * 157 + studio.time * 520) % (STAGE_W + 260)) - 130;
+              var wy = 70 + (wl * 47) % (STAGE_H - 160);
+              g.lineBetween(wx, wy, wx + 110, wy);
+              g.lineBetween(wx + 40, wy + 14, wx + 120, wy + 14);
             }
           } else if (st.weather === 'stars') {
             g.fillStyle(0xFFE066, 0.9);
@@ -1938,6 +2004,15 @@
     },
     playAndCheck: runAndCheck,
     saveMovie: saveMovie,
+    /** A copy of the movie steps (tests). */
+    getProgram: function() { return JSON.parse(JSON.stringify(studio.program)); },
+    /** Show this moment of the movie, paused (tests and screenshots). */
+    showTime: function(t) {
+      studio.playing = false;
+      studio.time = Math.max(0, Math.min(DURATION, Number(t) || 0));
+      var pb = $('m2PlayBtn');
+      if (pb) pb.textContent = '▶ Play Movie';
+    },
     getState: function() {
       return {
         ready: studio.ready,

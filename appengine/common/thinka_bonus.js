@@ -509,7 +509,7 @@
     if (extra) {
       cards +=
           '<button type="button" class="bonus-choice tk-card" id="bonusExtra">' +
-            '<strong>' + escapeHtml(extra.title || 'Depot Bonus') + '</strong>' +
+            '<strong>' + escapeHtml(extra.title || 'Bonus') + '</strong>' +
             '<span>' + escapeHtml(extra.blurb || 'A broken machine just arrived.') + '</span>' +
           '</button>';
     }

@@ -534,7 +534,7 @@ async function facilitator(cdp, base, port, dataDir) {
   })`);
   assert.match(guided.alert, /Create a class first/);
   assert.strictEqual(guided.attention, true, 'the class picker in the top bar lights up');
-  assert.strictEqual(guided.focus, 'liveNewClass', 'focus goes to Create your first class');
+  assert.strictEqual(guided.focus, 'liveNewName', 'focus goes to the Create class form right on Today\'s Class (Cycle 10)');
   assert.deepStrictEqual((await api(port, 'GET', '/class/api/classes')).classes, [], 'nothing was posted');
   await layoutCheck(cdp, 'live board, no class', {
     within: ['.live-bar', '#liveNewClass', '#liveLessonCard', '#liveWeeks', '#liveStart', '#liveEmptyState'],
@@ -544,25 +544,20 @@ async function facilitator(cdp, base, port, dataDir) {
   await shot(cdp, 'ux-facilitator-noclass.png');
   ok('dashboard with no class: Today\'s Class offers Create your first class, and Start Today\'s Lesson guides to the class picker (outline, note, focus) instead of failing quietly');
 
-  // Step 1 from the UI: the class wizard, no terminal.
+  // Step 1 from the UI, right on Today's Class (Cycle 10): name the class,
+  // then add a child in the empty class's inline form. No wizard, no terminal.
   await realClick(cdp, '#liveNewClass');
-  await chrome.waitFor(cdp, "document.getElementById('thinkaWizard') && !document.getElementById('thinkaWizard').hidden && document.getElementById('wizName')");
-  assert.strictEqual(await chrome.evaluate(cdp, "!!document.getElementById('wizClose')"), true, 'the wizard can be closed');
-  await typeInto(cdp, '#wizName', CLASS);
-  await chrome.click(cdp, '#wizNext');
-  await chrome.waitFor(cdp, "document.getElementById('wizFirst')");
-  await typeInto(cdp, '#wizFirst', 'Amahle');
-  await typeInto(cdp, '#wizInitial', 'K');
-  await chrome.evaluate(cdp, "(function(){var s=document.getElementById('wizGrade');s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}));return 1;})()");
-  await chrome.click(cdp, '#wizAdd');
-  await chrome.waitFor(cdp, "document.body.innerText.indexOf('Grade 2') !== -1 && document.querySelector('.wizard-kids')");
-  await chrome.click(cdp, '#wizNext');
-  await chrome.waitFor(cdp, "document.getElementById('wizStart')");
-  await chrome.click(cdp, '#wizStart');
-  await chrome.sleep(400);
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && !document.getElementById('liveMonitor').hidden", 8000);
+  await chrome.waitFor(cdp, "!document.getElementById('liveNewForm').hidden && document.activeElement && document.activeElement.id === 'liveNewName'");
+  await typeInto(cdp, '#liveNewName', CLASS);
+  await realClick(cdp, '#liveNewCreate');
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && !document.getElementById('liveMonitor').hidden && !document.getElementById('liveKidsAdd').hidden", 8000);
+  await typeInto(cdp, '#liveQuickFirst', 'Amahle');
+  await typeInto(cdp, '#liveQuickInitial', 'K');
+  await chrome.evaluate(cdp, "(function(){var s=document.getElementById('liveQuickGrade');s.value='2';s.dispatchEvent(new Event('change',{bubbles:true}));return 1;})()");
+  await realClick(cdp, '#liveQuickAdd');
+  await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length === 1", 8000);
   const classId = (await api(port, 'GET', '/class/api/classes')).classes[0].id;
-  ok('Step 1 from the UI: Create your first class opens the wizard, the class and a Grade 2 child are saved, and the board comes back on that class');
+  ok('Step 1 from the UI: Create your first class opens the form right on Today\'s Class, the class and a Grade 2 child are saved, and the board shows that class');
 
   for (const [first, initial, grade] of [['Thabo', '', 2], ['Lerato', 'M', 8], ['Pieter', '', 8], ['Sipho', 'N', 5]]) {
     await api(port, 'POST', '/class/api/classes/' + classId + '/students', {firstName: first, surnameInitial: initial, grade: grade});
@@ -576,11 +571,12 @@ async function facilitator(cdp, base, port, dataDir) {
   await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && document.getElementById('liveClassPick').options.length === 4");
   assert.strictEqual(await chrome.evaluate(cdp, "document.getElementById('liveClassPick').value"), '', 'no class is picked for the facilitator');
   await realClick(cdp, '#liveStart');
-  const pickFirst = await chrome.evaluate(cdp, `({alert: document.getElementById('liveStepAlert').textContent, focus: document.activeElement && document.activeElement.id})`);
+  const pickFirst = await chrome.evaluate(cdp, `({alert: document.getElementById('liveStepAlert').textContent,
+    focus: document.activeElement && document.activeElement.getAttribute('data-class-id')})`);
   assert.match(pickFirst.alert, /Pick a class first/);
-  assert.strictEqual(pickFirst.focus, 'liveClassPick');
+  assert.ok(pickFirst.focus, 'focus goes to the first class card on Today\'s Class (Cycle 10)');
   assert.strictEqual(((await api(port, 'GET', '/class/api/classes')).classes.find((c) => c.id === classId) || {}).today, null);
-  ok('two classes and none picked: Start Today\'s Lesson guides to the class picker in the top bar, nothing starts');
+  ok('two classes and none picked: Start Today\'s Lesson lights up the class cards on Today\'s Class, nothing starts');
 
   // Step 1 → 2 → 3.
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);

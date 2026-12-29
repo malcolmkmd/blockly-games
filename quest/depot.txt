@@ -1,0 +1,264 @@
+# Fix-it Depot: debugging. Somebody left a buggy plan behind: run it, see
+# where Thinka Bot stops, change it. Levels 30-38 are the 2D Maze Stage 1
+# debugging levels, one for one. Then the Cycle 9 fix-it level and the
+# bridge home checkpoint. Phase 2 adds the 2D Stage 2 loop debugging.
+
+level 30 depot-one-short
+  title: One step short
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging
+  ports: 2d:1/debug/1
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: Someone wrote a plan for Thinka Bot, but it does not reach the flag. Run it and fix it!
+  blocks: forward
+  par: 3
+  solution: F F F
+  starter: F F
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Thinka Bot stops before the flag. Is a step missing?
+    - [forward] Add one more Move forward.
+  map:
+    #####. | ......
+    #0000# | .>..F.
+    #...## | ......
+
+level 31 depot-too-many
+  title: Too many steps
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging
+  ports: 2d:1/debug/2
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This plan keeps going after the flag. Run it and fix it!
+  blocks: forward
+  par: 2
+  solution: F F
+  starter: F F F F
+  bugs: 2
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Thinka Bot gets to the flag, then keeps going.
+    - [forward] Take away the extra Move forward blocks.
+  map:
+    ##### | .....
+    #000. | .>.F.
+    #...# | .....
+
+level 32 depot-which-turn
+  title: Which turn?
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging turns
+  ports: 2d:1/debug/3
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This plan turns the other way. Run it and watch.
+  blocks: forward left right
+  par: 4
+  solution: F L F F
+  starter: F R F F
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Thinka Bot turned the other way.
+    - [left] Change Turn right to Turn left.
+  map:
+    ##.## | .....
+    ##0## | ..F..
+    ##0#. | .....
+    #00.# | .>...
+    ..### | .....
+
+level 33 depot-mixed-up-turns
+  title: Mixed-up turns
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging turns
+  ports: 2d:1/debug/4
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: Both turns are in this plan, but they are mixed up. Run it and fix it!
+  blocks: forward left right
+  par: 8
+  solution: F F L F F R F F
+  starter: F F R F F L F F
+  bugs: 2
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - The turns are mixed up.
+    - [left] Swap them: Turn left first, then Turn right.
+  map:
+    ######. | .......
+    ###000# | .....F.
+    ##.0.## | .......
+    #000### | .>.....
+    #.#.##. | .......
+
+level 34 depot-one-too-far
+  title: One too far
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging
+  ports: 2d:1/debug/5
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This plan has one step too many. Run it and fix it!
+  blocks: forward
+  par: 4
+  solution: F F F F
+  starter: F F F F F
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Thinka Bot gets to the flag, then tries one more step.
+    - [forward] Take away one Move forward.
+  map:
+    ######. | .......
+    #00000# | .>...F.
+    ##...## | .......
+
+level 35 depot-short-again
+  title: Short again
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging
+  ports: 2d:1/debug/6
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: Thinka Bot is looking at you. Its plan stops too soon. Fix it!
+  blocks: forward
+  par: 3
+  solution: F F F
+  starter: F F
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Thinka Bot stops before the flag. Is a step missing?
+    - [forward] Add one more Move forward.
+  map:
+    ##.## | .....
+    ##0## | ..v..
+    ##0## | .....
+    ##0#. | .....
+    #.0.# | ..F..
+    ..### | .....
+
+level 36 depot-left-or-right
+  title: Left or right?
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging turns
+  ports: 2d:1/debug/7
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This plan walks to the bend, then turns the other way.
+  blocks: forward left right
+  par: 5
+  solution: F F R F F
+  starter: F F L F F
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Look at the turn. Which way does the trail go?
+    - [right] Change Turn left to Turn right.
+  map:
+    .##.# | .....
+    #000# | .>...
+    ###0# | .....
+    ##.0. | ...F.
+    #..## | .....
+
+level 37 depot-missing-turns
+  title: Missing turns
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging turns
+  ports: 2d:1/debug/8
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This plan forgot the turns! Run it and see where Thinka Bot stops.
+  blocks: forward left right
+  par: 8
+  solution: F F R F F R F F
+  starter: F F F F
+  bugs: 4
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - The trail bends twice. Where are the turns?
+    - [right] Add a Turn right at each bend. Then add steps to the flag.
+  map:
+    .##.# | .....
+    #000# | .>...
+    ###0# | .....
+    #000. | .F...
+    #..## | .....
+
+level 38 depot-swapped-turns
+  title: Swapped turns
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging turns
+  ports: 2d:1/debug/9
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: The turns in this plan are swapped. Run it and fix it!
+  blocks: forward left right
+  par: 8
+  solution: F F L F F R F F
+  starter: F F R F F L F F
+  bugs: 2
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Both turns are there, but swapped.
+    - [left] Turn left comes first, then Turn right.
+  map:
+    .##.### | .......
+    ###000. | .....F.
+    ###0#.# | .......
+    #000.## | .>.....
+    #..#### | .......
+
+level 8 depot-fix-the-path
+  title: Fix the path
+  grades: 1-9
+  lessons: t1w8
+  concepts: debugging jump
+  concept: Debugging
+  challenge: debug
+  mission: 🐞 Find the bug and fix it
+  story: Thinka Bot wrote a plan, but it has a bug! Run it, watch, and fix it.
+  blocks: forward left right jump pickup repeat
+  par: 7
+  solution: F L F F R J F
+  starter: F R F F R J F
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Only one block needs to change.
+    - [left] Look at the first turn. Which way is the path?
+  map:
+    #2.11 | ....F
+    .1#.# | .....
+    00..# | >....
+
+level 9 depot-bridge-home
+  title: Bridge home
+  grades: 1-9
+  lessons: t1w8
+  concepts: loops buttons
+  concept: New action: Press button + loops
+  mission: 🌉 Press the button, cross home
+  story: Thinka Bot can see home! Press the button to lift the bridge.
+  blocks: forward left right jump pickup press repeat
+  new: press
+  par: 8
+  solution: F R F B 3[F P] F
+  home: yes
+  hints:
+    - The river is too wide to jump. What could help?
+    - Stand on the button and press it. A bridge comes up.
+    - [repeat] Every bridge step has a star. That pattern repeats!
+  map:
+    #.##.# | ......
+    #.#..# | ......
+    00===0 | .B***F
+    0.#.#. | ^.....

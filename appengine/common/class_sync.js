@@ -13,6 +13,7 @@
   var SESSION_KEY = 'thinkaStudentSession';
   var QUEUE_KEY = 'thinkaSyncQueue';
   var WEEKS_KEY = 'thinkaOpenWeeks';
+  var QUEST_KEY = 'thinkaQuestSections';
   var RESET_KEY = 'thinkaProgressResetAt';
   var STUDENT_RESET_KEY = 'thinkaStudentResetSeen';
   var resetReloading = false;
@@ -28,6 +29,7 @@
     session: null,
     animals: [],
     openWeeks: null,
+    questSections: null,
     signOut: function() {},
     flushNow: function(done) { if (done) done(false); }
   };
@@ -312,6 +314,48 @@
       } catch (e3) {
         // Old browsers: pages repaint on their own timers.
       }
+    }
+  }
+
+  /**
+   * Thinka Quest sections open to the class (Teacher Dashboard). null = the
+   * Teacher has not chosen. Copied into ThinkaClass.questSections and the
+   * private key thinkaQuestSections, announced as thinka:quest.
+   */
+  function applyQuest(list) {
+    var text;
+    var before = null;
+    if (list === undefined) {
+      return;
+    }
+    if (list !== null && (typeof list.length !== 'number')) {
+      return;
+    }
+    window.ThinkaClass.questSections = list ? Array.prototype.slice.call(list) : null;
+    text = list ? JSON.stringify(window.ThinkaClass.questSections) : null;
+    try {
+      before = store.getItem(QUEST_KEY);
+    } catch (e) {
+      before = null;
+    }
+    if (before === text) {
+      return;
+    }
+    suppressing = true;
+    try {
+      if (text === null) {
+        store.removeItem(QUEST_KEY);
+      } else {
+        store.setItem(QUEST_KEY, text);
+      }
+    } catch (e2) {
+      // ThinkaClass.questSections still holds the list for this page.
+    }
+    suppressing = false;
+    try {
+      window.dispatchEvent(new CustomEvent('thinka:quest', {detail: {questSections: window.ThinkaClass.questSections}}));
+    } catch (e3) {
+      // Old browsers: the pages repaint on their own timers.
     }
   }
 
@@ -657,6 +701,7 @@
         return;
       }
       applyWeeks(data && data.openWeeks, false);
+      applyQuest(data ? data.questSections : undefined);
       applyToday(data && data.today);
       window.ThinkaClass.hubPass = !!(data && data.hubPass);
       try {

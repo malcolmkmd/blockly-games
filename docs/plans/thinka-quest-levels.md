@@ -2,53 +2,58 @@
 
 Thinka Quest is the 3D world that used to be called "Thinka Bot's 3D Maze" (`appengine/maze3d.html`). Every level is proven completable by a machine before it ships. Nobody has to write a test for a new level.
 
-## Where levels live
+## Where levels live (Cycle 15: plain text per section)
 
-- `appengine/maze3d/levels.js` holds the levels (`LEVELS`) **and** the rules (`act()` decides what each block does, `simulate()` runs a whole program). The page and the checker both use this one file.
-- A new level file under `appengine/maze3d/` or `appengine/quest/` works too, if it:
-  1. has the marker `@thinka-quest-levels` in a comment,
-  2. exports `LEVELS` and the same rule functions (the easy way: `Object.assign({}, require('../maze3d/levels.js'), {LEVELS: [...]})` in Node, and the matching `<script>` in the page), and
-  3. is loaded by `maze3d.html`.
-
-  The checker fails a file that holds level maps but has no marker, or a marked file that the page does not load.
+- `quest/sections.txt` lists every section in world-map order (name, concept, look, lesson weeks, status `built` / `started` / `planned`, planned size, sources).
+- `quest/<section>.txt` holds that section's levels, in the order children meet them (`quest/karoo.txt`, `quest/fynbos.txt`, `quest/tidepool.txt`, `quest/depot.txt`).
+- `make quest-levels` (`build/pack_quest.js`; also run by `make games`) packs them into `appengine/maze3d/quest-data.js`, a plain script the pages load before `maze3d/levels.js`, so levels work offline. Commit the packed file. `make test-quest` fails if it is stale, or if a text file has a typo (the message gives the file and line).
+- `appengine/maze3d/levels.js` holds **the rules** (`act()` decides what each block does, `simulate()` runs a whole program) and reads the packed levels into `LEVELS` / `SECTIONS`. The page and the checker both use this one file.
 
 ## A level, field by field
 
-```js
-{
-  id: 10,                         // whole number; ids run 1..N with no gaps (progress key maze3d10)
-  title: 'Two bridges',
-  theme: 'garden',                // a group of levels; `make test-quest THEME=garden`
-  mapType: 'grid3d',              // which checker plays it (see "Types" below)
-  challenge: 'build',             // 'build' (empty program) or 'debug' (fix the starter)
-  concept: 'Loops',
-  story: 'One line for the "?" card.',
-  mission: ['🌉', 'Cross both bridges'],      // icon + one short line on the game screen
-  map: ['#.00#',                  // row 0 is the far side of the board
-        '00.0.',                  // '.' water, '#' grass with a tree (blocks the way),
-        '#.0#.'],                 // '0'-'4' a path square at that height (half steps)
-  start: [0, 1, 1],               // x, y, facing: 0 north (away), 1 east, 2 south, 3 west
-  goal: [3, 0],
-  stars: [[2, 0]],                // optional: every star must be picked up
-  rocks: [[1, 1]],                // optional: on path squares; Jump over them
-  switchAt: [3, 1], bridge: [[2, 1]],   // optional: a button lifts bridge squares over water
-  palette: ['forward', 'left', 'right', 'jump', 'pickup', 'repeat'],
-  newBlock: 'repeat',             // optional: the "New block!" card
-  par: 6,                         // the 3-star target (fewest blocks)
-  solution: [...],                // optional reference solution (strongly recommended)
-  starter: [...], debug: true,    // debugging levels only: the buggy program
-  hints: ['...', '...', {say: '...', glow: 'repeat'}]
-}
+```
+level 22 karoo-two-bends          number (progress key maze3d22; never reuse one,
+                                   new levels take the next number) and a stable
+                                   name starting with the section (maze3d.html?id=karoo-two-bends)
+  title: Two bends
+  grades: 1-3                     who sees it (1-3, or 1, 2, 3); a signed-in child sees their grade
+  lessons: t1w5                   lesson weeks it reinforces (Term 1 Week 5), for after-lesson links
+  concepts: sequencing turns      lower-case words
+  ports: 2d:1/turns/3             optional: the 2D maze level it replaces (one for one)
+  challenge: build                build (empty program, the default) or debug (fix the starter)
+  type: grid3d                    optional: the section's map type (grid3d; platform2d is refused until built)
+  mission: 🏁 Follow the trail to the flag      icon, then one short line on the game screen
+  story: Two bends this time. Turn at each one.  one line for the "?" card
+  blocks: forward left right      the palette (forward left right jump pickup press repeat)
+  new: jump                       optional: the "New block!" card
+  par: 8                          the 3-star target (fewest blocks); the checker proves it is honest
+  solution: F F L F F R F F       reference solution: F L R J P B, and N[ ... ] for Repeat N
+  starter: F F R F F L F F        debug levels: the buggy program
+  bugs: 2                         debug levels: how many changes the fix needs (default 1)
+  goal: start                     optional: the flag sits where Thinka Bot starts
+  home: yes                       optional: Thinka Bot's home stands behind the flag
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [left] At the first bend, turn left.      [block] makes that block glow
+  map:
+    ######. | .......             ground | things, row 0 is the far side
+    ###000# | .....F.             ground: # bush, . water, 0-4 path height, = bridge (lifted by the button)
+    ##.0.## | .......             things: > < ^ v Thinka Bot facing east/west/north/south,
+    #000### | .>.....                     F flag, * star, R rock, B button, . nothing
+    #.#.##. | .......
 ```
 
-Blocks in a program: `{type: 'forward'}`, `left`, `right`, `jump`, `pickup`, `press`, and `{type: 'repeat', count: 2-9, body: [...]}` (no Repeat inside a Repeat: the page cannot build one).
+Lines starting with `#` in column 1 are comments; map rows are indented. Directions: north is away from you.
+
+**Porting a 2D level:** `node build/quest_ports.js --port 2d:2/repeat/1 --num 39 --key tidepool-first-loop` prints a ready level block (cropped map with bushes and ponds, palette, the shortest program as the solution and target, hint stubs). Paste it into the section file, write the title, story and hints, run `make quest-levels`, then `node build/quest_ports.js --write-doc` to refresh the porting table. `build/test_quest_ports.js` checks the port is one for one.
 
 ## Check it
 
 ```
 make test-quest                  # every level, plus the checker's self-test (well under a second)
-make test-quest LEVEL=10         # one level (or LEVEL=garden/10)
-make test-quest THEME=garden     # one theme
+make test-quest LEVEL=10         # one level (or LEVEL=karoo/10, or LEVEL=karoo-two-bends)
+make test-quest THEME=karoo      # one section
 make test-levels                 # every level source in the repo, including this checker
 ```
 
@@ -61,14 +66,14 @@ The report names each failing level and says why, for example:
 
 ## What the checker proves (build/quest_check.js)
 
-1. **The data is sound.** Rows all the same width, only known tiles, start / goal / stars / rocks / button on the right kind of square, bridge squares over water, no mistyped fields, ids unique and 1..N, every palette block known and shown on the page, the target within the block limit, the Games page level count and any `maze3d.html?level=N` link pointing at real levels.
+1. **The data is sound.** The packed file is fresh and the text files have no typos; a stable name, grades, lesson weeks and concepts; the section exists and is not "planned"; rows all the same width, only known tiles, start / goal / stars / rocks / button on the right kind of square, bridge squares over water, no mistyped fields, ids unique and 1..N, every palette block known and shown on the page, the target within the block limit, the Games page level count and any `maze3d.html?level=N` link pointing at real levels.
 2. **The level can be completed, found independently.** A solver plays the game's own `act()` rule using only the palette, the Repeat numbers the page allows (2-9) and the block limit (24). It finds the shortest plain program and the shortest program with Repeats up to the target.
 3. **The reference solution wins** through the game's `simulate()`, uses only the palette, and meets the target.
 4. **The target is honest.** If the solver beats the target, the target is too easy. If nothing meets it, it is too hard. If the reference uses a Repeat, plain blocks must not meet the target (otherwise the loop is not needed).
 5. **Nothing wins for free.** An empty program never wins, and Thinka Bot must not start on the flag with nothing to do.
-6. **Debugging levels**: the starter must not win and must stop on a block the page can mark. A one-block change must win (the solver tries every one), and the reference fix changes exactly `bugs` blocks (default 1).
+6. **Debugging levels**: the starter must not win and must stop on a block the page can mark. With `bugs: 1` (the default) a one-block change must win: change a block, take one away or add one anywhere (the solver tries every one). The reference fix makes exactly `bugs` changes, and a level that says 2+ bugs must not be fixable with one change.
 7. **When a full search is too big** (very large advanced levels), the reference solution run through the game rules is the proof, and the report says "proved by the reference solution". A level with neither proof fails.
 
 ## Types: adding a new map or challenge
 
-`MAP_TYPES` and `CHALLENGES` in `build/quest_check.js` are tables. A level whose `mapType` or `challenge` has no entry fails ("unknown map type "platform2d": no checker for it"). To add the 2D platformer, add a `platform2d` entry with `validate`, `programErrors`, `run` (the platformer's own simulate), `search` and `wonAtStart`, using the platformer's own rule file. Then add a self-test case that proves a broken platformer level is caught. A new block or mechanic in grid3d goes into `act()` in `levels.js` (the game and the checker pick it up together) and into the self-test. **Never ship an unverified level.**
+`MAP_TYPES` and `CHALLENGES` in `build/quest_check.js` are tables. A level whose `mapType` or `challenge` has no entry fails ("unknown map type …: no checker for it"). `platform2d` (the side-view 2D platformer) is **declared** with `planned: true`, so a level may name it, but the checker refuses it ("declared but not built yet") until maze3d-more-levels builds it. To build it, replace that entry with `validate`, `programErrors`, `run` (the platformer's own simulate), `search` and `wonAtStart`, using the platformer's own rule file. Then add a self-test case that proves a broken platformer level is caught. A new block or mechanic in grid3d goes into `act()` in `levels.js` (the game and the checker pick it up together) and into the self-test. **Never ship an unverified level.**

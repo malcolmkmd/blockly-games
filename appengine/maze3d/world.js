@@ -36,8 +36,32 @@
     star: 0xFFC83D, coral: 0xFF6F5C, coralLip: 0xD24A3B, teal: 0x1DB7A6,
     berry: 0xC5467E, sun: 0xFFC83D, plum: 0x4B2C60, cream: 0xFFF6E6,
     screen: 0x1D4A53, face: 0x8AF3E3, plank: 0xE7A967, plankSide: 0xB97A45,
-    cloud: 0xFFFFFF
+    cloud: 0xFFFFFF, soil: 0xB0743F, lip: 0xFFE2A3
   };
+  var BASE_C = {};
+  for (var ck in C) BASE_C[ck] = C[ck];
+
+  /**
+   * Each Thinka Quest section has its own look (quest/sections.txt `look`):
+   * colours for the path, the ground under the bushes, the island and the
+   * plants. Fynbos Garden is the original toy garden. shrubs: low round
+   * Karoo bushes only (no tall trees), so long trails stay easy to see.
+   */
+  var LOOKS = {
+    karoo: {path: 0xFFDDA8, pathHi: 0xFFEBC8, pathSide: 0xE9A563, grass: 0xE59E58, grassHi: 0xEEB271, grassSide: 0xB9653A,
+      leaf: 0x8DB255, leaf2: 0x7EA348, bush: 0x9BBF5E, trunk: 0x8B5A2B, water: 0x7DCFE0, waterDeep: 0x5FBFD3,
+      soil: 0xA5532E, lip: 0xF8D9A2, shrubs: true},
+    fynbos: {},
+    tidepool: {path: 0xFFF0C8, pathHi: 0xFFF8E2, pathSide: 0xE8C98A, grass: 0xF6DFA4, grassHi: 0xFBE9BC, grassSide: 0xD9B26E,
+      leaf: 0x4FB98A, leaf2: 0x3FA77A, bush: 0x6ED1A0, water: 0x5BC2D2, waterDeep: 0x45AFC2, soil: 0xC99A5B, lip: 0xFFF0C8},
+    depot: {path: 0xE4ECF7, pathHi: 0xF4F7FC, pathSide: 0x9DB3D6, grass: 0xC4D3E6, grassHi: 0xD6E1EF, grassSide: 0x7E93B8,
+      leaf: 0x5FA86E, leaf2: 0x4F9A60, bush: 0x72BC80, soil: 0x6E7F9E, lip: 0xDCE6F3}
+  };
+  var look = {};
+  function applyLook(lv) {
+    look = LOOKS[lv && lv.theme] || {};
+    for (var k in BASE_C) C[k] = look[k] != null ? look[k] : BASE_C[k];
+  }
 
   function webglOk() {
     try {
@@ -420,7 +444,7 @@
     function addTree(x, z, top, seed) {
       var g = new THREE.Group();
       g.position.set(x, top, z);
-      var kind = seed < 0.55 ? 'tree' : 'bush';
+      var kind = seed < 0.55 && !look.shrubs ? 'tree' : 'bush';
       if (kind === 'tree') {
         var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 8), lam(C.trunk));
         trunk.position.y = 0.15;
@@ -601,7 +625,7 @@
       var island = new THREE.Mesh(isl, [lam(C.grass), lam(C.grassSide)]);
       island.position.y = -0.74;   // top sits just under the water
       board.add(island);
-      var under = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 9, 2), lam(0xB0743F, {flatShading: true}));
+      var under = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 9, 2), lam(C.soil, {flatShading: true}));
       under.rotation.x = Math.PI;
       under.scale.set((pw + rim * 2) * 0.5, 1.3, (ph + rim * 2) * 0.5);
       under.position.y = -0.66 - 0.65;
@@ -617,7 +641,7 @@
       // A sandy lip where the water meets the grass.
       var lipGeo = new THREE.ShapeGeometry(roundedRect(pw + 0.22, ph + 0.22, 0.62), 6);
       lipGeo.rotateX(-Math.PI / 2);
-      var lip = new THREE.Mesh(lipGeo, lam(0xFFE2A3));
+      var lip = new THREE.Mesh(lipGeo, lam(C.lip));
       lip.position.y = WATER_Y - 0.004;
       board.add(lip);
       // Rim decor: trees at the back and sides, low flowers and bushes at the front.
@@ -660,6 +684,7 @@
     function buildBoard(lv) {
       if (fly.on) { fly.done = null; endFly(true); }
       clearBoard();
+      applyLook(lv);
       level = lv;
       var d = root.Maze3DLevels.describe(lv);
       cols = d.cols; rows = d.rows;

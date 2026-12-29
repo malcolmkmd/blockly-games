@@ -820,33 +820,49 @@ const mazeWorlds = {
 // solution runs through the game's simulator and the no-repeat check runs;
 // the full proof (data checks, an independent solver, debugging starters,
 // the target) is build/quest_check.js, which `make test-levels` also runs.
+// Thinka Quest (the 3D world, Cycle 9; was "Thinka Bot's 3D Maze"): its own
+// rules (heights, jump, pick up, press button). Here each level's stored
+// solution runs through the game's simulator and the no-repeat check runs,
+// one track per section (Cycle 15). A level ported from the 2D maze
+// (`ports: 2d:...`) is compared on its 2D original's map and carries the
+// original's declared twist or practice reason, so a one-for-one port
+// passes exactly when the 2D unit does. The full proof (data checks, an
+// independent solver, debugging starters, the target) is
+// build/quest_check.js, which `make test-levels` also runs.
 const maze3d = {
   id: 'maze3d',
-  label: "Thinka Quest (appengine/maze3d/levels.js)",
+  label: "Thinka Quest (quest/*.txt packed into appengine/maze3d/quest-data.js)",
   files: ['appengine/maze3d/levels.js'],
   load() {
     const M = require(path.join(ROOT, 'appengine', 'maze3d', 'levels.js'));
-    function flat(list) {
+    const Mz = require('./test_maze_levels.js');
+    function flatTypes(list) {
       const out = [];
       (list || []).forEach((b) => {
         if (b.type === 'repeat') {
-          for (let i = 0; i < b.count; i++) out.push.apply(out, flat(b.body));
+          for (let i = 0; i < b.count; i++) out.push.apply(out, flatTypes(b.body));
         } else {
           out.push(b.type);
         }
       });
       return out;
     }
-    return [{
-      id: 'maze3d',
-      label: "Thinka Quest",
-      levels: M.LEVELS.map((lv) => {
+    function original(ref) {
+      const m = /^2d:(\d+)\/([a-z-]+)\/(\d+)$/.exec(ref || '');
+      return m ? Mz.Levels.resolve(Number(m[1]), m[2], Number(m[3])) : null;
+    }
+    return M.SECTIONS.filter((sec) => sec.levels.length).map((sec) => ({
+      id: 'maze3d ' + sec.id,
+      label: 'Thinka Quest · ' + sec.name,
+      levels: M.sectionLevels(sec.id).map((lv) => {
         const res = M.simulate(lv, M.clone(lv.solution));
-        const acts = flat(lv.solution);
-        return {
+        const acts = flatTypes(lv.solution);
+        const from = original((lv.ports || [])[0]);
+        const entry = {
           id: 'maze3d-' + lv.id,
-          level: null,
-          introduces: lv.debug ? 'debug' : (lv.newBlock || lv.concept),
+          level: from ? Solver.fromMaze(from, {id: 'maze3d-' + lv.id}) : null,
+          // A fix-it level's twist is what it mixes in (Fix the path: a jump).
+          introduces: lv.debug ? 'debug: ' + lv.concepts.join(' ') : (lv.newBlock || lv.concept),
           blocks: Array.from(new Set(acts)),
           solution: {moves: acts.map((a) => a.charAt(0)).join(''), steps: acts.filter((a) => a === 'forward' || a === 'jump').length,
             turns: acts.filter((a) => a === 'left' || a === 'right').length, blocks: acts},
@@ -856,8 +872,14 @@ const maze3d = {
             () => !lv.debug || !M.simulate(lv, M.clone(lv.starter)).pass ? '' : 'the debugging level starts solved',
           ],
         };
+        if (from) {
+          entry.introduces = from.startXml ? 'debug' : from.introduces;
+          if (from.practice) entry.allowRepeat = from.practice;
+          if (from.startXml) entry.allowRepeat = 'debugging levels hand over broken code; the twist is the bug, not the map';
+        }
+        return entry;
       }),
-    }];
+    }));
   },
 };
 

@@ -37,7 +37,7 @@
   var quickAdding = '';
   var focusKids = false;
   var joinUrl = location.origin + '/';
-  var ACTIVITY_PANELS = ['liveDashPanel', 'liveBotTourneyPanel', 'liveRoboSoccerPanel', 'liveLeaderPanel', 'liveTeamsPanel', 'liveBoardsPanel', 'liveArcadePanel'];
+  var ACTIVITY_PANELS = ['liveQuestPanel', 'liveDashPanel', 'liveBotTourneyPanel', 'liveRoboSoccerPanel', 'liveLeaderPanel', 'liveTeamsPanel', 'liveBoardsPanel', 'liveArcadePanel'];
   var SETTINGS_PANELS = ['liveRosterPanel', 'liveProgressPanel', 'liveSettingsPanel', 'liveBackupPanel', 'liveGamesPanel', 'liveUpdateCard'];
   var PANELS = ACTIVITY_PANELS.concat(SETTINGS_PANELS);
 
@@ -408,6 +408,7 @@
     paintJoinViews();
     paintSwapButton();
     paintWeeks();
+    paintQuest();
   }
 
   // -------------------------------------------------------------------
@@ -739,6 +740,159 @@
   // on the picked class so every child's laptop follows within a poll.
 
   var pendingWeeks = null;
+
+  // -------------------------------------------------------------------
+  // Thinka Quest sections (Cycle 15). The Teacher opens and closes whole
+  // sections (Karoo Trails, Fynbos Garden ...) for the class, like weeks.
+  // Saved on the class record (POST /class/api/classes/<id>/quest) or, on
+  // one laptop, in localStorage (common/quest_gate.js).
+  var pendingQuest = null;
+
+  function questApi() {
+    return window.ThinkaQuestGate || null;
+  }
+
+  function shownQuest() {
+    var record = currentClass();
+    var reportClass = lastReport && lastReport['class'];
+    var api = questApi();
+    var list;
+    if (!api) {
+      return [];
+    }
+    if (pendingQuest) {
+      return pendingQuest.slice();
+    }
+    if (online && record) {
+      list = (reportClass && reportClass.id === record.id && reportClass.questSections !== undefined) ?
+          reportClass.questSections : record.questSections;
+      return list ? api.clean(list) : api.playable();
+    }
+    return api.openSections();
+  }
+
+  function questNote(text) {
+    var el = $('liveQuestNote');
+    if (el && text != null) {
+      el.textContent = text;
+    }
+  }
+
+  function questWords(list) {
+    var data = window.ThinkaQuestData;
+    var names = ((data && data.sections) || []).filter(function(s) {
+      return list.indexOf(s.id) !== -1;
+    }).map(function(s) {
+      return s.name;
+    });
+    return names.length ? names.join(', ') : 'no sections';
+  }
+
+  function paintQuest() {
+    var host = $('liveQuestGrid');
+    var data = window.ThinkaQuestData;
+    var list = shownQuest();
+    var record = currentClass();
+    var html = '';
+    if (!host || !data) {
+      return;
+    }
+    data.sections.forEach(function(s) {
+      var soon = s.status === 'planned' || !s.levels.length;
+      var open = !soon && list.indexOf(s.id) !== -1;
+      var weeks = (s.lessons || []).map(function(w) {
+        return 'Week ' + w.replace(/^t\d+w/, '');
+      }).join(', ');
+      html += '<div class="live-quest-card' + (open ? ' is-open' : '') + (soon ? ' is-soon' : '') + '" data-section="' + s.id + '">' +
+          '<span class="live-quest-copy"><strong>' + s.name + '</strong><small>' + s.concept +
+          (weeks ? ' · ' + weeks : '') + (soon ? '' : ' · ' + s.levels.length + ' levels') + '</small></span>' +
+          (soon ? '<span class="live-quest-soon">Coming soon</span>' :
+            '<button type="button" class="live-quest-toggle" data-section="' + s.id + '" aria-pressed="' + (open ? 'true' : 'false') +
+            '" aria-label="' + s.name + ': ' + (open ? 'open' : 'closed') + '">' + (open ? 'Open' : 'Closed') + '</button>') +
+          '</div>';
+    });
+    if (host.innerHTML !== html) {
+      host.innerHTML = html;
+    }
+    document.body.setAttribute('data-quest-sections', list.join(','));
+    var tileNote = $('liveQuestTileNote');
+    if (tileNote) {
+      tileNote.textContent = list.length ? (list.length === 1 ? '1 section open: ' + questWords(list) + '.' : list.length + ' sections open.') : 'Every section is closed.';
+    }
+    if (!$('liveQuestNote').getAttribute('data-busy')) {
+      questNote(online && record ? 'Children in ' + record.name + ' can play: ' + questWords(list) + '.' :
+          'Children on this laptop can play: ' + questWords(list) + '.');
+    }
+  }
+
+  function saveQuest(list) {
+    var api = questApi();
+    var clean = api ? api.clean(list) || [] : [];
+    var record = currentClass();
+    var note = $('liveQuestNote');
+    if (api) {
+      api.save(clean);
+    }
+    if (!(online && record)) {
+      pendingQuest = null;
+      paintQuest();
+      questNote('Saved on this laptop. Children can play: ' + questWords(clean) + '.');
+      return;
+    }
+    pendingQuest = clean;
+    record.questSections = clean;
+    if (lastReport && lastReport['class'] && lastReport['class'].id === record.id) {
+      lastReport['class'].questSections = clean;
+    }
+    note.setAttribute('data-busy', '1');
+    paintQuest();
+    questNote('Saving…');
+    var sentFor = record.id;
+    request('POST', classUrl('/quest'), {questSections: clean}, function(status, data) {
+      if (pendingQuest === clean) {
+        pendingQuest = null;
+      }
+      note.removeAttribute('data-busy');
+      if (!data || !data.ok) {
+        questNote('Could not save. Is Start Class still open?');
+        return;
+      }
+      if (record.id === sentFor) {
+        record.questSections = data.questSections;
+      }
+      paintQuest();
+      questNote('Saved. ' + record.name + ' can play ' + questWords(data.questSections) + ' in a few seconds.');
+    });
+  }
+
+  if ($('liveQuestGrid')) {
+    $('liveQuestGrid').addEventListener('click', function(event) {
+      var btn = event.target && event.target.closest && event.target.closest('.live-quest-toggle');
+      var list;
+      var id;
+      var at;
+      if (!btn) {
+        return;
+      }
+      id = btn.getAttribute('data-section');
+      list = shownQuest();
+      at = list.indexOf(id);
+      if (at === -1) {
+        list.push(id);
+      } else {
+        list.splice(at, 1);
+      }
+      saveQuest(list);
+    });
+  }
+
+  if ($('liveQuest')) {
+    $('liveQuest').onclick = function() {
+      if (togglePanel('liveQuestPanel', $('liveQuest'))) {
+        paintQuest();
+      }
+    };
+  }
 
   function gateApi() {
     return window.ThinkaLessonGate || null;

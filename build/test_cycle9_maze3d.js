@@ -21,7 +21,7 @@
  *     pack_offline.sh and required by verify_offline.py; the page loads it
  *     as a plain script (works from file:// too); if the offline ZIP exists,
  *     it contains the page and the library;
- *   - Games page: the card sits in Logic & Puzzles inside #hubGames (the
+ *   - (Cycle 15) Thinka Quest has its own home; earlier: Games page: the card sits in Logic & Puzzles inside #hubGames (the
  *     shared games lock), and hub.js counts maze3d1…maze3d9.
  *
  * Browser checks at 1366×768 (static server; software WebGL via SwiftShader
@@ -46,8 +46,8 @@
  *   - rendering pauses while the tab is hidden;
  *   - fallback: ?gl=0 and a blocked three.js both give the simple view,
  *     no page errors, and a level can still be won;
- *   - gating: locked Games page hides the card; Teacher pass and Teacher
- *     Dashboard → Open Games show it.
+ *   - (Cycle 15) Home → Thinka Quest map → section → Play opens the next
+ *     level not done (gating is now per section, test_cycle15.js).
  * With THINKA_SHOTS set, saves cycle9-maze3d-idle.png, cycle9-maze3d-jump.png,
  * cycle9-maze3d-win.png, cycle9-maze3d-games.png and cycle9-maze3d-drag.png.
  *
@@ -95,8 +95,14 @@ const LEVELS = M.LEVELS;
 // The browser part plays every level while there are only a few; with many
 // it plays a sample (first, each new block, each debugging level, last).
 // The Node level checker proves every single level either way.
-const BROWSER_LEVELS = LEVELS.length <= 12 ? LEVELS
-  : LEVELS.filter((lv, i) => i === 0 || lv.newBlock || lv.debug || i === LEVELS.length - 1);
+// Since Cycle 15 the sample is the first 9 levels (now spread over four
+// sections), which cover every block and both challenge types.
+const BROWSER_LEVELS = LEVELS.length <= 12 ? LEVELS : LEVELS.filter((lv) => lv.id <= 9);
+/** The next level a win offers: the next one in its section (null at the end). */
+function nextInSection(lv) {
+  const list = M.sectionLevels(lv.theme);
+  return list[list.indexOf(lv) + 1] || null;
+}
 
 function uses(list, type) {
   return (list || []).some((b) => b.type === type || (b.body && uses(b.body, type)));
@@ -122,7 +128,8 @@ function levelChecks() {
   ok('all ' + LEVELS.length + ' levels are proven completable by the Thinka Quest level checker (independent solver + stored solutions, same rules as the game; ' +
       rep.results.filter((r) => r.method === 'search').length + ' by search)');
 
-  const maps = LEVELS.map((lv) => lv.map.join('/'));
+  // Fix-it levels may reuse a map (the 2D Stage 1 debugging unit does); the twist is the bug.
+  const maps = LEVELS.filter((lv) => !lv.debug).map((lv) => lv.map.join('/') + ' ' + lv.start + ' ' + lv.goal);
   assert.strictEqual(new Set(maps).size, maps.length, 'every level has its own map');
   const concepts = LEVELS.map((lv) => lv.concept.toLowerCase()).join(' | ');
   for (const word of ['sequencing', 'jump', 'pick up', 'loops', 'debugging', 'press button']) {
@@ -199,7 +206,7 @@ function offlineChecks() {
   assert.match(page, /<script src="third-party\/three\/three\.min\.js"><\/script>/);
   assert.ok(!/type="password"/.test(stripComments(page)), 'no password field');
   assert.match(page, /<html lang="en" data-theme="toybox">/);
-  assert.match(page, /href="games\.html">← Games</);
+  assert.match(page, /href="quest\.html">← Map</);
   const zip = path.join(REPO, 'offline', 'Thinka-Coding-Games-offline.zip');
   let zipNote = 'no offline ZIP built since the 3D Maze landed (make offline runs verify_offline.py, which requires it); pack script and verifier checked';
   const newest = Math.max.apply(null, NEW_FILES.map((rel) => fs.statSync(path.join(REPO, rel)).mtimeMs));
@@ -212,18 +219,14 @@ function offlineChecks() {
   }
   ok('offline: no external URLs or requests in the new files; three.js r188 vendored (SHA, MIT), copied by make three/games/deps, packed and verified; ' + zipNote);
 
+  // Cycle 15: Thinka Quest has its own home (Home tile → quest.html), not a Games card.
   const games = read('appengine/games.html');
-  const hubStart = games.indexOf('id="hubGames"');
-  const logic = games.indexOf('id="cat-logic"');
-  const card = games.indexOf('id="card-maze3d"');
-  assert.ok(hubStart !== -1 && logic > hubStart && card > logic && card < games.indexOf('</section>', logic),
-      'the 3D Maze card is in Logic & Puzzles inside the locked #hubGames');
-  assert.match(games, /href="maze3d\.html" data-app="maze3d"/);
-  assert.match(games, /data-count="logic">6</);
-  const hub = read('appengine/index/hub.js');
-  assert.match(hub, /'maze', 'maze3d',/);
-  assert.match(hub, new RegExp("app === 'maze3d'\\) \\{\\n\\s+return \\[\\{name: 'maze3d', levels: " + LEVELS.length + '\\}\\]'));
-  ok('Games page: card in Logic & Puzzles behind the shared games lock; hub.js counts maze3d1…maze3d' + LEVELS.length);
+  assert.ok(games.indexOf('card-maze3d') === -1, 'no Thinka Quest card on the Games page');
+  assert.match(games, /data-count="logic">5</);
+  assert.match(read('appengine/index.html'), /id="homeQuest" href="quest\.html"/);
+  const hubSrc = read('appengine/index/hub.js');
+  assert.ok(!/var APPS = \[[^\]]*'maze3d'/.test(hubSrc) && hubSrc.indexOf("app === 'maze3d'") === -1, 'the Games page no longer counts Quest levels');
+  ok('Thinka Quest lives on its own home (Home tile → quest.html), not on the Games page');
 }
 
 // ---------------------------------------------------------------------------
@@ -463,10 +466,11 @@ async function browserChecks(cdp, base, errors) {
     assert.strictEqual(a.key, '1', 'progress saved');
     assert.strictEqual(a.best[lv.id], 3);
     assert.deepStrictEqual([a.st.view.cell.x, a.st.view.cell.y], lv.goal, 'Thinka Bot ends on the flag in the 3D view');
-    if (lv.id < LEVELS.length) {
-      assert.ok(a.adv.active && a.adv.buttonLabel === 'Next level →' && a.adv.nextLevel === lv.id + 1, 'auto-advance card');
+    const next = nextInSection(lv);
+    if (next) {
+      assert.ok(a.adv.active && a.adv.buttonLabel === 'Next level →' && a.adv.nextLevel === next.id, 'auto-advance card to the next level of the section');
     } else {
-      assert.ok(a.adv.isFinal && !a.adv.active && a.adv.buttonLabel === "What's next →" && a.adv.whatsNextHref === 'games.html', 'final card');
+      assert.ok(a.adv.isFinal && !a.adv.active && a.adv.buttonLabel === 'Map →', 'the last level of a section: back to the map');
     }
     if (lv.id === 6) {
       await chrome.sleep(900);
@@ -479,10 +483,11 @@ async function browserChecks(cdp, base, errors) {
   await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 20000);
   let adv = await chrome.evaluate(cdp, 'ThinkaTutorial.autoAdvanceState()');
   assert.deepStrictEqual([adv.stars, adv.starLine], [2, 'Use 2 fewer blocks for 3 stars!'], 'one star rule: par+2 → 2 stars');
-  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().level === 3 && !ThinkaTutorial.autoAdvanceState().open', 8000);
-  const games = await chrome.evaluate(cdp, "document.querySelector('.m3-dot.is-done') ? document.querySelectorAll('.m3-dot.is-done').length : 0");
-  assert.strictEqual(games, BROWSER_LEVELS.length, 'every level won here shows done');
-  ok('every level is won in the browser by its stored solution: 3 stars, next-star line, auto-advance, "What\'s next →" on Level ' + LEVELS.length + '; par+2 gives 2 stars');
+  const after2 = nextInSection(M.byId(2)).id;
+  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().level === ' + after2 + ' && !ThinkaTutorial.autoAdvanceState().open', 8000);
+  const won = await chrome.evaluate(cdp, '(' + JSON.stringify(BROWSER_LEVELS.map((l) => l.id)) + ").filter(function(id){return localStorage.getItem('maze3d'+id)==='1';}).length");
+  assert.strictEqual(won, BROWSER_LEVELS.length, 'every level won here is saved as done');
+  ok('every level is won in the browser by its stored solution: 3 stars, next-star line, auto-advance to the next level of the section, "Map →" at the end of a section; par+2 gives 2 stars');
 
   // 4. The debugging level starts unsolved and stops with a violet nudge.
   const bug = LEVELS.find((l) => l.debug);
@@ -548,32 +553,17 @@ async function browserChecks(cdp, base, errors) {
   await cdp.send('Network.setBlockedURLs', {urls: []});
   ok('fallback: ?gl=0 and a missing three.js both give the simple view (never blank), and levels can still be won');
 
-  // 8. Gating on the Games page, exactly like the other games.
-  await seed(cdp, base, '');
-  await chrome.go(cdp, base + '/games.html?cat=logic');
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub')", 10000);
-  await chrome.sleep(300);
-  let g = await chrome.evaluate(cdp, "({hub: document.body.getAttribute('data-hub'), shown: document.getElementById('card-maze3d').getBoundingClientRect().width > 0})");
-  assert.deepStrictEqual(g, {hub: 'locked', shown: false}, 'locked until the lesson is done');
-  await seed(cdp, base, "localStorage.setItem('thinkaHubPass_t1w1','1')");
-  await chrome.go(cdp, base + '/games.html?cat=logic');
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'", 10000);
-  g = await chrome.evaluate(cdp, "({shown: document.getElementById('card-maze3d').getBoundingClientRect().width > 0})");
-  assert.ok(g.shown, 'Teacher pass opens it');
-  await seed(cdp, base, "sessionStorage.setItem('thinkaTeacherDash','1');localStorage.setItem('maze3d1','1');localStorage.setItem('maze3d2','1')");
-  await chrome.go(cdp, base + '/games.html?teacher=1&cat=logic');
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-hub') === 'open'", 10000);
-  await chrome.sleep(400);
-  g = await chrome.evaluate(cdp, `({open: document.body.getAttribute('data-hub-open'), shown: document.getElementById('card-maze3d').getBoundingClientRect().width > 0,
-    label: document.getElementById('progress-label-maze3d').textContent, cta: document.getElementById('cta-maze3d').textContent,
-    href: document.getElementById('card-maze3d').getAttribute('href'), sh: document.documentElement.scrollHeight})`);
-  assert.deepStrictEqual([g.open, g.shown, g.label, g.cta], ['teacher', true, '2 of ' + LEVELS.length + ' levels', 'Continue']);
-  assert.match(g.href, /^maze3d\.html\?lang=/);
-  assert.ok(g.sh <= H, 'Logic & Puzzles still fits: ' + g.sh);
-  await shot(cdp, 'cycle9-maze3d-games.png');
-  await chrome.evaluate(cdp, "document.getElementById('card-maze3d').click(); 1");
-  await chrome.waitFor(cdp, "/maze3d\\.html$/.test(location.pathname) && window.ThinkaMaze3D && ThinkaMaze3D.state().level === 3", 15000);
-  ok('gating: locked Games page hides the card; Teacher pass and Teacher Dashboard → Open Games show it ("2 of ' + LEVELS.length + ' levels", Continue) and it opens at the next level');
+  // 8. Since Cycle 15: Home → Thinka Quest map → section → Play opens the next level not done.
+  await seed(cdp, base, "localStorage.setItem('maze3d1','1');localStorage.setItem('maze3d10','1')");
+  await chrome.go(cdp, base + '/index.html');
+  await chrome.waitFor(cdp, "document.getElementById('homeQuest')", 10000);
+  await chrome.evaluate(cdp, "document.getElementById('homeQuest').click(); 1");
+  await chrome.waitFor(cdp, "window.ThinkaQuestMap && ThinkaQuestMap.state().view === 'map'", 10000);
+  await chrome.evaluate(cdp, "document.querySelector('.qm-stop[data-section=karoo] a').click(); 1");
+  await chrome.waitFor(cdp, "ThinkaQuestMap.state().view === 'section'", 5000);
+  await chrome.evaluate(cdp, "document.getElementById('qmPlay').click(); 1");
+  await chrome.waitFor(cdp, "/maze3d\\.html$/.test(location.pathname) && window.ThinkaMaze3D && ThinkaMaze3D.state().level === 11", 15000);
+  ok('Home → Thinka Quest → Karoo Trails → Play opens the next level not done');
 
   assert.deepStrictEqual(errors, [], 'no page errors');
   ok('no page errors or console errors');

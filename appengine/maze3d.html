@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
   <script src="common/class_sync_core.js?v=thinka-class"></script>
   <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/lesson_gate.js?v=thinka-gate"></script>
   <script src="common/thinka-sfx.js?v=signal-paper"></script>
   <script src="common/thinka-bot.js?v=signal-paper"></script>
   <script src="common/teacher_code.js?v=no-autofill"></script>
@@ -17,12 +18,12 @@
   <script src="common/thinka-blocks.js?v=unified1"></script>
   <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
   <link rel="stylesheet" href="common/thinka-blocks.css?v=unified1">
-  <link rel="stylesheet" href="maze3d/maze3d.css?v=cycle13">
+  <link rel="stylesheet" href="maze3d/maze3d.css?v=cycle15">
 </head>
 <body class="m3-page">
 <div class="m3-shell">
   <header class="m3-header">
-    <a class="m3-back" href="games.html">← Games</a>
+    <a class="m3-back" href="quest.html">← Map</a>
     <h1 class="m3-title">
       <svg class="m3-logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
         <path d="M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="#FFE6A6" stroke="#3E2549" stroke-width="2" stroke-linejoin="round"/>
@@ -32,6 +33,7 @@
       </svg>
       <span>Thinka Quest</span>
     </h1>
+    <span class="m3-section" id="m3Section"></span>
     <nav class="m3-levels" id="m3Levels" aria-label="Levels"></nav>
     <div class="m3-tools thinka-bar-tools">
       <button type="button" class="m3-btn m3-btn--sun" id="m3HintBtn">Hint</button>
@@ -74,11 +76,13 @@
   </main>
 </div>
 <script src="third-party/three/three.min.js"></script>
-<script src="maze3d/levels.js?v=cycle14"></script>
+<script src="maze3d/quest-data.js?v=cycle15"></script>
+<script src="maze3d/levels.js?v=cycle15"></script>
+<script src="common/quest_gate.js?v=cycle15"></script>
 <script src="maze3d/bot-model.js?v=cycle14"></script>
 <script src="maze3d/bot.js?v=cycle14"></script>
 <script src="maze3d/world.js?v=cycle14"></script>
 <script src="maze3d/flat.js?v=cycle14"></script>
-<script src="maze3d/game.js?v=cycle14"></script>
+<script src="maze3d/game.js?v=cycle15"></script>
 </body>
 </html>

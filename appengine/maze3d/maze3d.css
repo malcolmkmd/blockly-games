@@ -32,6 +32,11 @@ body.m3-page {
   display: flex; align-items: center; gap: 8px; margin: 0;
   font-family: var(--f-display); font-size: 22px; font-weight: 900; white-space: nowrap; color: var(--ink);
 }
+.m3-section {
+  padding: 5px 12px; border-radius: 999px; background: var(--card); border: 2px solid var(--line);
+  font-family: var(--f-display); font-weight: 900; font-size: 17px; white-space: nowrap; color: var(--ink);
+}
+.m3-section:empty { display: none; }
 .m3-levels {
   flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; min-width: 0;
 }
@@ -244,3 +249,20 @@ body.m3-page .tt-stagebar > .tt-mech .tt-mech-badge { font-size: 15px; }
 body.m3-page .tt-nudge--stage .tt-nudge-tip { font-size: 16px; }
 /* The coach bubble on the game screen keeps its big words (the 17px rule above was for the old panel strip). */
 body.m3-page .tt-coach--stage .tt-coach-say { font-size: 21px; line-height: 1.2; }
+
+/* Each Thinka Quest section has its own sky (the 3D colours are in world.js LOOKS). */
+body[data-look="karoo"] .m3-stage-wrap {
+  background:
+    radial-gradient(ellipse 60% 45% at 75% 8%, rgba(255, 244, 214, 0.95), rgba(255, 244, 214, 0)),
+    linear-gradient(180deg, #CDEBF2 0%, #FBEFD6 38%, #FFDDA8 70%, #F7C98A 100%);
+}
+body[data-look="tidepool"] .m3-stage-wrap {
+  background:
+    radial-gradient(ellipse 60% 45% at 75% 8%, rgba(255, 255, 240, 0.95), rgba(255, 255, 240, 0)),
+    linear-gradient(180deg, #BFEAF4 0%, #DDF5FA 40%, #FFF3D2 100%);
+}
+body[data-look="depot"] .m3-stage-wrap {
+  background:
+    radial-gradient(ellipse 60% 45% at 75% 8%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0)),
+    linear-gradient(180deg, #D9E6F6 0%, #EEF3FB 45%, #FFF1D6 100%);
+}

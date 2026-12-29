@@ -51,7 +51,7 @@ keys: common
 arcade: common
 	python3 build/compress.py arcade
 
-games: three index puzzle maze bird turtle movie music pond-tutor pond-duck keys arcade
+games: three quest-levels index puzzle maze bird turtle movie music pond-tutor pond-duck keys arcade
 
 common:
 	@# Remove ignored output left by pre-offline builds of the deleted gallery.
@@ -75,6 +75,12 @@ test-levels:
 #   make test-quest THEME=garden    one theme
 test-quest:
 	node build/quest_check.js $(if $(LEVEL),--level $(LEVEL)) $(if $(THEME),--theme $(THEME))
+
+# Thinka Quest levels: plain text, one file per section (quest/*.txt), packed
+# into appengine/maze3d/quest-data.js (tracked) so they work offline.
+# make test-quest fails if the packed file is stale.
+quest-levels:
+	node build/pack_quest.js
 
 # The 3D Thinka Bot model for Thinka Quest (appengine/maze3d/bot-model.js,
 # tracked): sculpted, simplified and baked by build/make_quest_bot.js.
@@ -149,6 +155,8 @@ test: test-levels
 	node build/test_cycle12.js
 	node build/test_cycle13.js
 	node build/test_cycle14.js
+	node build/test_quest_ports.js
+	node build/test_cycle15.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves
@@ -220,4 +228,4 @@ clean-deps:
 	rm -rf build/third-party-downloads
 
 # Prevent non-traditional rules from exiting with no changes.
-.PHONY: deps phaser three games test test-levels test-quest quest-bot offline
+.PHONY: deps phaser three games test test-levels test-quest quest-levels quest-bot offline

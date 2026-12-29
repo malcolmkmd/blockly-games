@@ -2538,3 +2538,99 @@ body.thinka-live .live-drawer-sec h3 {
   flex: 0 1 auto;
   min-width: 0;
 }
+
+/* Thinka Quest sections (Cycle 15): one calm card per section, Open or Closed. */
+.live-quest-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.live-quest-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 10px;
+  background: var(--ad-surface);
+}
+
+.live-quest-card.is-open {
+  background: var(--fyn-tint);
+  border-color: #9ED8B8;
+}
+
+.live-quest-card.is-soon {
+  opacity: 0.6;
+}
+
+.live-quest-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.live-quest-copy strong {
+  font-size: 15px;
+}
+
+.live-quest-copy small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.live-quest-toggle {
+  flex: none;
+  min-width: 84px;
+  height: 36px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ad-line-strong);
+  background: var(--ad-surface);
+  color: var(--ink-2);
+  font-family: var(--f-text);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.live-quest-toggle[aria-pressed="true"] {
+  background: var(--fyn);
+  border-color: var(--fyn);
+  color: #FFFFFF;
+}
+
+.live-quest-soon {
+  flex: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The sections panel is only as tall as its cards (no empty white page). */
+.live-panel.live-quest {
+  height: auto;
+  max-height: 100%;
+}
+
+.live-quest-help {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+/* Class activities: seven tiles in two rows of four (Thinka Quest joined in Cycle 15). */
+.live-tiles--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.live-tiles--4 .live-tile {
+  min-height: 124px;
+  padding: 12px 14px;
+}

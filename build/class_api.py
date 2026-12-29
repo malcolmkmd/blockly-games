@@ -17,6 +17,7 @@ _IMPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/students/import$')
 _REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/report$')
 _TODAY = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/today$')
 _WEEKS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/weeks$')
+_QUEST = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/quest$')
 _CONTROL = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/control$')
 _TEAMS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/teams$')
 _BOARDS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/boards$')
@@ -239,6 +240,19 @@ def handle(method, path, query, raw, store=None, headers=None):
         status = 404 if 'not on this laptop' in err else 400
         return _error(status, err)
       return _json(200, {'ok': True, 'openWeeks': weeks})
+    matched = _QUEST.match(path or '')
+    if matched and method == 'GET':
+      sections = store.get_quest_sections(matched.group(1))
+      if sections is False:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'questSections': sections})
+    if matched and method == 'POST':
+      body = _read_json(raw)
+      sections, err = store.set_quest_sections(matched.group(1), body.get('questSections'))
+      if err:
+        status = 404 if 'not on this laptop' in err else 400
+        return _error(status, err)
+      return _json(200, {'ok': True, 'questSections': sections})
     matched = _CONTROL.match(path or '')
     if matched and method == 'POST':
       body = _read_json(raw)
@@ -356,6 +370,7 @@ def handle(method, path, query, raw, store=None, headers=None):
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade'),
                          'openWeeks': info.get('openWeeks') or [1],
+                         'questSections': info.get('questSections'),
                          'playswap': info.get('playswap'), 'hubPass': bool(info.get('hubPass')),
                          'progressResetAt': info.get('progressResetAt') or 0,
                          'studentResetAt': info.get('studentResetAt') or 0})

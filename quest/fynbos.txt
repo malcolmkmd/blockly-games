@@ -1,0 +1,65 @@
+# Fynbos Garden: algorithms. Plan the route first: jump the gaps, hop the
+# rocks, pick up the stars. Phase 2 adds the 2D Stage 2 long sequences
+# (docs/plans/maze3d-term1-plan.md).
+
+level 3 fynbos-hop-the-gap
+  title: Hop the gap
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms jump
+  concept: New action: Jump
+  mission: ⤴ Jump over the water
+  story: Splash! A little stream crosses the garden path. Thinka Bot can jump!
+  blocks: forward left right jump
+  new: jump
+  par: 3
+  solution: F J F
+  hints:
+    - What is between Thinka Bot and the flag?
+    - Jump goes over one square and lands on the next one.
+    - [jump] Walk to the edge of the water, then jump.
+  map:
+    #.##. | .....
+    00.00 | >...F
+    .#.#. | .....
+
+level 4 fynbos-rock-and-steps
+  title: Rock and steps
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms jump climbing
+  concept: Sequencing: jump and climb
+  mission: 🪨 Hop the rock, climb the steps
+  story: A big rock blocks the path, and the flag is up some steps.
+  blocks: forward left right jump
+  par: 5
+  solution: F J L F F
+  hints:
+    - Can Thinka Bot walk through a rock?
+    - Small steps are fine to walk up. Rocks need a jump.
+    - [jump] Hop the rock first. Then find the steps.
+  map:
+    #..2# | ...F.
+    .#.1. | .....
+    0000. | >.R..
+
+level 5 fynbos-star-snacks
+  title: Star snacks
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms collecting
+  concept: New action: Pick up
+  mission: ⭐ Pick up both stars
+  story: Thinka Bot loves star snacks! Pick up both stars on the way to the flag.
+  blocks: forward left right jump pickup
+  new: pickup
+  par: 7
+  solution: F P F R F P F
+  hints:
+    - Where are the two stars?
+    - Thinka Bot has to stand on a star to pick it up.
+    - [pickup] Walk onto the first star, then Pick up.
+  map:
+    000.# | .*F..
+    0#.#. | *....
+    0.##. | ^....

@@ -80,7 +80,8 @@ function staticChecks() {
   assert.match(page, /<span>Thinka Quest<\/span>/);
   assert.match(page, /<title>Thinka Games : Thinka Quest<\/title>/);
   assert.ok(!/3D Maze/.test(page), 'no "3D Maze" left on the page');
-  assert.match(read('appengine/games.html'), /<span class="thinka-card-name">Thinka Quest<\/span>/);
+  // Cycle 15: Thinka Quest has its own home (a Home tile), not a Games card.
+  assert.match(read('appengine/index.html'), /<strong>Thinka Quest<\/strong>/);
   const mk = read('Makefile');
   assert.match(mk, /^test-levels:\n\tnode build\/test_levels\.js\n\tnode build\/quest_check\.js$/m, 'make test-levels runs the Quest checker');
   assert.match(mk, /^test-quest:\n\tnode build\/quest_check\.js \$\(if \$\(LEVEL\),--level \$\(LEVEL\)\) \$\(if \$\(THEME\),--theme \$\(THEME\)\)$/m, 'make test-quest LEVEL=… THEME=…');
@@ -110,12 +111,12 @@ function checkerChecks() {
   assert.match(out.stdout, /Checking level 3 \(1 of \d+ levels\)/);
   assert.match(out.stdout, /✓ Level 3 · Hop the gap/);
   assert.ok(!/Level 4 ·/.test(out.stdout), 'only the one level');
-  out = runMake(['LEVEL=garden/8']);
+  out = runMake(['LEVEL=depot/8']);
   assert.strictEqual(out.status, 0, out.stdout + out.stderr);
   assert.match(out.stdout, /one-block fix/);
-  out = runMake(['THEME=garden']);
+  out = runMake(['THEME=karoo']);
   assert.strictEqual(out.status, 0, out.stdout + out.stderr);
-  assert.match(out.stdout, new RegExp('Checking theme garden \\(' + LEVELS.filter((l) => l.theme === 'garden').length + ' of'));
+  assert.match(out.stdout, new RegExp('Checking theme karoo \\(' + LEVELS.filter((l) => l.theme === 'karoo').length + ' of'));
   assert.match(out.stdout, /Self-test: \d+\/\d+ deliberately broken levels caught/);
   out = runMake(['LEVEL=99']);
   assert.notStrictEqual(out.status, 0, 'an unknown level fails');
@@ -125,7 +126,7 @@ function checkerChecks() {
   const rep = JSON.parse(all.stdout);
   assert.strictEqual(rep.results.length, LEVELS.length, 'every level is found from the level data');
   assert.ok(rep.results.every((x) => x.method === 'search' || x.method === 'reference'), 'each level names its proof');
-  ok('level checker: an impossible level fails; self-test ' + self.cases + '/' + self.cases + '; make test-quest LEVEL=3, LEVEL=garden/8, THEME=garden pass; LEVEL=99 fails clearly; all ' + LEVELS.length + ' levels found and proven');
+  ok('level checker: an impossible level fails; self-test ' + self.cases + '/' + self.cases + '; make test-quest LEVEL=3, LEVEL=depot/8, THEME=karoo pass; LEVEL=99 fails clearly; all ' + LEVELS.length + ' levels found and proven');
 }
 
 // ---------------------------------------------------------------------------
@@ -270,7 +271,7 @@ async function flyChecks(cdp, base) {
   await chrome.evaluate(cdp, "ThinkaMaze3D.setProgram([{type:'forward'}]); ThinkaMaze3D.run(); 1");
   await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 10000);
   await chrome.click(cdp, '#m3ResetBtn');
-  await chrome.evaluate(cdp, 'ThinkaMaze3D.selectLevel(1); 1');
+  await chrome.evaluate(cdp, 'ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.findIndex(function(l){return l.id === 2;})); 1');
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(!f.on && f.plays === 1, 'Run, Start over and picking the level again do not replay it ' + JSON.stringify(f));
   await open(cdp, base, '?level=2&autoadvance=0');
@@ -302,7 +303,7 @@ async function flyChecks(cdp, base) {
   // Cycle 14: the fly-over only knows Thinka Bot's square and the flag's
   // (it sweeps over the board and never traces the answer).
   const ends = await chrome.evaluate(cdp, 'ThinkaMaze3D.flyCells()');
-  const lv5 = LEVELS[4];
+  const lv5 = M.byId(5);
   assert.strictEqual(ends.length, 2);
   assert.deepStrictEqual([ends[0].x, ends[0].y], lv5.start.slice(0, 2));
   assert.deepStrictEqual([ends[1].x, ends[1].y], lv5.goal, 'the fly-over goes from Thinka Bot to the flag');

@@ -28,6 +28,7 @@ PRIVATE_KEYS = (
     'thinkaDeviceId',
     'thinkaMigrated_t1',
     'thinkaOpenWeeks',
+    'thinkaQuestSections',
     'thinkaStudentResetSeen',
 )
 
@@ -167,6 +168,29 @@ def clean_open_weeks(value):
 
 def open_weeks_of(record):
   return clean_open_weeks((record or {}).get('openWeeks')) or [1]
+
+
+_SECTION_RE = re.compile(r'^[a-z][a-z0-9]{0,23}$')
+
+
+def clean_quest_sections(value):
+  """Thinka Quest sections open to a class: unique section ids, in order.
+
+  None means the Teacher has not chosen (every section with levels is open).
+  The pages drop ids they do not know (common/quest_gate.js).
+  """
+  if not isinstance(value, (list, tuple)):
+    return None
+  out = []
+  for item in value:
+    if isinstance(item, str) and _SECTION_RE.match(item) and item not in out:
+      out.append(item)
+  return out[:40]
+
+
+def quest_sections_of(record):
+  value = (record or {}).get('questSections')
+  return clean_quest_sections(value) if value is not None else None
 
 
 def clean_day(value):
@@ -978,6 +1002,7 @@ class ClassStore(object):
             'secretKind': required_kind(record),
             'today': record.get('today'),
             'openWeeks': open_weeks_of(record),
+            'questSections': quest_sections_of(record),
             'studentCount': len(members),
             'code': class_code(record['id']),
             'launchedGames': sum(
@@ -1090,6 +1115,7 @@ class ClassStore(object):
         'secretKind': required_kind(record),
         'today': record.get('today'),
         'openWeeks': open_weeks_of(record),
+        'questSections': quest_sections_of(record),
         'taught': record.get('taught') or {'t1': []},
         'studentCount': count,
         'code': class_code(record['id']),
@@ -1842,6 +1868,7 @@ class ClassStore(object):
           'grade': int(student.get('grade') or record.get('grade') or 1),
           'today': record.get('today'),
           'openWeeks': open_weeks_of(record),
+          'questSections': quest_sections_of(record),
           'hubPass': hub_pass_on(record, student, week_now),
           'progressResetAt': self.progress_reset_at(data),
           'studentResetAt': self._student_reset_at(student),
@@ -1893,6 +1920,27 @@ class ClassStore(object):
       if not record:
         return None, 'That class is not on this laptop.'
       record['openWeeks'] = cleaned
+      return list(cleaned), None
+    return self._mutate(change)
+
+  def get_quest_sections(self, class_id):
+    def read(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return False
+      return quest_sections_of(record)
+    return self._view(read)
+
+  def set_quest_sections(self, class_id, sections):
+    cleaned = clean_quest_sections(sections)
+    if cleaned is None:
+      return None, 'Send the open sections as a list, like ["karoo"].'
+
+    def change(data):
+      record = data['classes'].get(class_id)
+      if not record:
+        return None, 'That class is not on this laptop.'
+      record['questSections'] = cleaned
       return list(cleaned), None
     return self._mutate(change)
 

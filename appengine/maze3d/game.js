@@ -18,7 +18,13 @@
  * the board to the flag, never along the answer (any tap ends it; never on
  * a retry).
  *
- * URL: ?level=N opens level N. ?fast=1 speeds up the animation (tests).
+ * URL: ?id=<name> opens a level by its stable name (karoo-two-steps; for
+ * links after a lesson), ?level=N by its number. With neither, the next
+ * level not done. The header shows the level's section (its own levels,
+ * for the child's grade) and "← Map" goes back to that section on the
+ * Thinka Quest world map (quest.html). A level in a section the Teacher has
+ * closed sends a child back to the map (common/quest_gate.js).
+ * ?fast=1 speeds up the animation (tests).
  * ?gl=0 uses the simple view (as on a laptop without WebGL).
  * ?fly=0 / ?fly=1 turn the fly-over off / on (?fast=1 turns it off).
  * Progress: localStorage maze3d<N> = '1' (the Games page counts these).
@@ -57,23 +63,57 @@
     if (s) s.textContent = text;
   }
 
+  // ---------- sections ----------
+  /** The child's grade (signed in, or ?grade= for testing); 0 = not known. */
+  function grade() {
+    var m = /[?&]grade=([1-9])\b/.exec(QS);
+    var s = root.ThinkaClass && root.ThinkaClass.session;
+    return m ? Number(m[1]) : (s && Number(s.grade)) || 0;
+  }
+  function teacher() { return !!(root.ThinkaQuestGate && root.ThinkaQuestGate.teacherPreview()); }
+
+  /** The levels of this level's section that this child plays, in order. */
+  function sectionList(lv) {
+    lv = lv || level();
+    var list = M.sectionLevels ? M.sectionLevels(lv.theme) : LEVELS;
+    if (!teacher() && M.forGrade) {
+      var mine = M.forGrade(list, grade());
+      if (mine.indexOf(lv) !== -1) list = mine;
+    }
+    return list;
+  }
+  function placeInSection(lv) { return sectionList(lv).indexOf(lv) + 1; }
+
   // ---------- level dots ----------
+  /** The section's levels, numbered 1..n (at most 9 dots around the current one). */
   function renderLevels() {
     var box = $('m3Levels');
     if (!box) return;
     box.innerHTML = '';
-    LEVELS.forEach(function(lv, i) {
+    var cur = level();
+    var list = sectionList(cur);
+    var at = list.indexOf(cur);
+    var from = Math.max(0, Math.min(at - 4, list.length - 9));
+    list.slice(from, from + 9).forEach(function(lv, k) {
+      var n = from + k + 1;
+      var i = LEVELS.indexOf(lv);
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'm3-dot' + (i === state.idx ? ' is-on' : '') + (done(lv.id) ? ' is-done' : '') +
+      b.className = 'm3-dot' + (lv === cur ? ' is-on' : '') + (done(lv.id) ? ' is-done' : '') +
           (lv.debug ? ' is-bug' : '');
-      b.textContent = String(lv.id);
-      b.title = 'Level ' + lv.id + ': ' + lv.title;
-      b.setAttribute('aria-label', 'Level ' + lv.id + ': ' + lv.title + (done(lv.id) ? ' (done)' : ''));
-      if (i === state.idx) b.setAttribute('aria-current', 'step');
+      b.textContent = String(n);
+      b.setAttribute('data-id', String(lv.id));
+      b.title = 'Level ' + n + ': ' + lv.title;
+      b.setAttribute('aria-label', 'Level ' + n + ': ' + lv.title + (done(lv.id) ? ' (done)' : ''));
+      if (lv === cur) b.setAttribute('aria-current', 'step');
       b.addEventListener('click', function() { selectLevel(i); });
       box.appendChild(b);
     });
+    var sec = M.sectionOf ? M.sectionOf(cur) : null;
+    var back = document.querySelector('.m3-back');
+    if (back && sec) back.setAttribute('href', 'quest.html?section=' + sec.id);
+    var name = $('m3Section');
+    if (name && sec) name.textContent = sec.name;
   }
 
   // ---------- program ----------
@@ -280,8 +320,14 @@
     if (T && T.levelVisit) T.levelVisit(lv.id);
     state.blocks = clone(lv.starter || []);
     state.target = null;
+    // A level in a section the Teacher closed: back to the map (never for a Teacher).
+    if (root.ThinkaQuestGate && !root.ThinkaQuestGate.isOpen(lv.theme)) {
+      try { root.location.replace('quest.html'); } catch (e) {}
+      return;
+    }
     var chip = $('m3LevelChip');
-    if (chip) chip.textContent = 'Level ' + lv.id + ' · ' + lv.title;
+    if (chip) chip.textContent = 'Level ' + placeInSection(lv) + ' · ' + lv.title;
+    document.body.setAttribute('data-look', lv.theme);
     var story = $('m3Story');
     if (story) story.textContent = lv.story;
     var par = $('m3Par');
@@ -298,7 +344,8 @@
     status('Level ' + lv.id + ': ' + lv.mission[1]);
     try {
       var url = new URL(root.location.href);
-      url.searchParams.set('level', String(lv.id));
+      url.searchParams.delete('level');
+      url.searchParams.set('id', lv.key);
       root.history.replaceState(null, '', url.pathname + url.search);
     } catch (e) {}
   }
@@ -354,16 +401,23 @@
       saveDone(lv.id);
       renderLevels();
       if (T && T.win) T.win();
-      var idx = state.idx;
-      var last = idx >= LEVELS.length - 1;
-      status('Level ' + lv.id + ' done!');
+      // Next: the next level in this section; the last one goes back to the map.
+      var list = sectionList(lv);
+      var at = list.indexOf(lv);
+      var nextLv = at >= 0 && at < list.length - 1 ? list[at + 1] : null;
+      var last = !nextLv;
+      var sec = M.sectionOf ? M.sectionOf(lv) : null;
+      var n = placeInSection(lv);
+      status('Level ' + n + ' done!');
       if (T && T.showWinAutoAdvance) {
         T.showWinAutoAdvance({
-          level: lv.id, nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+          level: lv.id, nextLevel: last ? null : nextLv.id, isFinal: last,
           blocks: res.blocks, par: lv.par, app: APP, host: '#m3StageWrap',
-          cheer: last ? 'Thinka Bot is home! You beat every level.' : 'Yay! Level ' + lv.id + ' done!',
-          finalNote: 'Every level done. You are a 3D coding star!',
-          onNext: function() { selectLevel(idx + 1); }
+          cheer: last ? (sec ? sec.name + ' done!' : 'You beat every level!') : 'Yay! Level ' + n + ' done!',
+          finalNote: lv.home ? 'Thinka Bot is home! Pick a new world on the map.' : 'Pick a new world on the map.',
+          finalLabel: 'Map →',
+          onWhatsNext: function() { root.location.href = 'quest.html' + (sec ? '?section=' + sec.id : ''); },
+          onNext: function() { selectLevel(LEVELS.indexOf(nextLv)); }
         });
       }
     } else {
@@ -379,26 +433,32 @@
   // ---------- guided flow ----------
   var TEAL = '#1DB7A6', BERRY = '#C5467E', GREEN = '#22A66B', VIOLET = '#8B6CF6';
   function chip(k) { return '#m3Palette [data-add="' + k + '"]'; }
-  var MECHANICS = {
-    2: {badge: 'New block!', icon: 'turn', title: 'Turns',
+  var MECH_BY_KEY = {
+    'karoo-round-the-corner': {badge: 'New block!', icon: 'turn', title: 'Turns',
       diagram: [{b: 'Turn right', c: BERRY}, '=', 'spin on the spot'],
       target: chip('right'), tip: 'Turns are here!'},
-    3: {badge: 'New block!', icon: 'jump', title: 'Jump',
+    'fynbos-hop-the-gap': {badge: 'New block!', icon: 'jump', title: 'Jump',
       diagram: [{b: 'Jump', c: GREEN}, '=', 'hop over 1 square'],
       target: chip('jump'), tip: 'Tap “Jump”!'},
-    5: {badge: 'New block!', icon: 'star', title: 'Pick up',
+    'fynbos-star-snacks': {badge: 'New block!', icon: 'star', title: 'Pick up',
       diagram: [{b: 'Pick up', c: GREEN}, '=', 'get the star'],
       target: chip('pickup'), tip: 'Tap “Pick up”!'},
-    6: {badge: 'New block!', icon: 'repeat', title: 'Repeat',
+    'tidepool-pond-loop': {badge: 'New block!', icon: 'repeat', title: 'Repeat',
       diagram: [{b: 'Repeat 4', c: VIOLET}, '[', {b: 'Move forward', c: TEAL}, ']', '= 4 moves'],
       target: chip('repeat'), tip: 'Tap “Repeat” first!'},
-    8: {badge: 'New rule!', icon: 'check', title: 'Fix the bug',
+    'depot-one-short': {badge: 'New rule!', icon: 'check', title: 'Fix the bug',
       diagram: ['Run', '→', 'watch', '→', 'change 1 block'],
       target: '#m3RunBtn', tip: 'Press Run and watch!'},
-    9: {badge: 'New block!', icon: 'bolt', title: 'Button',
+    'depot-bridge-home': {badge: 'New block!', icon: 'bolt', title: 'Button',
       diagram: [{b: 'Press button', c: GREEN}, '=', 'bridge up!'],
       target: chip('press'), tip: 'Tap “Press button”!'}
   };
+  // The tutorial keys its cards by level number; levels are named in the data.
+  var MECHANICS = {};
+  Object.keys(MECH_BY_KEY).forEach(function(k) {
+    var lv = M.byKey ? M.byKey(k) : null;
+    if (lv) MECHANICS[lv.id] = MECH_BY_KEY[k];
+  });
 
 
   function mountCoach() {
@@ -420,7 +480,7 @@
       stage: '#m3StageWrap',
       panelHide: '#m3Story',
       panelQuiet: '#m3Status',
-      active: function() { return state.idx === 0; },
+      active: function() { return level().id === 1; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return level().id; },
       goalPreview: {icon: 'flag', text: 'Goal: walk to the flag'},
@@ -523,7 +583,12 @@
   }
 
   function startLevel() {
+    var k = /[?&]id=([a-z][a-z0-9-]*)/.exec(QS);
+    var byKey = k && M.byKey ? M.byKey(k[1]) : null;
+    if (byKey) return LEVELS.indexOf(byKey);
     var m = /[?&]level=(\d+)/.exec(QS);
+    var byId = m && M.byId ? M.byId(Number(m[1])) : null;
+    if (byId) return LEVELS.indexOf(byId);
     if (m) return Math.max(0, Math.min(LEVELS.length - 1, Number(m[1]) - 1));
     for (var i = 0; i < LEVELS.length; i++) if (!done(LEVELS[i].id)) return i;
     return 0;
@@ -571,7 +636,9 @@
     flyCells: function() { return flyCells(level()); },
     state: function() {
       var v = state.view && state.view.debug ? state.view.debug() : {mode: 'none'};
-      return {level: level().id, idx: state.idx, running: state.running, blocks: M.countBlocks(state.blocks),
+      return {level: level().id, key: level().key, section: level().theme, place: placeInSection(level()),
+        sectionLevels: sectionList(level()).map(function(lv) { return lv.id; }),
+        idx: state.idx, running: state.running, blocks: M.countBlocks(state.blocks),
         program: clone(state.blocks), last: state.last ? {pass: state.last.pass, reason: state.last.reason} : null,
         view: v, done: LEVELS.filter(function(lv) { return done(lv.id); }).length,
         fly: state.view && state.view.flyState ? state.view.flyState() : {on: false, plays: 0}};

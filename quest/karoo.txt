@@ -1,0 +1,481 @@
+# Karoo Trails: sequencing. One block = one step, in order. Thinka Bot
+# walks dusty Karoo trails between bushes and waterholes.
+# Levels 10-29 are the 2D Maze Stage 1 sequencing and turning levels, one
+# for one (ports: names the 2D level; build/test_quest_ports.js checks it).
+# How to write a level: docs/plans/thinka-quest-levels.md.
+
+level 1 karoo-walk-home
+  title: Walk home
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing
+  concept: Sequencing
+  mission: 🏁 Walk Thinka Bot to the flag
+  story: Thinka Bot is lost on a Karoo trail. Help it walk to the flag!
+  blocks: forward
+  par: 3
+  solution: F F F
+  hints:
+    - How many squares away is the flag?
+    - Each Move forward block goes one square.
+    - [forward] Count the squares, then add that many.
+  map:
+    ##.#. | .....
+    0000. | >..F.
+    #.##. | .....
+
+level 10 karoo-one-step
+  title: One step
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/1
+  mission: 🏁 Walk to the flag
+  story: The flag is right next to Thinka Bot. Just one step!
+  blocks: forward
+  par: 1
+  solution: F
+  hints:
+    - How many squares away is the flag?
+    - One Move forward goes one square.
+    - [forward] The flag is 1 square away.
+  map:
+    ##### | .....
+    #00#. | .>F..
+    #...# | .....
+
+level 11 karoo-two-steps
+  title: Two steps
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/2
+  mission: 🏁 Walk to the flag
+  story: Two little steps to the flag.
+  blocks: forward
+  par: 2
+  solution: F F
+  hints:
+    - How many squares away is the flag?
+    - One Move forward goes one square.
+    - [forward] The flag is 2 squares away.
+  map:
+    ##### | .....
+    #000. | .>.F.
+    #...# | .....
+
+level 12 karoo-long-walk
+  title: Long walk
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/3
+  mission: 🏁 Walk to the flag
+  story: A long, straight trail. Count every square!
+  blocks: forward
+  par: 4
+  solution: F F F F
+  hints:
+    - How many squares away is the flag?
+    - One Move forward goes one square.
+    - [forward] The flag is 4 squares away.
+  map:
+    ######. | .......
+    #00000# | .>...F.
+    ##...## | .......
+
+level 13 karoo-this-way
+  title: This way!
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/4
+  mission: 🏁 Walk to the flag
+  story: Thinka Bot is looking at you this time. Forward is the way it looks.
+  blocks: forward
+  par: 3
+  solution: F F F
+  hints:
+    - How many squares away is the flag?
+    - Forward is the way Thinka Bot is looking.
+    - [forward] The flag is 3 squares away.
+  map:
+    ##.## | .....
+    ##0## | ..v..
+    ##0## | .....
+    ##0#. | .....
+    #.0.# | ..F..
+    ..### | .....
+
+level 14 karoo-other-way
+  title: The other way
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/5
+  mission: 🏁 Walk to the flag
+  story: Now Thinka Bot looks the other way. Forward still means the way it looks.
+  blocks: forward
+  par: 4
+  solution: F F F F
+  hints:
+    - How many squares away is the flag?
+    - Forward is the way Thinka Bot is looking.
+    - [forward] The flag is 4 squares away.
+  map:
+    ######. | .......
+    #00000# | .F...<.
+    ##...## | .......
+
+level 15 karoo-three-steps
+  title: Three steps
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/6
+  mission: 🏁 Walk to the flag
+  story: A short trail again. How many steps this time?
+  blocks: forward
+  par: 3
+  solution: F F F
+  hints:
+    - How many squares away is the flag?
+    - One Move forward goes one square.
+    - [forward] The flag is 3 squares away.
+  map:
+    #####. | ......
+    #0000# | .>..F.
+    #...## | ......
+
+level 16 karoo-five-steps
+  title: Five steps
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/7
+  mission: 🏁 Walk to the flag
+  story: Five squares to the flag. Count them first!
+  blocks: forward
+  par: 5
+  solution: F F F F F
+  hints:
+    - How many squares away is the flag?
+    - One Move forward goes one square.
+    - [forward] The flag is 5 squares away.
+  map:
+    ######.# | ........
+    #000000# | .>....F.
+    ##...### | ........
+
+level 17 karoo-short-and-sweet
+  title: Short and sweet
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/8
+  mission: 🏁 Walk to the flag
+  story: Thinka Bot looks at you again. Only a few steps to go.
+  blocks: forward
+  par: 2
+  solution: F F
+  hints:
+    - How many squares away is the flag?
+    - Forward is the way Thinka Bot is looking.
+    - [forward] The flag is 2 squares away.
+  map:
+    ##.## | .....
+    ##0## | ..v..
+    ##0## | .....
+    ##0#. | ..F..
+    #...# | .....
+
+level 18 karoo-little-trail
+  title: Little trail
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/9
+  mission: 🏁 Walk to the flag
+  story: Thinka Bot faces the other way. Count the squares to the flag.
+  blocks: forward
+  par: 3
+  solution: F F F
+  hints:
+    - How many squares away is the flag?
+    - Forward is the way Thinka Bot is looking.
+    - [forward] The flag is 3 squares away.
+  map:
+    ###### | ......
+    #0000. | .F..<.
+    ##...# | ......
+
+level 19 karoo-far-flag
+  title: Far away flag
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing
+  ports: 2d:1/sequence/10
+  mission: 🏁 Walk to the flag
+  story: The flag is far away at the back. Thinka Bot is looking at it.
+  blocks: forward
+  par: 5
+  solution: F F F F F
+  hints:
+    - How many squares away is the flag?
+    - One Move forward goes one square.
+    - [forward] The flag is 5 squares away.
+  map:
+    ####. | .....
+    ##0## | ..F..
+    ##0## | .....
+    ##0## | .....
+    ##0#. | .....
+    #.0.# | .....
+    ..0## | ..^..
+    .#.## | .....
+
+level 2 karoo-round-the-corner
+  title: Round the corner
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing turns
+  concept: Sequencing with turns
+  mission: ↻ Turn the corner to the flag
+  story: The trail bends. Thinka Bot has to turn to stay on it.
+  blocks: forward left right
+  par: 5
+  solution: F F R F F
+  hints:
+    - Where does the path bend?
+    - A turn spins Thinka Bot on the spot. It does not move.
+    - [right] Walk to the bend first, then turn.
+  map:
+    #.000 | ....F
+    .#0#. | .....
+    #.0.# | ..^..
+
+level 20 karoo-one-bend
+  title: One bend
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/1
+  mission: 🏁 Follow the trail to the flag
+  story: The trail bends once. Walk, turn, then walk on.
+  blocks: forward left right
+  par: 4
+  solution: F R F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [right] At the first bend, turn right.
+  map:
+    ##.## | .....
+    #00## | .>...
+    ##0#. | .....
+    #.0.# | ..F..
+    ..### | .....
+
+level 21 karoo-left-bend
+  title: Left bend
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/2
+  mission: 🏁 Follow the trail to the flag
+  story: This bend goes the other way. Which turn is it?
+  blocks: forward left right
+  par: 5
+  solution: F F L F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [left] At the first bend, turn left.
+  map:
+    ##.## | .....
+    ###0# | ...F.
+    ###0. | .....
+    #000# | .>...
+    ..### | .....
+
+level 22 karoo-two-bends
+  title: Two bends
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/3
+  mission: 🏁 Follow the trail to the flag
+  story: Two bends this time. Turn at each one.
+  blocks: forward left right
+  par: 8
+  solution: F F L F F R F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [left] At the first bend, turn left.
+  map:
+    ######. | .......
+    ###000# | .....F.
+    ##.0.## | .......
+    #000### | .>.....
+    #.#.##. | .......
+
+level 23 karoo-three-bends
+  title: Three bends
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/4
+  mission: 🏁 Follow the trail to the flag
+  story: Thinka Bot starts looking at you, and the trail bends three times.
+  blocks: forward left right
+  par: 12
+  solution: F F F L F F L F F R F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [left] At the first bend, turn left.
+  map:
+    ###.### | .......
+    .0#.### | .v.....
+    #0#000. | .....F.
+    #0#0#.# | .......
+    #000.## | .......
+    #..#### | .......
+
+level 24 karoo-long-way-round
+  title: Long way round
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/5
+  mission: 🏁 Follow the trail to the flag
+  story: A long trail round three sides. Count each straight part.
+  blocks: forward left right
+  par: 12
+  solution: F F F F L F F F F L F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [left] At the first bend, turn left.
+  map:
+    ###.### | .......
+    .##000# | ...F...
+    #####0. | .......
+    #####0# | .......
+    ##...0# | .......
+    #00000# | .>.....
+    #.#.##. | .......
+
+level 25 karoo-long-then-right
+  title: Long, then right
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/6
+  mission: 🏁 Follow the trail to the flag
+  story: A long walk first, then one bend.
+  blocks: forward left right
+  par: 6
+  solution: F F F R F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [right] At the first bend, turn right.
+  map:
+    .##.## | ......
+    #0000# | .>....
+    ####0. | ......
+    ##..0# | ....F.
+    #..### | ......
+
+level 26 karoo-long-then-left
+  title: Long, then left
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/7
+  mission: 🏁 Follow the trail to the flag
+  story: A long walk, then a bend the other way.
+  blocks: forward left right
+  par: 7
+  solution: F F F L F F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [left] At the first bend, turn left.
+  map:
+    ###.## | ......
+    .##.0# | ....F.
+    ####0# | ......
+    ####0. | ......
+    #0000# | .>....
+    #..### | ......
+
+level 27 karoo-u-turn
+  title: U-turn
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/8
+  mission: 🏁 Follow the trail to the flag
+  story: The trail goes out and comes back, like the letter U.
+  blocks: forward left right
+  par: 8
+  solution: F F R F F R F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [right] At the first bend, turn right.
+  map:
+    .##.# | .....
+    #000# | .>...
+    ###0# | .....
+    #000. | .F...
+    #..## | .....
+
+level 28 karoo-tall-u
+  title: Tall U
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/9
+  mission: 🏁 Follow the trail to the flag
+  story: A taller U. The bends turn the other way this time.
+  blocks: forward left right
+  par: 9
+  solution: F F L F F F L F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [left] At the first bend, turn left.
+  map:
+    ###.# | .....
+    .000# | .F...
+    ###0# | .....
+    ###0# | .....
+    #000. | .>...
+    #..## | .....
+
+level 29 karoo-round-the-koppie
+  title: Round the koppie
+  grades: 1-9
+  lessons: t1w5
+  concepts: sequencing turns
+  ports: 2d:1/turns/10
+  mission: 🏁 Follow the trail to the flag
+  story: The trail goes round a little hill. Turn at every corner.
+  blocks: forward left right
+  par: 11
+  solution: F F F R F F F R F F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend. Then turn.
+    - [right] At the first bend, turn right.
+  map:
+    ###.## | ......
+    .0000# | .>....
+    ####0# | ......
+    ####0. | ......
+    #0000# | .F....
+    #..### | ......

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="toybox">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Thinka Quest: pick a world, then a level, and code Thinka Bot through it.">
+  <title>Thinka Games : Thinka Quest</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
+  <link rel="stylesheet" href="maze3d/quest-map.css?v=cycle15">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/lesson_gate.js?v=thinka-gate"></script>
+  <script src="common/thinka-bot.js?v=signal-paper"></script>
+</head>
+<body class="qm-page" data-view="map">
+<div class="qm-shell">
+  <header class="qm-header">
+    <a class="qm-back" id="qmBack" href="index.html">← Home</a>
+    <h1 class="qm-title" id="qmTitle">
+      <svg class="qm-logo" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+        <path d="M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="#FFE6A6"/>
+        <path d="M16 16L4 9.5v13L16 29z" fill="#F2B85F"/><path d="M16 16l12-6.5v13L16 29z" fill="#1DB7A6"/>
+        <path d="M4 9.5L16 16l12-6.5M16 16v13M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="none" stroke="#3E2549" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <span id="qmTitleText">Thinka Quest</span>
+    </h1>
+    <span class="qm-teacher" id="qmTeacher" hidden>Teacher preview</span>
+  </header>
+
+  <!-- The world map: one stop per section (concept), in order. -->
+  <main class="qm-map" id="qmMap" aria-label="Thinka Quest world map">
+    <svg class="qm-trail" id="qmTrail" viewBox="0 0 1300 640" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <ol class="qm-stops" id="qmStops"></ol>
+  </main>
+
+  <!-- One section: its levels on a trail, the next one waiting. -->
+  <main class="qm-section" id="qmSection" aria-labelledby="qmSectionName" hidden>
+    <div class="qm-section-head">
+      <span class="qm-section-art" id="qmSectionArt" aria-hidden="true"></span>
+      <h2 class="qm-section-name" id="qmSectionName">Karoo Trails</h2>
+    </div>
+    <svg class="qm-path" id="qmPath" aria-hidden="true"></svg>
+    <ol class="qm-levels" id="qmLevels" aria-label="Levels"></ol>
+    <a class="qm-play" id="qmPlay" href="maze3d.html">Play <span aria-hidden="true">▶</span></a>
+    <p class="qm-closed" id="qmClosed" hidden>
+      <svg viewBox="0 0 48 48" width="64" height="64" aria-hidden="true"><rect x="9" y="21" width="30" height="22" rx="5" fill="#FFE6A6" stroke="#3E2549" stroke-width="3"/><path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#3E2549" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="31" r="3.5" fill="#FF6F5C" stroke="#3E2549" stroke-width="2"/></svg>
+      <span>Your Teacher opens this soon.</span>
+    </p>
+  </main>
+  <p class="qm-sr" id="qmStatus" role="status" aria-live="polite"></p>
+</div>
+<script src="maze3d/quest-data.js?v=cycle15"></script>
+<script src="maze3d/levels.js?v=cycle15"></script>
+<script src="common/quest_gate.js?v=cycle15"></script>
+<script src="maze3d/quest-map.js?v=cycle15"></script>
+</body>
+</html>

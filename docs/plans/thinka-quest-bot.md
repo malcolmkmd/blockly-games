@@ -44,3 +44,12 @@ feet; a see-through copy draws only where something stands in front of it.
 The first visit to a level sweeps the camera from Thinka Bot over the middle
 of the board to the flag. It is given only those two squares, never the
 stored answer.
+
+## Cycle 15 touch-ups (against ref/quest-bot-turnaround-approved.jpg)
+
+- Face screen: rounder corners (`SCREEN.r` 44 → 60 in `build/make_quest_bot.js`).
+- Eyes: about 14% smaller rings (`bot.js`: `rx = W * 0.085`, `ry = H * 0.155`, thinner line).
+- Torso: less egg-shaped. Shoulders almost as broad as the tummy (`a = 95 - 4t`, was `91 - 8t`) and straighter sides (`n = 3.0`, was 2.7).
+- Arms: attached at the shoulders (`SHOULDER` x 74 → 84, y 396 → 386 in the drawing's pixels) and hang a little closer (`ARM_OUT` 0.34 → 0.30).
+- Head: warmer, lighter cream (`0xF2E2C8` → `0xFCEBCF`; baked colour `[1, 0.93, 0.80]`).
+- Rebuilt with `make quest-bot`; `build/test_cycle15.js` saves `cycle15-bot-compare.png` (approved front next to the in-game front and side).

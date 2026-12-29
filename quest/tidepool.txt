@@ -1,0 +1,49 @@
+# Tidepool Coast: loops. Spot the moves that come back again and put them
+# in a Repeat block. Phase 2 adds the 2D Stage 2 repeat and Stage 3
+# collecting levels (docs/plans/maze3d-term1-plan.md).
+
+level 6 tidepool-pond-loop
+  title: Pond loop
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops
+  concept: Loops: repeat a pattern
+  mission: 🔁 Get 4 stars with a loop
+  story: Four stars sit around the rock pool. The same moves happen again and again.
+  blocks: forward left right jump pickup repeat
+  new: repeat
+  par: 5
+  solution: 4[F P F R]
+  goal: start
+  hints:
+    - What does Thinka Bot do on each side of the pool?
+    - Moves inside a Repeat block happen again and again.
+    - [repeat] Plan one side. Then repeat it 4 times.
+  map:
+    #.#.# | .....
+    .000. | ..*..
+    #0.0# | .*.*.
+    .000. | .^*..
+    #.#.# | .....
+
+level 7 tidepool-stair-tower
+  title: Stair tower
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops climbing
+  concept: Loops: zigzag pattern
+  mission: 🪜 Climb the stairs with a loop
+  story: The flag is on top of the stair tower. Spot the moves that repeat!
+  blocks: forward left right jump pickup repeat
+  par: 5
+  solution: 3[F L F R]
+  hints:
+    - Look at the stairs. Which moves come back again?
+    - One stair is: move, turn, move, turn back.
+    - [repeat] Put one stair inside a Repeat block.
+  map:
+    #.#.# | .....
+    ...3. | ...F.
+    #.23# | .....
+    .12.. | .....
+    01.#. | >....

@@ -221,7 +221,13 @@
             <div class="live-class-chips" id="liveActPickList" role="list" aria-label="Classes"></div>
           </div>
           <h3 class="live-sec-title">Class activities</h3>
-          <div class="live-tiles">
+          <div class="live-tiles live-tiles--4">
+            <div class="live-tile" id="liveQuestTile">
+              <div class="live-tile-ic" aria-hidden="true"><svg class="live-ic" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5L12 12l8-4.5M12 12v9"/></svg></div>
+              <h3>Thinka Quest</h3>
+              <p id="liveQuestTileNote">Choose which sections children can play.</p>
+              <button type="button" class="live-btn" id="liveQuest" aria-expanded="false" data-panel="liveQuestPanel">Choose sections</button>
+            </div>
             <div class="live-tile">
               <div class="live-tile-ic" aria-hidden="true"><svg class="live-ic" viewBox="0 0 24 24"><path d="M5 19c4-1 5-5 7-9s4-5 7-5"/><circle cx="6" cy="18" r="2"/></svg></div>
               <h3>Market Dash race</h3>
@@ -318,6 +324,21 @@
             <button type="button" class="live-btn live-close">← Back to Activities</button>
           </div>
           <iframe class="live-dash-frame" id="liveRoboSoccerFrame" title="Robo-Soccer class race"></iframe>
+        </section>
+
+        <section class="live-panel live-card live-quest" id="liveQuestPanel" hidden aria-labelledby="liveQuestTitle">
+          <div class="live-panel-head">
+            <div>
+              <h2 id="liveQuestTitle">Thinka Quest sections</h2>
+              <p class="live-sub" id="liveQuestNote" role="status">Children only play open sections.</p>
+            </div>
+            <div class="live-tile-row">
+              <a class="live-btn" id="liveQuestOpen" href="quest.html" target="_blank">Open Thinka Quest</a>
+              <button type="button" class="live-btn live-close">← Back to Activities</button>
+            </div>
+          </div>
+          <div class="live-quest-grid" id="liveQuestGrid" role="group" aria-label="Thinka Quest sections"></div>
+          <p class="live-quest-help">Children see open sections on the Thinka Quest map, with the levels for their grade. Levels in a section open one after another. Closed sections show a padlock.</p>
         </section>
 
         <section class="live-panel live-card" id="liveLeaderPanel" hidden aria-labelledby="liveLeaderTitle">
@@ -694,6 +715,8 @@
   <script src="lessons/outline.js"></script>
   <script src="lessons/teach-guide.js"></script>
   <script src="common/lesson_gate.js?v=thinka-gate"></script>
+  <script src="maze3d/quest-data.js?v=cycle15"></script>
+  <script src="common/quest_gate.js?v=cycle15"></script>
   <script src="common/term-calendar.js"></script>
   <script src="live.js"></script>
 </body>

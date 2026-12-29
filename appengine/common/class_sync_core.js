@@ -16,6 +16,8 @@
     // Lessons open to students: a class setting from the Teacher laptop,
     // never a child's own progress.
     'thinkaOpenWeeks': 1,
+    // Thinka Quest sections open to students: also a class setting.
+    'thinkaQuestSections': 1,
     // Last teacher "Reset all student progress" this browser has applied.
     'thinkaProgressResetAt': 1,
     // Last Teacher reset of THIS child (one lesson, or all) applied here.

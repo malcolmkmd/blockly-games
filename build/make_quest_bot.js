@@ -82,10 +82,10 @@ function sdRoundCone(x, y, z, ax, ay, az, bx, by, bz, r1, r2) {
 // ---------- the parts (rest pose, model space: feet on y = 0, facing +z) ----------
 var HEAD = {cy: px(635 - 259), w: px(150), h: px(119), dFront: px(96), dBack: px(114), nFront: 2.9, nSide: 2.6};
 // The visor sits in a shallow seat in the cream head and bulges out like a dome.
-var SCREEN = {cy: px(-2), w: px(116), h: px(81), r: px(44), depth: px(5.5), lip: px(6), fillet: px(3), bulge: px(30)};
+var SCREEN = {cy: px(-2), w: px(116), h: px(81), r: px(60), depth: px(5.5), lip: px(6), fillet: px(3), bulge: px(30)};
 var NECK_Y = px(635 - 370);       // the head pivot (bottom of the head, top of the body)
 var HIP_Y = px(635 - 528);
-var SHOULDER = {x: px(74), y: px(635 - 396), z: px(2)};
+var SHOULDER = {x: px(84), y: px(635 - 386), z: px(2)};
 var LEG_X = px(56);
 
 /** The head shell without the screen: a soft TV shape (rounder at the back). */
@@ -126,9 +126,10 @@ function ventSdf(x, y, z) {
   return smax(plate, -slots, px(2));
 }
 function torsoSdf(x, y, z) {
-  // A soft barrel: broad shoulders under the head, a little wider at the tummy.
+  // A soft rounded box (Cycle 15: less egg-shaped): shoulders almost as broad
+  // as the tummy, straighter sides, so the arms meet the body at the shoulders.
   var cy = px(178), b = px(90), t = Math.max(-1, Math.min(1, (y - cy) / b));
-  var a = px(91) - px(8) * t, c = px(80) + px(3) * (1 - t * t), n = 2.7;
+  var a = px(95) - px(4) * t, c = px(80) + px(3) * (1 - t * t), n = 3.0;
   var zz = z - px(4) - px(5) * Math.max(0, -t);   // the tummy sits a little forward
   var q = Math.pow(Math.pow(Math.abs(x) / a, n) + Math.pow(Math.abs(y - cy) / b, n), 1 / n);
   var r = Math.sqrt(q * q + (zz / c) * (zz / c));
@@ -160,7 +161,7 @@ var PLACE = {
   legL: [-LEG_X, HIP_Y, 0], legR: [LEG_X, HIP_Y, 0],
   armL: [-SHOULDER.x, SHOULDER.y, SHOULDER.z], armR: [SHOULDER.x, SHOULDER.y, SHOULDER.z]
 };
-var ARM_OUT = 0.34;   // rest angle of the arms away from the body (radians)
+var ARM_OUT = 0.30;   // rest angle of the arms away from the body (radians)
 
 function rotZ(x, y, a) { var c = Math.cos(a), s = Math.sin(a); return [c * x - s * y, s * x + c * y]; }
 /** Whole Thinka Bot at rest (for occlusion): min of every part. */
@@ -745,7 +746,7 @@ function writeGlb(model, file) {
     offsetB += buf.length + pad;
     return views.length - 1;
   }
-  const colours = {head: [1, 0.94, 0.85], screen: [0.08, 0.11, 0.19]};
+  const colours = {head: [1, 0.93, 0.80], screen: [0.08, 0.11, 0.19]};
   const mats = [];
   function matFor(name) {
     const c = colours[name] || [0.95, 0.47, 0.35];

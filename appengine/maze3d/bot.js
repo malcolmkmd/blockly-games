@@ -39,7 +39,7 @@
   function px(v) { return v * K; }
 
   var COL = {
-    cream: 0xF2E2C8, coral: 0xF2785A, screen: 0x151C30, eye: '#5EF2E2', eyeGlow: 'rgba(80,240,226,0.95)',
+    cream: 0xFCEBCF, coral: 0xF2785A, screen: 0x151C30, eye: '#5EF2E2', eyeGlow: 'rgba(80,240,226,0.95)',
     blush: '255,122,138'
   };
 
@@ -91,7 +91,7 @@
   }
 
   var COL = {
-    cream: 0xF2E2C8, coral: 0xF2785A, eye: '#5EF2E2', eyeGlow: 'rgba(80,240,226,0.95)', blush: '255,122,138'
+    cream: 0xFCEBCF, coral: 0xF2785A, eye: '#5EF2E2', eyeGlow: 'rgba(80,240,226,0.95)', blush: '255,122,138'
   };
 
   // ---------- the face: a canvas drawn per expression ----------
@@ -176,12 +176,13 @@
       g.lineJoin = 'round';
       g.shadowColor = COL.eyeGlow;
       g.shadowBlur = 26;
-      var lw = W * 0.05;
-      var ex = W * 0.215, ey = H * 0.53;
+      // Cycle 15: slightly smaller eyes, as in the approved turnaround.
+      var lw = W * 0.046;
+      var ex = W * 0.21, ey = H * 0.53;
       var lx = st.lookX * W * 0.06, ly = st.lookY * H * 0.06;
       [-1, 1].forEach(function(side) {
         var cx = W / 2 + side * ex + lx, cy = ey + ly;
-        var rx = W * 0.098 * st.size, ry = H * 0.18 * st.size;
+        var rx = W * 0.085 * st.size, ry = H * 0.155 * st.size;
         var m = st.mode;
         if (m === 'unsure' && side > 0) { rx *= 0.8; ry *= 0.8; }
         if (m === 'happy') {

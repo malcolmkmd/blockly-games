@@ -1,0 +1,88 @@
+# Thinka Quest sections, in world-map order (docs/plans/maze3d-term1-plan.md).
+# One block per section. A section with levels has a file quest/<id>.txt.
+# `make quest-levels` packs these files into appengine/maze3d/quest-data.js
+# (works offline). `make test-quest` proves every level can be won.
+#
+#   name      what children see on the world map
+#   concept   the one idea this section teaches
+#   look      the 3D world's colours (karoo, fynbos, tidepool, depot, ...)
+#   lessons   Term 1 lesson weeks it reinforces (t1w5 = Term 1, Week 5)
+#   status    built (done), started (some levels), planned (coming soon)
+#   planned   about how many levels the section will hold when done
+#   sources   where its levels come from (2D Maze units and new levels)
+
+section karoo
+  name: Karoo Trails
+  concept: Sequencing
+  look: karoo
+  lessons: t1w5
+  status: built
+  planned: 22
+  sources: 2D Stage 1 sequence + turns (20), Quest levels 1-2
+
+section fynbos
+  name: Fynbos Garden
+  concept: Algorithms
+  look: fynbos
+  lessons: t1w6
+  status: started
+  planned: 16
+  sources: Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2, 1 new
+
+section tidepool
+  name: Tidepool Coast
+  concept: Loops
+  look: tidepool
+  lessons: t1w7
+  status: started
+  planned: 20
+  sources: Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5
+
+section depot
+  name: Fix-it Depot
+  concept: Debugging
+  look: depot
+  lessons: t1w8
+  status: started
+  planned: 15
+  sources: 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9
+
+section firefly
+  name: Firefly Veld
+  concept: Conditions
+  look: firefly
+  status: planned
+  planned: 12
+  sources: 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7, new levels
+
+section safari
+  name: Safari Trail
+  concept: Loops inside loops
+  look: safari
+  status: planned
+  planned: 13
+  sources: 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10, new levels
+
+section robotlab
+  name: Robot Lab
+  concept: Functions
+  look: robotlab
+  status: planned
+  planned: 12
+  sources: 2D Stage 6 functions and Stage 9 functions with inputs (units still empty), new levels
+
+section market
+  name: Market Lane
+  concept: Variables
+  look: market
+  status: planned
+  planned: 12
+  sources: 2D Stage 7 counting + while (units still empty), Maze Worlds bonus 11 and 13 (keys), new levels
+
+section space
+  name: Space Station
+  concept: Logic and solvers
+  look: space
+  status: planned
+  planned: 14
+  sources: 2D Stage 8 and / or / not + wall following (1), Stage 9 solvers, Maze Worlds bonus 12, 14, 15 (teleporters), new levels

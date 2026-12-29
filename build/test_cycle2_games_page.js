@@ -5,7 +5,7 @@
  *
  * Source checks (no browser):
  *   - appengine/games.html: four groups (Clicks & Keys, Logic & Puzzles,
- *     Bots & Loops, Create & Code), 21 game cards, each card a single link
+ *     Bots & Loops, Create & Code), 20 game cards (Thinka Quest moved to its own home in Cycle 15), each card a single link
  *     with exactly one CTA (no nested links or buttons), the old card ids
  *     (card-, stars-, progress-, progress-label-) kept, local files only;
  *   - Home (index.html) and Lessons (lessons.html) list no games: one link
@@ -57,7 +57,7 @@ const MIME = {
 };
 const GROUPS = {
   clicks: ['arcade', 'keys', 'puzzle', 'reboot', 'race'],
-  logic: ['maze', 'maze3d', 'laservault', 'codebreaker', 'trafficboss', 'pixelpet'],
+  logic: ['maze', 'laservault', 'codebreaker', 'trafficboss', 'pixelpet'],
   bots: ['bird', 'farmbot', 'botfactory', 'robosoccer', 'pond-tutor', 'pond-duck'],
   create: ['turtle', 'movie', 'music', 'rhythmrunner'],
 };
@@ -96,7 +96,7 @@ function sourceChecks() {
     assert.strictEqual((panel.match(/class="thinka-card gm-card/g) || []).length, apps.length, cat + ' card count');
   }
   const cards = games.match(/<a class="thinka-card gm-card[\s\S]*?<\/a>/g) || [];
-  assert.strictEqual(cards.length, 21, 'twenty-one game cards (Cycle 9 added the 3D Maze)');
+  assert.strictEqual(cards.length, 20, 'twenty game cards (Thinka Quest has its own home since Cycle 15)');
   for (const card of cards) {
     const inner = card.replace(/^<a\b[^>]*>/, '').replace(/<\/a>$/, '');
     assert.ok(!/<a\b|<button\b/.test(inner), 'a card holds no second link or button: ' + card.slice(0, 80));
@@ -109,7 +109,7 @@ function sourceChecks() {
   assert.deepStrictEqual(external, [], 'games.html loads local files only');
   assert.ok(/index\/hub\.js/.test(games) && /games\/games\.js/.test(games), 'games.html shares hub.js and adds games.js');
   assert.ok(!/type="password"|<form\b/.test(stripComments(games)), 'no password field and no form on the Games page');
-  ok('games.html: 4 groups, 21 cards, one CTA each, old card ids kept, local files only, no form / password field');
+  ok('games.html: 4 groups, 20 cards, one CTA each, old card ids kept, local files only, no form / password field');
 
   // 2. Home and Lessons no longer stack games.
   const index = read('appengine/index.html');
@@ -397,8 +397,8 @@ async function gamesChecks(cdp, base) {
     assertCards(cards, cat);
     total += cards.length;
   }
-  assert.strictEqual(total, 21);
-  ok('four group pills switch one group at a time (5 + 6 + 6 + 4 = 21 cards); each fits 1366x768 with zero scroll');
+  assert.strictEqual(total, 20);
+  ok('four group pills switch one group at a time (5 + 5 + 6 + 4 = 20 cards); each fits 1366x768 with zero scroll');
 
   // Progress markers and the one CTA follow the child's progress.
   await chrome.click(cdp, '#pill-clicks');
@@ -460,7 +460,7 @@ async function homeChecks(cdp, base) {
     state: document.getElementById('homeGamesState').textContent, sh: document.documentElement.scrollHeight,
     lockIcon: document.querySelector('.home-games-lock').getBoundingClientRect().width > 0,
     skip: Array.prototype.some.call(document.querySelectorAll('button, a'), function(b){ return /^\\s*skip\\b/i.test(b.textContent) && b.getBoundingClientRect().width > 0; })})`);
-  assert.deepStrictEqual([home.locked, home.state, home.lockIcon, home.skip], ['no', '21 games in 4 groups', false, false]);
+  assert.deepStrictEqual([home.locked, home.state, home.lockIcon, home.skip], ['no', '20 games in 4 groups', false, false]);
   assert.ok(home.sh <= H + 1, 'home fits: ' + home.sh);
   await shot(cdp, 'cycle2-home-lessons.png');
   await chrome.click(cdp, '#homeGames');

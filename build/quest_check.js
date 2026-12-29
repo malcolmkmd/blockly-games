@@ -106,7 +106,7 @@ function discover(issues, root) {
 
 const GRID3D_FIELDS = new Set(['id', 'title', 'concept', 'story', 'mission', 'map', 'start', 'goal', 'palette', 'par',
   'solution', 'hints', 'stars', 'rocks', 'switchAt', 'bridge', 'home', 'newBlock', 'debug', 'starter', 'bugs',
-  'theme', 'mapType', 'challenge', 'lesson']);
+  'theme', 'mapType', 'challenge', 'lesson', 'key', 'grades', 'lessons', 'concepts', 'ports']);
 const ACTIONS = ['forward', 'left', 'right', 'jump', 'pickup', 'press'];
 
 function isCell(c) { return Array.isArray(c) && c.length >= 2 && Number.isInteger(c[0]) && Number.isInteger(c[1]); }
@@ -333,7 +333,11 @@ const grid3d = {
       bestBlocks: best ? R.countBlocks(best) : Infinity, complete: complete, work: work};
   },
 
-  /** Debugging levels: every program one block away from the starter. */
+  /**
+   * Debugging levels: every program one block away from the starter. One
+   * block away = change one block, take one away, or add one anywhere
+   * (the page lets a child do each of these).
+   */
   oneBlockFixes(lv, ctx) {
     const R = ctx.rules, L = R.LIMITS, acts = lv.palette.filter((k) => ACTIONS.indexOf(k) !== -1);
     const fixes = [];
@@ -357,11 +361,39 @@ const grid3d = {
         }
       });
     })(starter, '');
+    // Take one block away, or add one, at every place (top level and inside Repeats).
+    (function visit(list, pathTxt) {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        list.splice(i, 1);
+        if (countAll(starter)) tryProg('take away block ' + pathTxt + (i + 1));
+        list.splice(i, 0, b);
+        if (b.type === 'repeat') visit(b.body || [], pathTxt + (i + 1) + '.');
+      }
+      for (let i = 0; i <= list.length; i++) {
+        for (const a of acts) {
+          list.splice(i, 0, {type: a});
+          if (R.countBlocks(starter) <= L.maxBlocks) tryProg('add ' + a + ' at ' + pathTxt + (i + 1));
+          list.splice(i, 1);
+        }
+      }
+    })(starter, '');
+    function countAll(p) { return R.countBlocks(p); }
     return fixes;
   },
 };
 
-const MAP_TYPES = {grid3d: grid3d};
+/**
+ * Map types. platform2d (a side-view 2D platformer sharing the Quest shell,
+ * blocks, world map and progress) is declared so levels can name it, but it
+ * is not built yet: no game, no rules, no solver. Its levels are refused
+ * until maze3d-more-levels builds it and gives it validate / run / search
+ * here (never ship an unverified level).
+ */
+const MAP_TYPES = {
+  grid3d: grid3d,
+  platform2d: {label: '2D platformer (side view)', planned: true, builtIn: 'maze3d-more-levels'},
+};
 
 // ---------------------------------------------------------------------------
 // Challenge types
@@ -421,6 +453,19 @@ function checkBuild(lv, ctx, map, out) {
   if (found.plain && !found.best) out.notes.push('plain moves win in ' + found.plainBlocks);
 }
 
+/** Fewest changes (change, take away, add a block) from one program to another. */
+function editDistance(a, b) {
+  const k = (x) => JSON.stringify(x);
+  const d = [];
+  for (let i = 0; i <= a.length; i++) {
+    d[i] = [i];
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = i === 0 ? j : Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (k(a[i - 1]) === k(b[j - 1]) ? 0 : 1));
+    }
+  }
+  return d[a.length][b.length];
+}
+
 /** The child gets a buggy program and changes it. */
 function checkDebug(lv, ctx, map, out) {
   if (!lv.debug) out.errors.push('debug challenge levels need debug: true (the page marks them)');
@@ -439,13 +484,12 @@ function checkDebug(lv, ctx, map, out) {
     else out.notes.push('solver found ' + fixes.length + ' one-block fix' + (fixes.length === 1 ? '' : 'es') + ' (' + fixes.slice(0, 2).join('; ') + ')');
   }
   if (lv.solution != null && Array.isArray(lv.solution)) {
-    const flat = (p) => JSON.stringify(p);
-    if (lv.solution.length !== lv.starter.length) out.errors.push('the reference fix changes the number of blocks');
-    else {
-      const diff = lv.starter.filter((b, i) => flat(b) !== flat(lv.solution[i])).length;
-      if (diff !== bugs) out.errors.push('the reference fix changes ' + diff + ' blocks; the level says ' + bugs);
-    }
+    // Changes = blocks changed, taken away or added (top level, a Repeat counts as one).
+    const diff = editDistance(lv.starter, lv.solution);
+    if (diff !== bugs) out.errors.push('the reference fix makes ' + diff + ' change' + (diff === 1 ? '' : 's') + '; the level says ' + bugs +
+        (bugs === 1 ? '' : ' (bugs: ' + bugs + ')'));
   }
+  if (bugs > 1 && fixes.length) out.errors.push('the level says ' + bugs + ' bugs, but one change already wins (' + fixes[0] + ')');
   checkBuild(lv, ctx, map, out);
 }
 
@@ -471,8 +515,30 @@ function checkLevel(lv, ctx) {
   if (!Array.isArray(lv.mission) || lv.mission.length !== 2 || !lv.mission.every((t) => typeof t === 'string' && t)) {
     out.errors.push('needs a mission: [icon, one short line]');
   }
+  // Quest data tags (packed from quest/*.txt): a stable name, grades, lessons, concepts.
+  if (typeof lv.key !== 'string' || !/^[a-z][a-z0-9-]*$/.test(lv.key)) out.errors.push('needs a stable name (key) like "karoo-two-steps"');
+  else if (lv.theme && lv.key.indexOf(lv.theme + '-') !== 0) out.errors.push('its name "' + lv.key + '" must start with its section "' + lv.theme + '-"');
+  if (!Array.isArray(lv.grades) || !lv.grades.length || !lv.grades.every((g) => Number.isInteger(g) && g >= 1 && g <= 9)) {
+    out.errors.push('needs grades from 1 to 9 (which children see it)');
+  }
+  if (!Array.isArray(lv.lessons) || !lv.lessons.every((w) => /^t[1-4]w([1-9]|1[0-2])$/.test(w))) {
+    out.errors.push('lessons must be lesson weeks like t1w5 (Term 1, Week 5)');
+  }
+  if (!Array.isArray(lv.concepts) || !lv.concepts.length || !lv.concepts.every((c) => /^[a-z-]+$/.test(c))) {
+    out.errors.push('needs concepts: one or more lower-case words, like "sequencing turns"');
+  }
+  if (ctx.sections) {
+    const sec = ctx.sections.find((x) => x.id === lv.theme);
+    if (!sec) out.errors.push('its section "' + lv.theme + '" is not in quest/sections.txt');
+    else if (sec.status === 'planned') out.errors.push('its section "' + lv.theme + '" is still "planned" (coming soon), so children cannot reach it');
+  }
   const map = MAP_TYPES[lv.mapType];
   const ch = CHALLENGES[lv.challenge];
+  if (map && map.planned) {
+    out.errors.push('map type "' + lv.mapType + '" (' + map.label + ') is declared but not built yet: there is no game or checker ' +
+        'for it, so its levels cannot ship (it is built in ' + map.builtIn + ')');
+    return out;
+  }
   if (!map) {
     out.errors.push(lv.mapType ? 'unknown map type "' + lv.mapType + '": no checker for it (add one to MAP_TYPES in build/quest_check.js)'
       : 'needs a mapType (known: ' + Object.keys(MAP_TYPES).join(', ') + ')');
@@ -494,7 +560,7 @@ function checkLevel(lv, ctx) {
 }
 
 /** Checks across levels: unique ids, Games page count, links into the game. */
-function crossChecks(all, issues) {
+function crossChecks(all, issues, opts) {
   const ids = new Map();
   for (const {lv, file} of all) {
     if (ids.has(lv.id)) issues.push({where: file, code: 'duplicate-id', why: 'two levels use id ' + lv.id + ' (' + ids.get(lv.id) + ' and ' + file + '); progress keys maze3d<id> would clash'});
@@ -504,11 +570,21 @@ function crossChecks(all, issues) {
   sorted.forEach((id, i) => {
     if (id !== i + 1) issues.push({where: 'ids', code: 'id-gap', why: 'level ids must run 1..' + sorted.length + ' with no gaps (found ' + id + ' at place ' + (i + 1) + ')'});
   });
-  const hub = fs.readFileSync(path.join(APP, 'index', 'hub.js'), 'utf8');
-  const m = /app === 'maze3d'\) \{\s*return \[\{name: 'maze3d', levels: (\d+)\}\]/.exec(hub);
-  if (!m) issues.push({where: 'index/hub.js', code: 'link', why: 'the Games page does not count Thinka Quest levels'});
-  else if (Number(m[1]) !== all.length) {
-    issues.push({where: 'index/hub.js', code: 'link', why: 'the Games page counts ' + m[1] + ' Thinka Quest levels, but there are ' + all.length});
+  const keys = new Map();
+  for (const {lv, file} of all) {
+    if (!lv.key) continue;
+    if (keys.has(lv.key)) issues.push({where: file, code: 'duplicate-key', why: 'two levels are called "' + lv.key + '" (levels ' + keys.get(lv.key) + ' and ' + lv.id + '); ?id= links would clash'});
+    else keys.set(lv.key, lv.id);
+  }
+  if (opts && opts.skipLinks) return;
+  // The packed data (quest/*.txt -> maze3d/quest-data.js) must be fresh and loaded first.
+  const fresh = require('./pack_quest.js').fresh();
+  if (fresh.errors.length) fresh.errors.forEach((e) => issues.push({where: 'quest/', code: 'format', why: e}));
+  else if (!fresh.ok) issues.push({where: 'maze3d/quest-data.js', code: 'stale-pack', why: 'maze3d/quest-data.js does not match quest/*.txt: run make quest-levels'});
+  for (const page of [PAGE, 'quest.html']) {
+    const html = fs.existsSync(path.join(APP, page)) ? fs.readFileSync(path.join(APP, page), 'utf8') : '';
+    const a = html.indexOf('src="maze3d/quest-data.js'), b = html.indexOf('src="maze3d/levels.js');
+    if (a === -1 || b === -1 || a > b) issues.push({where: page, code: 'not-loaded', why: page + ' must load maze3d/quest-data.js and then maze3d/levels.js'});
   }
   // Every link into a level (lessons, Games page, Teacher pages) must hit a real level.
   const files = [];
@@ -522,6 +598,12 @@ function crossChecks(all, issues) {
     while ((hit = re.exec(text))) {
       if (!ids.has(Number(hit[1]))) {
         issues.push({where: path.relative(APP, full), code: 'link', why: 'links to Thinka Quest level ' + hit[1] + ', which does not exist'});
+      }
+    }
+    const reKey = /maze3d\.html\?[^"'\s<>]*?\bid=([a-z][a-z0-9-]*)/g;
+    while ((hit = reKey.exec(text))) {
+      if (!keys.has(hit[1])) {
+        issues.push({where: path.relative(APP, full), code: 'link', why: 'links to Thinka Quest level "' + hit[1] + '", which does not exist'});
       }
     }
   }
@@ -538,7 +620,7 @@ function checkAll(opts) {
   const pick = all.filter(({lv}) => {
     if (opts.level != null) {
       const want = String(opts.level);
-      return String(lv.id) === want || (lv.theme + '/' + lv.id) === want;
+      return String(lv.id) === want || (lv.theme + '/' + lv.id) === want || lv.key === want;
     }
     if (opts.theme) return lv.theme === opts.theme;
     return true;
@@ -546,7 +628,7 @@ function checkAll(opts) {
   if ((opts.level != null || opts.theme) && !pick.length) {
     issues.push({where: 'filter', code: 'no-match', why: 'no Thinka Quest level matches ' + (opts.level != null ? 'level ' + opts.level : 'theme ' + opts.theme)});
   }
-  const results = pick.map(({lv, file, rules}) => checkLevel(lv, {rules: rules, file: file, chips: chips, opts: opts}));
+  const results = pick.map(({lv, file, rules}) => checkLevel(lv, {rules: rules, file: file, chips: chips, opts: opts, sections: rules.SECTIONS}));
   return {issues: issues, results: results, total: all.length};
 }
 
@@ -557,8 +639,10 @@ function selfTest() {
   const R = require(path.join(APP, 'maze3d', 'levels.js'));
   const chips = pageChips();
   const F = {type: 'forward'}, L = {type: 'left'}, Rt = {type: 'right'}, J = {type: 'jump'};
-  const base = () => ({id: 1, title: 'Test', theme: 'test', mapType: 'grid3d', challenge: 'build', mission: ['🏁', 'Go'],
+  const base = () => ({id: 1, key: 'test-a', title: 'Test', theme: 'test', mapType: 'grid3d', challenge: 'build', mission: ['🏁', 'Go'],
+    grades: [1, 2, 3], lessons: ['t1w5'], concepts: ['sequencing'],
     map: ['000'], start: [0, 0, 1], goal: [2, 0], palette: ['forward'], par: 2, solution: [F, F]});
+  const SECTIONS = [{id: 'test', status: 'built'}, {id: 'later', status: 'planned'}];
   const cases = [
     {name: 'a fine level passes', lv: base(), want: null},
     {name: 'a fine level with no stored solution is proved by the solver alone', lv: Object.assign(base(), {solution: undefined}), want: null, method: 'search'},
@@ -581,7 +665,17 @@ function selfTest() {
     {name: 'a star on a tree is caught', lv: Object.assign(base(), {map: ['00#'], stars: [[2, 0]]}), want: /star .* not on a path/},
     {name: 'an unknown block in the palette is caught', lv: Object.assign(base(), {palette: ['forward', 'fly']}), want: /not a known block/},
     {name: 'a mistyped field is caught', lv: Object.assign(base(), {star: [[1, 0]]}), want: /unknown field "star"/},
-    {name: 'an unknown map type (2D platformer without a checker) is caught', lv: Object.assign(base(), {mapType: 'platform2d'}), want: /unknown map type "platform2d"/},
+    {name: 'an unknown map type is caught', lv: Object.assign(base(), {mapType: 'hovercraft'}), want: /unknown map type "hovercraft"/},
+    {name: 'a 2D platformer level is refused until the platformer is built',
+      lv: Object.assign(base(), {mapType: 'platform2d', map: ['.....', '>..F.', '=====']}), want: /"platform2d" .* declared but not built yet/},
+    {name: 'a level with no grades is caught', lv: Object.assign(base(), {grades: []}), want: /needs grades/},
+    {name: 'a grade outside 1-9 is caught', lv: Object.assign(base(), {grades: [0, 12]}), want: /needs grades/},
+    {name: 'a lesson tag that is not a lesson week is caught', lv: Object.assign(base(), {lessons: ['week5']}), want: /lessons must be lesson weeks/},
+    {name: 'a level with no concepts is caught', lv: Object.assign(base(), {concepts: []}), want: /needs concepts/},
+    {name: 'a level with no stable name is caught', lv: Object.assign(base(), {key: undefined}), want: /needs a stable name/},
+    {name: 'a name that does not start with its section is caught', lv: Object.assign(base(), {key: 'karoo-a'}), want: /must start with its section/},
+    {name: 'a level in an unknown section is caught', lv: Object.assign(base(), {theme: 'nowhere', key: 'nowhere-a'}), want: /not in quest\/sections\.txt/, sections: true},
+    {name: 'a level in a coming-soon section is caught', lv: Object.assign(base(), {theme: 'later', key: 'later-a'}), want: /still "planned"/, sections: true},
     {name: 'an unknown challenge type is caught', lv: Object.assign(base(), {challenge: 'race'}), want: /unknown challenge type "race"/},
     {name: 'a level with no map type is caught', lv: Object.assign(base(), {mapType: undefined}), want: /needs a mapType/},
     {name: 'a debugging starter that already wins is caught',
@@ -589,6 +683,15 @@ function selfTest() {
     {name: 'a debugging level with no one-block fix is caught',
       lv: Object.assign(base(), {challenge: 'debug', debug: true, map: ['0000'], goal: [3, 0], par: 3, starter: [L, L, L], solution: [F, F, F],
         palette: ['forward', 'left']}), want: /no one-block change|changes 3 blocks/},
+    {name: 'a debugging level fixed by adding one block passes',
+      lv: Object.assign(base(), {challenge: 'debug', debug: true, starter: [F], solution: [F, F]}), want: null},
+    {name: 'a debugging level fixed by taking one block away passes',
+      lv: Object.assign(base(), {challenge: 'debug', debug: true, map: ['00.'], goal: [1, 0], par: 1, starter: [F, F], solution: [F]}), want: null},
+    {name: 'a debugging level whose reference fix makes a different number of changes is caught',
+      lv: Object.assign(base(), {challenge: 'debug', debug: true, map: ['0000'], goal: [3, 0], par: 3, starter: [F], solution: [F, F, F]}),
+      want: /makes 2 changes; the level says 1/},
+    {name: 'a two-bug level that one change already fixes is caught',
+      lv: Object.assign(base(), {challenge: 'debug', debug: true, bugs: 2, starter: [F], solution: [F, F]}), want: /says 2 bugs, but one change already wins|makes 1 change/},
     {name: 'a fine debugging level passes',
       lv: Object.assign(base(), {challenge: 'debug', debug: true, palette: ['forward', 'left', 'right'], starter: [F, L], solution: [F, F]}), want: null},
     {name: 'a Repeat count the page cannot show is caught',
@@ -597,7 +700,7 @@ function selfTest() {
   ];
   const fails = [];
   for (const c of cases) {
-    const r = checkLevel(c.lv, {rules: R, file: 'self-test', chips: chips, opts: {}});
+    const r = checkLevel(c.lv, {rules: R, file: 'self-test', chips: chips, opts: {}, sections: c.sections ? SECTIONS : null});
     const text = r.errors.join(' | ');
     if (c.want === null && r.errors.length) fails.push(c.name + ': expected a pass, got: ' + text);
     else if (c.want && !c.want.test(text)) fails.push(c.name + ': expected /' + c.want.source + '/, got: ' + (text || 'a pass'));
@@ -627,9 +730,32 @@ function selfTest() {
   }
   // Cross checks: a duplicate id is caught.
   const dup = [];
-  crossChecks([{lv: {id: 1}, file: 'a'}, {lv: {id: 1}, file: 'b'}], dup);
+  crossChecks([{lv: {id: 1}, file: 'a'}, {lv: {id: 1}, file: 'b'}], dup, {skipLinks: true});
   if (!dup.some((i) => i.code === 'duplicate-id')) fails.push('a duplicate level id is not caught');
-  return {cases: cases.length + 4, fails: fails};
+  const dupKey = [];
+  crossChecks([{lv: {id: 1, key: 'test-a'}, file: 'a'}, {lv: {id: 2, key: 'test-a'}, file: 'b'}], dupKey, {skipLinks: true});
+  if (!dupKey.some((i) => i.code === 'duplicate-key')) fails.push('a duplicate level name is not caught');
+  // The text format: a typo in a level file is caught by the packer, with its line.
+  const P = require('./pack_quest.js');
+  const qdir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'quest-pack-'));
+  try {
+    fs.writeFileSync(path.join(qdir, 'sections.txt'), 'section test\n  name: Test\n  concept: Testing\n  status: started\n');
+    fs.writeFileSync(path.join(qdir, 'test.txt'), 'level 1 test-a\n  title: A\n  grades: 1\n  lessons: t1w5\n  concepts: x\n' +
+        '  mission: 🏁 Go\n  blocks: forward\n  par: 2\n  solution: F F\n  map:\n    000 | >?F\n');
+    const bad = P.pack(qdir);
+    if (!bad.errors.some((e) => /test\.txt:11: unknown thing "\?"/.test(e))) fails.push('a typo in a level text file is not caught with its line: ' + JSON.stringify(bad.errors));
+    fs.writeFileSync(path.join(qdir, 'test.txt'), fs.readFileSync(path.join(qdir, 'test.txt'), 'utf8').replace('>?F', '>.F'));
+    const good = P.pack(qdir);
+    if (good.errors.length || good.levels.length !== 1 || JSON.stringify(good.levels[0].start) !== '[0,0,1]') {
+      fails.push('a fine level text file does not pack: ' + JSON.stringify(good.errors));
+    } else {
+      const r = checkLevel(good.levels[0], {rules: R, file: 'self-test', chips: chips, opts: {}});
+      if (r.errors.length) fails.push('a packed fine level does not pass: ' + r.errors.join(' | '));
+    }
+  } finally {
+    fs.rmSync(qdir, {recursive: true, force: true});
+  }
+  return {cases: cases.length + 7, fails: fails};
 }
 
 // ---------------------------------------------------------------------------

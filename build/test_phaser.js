@@ -873,7 +873,7 @@ async function canvasSurvivalAndHub(cdp, base) {
     }
     return { count: cards.length, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, scrollH: scrollH, overlaps: overlaps, clipped: clipped };
   })()`);
-  assert.strictEqual(hubCheck.count, 21, 'every game has a card on the Games page (Cycle 9 added the 3D Maze): ' + hubCheck.count);
+  assert.strictEqual(hubCheck.count, 20, 'every game has a card on the Games page (Thinka Quest has its own home since Cycle 15): ' + hubCheck.count);
   assert.ok(hubCheck.scrollH <= H + 1, 'Games page does not scroll in any group: ' + hubCheck.scrollH);
   assert.deepStrictEqual(hubCheck.overlaps, [], 'Zero title/status overlaps on Free Play cards');
   assert.deepStrictEqual(hubCheck.clipped, [], 'Zero right-edge clipped Free Play cards');

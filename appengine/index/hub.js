@@ -6,7 +6,7 @@
 'use strict';
 
 (function() {
-  var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'maze', 'maze3d', 'bird', 'turtle',
+  var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'maze', 'bird', 'turtle',
               'botfactory', 'movie', 'music', 'robosoccer', 'laservault', 'pixelpet', 'farmbot', 'rhythmrunner', 'trafficboss', 'codebreaker', 'pond-tutor', 'pond-duck'];
   var START_ORDER = ['maze', 'arcade', 'keys', 'reboot', 'puzzle', 'bird',
                      'turtle', 'movie', 'music', 'pond-tutor', 'pond-duck'];
@@ -93,10 +93,6 @@
     }
     if (app === 'reboot') {
       return [{name: app, levels: 10}];
-    }
-    // Thinka Bot's 3D Maze (maze3d.html): maze3d1 … maze3d9.
-    if (app === 'maze3d') {
-      return [{name: 'maze3d', levels: 9}];
     }
     if (app === 'maze') {
       return MAZE_STORAGE;
@@ -1136,6 +1132,7 @@
             'Then the practice games and free play open.');
     }
     paintGamesLinks(locked);
+    paintQuest();
     if (!locked) {
       closePassForm();
     }
@@ -1155,11 +1152,47 @@
       home.setAttribute('href', withLang('games.html'));
     }
     if (state) {
-      state.textContent = locked ? 'Open after this week\'s lesson' : '21 games in 4 groups';
+      state.textContent = locked ? 'Open after this week\'s lesson' : '20 games in 4 groups';
     }
     if (lessonGo) {
       lessonGo.setAttribute('href', playHref());
     }
+  }
+
+  /**
+   * Home: the Thinka Quest tile names the world to play next (the first
+   * open section with a level not done), from the packed level data.
+   */
+  function paintQuest() {
+    var tile = $('homeQuest');
+    var state = $('homeQuestState');
+    var data = window.ThinkaQuestData;
+    var gate = window.ThinkaQuestGate;
+    if (!tile || !data) {
+      return;
+    }
+    tile.setAttribute('href', withLang('quest.html'));
+    var open = (data.sections || []).filter(function(s) {
+      return s.status !== 'planned' && s.levels.length && (!gate || gate.isOpen(s.id));
+    });
+    var doneKey = {};
+    (data.levels || []).forEach(function(lv) {
+      doneKey[lv.key] = stored('maze3d', lv.id);
+    });
+    var next = null;
+    for (var i = 0; i < open.length && !next; i++) {
+      for (var j = 0; j < open[i].levels.length; j++) {
+        if (!doneKey[open[i].levels[j]]) {
+          next = open[i];
+          break;
+        }
+      }
+    }
+    next = next || open[0] || null;
+    if (state) {
+      state.textContent = next ? next.name : 'Opens soon';
+    }
+    tile.setAttribute('data-section', next ? next.id : '');
   }
 
   /** The lesson a child should play now (catch-up first). */

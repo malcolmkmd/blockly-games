@@ -14,10 +14,13 @@
  * one rule for what a block does, and the reference solution must win
  * through simulate(). How to add a level: docs/plans/thinka-quest-levels.md.
  *
- * Every level names its theme (a group of levels, e.g. 'garden'), its
- * mapType ('grid3d': this grid world) and its challenge ('build' from an
- * empty program, or 'debug': fix the starter). The checker refuses types it
- * has no check for.
+ * Levels are written as text, one file per section (quest/<id>.txt), and
+ * packed into maze3d/quest-data.js by build/pack_quest.js. Every level
+ * names its theme (its section, e.g. 'karoo'), its mapType ('grid3d': this
+ * grid world; 'platform2d' is declared for later and refused by the
+ * checker until it is built) and its challenge ('build' from an empty
+ * program, or 'debug': fix the starter), plus grades, lessons (t1w5 ...)
+ * and concepts. The checker refuses types it has no check for.
  *
  * Map: one string per row, row 0 is the far side of the board.
  *   '.'  water (a gap: Thinka Bot can Jump over one square of it)
@@ -44,194 +47,36 @@
     repeat: {label: 'Repeat', icon: '🔁', cat: 'loop'}
   };
 
-  function F() { return {type: 'forward'}; }
-  function L() { return {type: 'left'}; }
-  function R() { return {type: 'right'}; }
-  function J() { return {type: 'jump'}; }
-  function P() { return {type: 'pickup'}; }
-  function B() { return {type: 'press'}; }
-  function REP(n, body) { return {type: 'repeat', count: n, body: body}; }
+  // The levels are text files, one per section (quest/<id>.txt), packed at
+  // build time into maze3d/quest-data.js (`make quest-levels`), which the
+  // page loads before this file. Order: world-map section order, then the
+  // order in each file. Each level keeps its number (progress key
+  // maze3d<id>) and a stable name (`key`, opened with ?id=<key>).
+  var DATA = root.ThinkaQuestData ||
+      (typeof require === 'function' ? require('./quest-data.js') : {sections: [], levels: []});
+  var SECTIONS = DATA.sections;
+  var LEVELS = DATA.levels;
+  var BY_KEY = {};
+  var BY_ID = {};
+  LEVELS.forEach(function(lv) { BY_KEY[lv.key] = lv; BY_ID[lv.id] = lv; });
 
-  var LEVELS = [
-    {
-      id: 1, title: 'Walk home', concept: 'Sequencing',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'Thinka Bot got lost in the toy garden. Help it walk home to the flag!',
-      mission: ['🏁', 'Walk Thinka Bot to the flag'],
-      map: ['##.#.',
-            '0000.',
-            '#.##.'],
-      start: [0, 1, E], goal: [3, 1],
-      palette: ['forward'],
-      par: 3,
-      solution: [F(), F(), F()],
-      hints: [
-        'How many squares away is the flag?',
-        'Each Move forward block goes one square.',
-        {say: 'Count the squares, then add that many.', glow: 'forward'}
-      ]
-    },
-    {
-      id: 2, title: 'Round the corner', concept: 'Sequencing with turns',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'The path bends. Thinka Bot has to turn to stay on it.',
-      mission: ['↻', 'Turn the corner to the flag'],
-      map: ['#.000',
-            '.#0#.',
-            '#.0.#'],
-      start: [2, 2, N], goal: [4, 0],
-      palette: ['forward', 'left', 'right'],
-      par: 5,
-      solution: [F(), F(), R(), F(), F()],
-      hints: [
-        'Where does the path bend?',
-        'A turn spins Thinka Bot on the spot. It does not move.',
-        {say: 'Walk to the bend first, then turn.', glow: 'right'}
-      ]
-    },
-    {
-      id: 3, title: 'Hop the gap', concept: 'New action: Jump',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'Splash! A little stream crosses the path. Thinka Bot can jump!',
-      mission: ['⤴', 'Jump over the water'],
-      map: ['#.##.',
-            '00.00',
-            '.#.#.'],
-      start: [0, 1, E], goal: [4, 1],
-      palette: ['forward', 'left', 'right', 'jump'],
-      newBlock: 'jump',
-      par: 3,
-      solution: [F(), J(), F()],
-      hints: [
-        'What is between Thinka Bot and the flag?',
-        'Jump goes over one square and lands on the next one.',
-        {say: 'Walk to the edge of the water, then jump.', glow: 'jump'}
-      ]
-    },
-    {
-      id: 4, title: 'Rock and steps', concept: 'Sequencing: jump and climb',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'A big rock blocks the path, and the flag is up some steps.',
-      mission: ['🪨', 'Hop the rock, climb the steps'],
-      map: ['#..2#',
-            '.#.1.',
-            '0000.'],
-      rocks: [[2, 2]],
-      start: [0, 2, E], goal: [3, 0],
-      palette: ['forward', 'left', 'right', 'jump'],
-      par: 5,
-      solution: [F(), J(), L(), F(), F()],
-      hints: [
-        'Can Thinka Bot walk through a rock?',
-        'Small steps are fine to walk up. Rocks need a jump.',
-        {say: 'Hop the rock first. Then find the steps.', glow: 'jump'}
-      ]
-    },
-    {
-      id: 5, title: 'Star snacks', concept: 'New action: Pick up',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'Thinka Bot loves star snacks! Pick up both stars on the way home.',
-      mission: ['⭐', 'Pick up both stars'],
-      map: ['000.#',
-            '0#.#.',
-            '0.##.'],
-      stars: [[0, 1], [1, 0]],
-      start: [0, 2, N], goal: [2, 0],
-      palette: ['forward', 'left', 'right', 'jump', 'pickup'],
-      newBlock: 'pickup',
-      par: 7,
-      solution: [F(), P(), F(), R(), F(), P(), F()],
-      hints: [
-        'Where are the two stars?',
-        'Thinka Bot has to stand on a star to pick it up.',
-        {say: 'Walk onto the first star, then Pick up.', glow: 'pickup'}
-      ]
-    },
-    {
-      id: 6, title: 'Pond loop', concept: 'Loops: repeat a pattern',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'Four stars sit around the pond. The same moves happen again and again.',
-      mission: ['🔁', 'Get 4 stars with a loop'],
-      map: ['#.#.#',
-            '.000.',
-            '#0.0#',
-            '.000.',
-            '#.#.#'],
-      stars: [[1, 2], [2, 1], [3, 2], [2, 3]],
-      start: [1, 3, N], goal: [1, 3],
-      palette: ['forward', 'left', 'right', 'jump', 'pickup', 'repeat'],
-      newBlock: 'repeat',
-      par: 5,
-      solution: [REP(4, [F(), P(), F(), R()])],
-      hints: [
-        'What does Thinka Bot do on each side of the pond?',
-        'Moves inside a Repeat block happen again and again.',
-        {say: 'Plan one side. Then repeat it 4 times.', glow: 'repeat'}
-      ]
-    },
-    {
-      id: 7, title: 'Stair tower', concept: 'Loops: zigzag pattern',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'The flag is on top of the stair tower. Spot the moves that repeat!',
-      mission: ['🪜', 'Climb the stairs with a loop'],
-      map: ['#.#.#',
-            '...3.',
-            '#.23#',
-            '.12..',
-            '01.#.'],
-      start: [0, 4, E], goal: [3, 1],
-      palette: ['forward', 'left', 'right', 'jump', 'pickup', 'repeat'],
-      par: 5,
-      solution: [REP(3, [F(), L(), F(), R()])],
-      hints: [
-        'Look at the stairs. Which moves come back again?',
-        'One stair is: move, turn, move, turn back.',
-        {say: 'Put one stair inside a Repeat block.', glow: 'repeat'}
-      ]
-    },
-    {
-      id: 8, title: 'Fix the path', concept: 'Debugging',
-      theme: 'garden', mapType: 'grid3d', challenge: 'debug',
-      story: 'Thinka Bot wrote a plan, but it has a bug! Run it, watch, and fix it.',
-      mission: ['🐞', 'Find the bug and fix it'],
-      map: ['#2.11',
-            '.1#.#',
-            '00..#'],
-      start: [0, 2, E], goal: [4, 0],
-      palette: ['forward', 'left', 'right', 'jump', 'pickup', 'repeat'],
-      debug: true,
-      starter: [F(), R(), F(), F(), R(), J(), F()],
-      par: 7,
-      solution: [F(), L(), F(), F(), R(), J(), F()],
-      hints: [
-        'Press Run. Where does Thinka Bot stop?',
-        'Only one block needs to change.',
-        {say: 'Look at the first turn. Which way is the path?', glow: 'left'}
-      ]
-    },
-    {
-      id: 9, title: 'Bridge home', concept: 'New action: Press button + loops',
-      theme: 'garden', mapType: 'grid3d', challenge: 'build',
-      story: 'Thinka Bot can see home! Press the button to lift the bridge.',
-      mission: ['🌉', 'Press the button, cross home'],
-      map: ['#.##.#',
-            '#.#..#',
-            '00...0',
-            '0.#.#.'],
-      stars: [[2, 2], [3, 2], [4, 2]],
-      switchAt: [1, 2], bridge: [[2, 2], [3, 2], [4, 2]],
-      start: [0, 3, N], goal: [5, 2], home: true,
-      palette: ['forward', 'left', 'right', 'jump', 'pickup', 'press', 'repeat'],
-      newBlock: 'press',
-      par: 8,
-      solution: [F(), R(), F(), B(), REP(3, [F(), P()]), F()],
-      hints: [
-        'The river is too wide to jump. What could help?',
-        'Stand on the button and press it. A bridge comes up.',
-        {say: 'Every bridge step has a star. That pattern repeats!', glow: 'repeat'}
-      ]
-    }
-  ];
+  /** The section a level belongs to (its theme), or null. */
+  function sectionOf(lv) {
+    for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].id === (lv && lv.theme)) return SECTIONS[i];
+    return null;
+  }
+
+  /** The levels of one section, in order. */
+  function sectionLevels(id) {
+    return LEVELS.filter(function(lv) { return lv.theme === id; });
+  }
+
+  /** Levels shown to a child in grade g (every level when g is 0 or unknown). */
+  function forGrade(list, g) {
+    g = Number(g) || 0;
+    if (!g) return list.slice();
+    return list.filter(function(lv) { return !lv.grades || !lv.grades.length || lv.grades.indexOf(g) !== -1; });
+  }
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
@@ -453,6 +298,12 @@
     N: N, E: E, S: S, W: W, DX: DX, DY: DY,
     BLOCKS: BLOCKS,
     LEVELS: LEVELS,
+    SECTIONS: SECTIONS,
+    byKey: function(k) { return BY_KEY[k] || null; },
+    byId: function(n) { return BY_ID[Number(n)] || null; },
+    sectionOf: sectionOf,
+    sectionLevels: sectionLevels,
+    forGrade: forGrade,
     clone: clone,
     countBlocks: countBlocks,
     cellAt: function(lv, x, y, bridgeUp) { return cellAt(lv, {bridgeUp: !!bridgeUp}, x, y); },

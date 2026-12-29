@@ -106,6 +106,12 @@ REQUIRED = [
     GAMES + 'maze3d/game.js',
     GAMES + 'maze3d/maze3d.css',
     GAMES + 'games/art/maze3d.svg',
+    # Thinka Quest's own home (Cycle 15): world map, packed level data, section gate.
+    GAMES + 'quest.html',
+    GAMES + 'maze3d/quest-data.js',
+    GAMES + 'maze3d/quest-map.js',
+    GAMES + 'maze3d/quest-map.css',
+    GAMES + 'common/quest_gate.js',
 ] + [GAMES + 'thinka-art/g1w1/part-%s.png' % p for p in
      ('laptop', 'camera', 'keyboard', 'mouse', 'speaker', 'power', 'mic', 'trackpad')] + [
     # Week 1 Bright Toybox pictures (lessons/basics.js, the Fix-it Shop).

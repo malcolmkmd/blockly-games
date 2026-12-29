@@ -1,0 +1,223 @@
+/**
+ * Thinka Bot's 3D Maze (maze3d.html). Bright Toybox look from theme tokens
+ * (common/thinka-themes.css). Fits 1366×768 with no page scroll.
+ * Mistakes are violet (--oops), never red.
+ */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+}
+body.m3-page {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--f-text);
+}
+.m3-shell {
+  display: flex; flex-direction: column; width: 100vw; height: 100vh; overflow: hidden;
+}
+
+/* ---------- header ---------- */
+.m3-header {
+  flex: 0 0 58px; height: 58px; display: flex; align-items: center; gap: 12px;
+  padding: 8px 16px;
+}
+.m3-back {
+  display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 14px;
+  background: var(--card); color: var(--ink); text-decoration: none; font-weight: 800; font-size: 17px;
+  border: 2px solid var(--line); box-shadow: var(--shadow-btn); white-space: nowrap;
+}
+.m3-back:active { transform: translateY(3px); box-shadow: var(--shadow-press); }
+.m3-title {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font-family: var(--f-display); font-size: 22px; font-weight: 900; white-space: nowrap; color: var(--ink);
+}
+.m3-levels {
+  flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; min-width: 0;
+}
+.m3-dot {
+  width: 38px; height: 38px; padding: 0; margin: 0; border-radius: 50%;
+  border: 2px solid var(--line); background: var(--card); color: var(--ink);
+  font-family: var(--f-display); font-size: 18px; font-weight: 900; cursor: pointer;
+  box-shadow: 0 3px 0 var(--lip); position: relative;
+}
+.m3-dot.is-done { background: var(--toy-teal, #1DB7A6); color: #FFFFFF; border-color: transparent; box-shadow: 0 3px 0 var(--toy-teal-lip, #138A7E); }
+.m3-dot.is-on { background: var(--chip-on); color: #FFFFFF; border-color: transparent; box-shadow: var(--shadow-chip-on); transform: scale(1.1); }
+.m3-dot.is-bug::after {
+  content: ''; position: absolute; right: -2px; top: -2px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--oops); border: 2px solid var(--card);
+}
+.m3-dot:active { transform: translateY(2px); }
+.m3-tools { display: flex; align-items: center; gap: 8px; }
+.m3-btn {
+  margin: 0; padding: 8px 16px; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--card); color: var(--ink); font-family: var(--f-text); font-size: 17px; font-weight: 800;
+  cursor: pointer; box-shadow: var(--shadow-btn); white-space: nowrap;
+}
+.m3-btn:active { transform: translateY(3px); box-shadow: var(--shadow-press); }
+.m3-btn--sun { background: var(--sun-fill); border-color: transparent; box-shadow: var(--shadow-sun); color: var(--toy-amber-ink, #83520A); }
+.m3-btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-2); font-size: 17px; padding: 8px 6px; }
+.m3-btn--ghost:hover { color: var(--ink); text-decoration: underline; }
+.m3-btn--ghost:active { transform: none; box-shadow: none; }
+
+/* ---------- main ---------- */
+.m3-main {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 404px 1fr; gap: 16px;
+  padding: 4px 16px 16px;
+}
+.m3-panel {
+  display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden;
+  background: var(--card); border: 2px solid var(--line); border-radius: 24px;
+  box-shadow: var(--shadow-card); padding: 12px;
+  --tt-palette-max: 196px;
+}
+.m3-story {
+  margin: 0; flex: 0 0 auto; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--ink-2);
+}
+.m3-story.is-mission-same { display: none; }
+
+/* palette: the shared block chips, two per row. Always shown whole: the
+   program list (which scrolls) gives up room for tips and cards instead. */
+.m3-palette.tt-palette,
+body.tt-mission-on .m3-palette.tt-palette,
+body.tt-nudge-on .m3-palette.tt-palette,
+body.tt-mech-on .m3-palette.tt-palette {
+  grid-template-columns: 1fr 1fr; flex: 0 0 auto; max-height: none !important; overflow: visible;
+}
+body.tt-nudge-on .m3-story,
+body.tt-mech-on .m3-story { display: none; }
+.m3-palette > button.m3-chip {
+  margin: 0; font-size: 17px; gap: 8px; min-height: 44px;
+}
+.m3-palette > button.m3-chip.is-new { animation: m3-new 1.2s ease-in-out 3; }
+@keyframes m3-new {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.m3-ico {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, 0.85);
+  color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1;
+}
+
+/* program */
+.m3-program.tt-program {
+  flex: 1 1 auto; min-height: 72px; overflow-y: auto; overflow-x: hidden;
+  padding: 8px 8px 16px; border-radius: 16px; background: var(--toy-cream, #FFF8E8);
+  border: 2px dashed var(--line-soft);
+  background-image: var(--dots);
+}
+.m3-program > .m3-empty { margin: auto 0; }
+.m3-block .tb-block-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+.m3-block .m3-label { font-size: 17px; font-weight: 800; }
+.m3-block .m3-rm {
+  margin: 0 0 0 auto; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  border: 2px solid rgba(62, 37, 73, 0.35); background: rgba(255, 255, 255, 0.85); color: var(--ink);
+  font-size: 16px; font-weight: 900; line-height: 1; cursor: pointer; flex: 0 0 auto;
+}
+.m3-block .m3-step {
+  margin: 0; width: 26px; height: 26px; padding: 0; border-radius: 8px; border: 2px solid rgba(62, 37, 73, 0.35);
+  background: #FFFFFF; color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1; cursor: pointer;
+}
+.m3-count-pill {
+  min-width: 28px; height: 26px; padding: 0 6px; border-radius: 8px; background: #FFFFFF; color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900;
+}
+.m3-block .m3-inside { margin: 0; font-size: 15px; }
+.m3-nest-empty { font-size: 16px; font-weight: 800; color: var(--ink-2); padding: 4px 2px; }
+.m3-count {
+  font-size: 13px; font-weight: 800; color: var(--ink-2); background: var(--paper-2);
+  padding: 2px 10px; border-radius: 999px;
+}
+
+/* actions: one big Run */
+.m3-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+button.tt-run.m3-run { min-height: 54px; font-size: 20px; border-radius: 18px; }
+button.tt-run.m3-run:disabled { filter: saturate(0.7) brightness(0.96); cursor: default; transform: translateY(2px); }
+.m3-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0;
+}
+
+/* ---------- stage ---------- */
+.m3-stage-wrap {
+  position: relative; min-height: 0; overflow: hidden; border-radius: 28px;
+  border: 2px solid var(--line); box-shadow: var(--shadow-card-lg);
+  background:
+    radial-gradient(ellipse 60% 45% at 75% 8%, rgba(255, 250, 222, 0.95), rgba(255, 250, 222, 0)),
+    linear-gradient(180deg, #CFF1F4 0%, #E6F7EF 34%, #FFF1CC 64%, #FFE4A8 100%);
+}
+.m3-stage { position: absolute; inset: 0; }
+.m3-canvas { display: block; width: 100% !important; height: 100% !important; }
+.m3-hud {
+  position: absolute; left: 14px; right: 14px; top: 12px; display: flex; justify-content: space-between;
+  align-items: center; gap: 8px; pointer-events: none;
+}
+.m3-level-chip, .m3-target {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  background: rgba(255, 253, 248, 0.92); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--lip);
+  font-family: var(--f-display); font-size: 18px; font-weight: 900; color: var(--ink); white-space: nowrap;
+}
+.m3-level-chip { background: var(--chip-on); color: #FFFFFF; border-color: transparent; box-shadow: var(--shadow-chip-on); }
+.m3-target { font-size: 18px; }
+.m3-target b { font-size: 19px; }
+.m3-target-stars { color: var(--toy-sun, #FFC83D); letter-spacing: -1px; text-shadow: 0 1px 0 var(--toy-sun-lip, #E2A21A); }
+.m3-flat-note {
+  position: absolute; left: 14px; bottom: 12px; padding: 5px 12px; border-radius: 999px;
+  background: rgba(255, 253, 248, 0.9); border: 2px solid var(--line); font-size: 16px; font-weight: 800; color: var(--ink-2);
+}
+.m3-nogl {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 20px; font-weight: 800; color: var(--ink); padding: 40px; line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3-palette > button.m3-chip.is-new { animation: none; }
+}
+
+/* ---------- Big, easy-to-read text (Malcolm, 29 Dec 2026) ----------
+   The shared guided-flow pieces are sized for denser games. On this screen
+   nothing children read is smaller than 15px. */
+body.m3-page .tt-step-label { font-size: 18px; }
+body.m3-page .tt-step-label .tt-step-sub { font-size: 16px; }
+body.m3-page .tt-num { width: 26px; height: 26px; font-size: 16px; }
+body.m3-page .tt-step-num { min-width: 26px; height: 26px; font-size: 16px; }
+body.m3-page .tt-empty { font-size: 17px; }
+body.m3-page .tt-mission-text { font-size: 19px; }
+body.m3-page .tt-coach-say { font-size: 17px; line-height: 1.25; }
+body.m3-page .tt-coach-goal { font-size: 16px; }
+body.m3-page .tt-pointer, body.m3-page .tt-hint-hand { font-size: 17px; }
+body.m3-page .tt-mech-badge { font-size: 15px; }
+body.m3-page .tt-mech-title { font-size: 17px; }
+body.m3-page .tt-mech-diagram { font-size: 16px; gap: 4px 6px; }
+body.m3-page .tt-dg-block { font-size: 15px; min-height: 26px; padding: 0 7px; }
+body.m3-page .tt-mech-show { font-size: 16px; min-height: 32px; }
+body.m3-page .tt-nudge-title { font-size: 17px; }
+body.m3-page .tt-nudge-tip { font-size: 16px; }
+body.m3-page .tt-win-cheer { font-size: 21px; }
+body.m3-page .tt-win-tip, body.m3-page .tt-win-text { font-size: 16px; }
+body.m3-page .tt-win-first { font-size: 15px; }
+body.m3-page .tt-win-btn { font-size: 17px; }
+body.m3-page .tt-hb-label { font-size: 16px; }
+body.m3-page .tt-help-step, body.m3-page .tt-help-tip { font-size: 17px; }
+body.m3-page .tt-help-diagram .tt-dg-block { font-size: 15px; }
+body.m3-page .tb-block-row .tb-grip { font-size: 15px; }
+
+/* ---------- Less to read (Grades 1–3: one thing at a time) ----------
+   The coach's step dots already show progress, so its "Level 1 tutorial ·
+   Step 1 of 4" line goes. While the coach or a tip is talking, the story
+   line steps aside. Signed-in Grades 1–3 (or ?grade=1–3) also drop the
+   story line and the small hints beside the step titles. */
+body.m3-page .tt-coach-kicker { display: none; }
+body.m3-page.tt-coach-on .m3-story { display: none; }
+body.m3-young .m3-story,
+body.m3-young .tt-step-label .tt-step-sub { display: none; }
+
+/* ---------- Dragging: labels always stay visible ---------- */
+body.m3-page .m3-chip, body.m3-page .m3-block, body.m3-page .m3-block .tb-block-row { color: var(--tb-fg) !important; }
+body.m3-page .tb-block.tb-is-dragging { opacity: 0.75 !important; }
+body.m3-page .tb-block.tb-is-dragging .m3-label,
+body.m3-page .tb-block.tb-is-dragging .m3-ico { visibility: visible !important; opacity: 1 !important; }
+body.m3-page .tb-drop-slot { flex: 0 0 auto; }
+body.m3-page .m3-story.tt-mission-desc { font-size: 16px !important; }
+body.m3-page .tt-pointer-hand, body.m3-page .tt-hint-hand-ico { font-size: 18px; }
+body.m3-page .tt-mech-title { white-space: nowrap; }

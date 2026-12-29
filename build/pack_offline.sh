@@ -20,6 +20,9 @@ if [ ! -f "$GAMES/third-party/phaser/phaser.min.js" ]; then
   cp third-party/phaser/phaser.min.js "$GAMES/third-party/phaser/"
 fi
 cp third-party/phaser/LICENSE.md "$GAMES/third-party/phaser/LICENSE.md"
+# three.js (3D Maze) comes from the tracked third-party/three/ the same way.
+mkdir -p "$GAMES/third-party/three"
+cp third-party/three/three.min.js third-party/three/LICENSE "$GAMES/third-party/three/"
 if [ ! -d "$GAMES/thinka-art" ]; then
   cp -R appengine/thinka-art "$GAMES/thinka-art"
 fi

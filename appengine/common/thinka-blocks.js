@@ -303,6 +303,12 @@
     if (!progEl || progEl.getAttribute('data-tb-drop-wired')) return;
     progEl.setAttribute('data-tb-drop-wired', '1');
 
+    // A drop zone must accept dragenter too: entering a block's label would
+    // otherwise end the drop target and the drop would never arrive.
+    progEl.addEventListener('dragenter', function(ev) {
+      if (dragState) ev.preventDefault();
+    });
+
     progEl.addEventListener('dragover', function(ev) {
       if (!dragState) return;
       ev.preventDefault();
@@ -355,7 +361,8 @@
 
       // Add subtle drag grip once (if not a lesson compact grid or already present)
       var isCompactLesson = progEl.classList.contains('rt-program') || progEl.classList.contains('ln-program');
-      if (!isCompactLesson && !row.querySelector(':scope > .tb-grip, :scope > .fb-block-row > .tb-grip')) {
+      // (Any row head counts: re-running on every drag-over must never stack grips.)
+      if (!isCompactLesson && !row.querySelector(':scope > .tb-grip, :scope > .fb-block-row > .tb-grip, :scope > .cb-block-row > .tb-grip, :scope > .tb-block-row > .tb-grip')) {
         var grip = document.createElement('span');
         grip.className = 'tb-grip';
         grip.setAttribute('aria-hidden', 'true');

@@ -1,0 +1,32 @@
+three.js — offline classic-script bundle (global THREE)
+=======================================================
+
+Version:      r188  (npm three@0.188.0, npm "latest" on 29 Dec 2026)
+File:         three.min.js  (core + WebGLRenderer, all of three/build/three.module.js; no addons, no WebGPU)
+Size:         762,020 bytes (about 744 KiB); gzip about 190 KB
+SHA-256:      807ec70f6c1538a2429fb8e51fed38147ba266119733636aa4bb3379128993ae
+Source:       npm registry tarball https://registry.npmjs.org/three/-/three-0.188.0.tgz
+Tarball SHA-256: 6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9
+Upstream:     https://github.com/mrdoob/three.js  (release r188)
+License:      MIT License, Copyright (c) 2010-2026 three.js authors. See LICENSE in this folder.
+
+Why a custom bundle: since r160 three.js ships ES modules only. A module
+<script type="module"> import does not load from file:// pages, so the
+module build was re-bundled once, at setup time, into one classic script
+that sets window.THREE:
+
+  entry.js:  export * from './package/build/three.module.js';
+  esbuild 0.25.12:  esbuild entry.js --bundle --format=iife --global-name=THREE \
+                      --minify --target=es2018 --outfile=three.min.js
+  then a one-line /** @license */ header was put on top.
+
+Checks done (29 Dec 2026):
+- node vm load: THREE.REVISION === "188", THREE.WebGLRenderer is a function.
+- No sourceMappingURL and no runtime network loads. The only URL in the
+  file is the XHTML namespace string http://www.w3.org/1999/xhtml.
+- Used by appengine/maze3d.html (Thinka Bot's 3D Maze) through a plain
+  <script src="third-party/three/three.min.js"></script>.
+
+Runtime dependencies: none. Copied into the git-ignored appengine/third-party/three/
+by `make three` (also run by `make games` and `make deps`) and packed by
+build/pack_offline.sh. Do NOT feed this file through Closure Compiler.

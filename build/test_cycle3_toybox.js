@@ -45,7 +45,8 @@ const MIME = {
 const STUDENT_PAGES = ['index.html', 'games.html', 'lessons.html', 'lesson-play.html', 'maze.html',
   'puzzle.html', 'farmbot.html', 'bird.html', 'turtle.html', 'arcade.html', 'keys.html', 'reboot.html',
   'beatlab.html', 'codebreaker.html', 'laservault.html', 'trafficboss.html', 'botfactory.html',
-  'pixelpet.html', 'rhythmrunner.html', 'robosoccer.html', 'movie2.html', 'pond-tutor.html', 'pond-duck.html'];
+  'pixelpet.html', 'rhythmrunner.html', 'robosoccer.html', 'movie2.html', 'pond-tutor.html', 'pond-duck.html',
+  'maze3d.html'];
 const TEACHER_PAGES = ['live.html'];
 
 let passed = 0;
@@ -96,8 +97,8 @@ function sourceChecks() {
   const banners = fs.readdirSync(path.join(ROOT, 'games', 'art')).filter((f) => f.endsWith('.svg'));
   const cards = (games.match(/class="thinka-card gm-card/g) || []).length;
   const used = (games.match(/src="games\/art\/[a-z0-9-]+\.svg"/g) || []).length;
-  assert.strictEqual(cards, 20, '20 game cards');
-  assert.ok(used >= 20, 'every card has a banner (' + used + ')');
+  assert.strictEqual(cards, 21, '21 game cards (Cycle 9 added the 3D Maze)');
+  assert.ok(used >= 21, 'every card has a banner (' + used + ')');
   for (const f of banners) {
     const svg = read('appengine/games/art/' + f);
     assert.match(svg, /^<svg[\s>]/, f + ' is SVG');

@@ -815,7 +815,52 @@ const mazeWorlds = {
   },
 };
 
-const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot, w56Phaser, mazeWorlds];
+// Thinka Bot's 3D Maze (Cycle 9): its own rules (heights, jump, pick up,
+// press button), so each level is proven by running its stored solution
+// through the game's own simulator (build/test_cycle9_maze3d.js also checks
+// par against a breadth-first solver).
+const maze3d = {
+  id: 'maze3d',
+  label: "Thinka Bot's 3D Maze (appengine/maze3d/levels.js)",
+  files: ['appengine/maze3d/levels.js'],
+  load() {
+    const M = require(path.join(ROOT, 'appengine', 'maze3d', 'levels.js'));
+    function flat(list) {
+      const out = [];
+      (list || []).forEach((b) => {
+        if (b.type === 'repeat') {
+          for (let i = 0; i < b.count; i++) out.push.apply(out, flat(b.body));
+        } else {
+          out.push(b.type);
+        }
+      });
+      return out;
+    }
+    return [{
+      id: 'maze3d',
+      label: "Thinka Bot's 3D Maze",
+      levels: M.LEVELS.map((lv) => {
+        const res = M.simulate(lv, M.clone(lv.solution));
+        const acts = flat(lv.solution);
+        return {
+          id: 'maze3d-' + lv.id,
+          level: null,
+          introduces: lv.debug ? 'debug' : (lv.newBlock || lv.concept),
+          blocks: Array.from(new Set(acts)),
+          solution: {moves: acts.map((a) => a.charAt(0)).join(''), steps: acts.filter((a) => a === 'forward' || a === 'jump').length,
+            turns: acts.filter((a) => a === 'left' || a === 'right').length, blocks: acts},
+          checks: [
+            () => res.pass ? '' : 'stored solution does not win: ' + res.reason,
+            () => M.countBlocks(lv.solution) <= lv.par ? '' : 'solution is over the target',
+            () => !lv.debug || !M.simulate(lv, M.clone(lv.starter)).pass ? '' : 'the debugging level starts solved',
+          ],
+        };
+      }),
+    }];
+  },
+};
+
+const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot, w56Phaser, mazeWorlds, maze3d];
 
 /** Weeks 6–8: register({id, label, files, load}) before running test_levels. */
 function register(source) {

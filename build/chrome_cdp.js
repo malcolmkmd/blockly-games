@@ -79,7 +79,7 @@ class CDP {
   }
 }
 
-async function launchChrome(width, height) {
+async function launchChrome(width, height, extraArgs) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'thinka-chrome-'));
   const proc = spawn(chromeBin(), [
     '--headless=new',
@@ -91,8 +91,7 @@ async function launchChrome(width, height) {
     '--remote-debugging-port=0',
     '--window-size=' + width + ',' + height,
     '--user-data-dir=' + dir,
-    'about:blank',
-  ], {stdio: ['ignore', 'pipe', 'pipe']});
+  ].concat(extraArgs || [], ['about:blank']), {stdio: ['ignore', 'pipe', 'pipe']});
   let log = '';
   const browserUrl = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('chrome did not start\n' + log)), 20000);

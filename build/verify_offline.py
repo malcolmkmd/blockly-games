@@ -6,7 +6,7 @@
 Run by build/pack_offline.sh after zipping (so `make offline` fails on a bad
 pack), or by hand: python3 build/verify_offline.py offline/Thinka-Coding-Games-offline.zip
 
-Checks: Phaser 3 is inside (and matches third-party/phaser/VERSION.txt), the
+Checks: Phaser 3 and three.js are inside (and match their third-party/*/VERSION.txt), the
 Thinka art pack and the Phaser scene files are there, the updater and both
 thinka-version.json stamps are there, and no packed page, stylesheet or
 script loads anything from the internet (no CDN).
@@ -93,6 +93,16 @@ REQUIRED = [
     TOP + 'server/class_store.py',
     GAMES + 'common/walkthrough.js',
     GAMES + 'lessons/teach-guide.js',
+    # Thinka Bot's 3D Maze (Cycle 9) and its bundled three.js.
+    GAMES + 'third-party/three/three.min.js',
+    GAMES + 'third-party/three/LICENSE',
+    GAMES + 'maze3d.html',
+    GAMES + 'maze3d/levels.js',
+    GAMES + 'maze3d/world.js',
+    GAMES + 'maze3d/flat.js',
+    GAMES + 'maze3d/game.js',
+    GAMES + 'maze3d/maze3d.css',
+    GAMES + 'games/art/maze3d.svg',
 ] + [GAMES + 'thinka-art/g1w1/part-%s.png' % p for p in
      ('laptop', 'camera', 'keyboard', 'mouse', 'speaker', 'power', 'mic', 'trackpad')] + [
     # Week 1 Bright Toybox pictures (lessons/basics.js, the Fix-it Shop).
@@ -115,10 +125,14 @@ NETWORK = [
 ]
 
 
-def phaser_sha():
-  with open(os.path.join(ROOT, 'third-party', 'phaser', 'VERSION.txt'), encoding='utf-8') as handle:
+def vendored_sha(name):
+  with open(os.path.join(ROOT, 'third-party', name, 'VERSION.txt'), encoding='utf-8') as handle:
     m = re.search(r'SHA-256:\s+([0-9a-f]{64})', handle.read())
   return m.group(1) if m else None
+
+
+def phaser_sha():
+  return vendored_sha('phaser')
 
 
 def main(argv):
@@ -133,6 +147,10 @@ def main(argv):
       got = hashlib.sha256(zf.read(GAMES + 'third-party/phaser/phaser.min.js')).hexdigest()
       if got != phaser_sha():
         problems.append('phaser.min.js does not match third-party/phaser/VERSION.txt')
+    if GAMES + 'third-party/three/three.min.js' in names:
+      got = hashlib.sha256(zf.read(GAMES + 'third-party/three/three.min.js')).hexdigest()
+      if got != vendored_sha('three'):
+        problems.append('three.min.js does not match third-party/three/VERSION.txt')
     for stamp in (TOP + 'thinka-version.json', GAMES + 'thinka-version.json'):
       if stamp in names:
         try:
@@ -157,7 +175,7 @@ def main(argv):
     for line in problems:
       print('  - ' + line)
     return 1
-  print('Offline pack check passed: Phaser 3, the Thinka art, the updater and '
+  print('Offline pack check passed: Phaser 3, three.js, the Thinka art, the updater and '
         'version stamps are inside; nothing loads from the internet.')
   return 0
 

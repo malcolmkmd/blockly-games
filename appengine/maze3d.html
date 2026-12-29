@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="toybox">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Thinka Bot's 3D Maze: walk, turn, jump and loop through a toy world.">
+  <title>Thinka Games : Thinka Bot's 3D Maze</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+  <script src="common/thinka-sfx.js?v=signal-paper"></script>
+  <script src="common/thinka-bot.js?v=signal-paper"></script>
+  <script src="common/teacher_code.js?v=no-autofill"></script>
+  <script src="common/thinka-tutorial.js?v=cycle1"></script>
+  <script src="common/thinka-blocks.js?v=unified1"></script>
+  <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
+  <link rel="stylesheet" href="common/thinka-blocks.css?v=unified1">
+  <link rel="stylesheet" href="maze3d/maze3d.css?v=cycle9">
+</head>
+<body class="m3-page">
+<div class="m3-shell">
+  <header class="m3-header">
+    <a class="m3-back" href="games.html">← Games</a>
+    <h1 class="m3-title">
+      <svg class="m3-logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+        <path d="M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="#FFE6A6" stroke="#3E2549" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M4 9.5L16 16l12-6.5M16 16v13" fill="none" stroke="#3E2549" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16 16L4 9.5v13L16 29z" fill="#F2B85F"/><path d="M16 16l12-6.5v13L16 29z" fill="#1DB7A6"/>
+        <path d="M4 9.5L16 16l12-6.5M16 16v13M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="none" stroke="#3E2549" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <span>Thinka Bot's 3D Maze</span>
+    </h1>
+    <nav class="m3-levels" id="m3Levels" aria-label="Levels"></nav>
+    <div class="m3-tools thinka-bar-tools">
+      <button type="button" class="m3-btn m3-btn--sun" id="m3HintBtn">Hint</button>
+    </div>
+  </header>
+
+  <main class="m3-main">
+    <section class="m3-panel" id="m3Panel" aria-label="Coding blocks">
+      <p class="m3-story" id="m3Story"></p>
+
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap or drag</span></div>
+      <div class="m3-palette tt-palette" id="m3Palette" aria-label="Blocks to pick">
+        <button type="button" class="m3-chip" data-add="forward" data-tb-cat="move"><span class="m3-ico" aria-hidden="true">↑</span>Move forward</button>
+        <button type="button" class="m3-chip" data-add="left" data-tb-cat="turn"><span class="m3-ico" aria-hidden="true">↺</span>Turn left</button>
+        <button type="button" class="m3-chip" data-add="right" data-tb-cat="turn"><span class="m3-ico" aria-hidden="true">↻</span>Turn right</button>
+        <button type="button" class="m3-chip" data-add="jump" data-tb-cat="action"><span class="m3-ico" aria-hidden="true">⤴</span>Jump</button>
+        <button type="button" class="m3-chip" data-add="pickup" data-tb-cat="action"><span class="m3-ico" aria-hidden="true">★</span>Pick up</button>
+        <button type="button" class="m3-chip" data-add="press" data-tb-cat="action"><span class="m3-ico" aria-hidden="true">◉</span>Press button</button>
+        <button type="button" class="m3-chip" data-add="repeat" data-tb-cat="loop"><span class="m3-ico" aria-hidden="true">🔁</span>Repeat</button>
+      </div>
+
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program</div>
+      <div class="m3-program tt-program" id="m3Program" aria-label="Your program"></div>
+
+      <div class="m3-actions">
+        <button type="button" class="tt-run m3-run" id="m3RunBtn">Run</button>
+        <button type="button" class="m3-btn m3-btn--ghost" id="m3ResetBtn" title="Start this level again">↺ Start over</button>
+      </div>
+      <p class="m3-sr" id="m3Status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="m3-stage-wrap" id="m3StageWrap" aria-label="Thinka Bot's toy world">
+      <div class="m3-stage" id="m3Stage"></div>
+      <div class="m3-hud">
+        <span class="m3-level-chip" id="m3LevelChip">Level 1</span>
+        <span class="m3-target" id="m3Target"><span class="m3-target-stars" aria-hidden="true">★★★</span> Target: <b id="m3Par">3</b> blocks · You: <b id="m3You">0</b></span>
+      </div>
+      <div class="m3-flat-note" id="m3FlatNote" hidden>Simple view on this laptop</div>
+    </section>
+  </main>
+</div>
+<script src="third-party/three/three.min.js"></script>
+<script src="maze3d/levels.js?v=cycle9"></script>
+<script src="maze3d/world.js?v=cycle9"></script>
+<script src="maze3d/flat.js?v=cycle9"></script>
+<script src="maze3d/game.js?v=cycle9"></script>
+</body>
+</html>

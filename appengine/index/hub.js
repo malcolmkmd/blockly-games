@@ -6,7 +6,7 @@
 'use strict';
 
 (function() {
-  var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'maze', 'bird', 'turtle',
+  var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'maze', 'maze3d', 'bird', 'turtle',
               'botfactory', 'movie', 'music', 'robosoccer', 'laservault', 'pixelpet', 'farmbot', 'rhythmrunner', 'trafficboss', 'codebreaker', 'pond-tutor', 'pond-duck'];
   var START_ORDER = ['maze', 'arcade', 'keys', 'reboot', 'puzzle', 'bird',
                      'turtle', 'movie', 'music', 'pond-tutor', 'pond-duck'];
@@ -93,6 +93,10 @@
     }
     if (app === 'reboot') {
       return [{name: app, levels: 10}];
+    }
+    // Thinka Bot's 3D Maze (maze3d.html): maze3d1 … maze3d9.
+    if (app === 'maze3d') {
+      return [{name: 'maze3d', levels: 9}];
     }
     if (app === 'maze') {
       return MAZE_STORAGE;
@@ -1140,7 +1144,7 @@
       home.setAttribute('href', withLang('games.html'));
     }
     if (state) {
-      state.textContent = locked ? 'Open after this week\'s lesson' : '20 games in 4 groups';
+      state.textContent = locked ? 'Open after this week\'s lesson' : '21 games in 4 groups';
     }
     if (lessonGo) {
       lessonGo.setAttribute('href', playHref());

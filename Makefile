@@ -51,7 +51,7 @@ keys: common
 arcade: common
 	python3 build/compress.py arcade
 
-games: index puzzle maze bird turtle movie music pond-tutor pond-duck keys arcade
+games: three index puzzle maze bird turtle movie music pond-tutor pond-duck keys arcade
 
 common:
 	@# Remove ignored output left by pre-offline builds of the deleted gallery.
@@ -128,6 +128,7 @@ test: test-levels
 	node build/test_reset_progress.js
 	node build/test_cycle7_ux.js
 	node build/test_cycle8_classroom.js
+	node build/test_cycle9_maze3d.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves
@@ -136,7 +137,13 @@ phaser:
 	mkdir -p appengine/third-party/phaser
 	cp third-party/phaser/phaser.min.js third-party/phaser/LICENSE.md appengine/third-party/phaser/
 
-deps: phaser
+# three.js r188 (third-party/three/, tracked; see VERSION.txt) for the 3D
+# Maze (maze3d.html). Same pattern as Phaser: a plain <script>, no Closure.
+three:
+	mkdir -p appengine/third-party/three
+	cp third-party/three/three.min.js third-party/three/LICENSE appengine/third-party/three/
+
+deps: phaser three
 	$(foreach bin,$(REQUIRED_BINS),\
 	    $(if $(shell command -v $(bin) 2> /dev/null),$(info Found `$(bin)`),$(error Please install `$(bin)`)))
 	mkdir -p build/third-party-downloads
@@ -193,4 +200,4 @@ clean-deps:
 	rm -rf build/third-party-downloads
 
 # Prevent non-traditional rules from exiting with no changes.
-.PHONY: deps phaser games test test-levels offline
+.PHONY: deps phaser three games test test-levels offline

@@ -422,36 +422,31 @@ async function laserFlow(cdp, base) {
     var c = document.querySelector('#lvStage canvas').getBoundingClientRect();
     var r = l && !l.hidden ? l.getBoundingClientRect() : null;
     // Mirror 1 sits in column 4, row 1 of the 880 x 660 vault.
-    var sx = c.width / 880, mx = c.left + (62 + 4.5 * 84) * sx, my = c.top + (88 + 1.5 * 84) * (c.height / 660);
+    var sx = c.width / 880, mx = c.left + (62 + 4.5 * 84) * sx, my = c.top + (88 + 4.5 * 84) * (c.height / 660);
     return {ring: !!r, onMirror: !!(r && mx > r.left && mx < r.right && my > r.top && my < r.bottom),
       ghost: !!(gh && !gh.hidden), ghostWords: gh ? ThinkaBlocks.words(gh.firstChild) : ''};
   })()`);
   assert.ok(look.ring && look.onMirror, 'Laser Vault: a ring pulses on mirror 1 in the vault ' + JSON.stringify(look));
   assert.ok(look.ghost && /Turn mirror 1 right/.test(look.ghostWords), 'Laser Vault: a see-through "Turn mirror 1 right" glides into the program ' + JSON.stringify(look));
-  // The preview in the vault: a turned mirror and a beam down to the door
-  // (yellow pixels in the column below mirror 1 that the real beam never lights).
+  // The preview in the vault: a turned mirror and a beam up to the door
+  // (yellow pixels in the column above mirror 1 that the real beam never lights;
+  // Cycle 12 flipped the rows so a right turn reads clockwise).
   const lit = await chrome.evaluate(cdp, `new Promise(function(res){ var best = 0, n = 0; var t = setInterval(function(){
       var c = document.querySelector('#lvStage canvas'); var x = document.createElement('canvas'); x.width = 880; x.height = 660;
       var cx = x.getContext('2d'); cx.drawImage(c, 0, 0, 880, 660);
-      var hits = 0; for (var y = 260; y < 560; y += 6) { var d = cx.getImageData(62 + 4.5 * 84 - 3, y, 6, 1).data;
+      var hits = 0; for (var y = 120; y < 400; y += 6) { var d = cx.getImageData(62 + 4.5 * 84 - 3, y, 6, 1).data;
         for (var i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] > 150 && d[i + 2] < 190) hits++; }
       best = Math.max(best, hits); if (++n > 30) { clearInterval(t); res(best); } }, 90); })`);
-  assert.ok(lit > 10, 'Laser Vault: the preview shows the new beam bouncing down to the door (' + lit + ' lit pixels)');
-  ok('Laser Vault: a ring on mirror 1, a gliding copy of the block, and a preview beam bounce down to the door');
+  assert.ok(lit > 10, 'Laser Vault: the preview shows the new beam bouncing up to the door (' + lit + ' lit pixels)');
+  ok('Laser Vault: a ring on mirror 1, a gliding copy of the block, and a preview beam bounce up to the door');
 
+  // Cycle 12: no Fire block and no Run button; the mirror turns at once.
   await chrome.evaluate(cdp, "document.querySelector('#lvPalette [data-add=\"rotate_m0_r\"]').click(); 1");
-  await chrome.sleep(600);
+  await chrome.sleep(300);
   let st = await chrome.evaluate(cdp, DIRECT_STATE(g));
-  assert.ok(/fire/i.test(st.cue) && /Tap/.test(st.pointer), 'Laser Vault step 2: "' + st.cue + '" with a hand on Fire laser');
+  assert.ok(/watch/i.test(st.cue), 'Laser Vault: after the tap the bubble says "' + st.cue + '" (watch the laser)');
   const demoOff = await chrome.evaluate(cdp, "!document.querySelector('.tt-look').hidden");
-  assert.ok(demoOff, 'Laser Vault step 2: the ring moves to the vault door');
-  await chrome.evaluate(cdp, "document.querySelector('#lvPalette [data-add=\"fire_beam\"]').click(); 1");
-  await chrome.sleep(600);
-  st = await chrome.evaluate(cdp, DIRECT_STATE(g));
-  const run = await chrome.evaluate(cdp, "(function(){ var t = ThinkaTutorial.targetElement(); return {kind: ThinkaTutorial.state().kind, run: !!t && t.id === 'lvRunBtn'}; })()");
-  assert.ok(run.kind === 'run' && run.run && st.pointerNear, 'Laser Vault: then the spotlight moves to Run ' + JSON.stringify([run, st.cue]));
-  await shot(cdp, 'cycle11-laservault-run.png');
-  await chrome.evaluate(cdp, "document.getElementById('lvRunBtn').click(); 1");
+  assert.ok(demoOff, 'Laser Vault: the ring moves to the vault door');
   await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 25000);
   await chrome.sleep(500);
   const won = await chrome.evaluate(cdp, `(function(){ var b = [].filter.call(document.querySelectorAll('button'), function(b){ var r = b.getBoundingClientRect(); return r.width > 0 && /next/i.test(b.textContent) && getComputedStyle(b).visibility !== 'hidden'; });
@@ -470,7 +465,7 @@ async function laserFlow(cdp, base) {
   await chrome.sleep(500);
   st = await chrome.evaluate(cdp, DIRECT_STATE(g));
   assert.ok(!st.nextShown, 'Laser Vault Level 2: Next hides again until that vault is open');
-  ok('Laser Vault: tap, tap, Run, one Next button on the win card; the panel Next shows only after the win');
+  ok('Laser Vault: one tap turns the mirror, the vault opens by itself, one Next button on the win card; the panel Next shows only after the win');
 }
 
 /** Later levels: the panel stays clear and "?" holds the longer level text. */

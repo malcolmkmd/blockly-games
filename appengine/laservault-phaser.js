@@ -31,15 +31,17 @@
   var DX = [1, 0, -1, 0]; // 0:E, 1:S, 2:W, 3:N
   var DY = [0, 1, 0, -1];
 
-  // Mirror angles: 0 = flat (blocks), 1 = '/' (E<->N, W<->S), 2 = vertical (blocks), 3 = '\' (E<->S, W<->N)
+  // Mirror angles go clockwise on screen, 45 degrees a turn: 0 = flat
+  // (stops the beam), 1 = back-slash (E<->S, W<->N), 2 = upright (stops the
+  // beam), 3 = '/' (E<->N, W<->S). A "right" turn adds 1.
   function reflectDir(angle, dir) {
     var a = ((angle % 4) + 4) % 4;
-    if (a === 1) { // '/'
+    if (a === 3) { // '/'
       if (dir === 0) return 3;
       if (dir === 3) return 0;
       if (dir === 2) return 1;
       if (dir === 1) return 2;
-    } else if (a === 3) { // '\'
+    } else if (a === 1) { // back-slash
       if (dir === 0) return 1;
       if (dir === 1) return 0;
       if (dir === 2) return 3;
@@ -58,7 +60,8 @@
     return {
       bot: { x: lv.bot.x, y: lv.bot.y, dir: lv.bot.dir },
       emitter: { x: lv.emitter.x, y: lv.emitter.y, dir: lv.emitter.dir, color: lv.emitter.color || 'ember' },
-      mirrors: (lv.mirrors || []).map(function(m) { return { x: m.x, y: m.y, angle: m.angle }; }),
+      // turns: the net turns so far (the stage spins a mirror that far, 45 degrees each).
+      mirrors: (lv.mirrors || []).map(function(m) { return { x: m.x, y: m.y, angle: m.angle, turns: 0 }; }),
       splitters: (lv.splitters || []).map(function(s) { return { x: s.x, y: s.y }; }),
       filters: (lv.filters || []).map(function(f) { return { x: f.x, y: f.y, color: f.color }; }),
       plates: (lv.plates || []).map(function(p) { return { x: p.x, y: p.y }; }),
@@ -188,7 +191,6 @@
     var usedTypes = {};
     var defs = {};
     var callCount = 0;
-    var fired = false;
 
     (blocks || []).forEach(function(b) {
       if (b && b.type === 'define' && b.name) {
@@ -231,6 +233,7 @@
       }
       if (st.mirrors[targetIdx]) {
         st.mirrors[targetIdx].angle = (st.mirrors[targetIdx].angle + delta + 4) % 4;
+        st.mirrors[targetIdx].turns += delta;
       }
     }
 
@@ -253,7 +256,6 @@
         else if (b.type === 'turn_right') st.bot.dir = (st.bot.dir + 1) % 4;
         else if (b.type === 'rotate_mirror') rotateMirror(b.index != null ? b.index : 0, b.dir === 'left' ? -1 : 1);
         else if (b.type === 'change_colour') st.emitter.color = b.color || 'teal';
-        else if (b.type === 'fire_beam') fired = true;
         else if (b.type === 'repeat') {
           var times = Math.max(1, Math.min(12, Number(b.times) || 2));
           for (var r = 0; r < times; r++) runList(b.body || [], depth + 1);
@@ -302,54 +304,57 @@
       blockCount: blkCount,
       state: st,
       trace: trace,
-      fired: fired,
       reason: reason,
       ruleMissing: ruleMissing,
       ran: ran
     };
   }
 
+  // Every block works the moment it is added (Cycle 12): there is no Run
+  // button and no Fire block, the laser is always on while it has power.
+  // Rows were flipped top-to-bottom in Cycle 12 so a "right" turn spins a
+  // mirror clockwise on screen (angle 1 is now a back-slash, 3 is '/'); the
+  // block programs that solve each vault did not change.
   var LEVELS = [
     {
-      id: 1, grades: 'Gr 4–5', concept: 'Cause and effect', parBlocks: 2,
+      id: 1, grades: 'Gr 4–5', concept: 'Cause and effect', parBlocks: 1,
       title: 'First Reflection',
       mission: ['🔦', 'Bounce the laser into the vault'],
-      goal: 'Turn mirror 1 right once so the orange laser bounces down into the vault door. Then fire!',
+      goal: 'Turn mirror 1 right once so the orange laser bounces up into the vault door.',
       hints: [
         'Where does the laser hit now? Where should it go?',
         'Turning a mirror changes where the beam bounces.',
-        {say: 'Try turning mirror 1. Which way sends it down?', glow: 'rotate_m0_r'}
+        {say: 'Try turning mirror 1. Which way sends it up?', glow: 'rotate_m0_r'}
       ],
-      bot: { x: 1, y: 4, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
-      mirrors: [{ x: 4, y: 1, angle: 2 }], // needs angle 3 ('\')
-      doors: [{ x: 4, y: 5 }],
-      palette: ['rotate_m0_r', 'rotate_m0_l', 'fire_beam'],
-      solution: [{ type: 'rotate_mirror', index: 0, dir: 'right' }, { type: 'fire_beam' }]
+      bot: { x: 1, y: 1, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'ember' },
+      mirrors: [{ x: 4, y: 4, angle: 2 }],
+      doors: [{ x: 4, y: 0 }],
+      palette: ['rotate_m0_r', 'rotate_m0_l'],
+      solution: [{ type: 'rotate_mirror', index: 0, dir: 'right' }]
     },
     {
-      id: 2, grades: 'Gr 4–5', concept: 'Sequence', parBlocks: 3,
+      id: 2, grades: 'Gr 4–5', concept: 'Sequence', parBlocks: 2,
       title: 'Double Bounce',
       mission: ['🔄', 'Turn 2 mirrors round the corner'],
       goal: 'Turn mirror 1 right and mirror 2 right, so the laser bounces around the corner into the vault.',
       hints: [
         'How many mirrors does the beam touch on its way?',
         'Each mirror can turn so the beam goes round the corner.',
-        {say: 'Turn mirror 1 first. Then look at mirror 2.', glow: 'rotate_m0_r'}
+        {say: 'Turn mirror 1 first. Where does the beam go next?', glow: 'rotate_m0_r'}
       ],
-      bot: { x: 1, y: 4, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
-      mirrors: [{ x: 4, y: 1, angle: 2 }, { x: 4, y: 4, angle: 2 }], // M0->3('\'), M1->3('\') -> East
-      doors: [{ x: 8, y: 4 }],
-      palette: ['rotate_m0_r', 'rotate_m1_r', 'fire_beam'],
+      bot: { x: 1, y: 1, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'ember' },
+      mirrors: [{ x: 4, y: 4, angle: 2 }, { x: 4, y: 1, angle: 2 }],
+      doors: [{ x: 8, y: 1 }],
+      palette: ['rotate_m0_r', 'rotate_m1_r'],
       solution: [
         { type: 'rotate_mirror', index: 0, dir: 'right' },
-        { type: 'rotate_mirror', index: 1, dir: 'right' },
-        { type: 'fire_beam' }
+        { type: 'rotate_mirror', index: 1, dir: 'right' }
       ]
     },
     {
-      id: 3, grades: 'Gr 4–5', concept: 'Moving the bot', parBlocks: 3,
+      id: 3, grades: 'Gr 4–5', concept: 'Moving the bot', parBlocks: 2,
       title: 'Power Plate',
       mission: ['⚡', 'Step onto the glowing plate'],
       goal: 'Move Thinka Bot forward 2 squares onto the glowing plate. That switches the laser on!',
@@ -358,15 +363,15 @@
         'Standing on the glowing plate switches the laser on.',
         {say: 'How many squares away is the plate?', glow: 'move'}
       ],
-      bot: { x: 1, y: 4, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
-      plates: [{ x: 3, y: 4 }],
-      doors: [{ x: 8, y: 1 }],
-      palette: ['move', 'turn_left', 'turn_right', 'fire_beam'],
-      solution: [{ type: 'move' }, { type: 'move' }, { type: 'fire_beam' }]
+      bot: { x: 1, y: 1, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'teal' },
+      plates: [{ x: 3, y: 1 }],
+      doors: [{ x: 8, y: 4 }],
+      palette: ['move', 'turn_left', 'turn_right'],
+      solution: [{ type: 'move' }, { type: 'move' }]
     },
     {
-      id: 4, grades: 'Gr 4–5', concept: 'Putting steps together', parBlocks: 4,
+      id: 4, grades: 'Gr 4–5', concept: 'Putting steps together', parBlocks: 3,
       title: 'Power and Aim',
       mission: ['⚡', 'Power up, then aim mirror 1'],
       goal: 'Move Thinka Bot onto the plate, then turn mirror 1 right to open the vault.',
@@ -375,16 +380,15 @@
         'First power up, then aim.',
         {say: 'Walk to the plate first.', glow: 'move'}
       ],
-      bot: { x: 2, y: 4, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
-      plates: [{ x: 4, y: 4 }],
-      mirrors: [{ x: 6, y: 1, angle: 2 }], // -> 3('\') -> South to (6,5)
-      doors: [{ x: 6, y: 5 }],
-      palette: ['move', 'rotate_m0_r', 'fire_beam'],
+      bot: { x: 2, y: 1, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'gold' },
+      plates: [{ x: 4, y: 1 }],
+      mirrors: [{ x: 6, y: 4, angle: 2 }],
+      doors: [{ x: 6, y: 0 }],
+      palette: ['move', 'rotate_m0_r'],
       solution: [
         { type: 'move' }, { type: 'move' },
-        { type: 'rotate_mirror', index: 0, dir: 'right' },
-        { type: 'fire_beam' }
+        { type: 'rotate_mirror', index: 0, dir: 'right' }
       ]
     },
     {
@@ -395,21 +399,20 @@
       hints: [
         'Watch the beam. Which mirror sends it off course?',
         'One mirror is tilted the other way. Turning it can fix it.',
-        {say: 'Look closely at mirror 2.', glow: 'rotate_m1_r'}
+        {say: 'Follow the beam to the second mirror it hits. Which way does it tilt?', glow: 'rotate_m1_r'}
       ],
-      bot: { x: 1, y: 5, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
+      bot: { x: 1, y: 0, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'ember' },
       mirrors: [
-        { x: 3, y: 1, angle: 3 }, // '\' -> S
-        { x: 3, y: 4, angle: 1 }, // WRONG '/' (goes W), needs 3('\') -> E
-        { x: 7, y: 4, angle: 1 }  // '/' -> N to (7,0)
+        { x: 3, y: 4, angle: 3 },
+        { x: 3, y: 1, angle: 1 },
+        { x: 7, y: 1, angle: 1 }
       ],
-      doors: [{ x: 7, y: 0 }],
-      palette: ['rotate_m0_r', 'rotate_m1_r', 'rotate_m2_r', 'fire_beam'],
+      doors: [{ x: 7, y: 5 }],
+      palette: ['rotate_m0_r', 'rotate_m1_r', 'rotate_m2_r'],
       solution: [
         { type: 'rotate_mirror', index: 1, dir: 'right' },
-        { type: 'rotate_mirror', index: 1, dir: 'right' },
-        { type: 'fire_beam' }
+        { type: 'rotate_mirror', index: 1, dir: 'right' }
       ]
     },
     {
@@ -422,19 +425,18 @@
         'A Repeat block can turn one mirror after another.',
         {say: 'Try the Repeat block. Which mirror turns each time?', glow: 'repeat_4_next'}
       ],
-      bot: { x: 0, y: 5, dir: 0 },
-      emitter: { x: 0, y: 0, dir: 0, color: 'teal' },
+      bot: { x: 0, y: 0, dir: 0 },
+      emitter: { x: 0, y: 5, dir: 0, color: 'teal' },
       mirrors: [
-        { x: 3, y: 0, angle: 2 }, // -> 3('\') -> S
-        { x: 3, y: 3, angle: 2 }, // -> 3('\') -> E
-        { x: 6, y: 3, angle: 0 }, // -> 1('/') -> N
-        { x: 6, y: 1, angle: 0 }  // -> 1('/') -> E to (8,1)
+        { x: 3, y: 5, angle: 2 },
+        { x: 3, y: 2, angle: 2 },
+        { x: 6, y: 2, angle: 0 },
+        { x: 6, y: 4, angle: 0 }
       ],
-      doors: [{ x: 8, y: 1 }],
-      palette: ['repeat_4_next', 'rotate_next_r', 'fire_beam'],
+      doors: [{ x: 8, y: 4 }],
+      palette: ['repeat_4_next', 'rotate_next_r'],
       solution: [
-        { type: 'repeat', times: 4, body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] },
-        { type: 'fire_beam' }
+        { type: 'repeat', times: 4, body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] }
       ]
     },
     {
@@ -445,38 +447,36 @@
       hints: [
         'How many turns does mirror 1 need? Do you know yet?',
         'A “keep turning until” block stops when the beam hits.',
-        {say: 'Try the “Keep turning mirror 1” block.', glow: 'repeat_until_m0'}
+        {say: 'Tap the “Keep turning” block and watch the mirror spin.', glow: 'repeat_until_m0'}
       ],
-      bot: { x: 1, y: 4, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
-      mirrors: [{ x: 5, y: 1, angle: 0 }], // needs 3('\') -> S to (5,5)
-      doors: [{ x: 5, y: 5 }],
-      palette: ['repeat_until_m0', 'rotate_m0_r', 'fire_beam'],
+      bot: { x: 1, y: 1, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'gold' },
+      mirrors: [{ x: 5, y: 4, angle: 0 }],
+      doors: [{ x: 5, y: 0 }],
+      palette: ['repeat_until_m0', 'rotate_m0_r'],
       solution: [
-        { type: 'repeat_until', cond: 'beam_hits_target', body: [{ type: 'rotate_mirror', index: 0, dir: 'right' }] },
-        { type: 'fire_beam' }
+        { type: 'repeat_until', cond: 'beam_hits_target', body: [{ type: 'rotate_mirror', index: 0, dir: 'right' }] }
       ]
     },
     {
       id: 8, grades: 'Gr 6–7', concept: 'Planning', parBlocks: 2,
       title: 'Splitter Crystal',
       mission: ['💎', 'Aim at the crystal to open both doors'],
-      goal: 'Aim mirror 1 at the splitter crystal. It splits the beam up AND down to open both vault doors!',
+      goal: 'Turn mirrors 1 and 2 so the beam hits the splitter crystal. It splits the beam up AND down to open both vault doors!',
       hints: [
         'Where is the splitter crystal? What does it do to the beam?',
         'Aim the beam at the crystal, and it opens both doors.',
         {say: 'Turn mirror 1 first. Is the beam on the crystal yet?', glow: 'rotate_m0_r'}
       ],
-      bot: { x: 1, y: 5, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'teal' },
-      mirrors: [{ x: 3, y: 1, angle: 2 }, { x: 3, y: 3, angle: 2 }], // M0->3('\') S, M1->3('\') E into splitter at (6,3)
-      splitters: [{ x: 6, y: 3 }], // splits E -> S (6,5) and N (6,0)
-      doors: [{ x: 6, y: 0 }, { x: 6, y: 5 }],
-      palette: ['rotate_m0_r', 'rotate_m1_r', 'fire_beam'],
+      bot: { x: 1, y: 0, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'teal' },
+      mirrors: [{ x: 3, y: 4, angle: 2 }, { x: 3, y: 2, angle: 2 }],
+      splitters: [{ x: 6, y: 2 }],
+      doors: [{ x: 6, y: 5 }, { x: 6, y: 0 }],
+      palette: ['rotate_m0_r', 'rotate_m1_r'],
       solution: [
         { type: 'rotate_mirror', index: 0, dir: 'right' },
-        { type: 'rotate_mirror', index: 1, dir: 'right' },
-        { type: 'fire_beam' }
+        { type: 'rotate_mirror', index: 1, dir: 'right' }
       ]
     },
     {
@@ -489,60 +489,58 @@
         'An If block can change the beam when the plate is pressed.',
         {say: 'Step onto the plate first.', glow: 'move'}
       ],
-      bot: { x: 1, y: 4, dir: 0 },
-      emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
-      plates: [{ x: 2, y: 4 }],
-      doors: [{ x: 8, y: 2, color: 'teal' }],
-      palette: ['move', 'if_plate_teal', 'colour_gold', 'fire_beam'],
+      bot: { x: 1, y: 1, dir: 0 },
+      emitter: { x: 0, y: 3, dir: 0, color: 'ember' },
+      plates: [{ x: 2, y: 1 }],
+      doors: [{ x: 8, y: 3, color: 'teal' }],
+      palette: ['move', 'if_plate_teal', 'colour_gold'],
       solution: [
         { type: 'move' },
-        { type: 'if_cond', cond: 'plate_pressed', thenBody: [{ type: 'change_colour', color: 'teal' }], elseBody: [] },
-        { type: 'fire_beam' }
+        { type: 'if_cond', cond: 'plate_pressed', thenBody: [{ type: 'change_colour', color: 'teal' }], elseBody: [] }
       ]
     },
     {
-      id: 10, grades: 'Gr 8–9', concept: 'Both at once (AND)', parBlocks: 4,
+      id: 10, grades: 'Gr 8–9', concept: 'Both at once (AND)', parBlocks: 2,
       title: 'Two Plates at Once (AND)',
       mission: ['📦', 'Press both plates at the same time'],
       goal: 'Both plates must be pressed at the same time! Push the crate onto plate 1, then step onto plate 2.',
       hints: [
         'Two plates must be pressed. How can you press both at once?',
-        'Moving into the crate pushes it forward.',
-        {say: 'Push the crate onto plate 1 first.', glow: 'move'}
+        'Bump the crate and it slides one square.',
+        {say: 'Get the crate onto plate 1 first.', glow: 'move'}
       ],
-      bot: { x: 1, y: 4, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'ember' },
-      crates: [{ x: 2, y: 4 }],
-      plates: [{ x: 4, y: 4 }, { x: 3, y: 4 }], // Push crate 2 tiles east to (4,4); bot lands on (3,4)!
-      doors: [{ x: 8, y: 1 }],
-      palette: ['move', 'turn_left', 'turn_right', 'fire_beam'],
+      bot: { x: 1, y: 1, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'ember' },
+      crates: [{ x: 2, y: 1 }],
+      plates: [{ x: 4, y: 1 }, { x: 3, y: 1 }],
+      doors: [{ x: 8, y: 4 }],
+      palette: ['move', 'turn_left', 'turn_right'],
       solution: [
         { type: 'move' },
-        { type: 'move' },
-        { type: 'fire_beam' }
+        { type: 'move' }
       ]
     },
     {
-      id: 11, grades: 'Gr 8–9', concept: 'Making your own block', parBlocks: 4, requireRule: 'define_3x',
+      id: 11, grades: 'Gr 8–9', concept: 'Making your own block', parBlocks: 5, requireRule: 'define_3x',
       title: 'Make Your Own Block',
       mission: ['🧩', 'Make an Aim block, use it 3 times'],
       goal: 'Make an "Aim next mirror" block once, then use it 3 times to line up all 3 mirrors!',
       hints: [
         'How many mirrors need lining up? Is each job the same?',
         'Make a block once, then use it again for each mirror.',
-        {say: 'Fill “Make Aim next mirror” first.', glow: 'define_align'}
+        {say: 'Start with the “Make” block. Then use your new block.', glow: 'define_align'}
       ],
-      bot: { x: 0, y: 5, dir: 0 },
-      emitter: { x: 0, y: 1, dir: 0, color: 'gold' },
+      bot: { x: 0, y: 0, dir: 0 },
+      emitter: { x: 0, y: 4, dir: 0, color: 'gold' },
       mirrors: [
-        { x: 2, y: 1, angle: 2 }, // -> 3('\') S
-        { x: 2, y: 4, angle: 2 }, // -> 3('\') E
-        { x: 7, y: 4, angle: 0 }  // -> 1('/') N to (7,0)
+        { x: 2, y: 4, angle: 2 },
+        { x: 2, y: 1, angle: 2 },
+        { x: 7, y: 1, angle: 0 }
       ],
-      doors: [{ x: 7, y: 0 }],
-      palette: ['define_align', 'call_align', 'fire_beam'],
+      doors: [{ x: 7, y: 5 }],
+      palette: ['define_align', 'call_align'],
       solution: [
-        { type: 'define', name: 'align_next', body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }, { type: 'fire_beam' }] },
+        { type: 'define', name: 'align_next', body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] },
         { type: 'call', name: 'align_next' },
         { type: 'call', name: 'align_next' },
         { type: 'call', name: 'align_next' }
@@ -552,27 +550,26 @@
       id: 12, grades: 'Gr 8–9', concept: 'Master vault', parBlocks: 5,
       title: 'The Grand Laser Vault',
       mission: ['🏆', 'Open both yellow vault doors'],
-      goal: 'Push the crate onto plate 1 (your bot ends up on plate 2). Make the beam yellow, then aim mirror 1 at the splitter to open both yellow doors!',
+      goal: 'Push the crate onto plate 1 (your bot ends up on plate 2). Make the beam yellow, then turn mirrors 1 and 2 so the beam hits the crystal and opens both yellow doors!',
       hints: [
         'What colour are the doors? What switches the laser on?',
         'You know every block here from earlier vaults.',
         {say: 'Push the crate first. Your bot ends on plate 2.', glow: 'move'}
       ],
-      bot: { x: 1, y: 4, dir: 0 },
-      emitter: { x: 0, y: 2, dir: 0, color: 'ember' },
-      crates: [{ x: 2, y: 4 }],
-      plates: [{ x: 4, y: 4 }, { x: 3, y: 4 }],
-      mirrors: [{ x: 3, y: 2, angle: 2 }, { x: 3, y: 3, angle: 2 }], // M0->3('\') S to (3,3), M1->3('\') E to splitter (6,3)
-      splitters: [{ x: 6, y: 3 }],
-      doors: [{ x: 6, y: 0, color: 'gold' }, { x: 6, y: 5, color: 'gold' }],
-      palette: ['move', 'colour_gold', 'rotate_m0_r', 'rotate_m1_r', 'fire_beam'],
+      bot: { x: 1, y: 1, dir: 0 },
+      emitter: { x: 0, y: 3, dir: 0, color: 'ember' },
+      crates: [{ x: 2, y: 1 }],
+      plates: [{ x: 4, y: 1 }, { x: 3, y: 1 }],
+      mirrors: [{ x: 3, y: 3, angle: 2 }, { x: 3, y: 2, angle: 2 }],
+      splitters: [{ x: 6, y: 2 }],
+      doors: [{ x: 6, y: 5, color: 'gold' }, { x: 6, y: 0, color: 'gold' }],
+      palette: ['move', 'colour_gold', 'rotate_m0_r', 'rotate_m1_r'],
       solution: [
         { type: 'move' },
         { type: 'move' },
         { type: 'change_colour', color: 'gold' },
         { type: 'rotate_mirror', index: 0, dir: 'right' },
-        { type: 'rotate_mirror', index: 1, dir: 'right' },
-        { type: 'fire_beam' }
+        { type: 'rotate_mirror', index: 1, dir: 'right' }
       ]
     }
   ];
@@ -588,7 +585,6 @@
     rotate_next_r: { label: 'Turn the next mirror right', block: { type: 'rotate_mirror', index: 'next', dir: 'right' }, color: '#FFC233' },
     colour_teal: { label: 'Make the beam green', block: { type: 'change_colour', color: 'teal' }, color: '#14B8A6' },
     colour_gold: { label: 'Make the beam yellow', block: { type: 'change_colour', color: 'gold' }, color: '#FFC233' },
-    fire_beam: { label: 'Fire laser', block: { type: 'fire_beam' }, color: '#FF5A1F' },
     repeat_4_next: {
       label: 'Repeat 4 times: turn the next mirror',
       block: { type: 'repeat', times: 4, body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] },
@@ -605,8 +601,8 @@
       color: '#8B6CF6'
     },
     define_align: {
-      label: 'Make “Aim next mirror”: turn + fire',
-      block: { type: 'define', name: 'align_next', body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }, { type: 'fire_beam' }] },
+      label: 'Make “Aim next mirror”: turn the next mirror right',
+      block: { type: 'define', name: 'align_next', body: [{ type: 'rotate_mirror', index: 'next', dir: 'right' }] },
       color: '#8B6CF6'
     },
     call_align: { label: 'Aim next mirror', block: { type: 'call', name: 'align_next' }, color: '#1FA463' }
@@ -621,12 +617,12 @@
       var who = b.index === 'next' ? 'the next mirror' : ('mirror ' + (Number(b.index) + 1));
       return 'Turn ' + who + ' ' + (b.dir === 'left' ? 'left' : 'right');
     }
-    if (b.type === 'change_colour') return 'Make the beam ' + (b.color === 'ember' ? 'orange' : b.color);
-    if (b.type === 'fire_beam') return 'Fire laser';
+    // Basic colour words only (ember/teal/gold are the art names).
+    if (b.type === 'change_colour') return 'Make the beam ' + ({ember: 'orange', teal: 'green', gold: 'yellow'}[b.color] || b.color);
     if (b.type === 'repeat') return 'Repeat ' + b.times + ' times: turn the next mirror';
     if (b.type === 'repeat_until') return 'Keep turning mirror 1 until the beam hits the vault';
     if (b.type === 'if_cond') return 'If the plate is pressed → make the beam green';
-    if (b.type === 'define') return 'Make “Aim next mirror”: turn + fire';
+    if (b.type === 'define') return 'Make “Aim next mirror”: turn the next mirror right';
     if (b.type === 'call') return 'Aim next mirror';
     return b.type;
   }
@@ -652,12 +648,34 @@
   var LB_KEY = 'thinkaLeaderboard_laservault';
   var REPORT_KEY = 'thinkaReport_laservault';
 
+  // Live play (Cycle 12, Malcolm: "The mirrors should change direction as I
+  // add the code no need for the run button"). Every add, move or removal
+  // runs the whole program again at once: mirrors spin TURN_MS per 45
+  // degrees, the bot walks STEP_MS a square, then the beam runs on BEAM_MS a
+  // square. The win waits BEAT_MS after the door opens so the child sees it,
+  // and only if the program has not changed since.
+  var TURN_MS = 240;
+  var STEP_MS = 200;
+  var BEAM_MS = 45;
+  var BEAT_MS = 750;
+  var SETTLE_MS = 40;   // one drag-and-drop can redraw the program twice
+
   var state = {
     levelIdx: 0,
     blocks: [],
     completed: {},
     sim: null,
-    pulse: 0
+    view: null,       // what the stage shows now, animating towards sim
+    liveSig: null,    // the program the stage last worked out
+    liveTimer: null,
+    pending: null,    // {sig, timer}: a win waiting for its beat
+    nudgeTimer: null,
+    wonSig: null,     // the program that won on this visit
+    fixes: 0,         // blocks taken out, moved or reset on this visit
+    lastSigs: [],
+    renderSigs: [],
+    wins: 0,
+    demo: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -743,13 +761,32 @@
       btn.setAttribute('data-add', k);
       btn.style.borderLeftColor = def.color;
       btn.textContent = '+ ' + def.label;
+      addSwatch(btn, def.block);
       btn.onclick = function() {
-        if (root.ThinkaSynth) { root.ThinkaSynth.unlock(); root.ThinkaSynth.laserClick(); }
+        if (root.ThinkaSynth) root.ThinkaSynth.unlock();
         state.blocks.push(JSON.parse(JSON.stringify(def.block)));
         renderProgram();
       };
       pal.appendChild(btn);
     });
+  }
+
+  // Blocks that pick a beam colour show that colour as a swatch.
+  var SWATCH = {ember: '#FF5A1F', teal: '#14B8A6', gold: '#FFC233'};
+  function swatchOf(b) {
+    if (!b) return null;
+    if (b.type === 'change_colour') return SWATCH[b.color] || null;
+    if (b.type === 'if_cond' && b.thenBody && b.thenBody[0] && b.thenBody[0].type === 'change_colour') return SWATCH[b.thenBody[0].color] || null;
+    return null;
+  }
+  function addSwatch(el, b) {
+    var hex = swatchOf(b);
+    if (!hex) return;
+    var sw = document.createElement('span');
+    sw.className = 'lv-swatch';
+    sw.setAttribute('aria-hidden', 'true');
+    sw.style.background = hex;
+    el.appendChild(sw);
   }
 
   // Program rows get the colour of the palette block they came from.
@@ -767,12 +804,41 @@
     return true;
   }
 
+  function blockSigs(list) {
+    return (list || []).map(function(b) { return JSON.stringify(b); });
+  }
+
+  /** Was the new program made only by adding blocks to the old one? */
+  function onlyAdded(oldSigs, newSigs) {
+    if (newSigs.length < oldSigs.length) return false;
+    var j = 0;
+    for (var i = 0; i < newSigs.length && j < oldSigs.length; i++) {
+      if (newSigs[i] === oldSigs[j]) j++;
+    }
+    return j === oldSigs.length;
+  }
+
+  function programSig() {
+    return state.levelIdx + ':' + JSON.stringify(state.blocks);
+  }
+
   function renderProgram() {
     if (window.ThinkaBlocks && !renderProgram._tbWired) {
       renderProgram._tbWired = true;
       window.ThinkaBlocks.register({ palette: "#lvPalette", program: "#lvProgram", getList: function() { return state.blocks; }, render: renderProgram });
     }
     var list = $('lvProgram');
+    var sigs = blockSigs(state.blocks);
+    // The block just added (or dropped in) pops so the child links it to the turn.
+    var fresh = -1;
+    if (sigs.length === state.renderSigs.length + 1) {
+      fresh = sigs.length - 1;
+      for (var k = 0; k < state.renderSigs.length; k++) {
+        if (sigs[k] !== state.renderSigs[k]) { fresh = k; break; }
+      }
+    }
+    state.renderSigs = sigs;
+    scheduleLive();
     if (!list) return;
     list.innerHTML = '';
     if (state.blocks.length === 0) {
@@ -785,7 +851,7 @@
     }
     state.blocks.forEach(function(b, idx) {
       var row = document.createElement('div');
-      row.className = 'lv-block';
+      row.className = 'lv-block' + (idx === fresh ? ' lv-just-added' : '');
       if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
       row.style.setProperty('--tt-accent', accentFor(b));
       var num = document.createElement('span');
@@ -794,10 +860,12 @@
       row.appendChild(num);
       var lbl = document.createElement('span');
       lbl.textContent = blockLabel(b);
+      addSwatch(lbl, b);
       var rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'lv-rm';
       rm.textContent = '×';
+      rm.setAttribute('aria-label', 'Take out step ' + (idx + 1));
       rm.onclick = function() {
         state.blocks.splice(idx, 1);
         renderProgram();
@@ -807,6 +875,171 @@
       list.appendChild(row);
     });
     if (root.ThinkaTutorial) root.ThinkaTutorial.update();
+  }
+
+  /* ---------- Live play: the stage follows the program at once ---------- */
+
+  function scheduleLive() {
+    if (state.liveTimer) root.clearTimeout(state.liveTimer);
+    state.liveTimer = root.setTimeout(liveUpdate, SETTLE_MS);
+  }
+
+  function dragging() {
+    return !!document.querySelector('.tb-is-dragging');
+  }
+
+  function cancelPending() {
+    if (state.pending) root.clearTimeout(state.pending.timer);
+    state.pending = null;
+    if (state.nudgeTimer) root.clearTimeout(state.nudgeTimer);
+    state.nudgeTimer = null;
+  }
+
+  /** Where every mirror, the bot and the crates end up for this result. */
+  function targetOf(lv, sim) {
+    var st = sim.state;
+    return {
+      deg: st.mirrors.map(function(m, i) { return ((lv.mirrors[i].angle || 0) + m.turns) * 45; }),
+      bot: {x: st.bot.x, y: st.bot.y},
+      crates: st.crates.map(function(c) { return {x: c.x, y: c.y}; })
+    };
+  }
+
+  function ease(f) { return f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; }
+
+  /** The stage picture at time t: mirror angles, bot and crate squares, beam reach. */
+  function viewAt(v, t) {
+    var f = v.moveMs > 0 ? Math.max(0, Math.min(1, (t - v.t0) / v.moveMs)) : 1;
+    var e = ease(f);
+    function mix(a, b) { return a + (b - a) * e; }
+    return {
+      deg: v.to.deg.map(function(d, i) { return mix(v.from.deg[i] != null ? v.from.deg[i] : d, d); }),
+      bot: {x: mix(v.from.bot.x, v.to.bot.x), y: mix(v.from.bot.y, v.to.bot.y)},
+      crates: v.to.crates.map(function(c, i) {
+        var o = v.from.crates[i] || c;
+        return {x: mix(o.x, c.x), y: mix(o.y, c.y)};
+      }),
+      moved: f >= 1,
+      reach: t < v.growAt ? v.prefix : Math.min(v.segs.length, v.prefix + (t - v.growAt) / BEAM_MS),
+      lit: t >= v.doneAt
+    };
+  }
+
+  function sameSeg(a, b) {
+    return a && b && a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2 && a.color === b.color;
+  }
+
+  /** Start the stage moving towards sim. Returns ms until the beam has arrived. */
+  function animateTo(sim, instant) {
+    var now = Date.now();
+    var lv = LEVELS[state.levelIdx];
+    var to = targetOf(lv, sim);
+    var old = state.view;
+    var cur = old && !instant ? viewAt(old, now) : null;
+    var from = cur ? {deg: cur.deg, bot: cur.bot, crates: cur.crates} : to;
+    var turns = 0;
+    to.deg.forEach(function(d, i) { turns = Math.max(turns, Math.abs(d - from.deg[i]) / 45); });
+    var walk = Math.abs(to.bot.x - from.bot.x) + Math.abs(to.bot.y - from.bot.y);
+    to.crates.forEach(function(c, i) {
+      walk = Math.max(walk, Math.abs(c.x - from.crates[i].x) + Math.abs(c.y - from.crates[i].y));
+    });
+    var moveMs = instant ? 0 : Math.min(1400, Math.max(turns * TURN_MS, walk * STEP_MS));
+    var segs = sim.trace.segments;
+    // The beam up to the first thing that changed stays lit; the rest runs
+    // on again once the mirrors and the bot have stopped.
+    var prefix = segs.length;
+    if (cur) {
+      var shown = Math.floor(cur.reach);
+      prefix = 0;
+      while (prefix < segs.length && prefix < old.segs.length && prefix < shown && sameSeg(segs[prefix], old.segs[prefix])) prefix++;
+    }
+    var growAt = now + moveMs;
+    state.view = {from: from, to: to, t0: now, moveMs: moveMs, segs: segs, prefix: prefix,
+      growAt: growAt, doneAt: growAt + (segs.length - prefix) * BEAM_MS};
+    return state.view.doneAt - now;
+  }
+
+  function liveWords(lv, sim) {
+    if (sim.pass) return 'The laser hits the vault door!';
+    if (sim.ruleMissing) return sim.ruleMissing;
+    if (!sim.trace.powered) return 'The laser is off. Press every glowing plate.';
+    return 'The laser has not reached the vault door yet.';
+  }
+
+  /** Work the program out again (after any change) and move the stage. */
+  function liveUpdate() {
+    state.liveTimer = null;
+    var lv = LEVELS[state.levelIdx];
+    var sig = programSig();
+    if (sig === state.liveSig) return state.sim;
+    var sigs = blockSigs(state.blocks);
+    // First try (Cycle 12): building a program block by block is never a
+    // miss. Taking a block out, moving one or Reset counts as a fix.
+    if (!onlyAdded(state.lastSigs, sigs)) state.fixes++;
+    state.lastSigs = sigs;
+    state.liveSig = sig;
+    cancelPending();
+    var sim = simulateLevel(lv, state.blocks);
+    var turned = state.sim && state.sim.state.mirrors.some(function(m, i) { return m.turns !== sim.state.mirrors[i].turns; });
+    state.sim = sim;
+    var ms = animateTo(sim);
+    if (root.ThinkaSynth) {
+      if (turned) root.ThinkaSynth.laserClick();
+      if (sim.trace.powered && sim.trace.segments.length) root.ThinkaSynth.laserHum(180);
+    }
+    setFeedback(liveWords(lv, sim), sim.pass ? 'pass' : 'idle');
+    if (sim.pass && sig !== state.wonSig) {
+      state.pending = {sig: sig, timer: root.setTimeout(function() { finishWin(sig); }, ms + BEAT_MS)};
+    } else if (sim.ruleMissing) {
+      state.nudgeTimer = root.setTimeout(function() { ruleNudge(sig); }, ms + BEAT_MS);
+    }
+    return sim;
+  }
+
+  /** The beam reached the door, but the vault wants its special block. */
+  function ruleNudge(sig) {
+    state.nudgeTimer = null;
+    var T = root.ThinkaTutorial;
+    if (!T || !T.showFailureNudge || programSig() !== sig || !state.sim || !state.sim.ruleMissing) return;
+    var rows = document.querySelectorAll('#lvProgram > .lv-block');
+    T.showFailureNudge({container: '#lvProgram', stepEl: rows[rows.length - 1] || null,
+      message: 'The vault wants a special block.', tip: state.sim.ruleMissing});
+  }
+
+  /** The door has been open for a beat and the program is unchanged: a win. */
+  function finishWin(sig) {
+    var p = state.pending;
+    state.pending = null;
+    if (!p || p.sig !== sig || programSig() !== sig) return;
+    if (dragging()) {
+      // A block is in the air: wait for it to land (the drop re-checks).
+      state.pending = {sig: sig, timer: root.setTimeout(function() { finishWin(sig); }, 300)};
+      return;
+    }
+    var sim = state.sim;
+    if (!sim || !sim.pass) return;
+    var idx = state.levelIdx;
+    var lv = LEVELS[idx];
+    var last = idx >= LEVELS.length - 1;
+    state.wonSig = sig;
+    state.wins++;
+    var prev = state.completed[lv.id] || 0;
+    state.completed[lv.id] = Math.max(prev, sim.stars);
+    saveProgress();
+    renderDots();
+    setFeedback('Vault ' + lv.id + ' unlocked! ' + sim.stars + '★ — ' + lv.concept + ' done!', 'pass');
+    if (root.ThinkaSynth) root.ThinkaSynth.vaultUnlock();
+    var T = root.ThinkaTutorial;
+    if (!T) return;
+    T.win();
+    if (!T.showWinAutoAdvance) return;
+    T.showWinAutoAdvance({
+      level: lv.id, unit: 'Vault', nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
+      blocks: sim.blockCount, par: parFor(lv), app: 'laservault',
+      firstTry: state.fixes === 0,
+      cheer: last ? 'You beat every vault! The Grand Laser Vault is open.' : 'Awesome! You opened Vault ' + lv.id + '!',
+      onNext: function() { selectLevel(idx + 1); }
+    });
   }
 
   // "New block!" / "New rule!" explainers (match each vault's palette above).
@@ -833,7 +1066,7 @@
         target: chip('repeat_until_m0'), tip: 'Tap “Keep turning mirror 1”!'},
     8: {badge: 'New rule!', icon: 'laser', title: 'The crystal splits the beam',
         diagram: [{i: 'laser'}, '→', 'crystal', '→', 'one beam up + one beam down', '= 2 doors!'],
-        target: chip('rotate_m0_r'), tip: 'Aim mirror 1 at the crystal'},
+        target: chip('rotate_m0_r'), tip: 'Turn the mirrors so the beam hits the crystal'},
     9: {badge: 'New block!', icon: 'check', title: 'If the plate is pressed',
         diagram: [blk('if_plate_teal', 'If the plate is pressed → green beam'), '=', 'green door opens!'],
         target: chip('if_plate_teal'), tip: 'Stand on the plate, then use the If block'},
@@ -845,45 +1078,11 @@
         target: chip('define_align') + ', ' + chip('call_align'), tip: 'Make “Aim next mirror” first!'}
   };
 
-  function nudgeFor(lv, res) {
-    if (res.ruleMissing) return {message: 'The vault opened, but this vault wants a special block.', tip: res.ruleMissing};
-    if (!res.trace.powered) {
-      return {message: 'The laser has no power yet.',
-              tip: lv.id === 10 || lv.id === 12 ? 'Push the crate onto plate 1, then stand on plate 2.' : 'Move the bot onto the glowing plate first.'};
-    }
-    var doors = res.state.doors || [];
-    var shut = doors.filter(function(d) { return !d.open; }).length;
-    var coloured = doors.some(function(d) { return d.color && d.color !== res.state.emitter.color; });
-    if (coloured) return {message: 'Not quite! The beam needs to match the door’s colour.', tip: 'Change the beam to the door’s colour before you fire.'};
-    return {message: 'The beam missed ' + (shut === 1 ? 'the vault door.' : shut + ' vault doors.'),
-            tip: 'Watch where the beam stops. Turn that mirror one more time, or the other way.'};
-  }
-
-  function afterRun(lv, res) {
-    var T = root.ThinkaTutorial;
-    if (!T || !T.playRun) return;
-    var idx = state.levelIdx;
-    var last = idx >= LEVELS.length - 1;
-    T.playRun({
-      container: '#lvProgram', steps: res.ran, pass: res.pass,
-      nudge: res.pass ? null : nudgeFor(lv, res),
-      onDone: function() {
-        if (!res.pass || state.levelIdx !== idx) return;
-        T.showWinAutoAdvance({
-          level: lv.id, unit: 'Vault', nextLevel: last ? null : LEVELS[idx + 1].id, isFinal: last,
-          blocks: res.blockCount, par: parFor(lv), app: 'laservault',
-          cheer: last ? 'You beat every vault! The Grand Laser Vault is open.' : 'Awesome! You opened Vault ' + lv.id + '!',
-          onNext: function() { selectLevel(idx + 1); }
-        });
-      }
-    });
-  }
-
-  // Level 1 guided tutorial: Turn mirror 1 right, Fire laser, Run & Fire.
+  // Level 1 guided tutorial: tap "Turn mirror 1 right" and watch it work.
   function mountTutorial() {
     var T = root.ThinkaTutorial;
     if (!T) return;
-    var WANT = [{type: 'rotate_mirror', index: 0, dir: 'right'}, {type: 'fire_beam'}];
+    var WANT = [{type: 'rotate_mirror', index: 0, dir: 'right'}];
     function rows() { var l = $('lvProgram'); return l ? l.querySelectorAll(':scope > .lv-block') : []; }
     // Spots in the vault (canvas 880 x 660, tiles 84 px from x 62, y 88).
     function cell(x, y) {
@@ -892,9 +1091,11 @@
     var lv1 = LEVELS[0];
     var mirror = cell(lv1.mirrors[0].x, lv1.mirrors[0].y);
     var door = cell(lv1.doors[0].x, lv1.doors[0].y);
-    // Show, don't tell: a see-through mirror turns and its new beam bounces into the door.
+    function turned() { return state.levelIdx === 0 && sameBlock(state.blocks[0], WANT[0]); }
+    // Show, don't tell: while the program is empty a see-through mirror
+    // turns and its beam bounces into the door.
     function preview(on) {
-      state.demo = on ? {sim: simulateLevel(lv1, [WANT[0], WANT[1]]), t0: Date.now()} : null;
+      state.demo = on ? {sim: simulateLevel(lv1, WANT), t0: Date.now()} : null;
     }
     T.mount({
       id: 'laservault',
@@ -911,16 +1112,19 @@
       stage: '.lv-stage-wrap',
       levelNav: '#lvLevels',
       resetButtons: '#lvResetBtn',
-      runButton: '#lvRunBtn',
+      // No Run button: each block works the moment it is added.
+      run: false,
+      watch: 'Watch the mirror turn and the laser go into the vault door.',
       steps: [
-        {say: 'The laser hits mirror 1 and misses the door. Tap “Turn mirror 1 right”.',
-         cue: 'Turn this mirror to the door', look: mirror, demo: preview,
-         target: '#lvPalette [data-add="rotate_m0_r"]',
-         done: function() { return sameBlock(state.blocks[0], WANT[0]); }},
-        {say: 'Now the mirror points at the vault door. Tap “Fire laser”.',
-         cue: 'Now fire the laser', look: door,
-         target: '#lvPalette [data-add="fire_beam"]',
-         done: function() { return sameBlock(state.blocks[1], WANT[1]); }}
+        {say: function() {
+           return turned() ? 'Look! Mirror 1 turned, and the laser bounces up into the vault door.' :
+               'The laser hits mirror 1 and misses the door. Tap “Turn mirror 1 right”.';
+         },
+         cue: function() { return turned() ? 'Watch the laser!' : 'Turn this mirror to the door'; },
+         look: function() { return turned() ? door() : mirror(); },
+         demo: preview,
+         target: function() { return turned() ? null : document.querySelector('#lvPalette [data-add="rotate_m0_r"]'); },
+         done: turned}
       ],
       detour: function() {
         for (var i = 0; i < state.blocks.length; i++) {
@@ -932,7 +1136,6 @@
         }
         return null;
       },
-      run: {target: '#lvRunBtn', say: 'Awesome! Now press Run & Fire to open the vault!', cue: 'Run it and watch the laser!', look: door},
       next: {target: '#lvNextBtn', say: '🎉 You did it! The vault is open. Tap Next Vault when you are ready.'}
     });
   }
@@ -942,16 +1145,25 @@
       root.ThinkaTutorial.cancelAutoAdvance();
       root.ThinkaTutorial.clearRunHighlights();
     }
+    cancelPending();
+    if (state.liveTimer) root.clearTimeout(state.liveTimer);
+    state.liveTimer = null;
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     state.blocks = [];
     var lv = LEVELS[state.levelIdx];
     if (root.ThinkaTutorial && root.ThinkaTutorial.levelVisit) root.ThinkaTutorial.levelVisit(lv.id);
     state.sim = simulateLevel(lv, []);
+    state.liveSig = programSig();
+    state.lastSigs = [];
+    state.renderSigs = [];
+    state.fixes = 0;
+    state.wonSig = null;
+    animateTo(state.sim, true);
     if ($('lvGradeBadge')) $('lvGradeBadge').textContent = lv.grades + ' · ' + lv.concept;
     if ($('lvGoalTitle')) $('lvGoalTitle').textContent = 'Vault ' + lv.id + ': ' + lv.title;
     if ($('lvGoalText')) $('lvGoalText').textContent = lv.goal;
     if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#lvPanel', desc: '#lvGoalText', id: 'laservault'});
-    setFeedback('Turn the mirrors so the laser hits the vault door, then press Run & Fire!', 'idle');
+    setFeedback('Turn the mirrors so the laser hits the vault door.', 'idle');
     renderDots();
     renderPalette();
     renderProgram();
@@ -963,28 +1175,35 @@
     renderProgram();
   }
 
+  /** Test hook: work the program out now (no waiting for the settle timer). */
   function runProgram() {
-    if (root.ThinkaSynth) root.ThinkaSynth.unlock();
-    var lv = LEVELS[state.levelIdx];
-    var sim = simulateLevel(lv, state.blocks);
-    if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(sim.pass, lv.id);
-    state.sim = sim;
-    state.pulse = 1.0;
+    if (state.liveTimer) root.clearTimeout(state.liveTimer);
+    return liveUpdate();
+  }
 
-    if (sim.pass) {
-      var prev = state.completed[lv.id] || 0;
-      state.completed[lv.id] = Math.max(prev, sim.stars);
-      saveProgress();
-      renderDots();
-      setFeedback('Vault ' + lv.id + ' unlocked! ' + sim.stars + '★ — ' + lv.concept + ' done!', 'pass');
-      if (root.ThinkaTutorial) root.ThinkaTutorial.win();
-      if (root.ThinkaSynth) root.ThinkaSynth.vaultUnlock();
-    } else {
-      setFeedback('Not unlocked yet: ' + sim.reason, 'retry');
-      if (root.ThinkaSynth) root.ThinkaSynth.laserHum(260);
-    }
-    afterRun(lv, sim);
-    return sim;
+  // Mirror bar as a turned rectangle (half length, half thickness).
+  function barPoints(mx, my, deg, half, thick) {
+    var r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    var nx = -s * thick, ny = c * thick;
+    return [
+      {x: mx - c * half + nx, y: my - s * half + ny},
+      {x: mx + c * half + nx, y: my + s * half + ny},
+      {x: mx + c * half - nx, y: my + s * half - ny},
+      {x: mx - c * half - nx, y: my - s * half - ny}
+    ];
+  }
+
+  /** A mirror that reads as a mirror at any angle: dark frame, silver glass, a shine. */
+  function drawMirror(g, mx, my, deg, alpha) {
+    var r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    g.fillStyle(0x241C35, alpha);
+    g.fillPoints(barPoints(mx, my, deg, 31, 8), true);
+    g.fillStyle(0xBFD9F2, alpha);
+    g.fillPoints(barPoints(mx, my, deg, 28, 5), true);
+    g.lineStyle(2.5, 0xFFFFFF, 0.95 * alpha);
+    g.lineBetween(mx - c * 22 - s * 1.5, my - s * 22 + c * 1.5, mx + c * 6 - s * 1.5, my + s * 6 + c * 1.5);
+    g.fillStyle(0xFFC233, alpha);
+    g.fillCircle(mx, my, 4);
   }
 
   function mountStage() {
@@ -1008,6 +1227,7 @@
           if (Phaser.BlendModes && Phaser.BlendModes.ADD != null) {
             this.glow.setBlendMode(Phaser.BlendModes.ADD);
           }
+          this.top = this.add.graphics();
           this.titleTxt = this.add.text(OX, 26, 'THINKA LASER VAULT · SECURITY GRID', {
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '20px', fontStyle: 'bold', color: '#FBF6EC'
@@ -1016,26 +1236,42 @@
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
             fontSize: '15px', fontStyle: 'bold', color: '#14B8A6'
           }).setOrigin(1, 0);
+          // Mirror numbers on the board, so "mirror 2" is easy to find.
+          state.scene = this;
+          this.nums = [];
+          for (var n = 0; n < 4; n++) {
+            this.nums.push(this.add.text(0, 0, String(n + 1), {
+              fontFamily: '"Andika", "Thinka Nunito", system-ui, sans-serif',
+              fontSize: '17px', fontStyle: 'bold', color: '#241C35'
+            }).setOrigin(0.5, 0.5).setDepth(5).setVisible(false));
+          }
         },
         update: function() {
           var g = this.g;
           var gl = this.glow;
+          var tp = this.top;
           g.clear();
           gl.clear();
+          tp.clear();
           // Direct mode: the goal line and tutorial bubble sit where the title
           // was (the page header already names the game).
           this.titleTxt.setVisible(!document.body.classList.contains('tt-direct'));
 
-          var sim = state.sim || simulateLevel(LEVELS[state.levelIdx], []);
+          var lv = LEVELS[state.levelIdx];
+          var sim = state.sim || simulateLevel(lv, []);
           var st = sim.state;
           var tr = sim.trace;
+          if (!state.view) animateTo(sim, true);
+          var now = Date.now();
+          var v = viewAt(state.view, now);
 
           // Vault backdrop
           g.fillStyle(0x1B1530, 1);
           g.fillRoundedRect(0, 0, W, H, 16);
 
-          this.powerTxt.setText(tr.powered ? ('LASER: ' + ({ ember: 'ORANGE', teal: 'GREEN', gold: 'YELLOW' }[st.emitter.color] || String(st.emitter.color).toUpperCase())) : 'LASER: OFF');
-          this.powerTxt.setColor(tr.powered ? '#14B8A6' : '#FFC233');
+          var powered = tr.powered && v.moved;
+          this.powerTxt.setText(powered ? ('LASER: ' + ({ ember: 'ORANGE', teal: 'GREEN', gold: 'YELLOW' }[st.emitter.color] || String(st.emitter.color).toUpperCase())) : 'LASER: OFF');
+          this.powerTxt.setColor(powered ? '#14B8A6' : '#FFC233');
 
           // Grid floor tiles
           for (var y = 0; y < ROWS; y++) {
@@ -1052,10 +1288,10 @@
           function cx(gx) { return OX + gx * TILE + TILE / 2; }
           function cy(gy) { return OY + gy * TILE + TILE / 2; }
 
-          // Pressure plates
+          // Pressure plates (lit once the bot or a crate has arrived)
           st.plates.forEach(function(p) {
             var px = cx(p.x), py = cy(p.y);
-            var active = (st.bot.x === p.x && st.bot.y === p.y) || st.crates.some(function(c){ return c.x === p.x && c.y === p.y; });
+            var active = v.moved && ((st.bot.x === p.x && st.bot.y === p.y) || st.crates.some(function(c){ return c.x === p.x && c.y === p.y; }));
             g.fillStyle(active ? 0x1FA463 : 0x8B6CF6, 0.35);
             g.fillRoundedRect(px - 28, py - 28, 56, 56, 10);
             g.lineStyle(3, active ? 0x1FA463 : 0xFFC233, 1);
@@ -1063,7 +1299,7 @@
           });
 
           // Crates
-          st.crates.forEach(function(c) {
+          v.crates.forEach(function(c) {
             var px = cx(c.x), py = cy(c.y);
             g.fillStyle(0xFFC233, 1);
             g.fillRoundedRect(px - 24, py - 24, 48, 48, 8);
@@ -1093,91 +1329,103 @@
             g.strokeCircle(sx, sy, 10);
           });
 
-          // Mirrors
+          // Mirrors: a stand, the mirror at its live angle, and its number.
+          var nums = this.nums;
+          nums.forEach(function(t) { t.setVisible(false); });
           st.mirrors.forEach(function(m, idx) {
             var mx = cx(m.x), my = cy(m.y);
             g.fillStyle(0x3A2F5E, 1);
-            g.fillCircle(mx, my, 24);
-            var a = ((m.angle % 4) + 4) % 4;
-            g.lineStyle(6, 0xFFC233, 1);
-            if (a === 0) g.lineBetween(mx - 24, my, mx + 24, my);
-            else if (a === 1) g.lineBetween(mx - 20, my + 20, mx + 20, my - 20); // '/'
-            else if (a === 2) g.lineBetween(mx, my - 24, mx, my + 24);
-            else g.lineBetween(mx - 20, my - 20, mx + 20, my + 20); // '\'
-            g.lineStyle(2, 0xFBF6EC, 1);
-            g.strokeCircle(mx, my, 6);
+            g.fillCircle(mx, my, 32);
+            g.lineStyle(2, 0x5B4E8A, 1);
+            g.strokeCircle(mx, my, 32);
+            drawMirror(tp, mx, my, v.deg[idx], 1);
+            if (nums[idx]) {
+              tp.fillStyle(0xFFC233, 1);
+              tp.fillCircle(mx - 27, my - 27, 13);
+              tp.lineStyle(2.5, 0x241C35, 1);
+              tp.strokeCircle(mx - 27, my - 27, 13);
+              nums[idx].setPosition(mx - 27, my - 27).setVisible(true);
+            }
           });
 
-          // Vault Doors
+          // Vault Doors (open once the beam has really arrived)
           st.doors.forEach(function(d) {
+            var open = d.open && v.lit;
             var dx = cx(d.x), dy = cy(d.y);
-            var dHex = d.open ? 0x1FA463 : (d.color ? BEAM_HEX[d.color] : 0x8B6CF6);
-            g.fillStyle(d.open ? 0x1FA463 : 0x241C35, 1);
+            var dHex = open ? 0x1FA463 : (d.color ? BEAM_HEX[d.color] : 0x8B6CF6);
+            g.fillStyle(open ? 0x1FA463 : 0x241C35, 1);
             g.fillRoundedRect(dx - 30, dy - 30, 60, 60, 12);
             g.lineStyle(4, dHex, 1);
             g.strokeRoundedRect(dx - 30, dy - 30, 60, 60, 12);
             // Receiver gem
-            g.fillStyle(d.open ? 0xFFC233 : dHex, 1);
-            g.fillCircle(dx, dy, d.open ? 16 : 11);
+            g.fillStyle(open ? 0xFFC233 : dHex, 1);
+            g.fillCircle(dx, dy, open ? 16 : 11);
+            if (open) {
+              var burst = 0.5 + 0.5 * Math.sin(now / 140);
+              gl.lineStyle(4, 0x1FA463, 0.5 * burst);
+              gl.strokeCircle(dx, dy, 34 + 6 * burst);
+            }
           });
 
-          // Additive-glow Laser Beams
-          var shimmer = 0.78 + 0.22 * Math.sin(Date.now() / 120);
-          tr.segments.forEach(function(seg) {
+          // Additive-glow laser beam, running out to how far it has reached.
+          var shimmer = 0.78 + 0.22 * Math.sin(now / 120);
+          var segs = state.view.segs;
+          for (var si = 0; si < segs.length && si < v.reach; si++) {
+            var seg = segs[si];
             var col = BEAM_HEX[seg.color] || 0xFF5A1F;
-            var x1 = cx(seg.x1), y1 = cy(seg.y1), x2 = cx(seg.x2), y2 = cy(seg.y2);
-            // Wide outer additive glow
+            var part = Math.min(1, v.reach - si);
+            var x1 = cx(seg.x1), y1 = cy(seg.y1);
+            var x2 = x1 + (cx(seg.x2) - x1) * part, y2 = y1 + (cy(seg.y2) - y1) * part;
             gl.lineStyle(16, col, 0.28 * shimmer);
             gl.lineBetween(x1, y1, x2, y2);
             gl.lineStyle(8, col, 0.7 * shimmer);
             gl.lineBetween(x1, y1, x2, y2);
-            // Hot core
-            g.lineStyle(3, 0xFBF6EC, 0.95);
-            g.lineBetween(x1, y1, x2, y2);
-          });
+            tp.lineStyle(3, 0xFBF6EC, 0.95);
+            tp.lineBetween(x1, y1, x2, y2);
+            if (part < 1 || si === segs.length - 1) {
+              // The beam's tip glows where it stops.
+              gl.fillStyle(col, 0.55 * shimmer);
+              gl.fillCircle(x2, y2, 9);
+            }
+          }
 
-          // Tutorial preview (Cycle 11): a see-through mirror turns and its
-          // new beam bounces on to the door, so the child sees what the block does.
+          // Tutorial preview (Cycle 11): while the program is empty a
+          // see-through mirror turns and its beam bounces on to the door.
           var demo = state.demo;
-          if (demo && demo.sim) {
-            var ph = ((Date.now() - demo.t0) % 2600) / 2600;
+          if (demo && demo.sim && state.blocks.length === 0) {
+            var ph = ((now - demo.t0) % 2600) / 2600;
             var a = ph < 0.15 ? ph / 0.15 : (ph > 0.85 ? (1 - ph) / 0.15 : 1);
             demo.sim.state.mirrors.forEach(function(m, mi) {
-              if (m.angle === st.mirrors[mi].angle) return;
-              var mx = cx(m.x), my = cy(m.y);
-              g.lineStyle(7, 0xFFC233, 0.75 * a);
-              var ang = ((m.angle % 4) + 4) % 4;
-              if (ang === 0) g.lineBetween(mx - 24, my, mx + 24, my);
-              else if (ang === 1) g.lineBetween(mx - 20, my + 20, mx + 20, my - 20);
-              else if (ang === 2) g.lineBetween(mx, my - 24, mx, my + 24);
-              else g.lineBetween(mx - 20, my - 20, mx + 20, my + 20);
+              if (m.turns === 0) return;
+              var base = lv.mirrors[mi] ? lv.mirrors[mi].angle * 45 : 0;
+              drawMirror(tp, cx(m.x), cy(m.y), base + m.turns * 45 * Math.min(1, ph / 0.3), 0.55 * a);
             });
             var reach = Math.min(1, ph / 0.7);
-            var segs = demo.sim.trace.segments;
-            segs.forEach(function(seg, si) {
-              var f = Math.max(0, Math.min(1, reach * segs.length - si));
+            var dsegs = demo.sim.trace.segments;
+            dsegs.forEach(function(seg, di) {
+              var f = Math.max(0, Math.min(1, reach * dsegs.length - di));
               if (f <= 0) return;
               var x1 = cx(seg.x1), y1 = cy(seg.y1);
               var x2 = x1 + (cx(seg.x2) - x1) * f, y2 = y1 + (cy(seg.y2) - y1) * f;
               gl.lineStyle(12, 0xFFC233, 0.45 * a);
               gl.lineBetween(x1, y1, x2, y2);
-              g.lineStyle(3, 0xFFF4D6, 0.9 * a);
-              g.lineBetween(x1, y1, x2, y2);
+              tp.lineStyle(3, 0xFFF4D6, 0.9 * a);
+              tp.lineBetween(x1, y1, x2, y2);
             });
           }
 
           // Thinka Bot
-          var bx = cx(st.bot.x), by = cy(st.bot.y);
-          g.fillStyle(0x14B8A6, 1);
-          g.fillRoundedRect(bx - 20, by - 20, 40, 40, 10);
-          g.lineStyle(3, 0xFBF6EC, 1);
-          g.strokeRoundedRect(bx - 20, by - 20, 40, 40, 10);
-          g.fillStyle(0x241C35, 1);
-          g.fillCircle(bx - 6, by - 3, 3.5);
-          g.fillCircle(bx + 6, by - 3, 3.5);
+          var bx = cx(v.bot.x), by = cy(v.bot.y);
+          tp.fillStyle(0x14B8A6, 1);
+          tp.fillRoundedRect(bx - 20, by - 20, 40, 40, 10);
+          tp.lineStyle(3, 0xFBF6EC, 1);
+          tp.strokeRoundedRect(bx - 20, by - 20, 40, 40, 10);
+          tp.fillStyle(0x241C35, 1);
+          tp.fillCircle(bx - 6, by - 3, 3.5);
+          tp.fillCircle(bx + 6, by - 3, 3.5);
           // Direction indicator dot
-          g.fillStyle(0xFFC233, 1);
-          g.fillCircle(bx + DX[st.bot.dir] * 14, by + DY[st.bot.dir] * 14, 4.5);
+          tp.fillStyle(0xFFC233, 1);
+          tp.fillCircle(bx + DX[st.bot.dir] * 14, by + DY[st.bot.dir] * 14, 4.5);
         }
       };
 
@@ -1192,12 +1440,9 @@
 
   function init() {
     loadProgress();
-    if ($('lvRunBtn')) $('lvRunBtn').onclick = function() { runProgram(); };
     if ($('lvResetBtn')) $('lvResetBtn').onclick = function() {
       state.blocks = [];
-      state.sim = simulateLevel(LEVELS[state.levelIdx], []);
       renderProgram();
-      setFeedback('Vault reset! Try new steps.', 'idle');
     };
     if ($('lvNextBtn')) $('lvNextBtn').onclick = function() {
       selectLevel((state.levelIdx + 1) % LEVELS.length);
@@ -1214,8 +1459,8 @@
         level: function() { return LEVELS[state.levelIdx].id; },
         howTo: {title: 'How to play Laser Vault', steps: [
           {icon: '👆', text: 'Tap a block to add it to your program.'},
-          {icon: '🔢', text: 'The vault bot does the blocks in order.'},
-          {icon: '▶️', text: 'Press Run and fire the laser at the vault!'}
+          {icon: '🪞', text: 'Each block works at once: watch the mirrors turn.'},
+          {icon: '🔓', text: 'Bounce the laser into the vault door to open it!'}
         ]}});
     }
     if ($('lvSoundBtn')) {
@@ -1243,6 +1488,33 @@
         levelIdx: state.levelIdx,
         levelId: LEVELS[state.levelIdx].id,
         completedCount: Object.keys(state.completed).length
+      };
+    },
+    // Test hook (Cycle 12): what the live stage shows right now.
+    liveState: function() {
+      var v = state.view ? viewAt(state.view, Date.now()) : null;
+      var sim = state.sim;
+      return {
+        level: LEVELS[state.levelIdx].id,
+        blocks: state.blocks.length,
+        pass: !!(sim && sim.pass),
+        ruleMissing: sim ? sim.ruleMissing : null,
+        powered: !!(sim && sim.trace.powered),
+        angles: sim ? sim.state.mirrors.map(function(m) { return m.angle; }) : [],
+        shownDeg: v ? v.deg.map(function(d) { return Math.round(d * 10) / 10; }) : [],
+        targetDeg: state.view ? state.view.to.deg.slice() : [],
+        moving: !!(v && !v.moved),
+        beamSegments: state.view ? state.view.segs.length : 0,
+        beamShown: v ? Math.round(v.reach * 100) / 100 : 0,
+        doorsLit: !!(v && v.lit && sim && sim.trace.allDoorsOpen),
+        pendingWin: !!state.pending,
+        wins: state.wins,
+        fixes: state.fixes,
+        firstTry: state.fixes === 0,
+        // Mirror numbers drawn on the board (number + canvas spot).
+        numbers: state.scene ? state.scene.nums.filter(function(t) { return t.visible; }).map(function(t) {
+          return {text: t.text, x: Math.round(t.x), y: Math.round(t.y)};
+        }) : []
       };
     }
   };

@@ -76,7 +76,8 @@ const GAMES = [
     level: 'ThinkaRhythmRunner.selectLevel(%d)', wrong: null, rows: '#rrWorkspace > .rr-block'},
   {name: 'Robo-Soccer', page: 'robosoccer.html', ready: 'window.ThinkaRoboSoccer', nav: 'rsLevels', pal: 'rsPalette', prog: 'rsProgram', run: 'rsRunBtn', reset: 'rsResetBtn', feedback: 'rsFeedback',
     level: 'ThinkaRoboSoccer.selectLevel(%d)', wrong: '[data-add="kick_ahead"]', rows: '#rsProgram > .rs-block'},
-  {name: 'Laser Vault', page: 'laservault.html', ready: 'window.ThinkaLaserVault', nav: 'lvLevels', pal: 'lvPalette', prog: 'lvProgram', run: 'lvRunBtn', reset: 'lvResetBtn', feedback: 'lvFeedback',
+  // Cycle 12: Laser Vault has no Run button; each block works at once (live).
+  {name: 'Laser Vault', page: 'laservault.html', ready: 'window.ThinkaLaserVault', nav: 'lvLevels', pal: 'lvPalette', prog: 'lvProgram', run: null, live: true, reset: 'lvResetBtn', feedback: 'lvFeedback',
     level: 'ThinkaLaserVault.selectLevel(%d)', wrong: '[data-add="rotate_m0_l"]', rows: '#lvProgram > .lv-block'},
   {name: 'Bot Factory', page: 'botfactory.html', ready: 'window.ThinkaBotFactory', nav: 'bfLevelDots', pal: 'bfPalette', prog: 'bfProgram', run: 'bfRunBtn', reset: 'bfClearBtn', feedback: 'bfFeedback',
     level: 'ThinkaBotFactory.loadLevel(%d, false)', wrong: '[data-add="bolt"]', rows: '#bfProgram > .bf-step'},
@@ -191,7 +192,8 @@ async function followOnce(cdp) {
 async function layoutCheck(cdp, game, where) {
   const m = await chrome.evaluate(cdp, `(function(cfg){
     var de = document.documentElement;
-    var run = document.getElementById(cfg.run).getBoundingClientRect();
+    var runEl = cfg.run ? document.getElementById(cfg.run) : null;
+    var run = runEl ? runEl.getBoundingClientRect() : {left: 0, top: 0, right: 0, bottom: 0, height: 99};
     var chips = Array.prototype.filter.call(document.querySelectorAll('#' + cfg.pal + ' > button'), function(b){ return !b.hidden && b.offsetWidth > 0; });
     var shortChips = chips.filter(function(b){ return b.getBoundingClientRect().height < 38; }).map(function(b){ return b.textContent.trim() + ':' + Math.round(b.getBoundingClientRect().height); });
     var cut = chips.filter(function(b){ return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2; }).map(function(b){ return b.textContent.trim(); });
@@ -212,10 +214,15 @@ async function layoutCheck(cdp, game, where) {
       run: [run.left, run.top, run.right, run.bottom].map(Math.round), runH: Math.round(run.height),
       chips: chips.length, shortChips: shortChips, cut: cut, shortRows: shortRows, rows: rows.length, spill: spill,
       progH: Math.round(prog.height), strip: sr ? [sr.left, sr.top, sr.right, sr.bottom].map(Math.round) : null,
-      labels: labels, runClass: document.getElementById(cfg.run).className};
+      labels: labels, runClass: runEl ? runEl.className : 'tt-run', runEl: !!runEl};
   })(${JSON.stringify(game)})`);
   const tag = game.name + ' ' + where;
   assert.ok(m.sh <= m.ch + 1 && m.sw <= m.cw + 1, tag + ': page scrolls ' + m.sw + 'x' + m.sh);
+  if (game.run) {
+    assert.ok(m.runEl, tag + ': has its Run button');
+  } else {
+    assert.ok(!m.runEl, tag + ': live game has no Run button');
+  }
   assert.ok(m.run[0] >= 0 && m.run[1] >= 0 && m.run[2] <= W && m.run[3] <= H, tag + ': Run button off screen ' + m.run);
   assert.ok(m.runH >= 40, tag + ': Run button is big (' + m.runH + 'px)');
   assert.ok(/\btt-run\b/.test(m.runClass), tag + ': Run button uses the big green style');
@@ -273,6 +280,11 @@ async function testGame(cdp, base, game, tier) {
     if (c.kind === 'win') break;
     seen.push(c.step + ':' + c.kind + (c.detour ? '!' : ''));
     if (i === 1) await shot(cdp, 'tutorial-' + game.page.replace('.html', '') + (tier || '') + '-2-step.png');
+    // Live games win by themselves a beat after the last block: wait, no Run.
+    if (game.live && !(await chrome.evaluate(cdp, '!!ThinkaTutorial.targetElement()'))) {
+      await chrome.sleep(500);
+      continue;
+    }
     await followOnce(cdp);
   }
   c = await coach(cdp);

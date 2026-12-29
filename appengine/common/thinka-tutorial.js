@@ -60,7 +60,8 @@
  * snap, the connection point from ThinkaTutorial.blockly.dropUnder()).
  *
  * `run: false` leaves out the Run step (games that check every move at once,
- * like the Puzzle warm-up).
+ * like the Puzzle warm-up and the live Laser Vault); `watch: '…'` is then the
+ * last line of the "?" card instead of "Press Run".
  *
  * ThinkaTutorial.blockly has helpers that read the workspace through the
  * compiled bundle's window.ThinkaBlocklyBridge (program tree, block / field /
@@ -895,13 +896,34 @@
     top = Math.max(4, Math.min(root.innerHeight - ph - 4, top));
     var left = Math.max(4, Math.min(root.innerWidth - pw - 4, wide ? cx - 20 : cx - pw / 2));
     if (below) p.classList.add('is-below');
+    var sideTop = Math.max(4, Math.min(root.innerHeight - ph - 4, rect.top + rect.height / 2 - ph / 2));
     // place: 'right' puts the badge beside the target (arrow pointing left) when it fits.
     if (val(this.stepRef && this.stepRef.place, this.stepRef) === 'right' &&
         rect.right + gap + pw <= root.innerWidth - 4) {
       p.classList.remove('is-below');
       p.classList.add('is-right');
       left = rect.right + gap;
-      top = Math.max(4, Math.min(root.innerHeight - ph - 4, rect.top + rect.height / 2 - ph / 2));
+      top = sideTop;
+    } else {
+      // Never on a heading (Cycle 12: "Pick blocks" read "Pick blo" under the
+      // pill). Try above, below, then beside the target; keep the first spot
+      // that covers no heading words.
+      var heads = headingRects(p);
+      var spots = [{cls: below ? 'is-below' : '', left: left, top: top}];
+      if (!below && rect.bottom + gap + ph <= root.innerHeight - 4) spots.push({cls: 'is-below', left: left, top: rect.bottom + gap});
+      if (rect.right + gap + pw <= root.innerWidth - 4) spots.push({cls: 'is-right', left: rect.right + gap, top: sideTop});
+      for (var si = 0; si < spots.length; si++) {
+        var sp = spots[si];
+        if (!coversAny({left: sp.left, top: sp.top, right: sp.left + pw, bottom: sp.top + ph}, heads)) {
+          if (si > 0) {
+            p.classList.remove('is-below', 'is-right');
+            if (sp.cls) p.classList.add(sp.cls);
+            left = sp.left;
+            top = sp.top;
+          }
+          break;
+        }
+      }
     }
     p.style.left = Math.round(left) + 'px';
     p.style.top = Math.round(top) + 'px';
@@ -910,6 +932,34 @@
     if (this.pointerHand.textContent !== hand) this.pointerHand.textContent = hand;
     this.dodge(rect, {left: left, top: top, right: left + pw, bottom: top + ph});
   };
+
+  // Words that a "Tap this" pill must never cover: step headings, panel and
+  // card titles. Rects of the words themselves (not their whole rows).
+  var HEADING_SEL = '.tt-step-label, h1, h2, h3, h4, [role="heading"]';
+  function headingRects(skip) {
+    var out = [];
+    if (!doc || !doc.querySelectorAll || !doc.createRange) return out;
+    var list = doc.querySelectorAll(HEADING_SEL);
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      if ((skip && skip.contains(h)) || !visible(h) ||
+          (h.closest && h.closest('.tt-pointer, .tt-win, .tt-coach, .tt-hint, .tt-help'))) continue;
+      var range = doc.createRange();
+      range.selectNodeContents(h);
+      var rs = range.getClientRects();
+      for (var k = 0; k < rs.length; k++) {
+        if (rs[k].width > 0 && rs[k].height > 0) out.push(rs[k]);
+      }
+    }
+    return out;
+  }
+  function coversAny(box, rects) {
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      if (box.right > r.left + 1 && box.left < r.right - 1 && box.bottom > r.top + 1 && box.top < r.bottom - 1) return true;
+    }
+    return false;
+  }
 
   /**
    * Direct mode: the bubble never sits on the thing to touch. When the
@@ -1068,6 +1118,16 @@
     top = Math.max(4, Math.min(root.innerHeight - hh - 4, top));
     var cx = r.left + Math.min(r.width / 2, 60);
     var left = Math.max(4, Math.min(root.innerWidth - hw - 4, cx - 18));
+    // Like the "Tap this" pill: never on a heading's words.
+    var heads = headingRects(h);
+    var box = function(t2) { return {left: left, top: t2, right: left + hw, bottom: t2 + hh}; };
+    if (coversAny(box(top), heads)) {
+      var other = below ? r.top - hh - gap : r.bottom + gap;
+      if (other >= 4 && other + hh <= root.innerHeight - 4 && !coversAny(box(other), heads)) {
+        top = other;
+        below = !below;
+      }
+    }
     h.classList.toggle('is-below', below);
     this.handIconEl.textContent = below ? '👆' : '👇';
     h.style.left = Math.round(left) + 'px';
@@ -2311,7 +2371,8 @@
   /** The words on a Run button, without the "3" pill or the ▶. */
   function runWords(coach) {
     var o = coach.opts || {};
-    if (o.run === false) return '';
+    // Live games (no Run button) can say what to watch for instead.
+    if (o.run === false) return val(o.watch, o) || '';
     var sel = o.runButton || (o.run && o.run.target);
     var b = sel ? find(sel) : null;
     var t = b ? String(b.textContent || '').replace(/[0-9▶►]/g, '').replace(/\s+/g, ' ').trim() : '';

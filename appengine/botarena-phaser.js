@@ -80,7 +80,19 @@
     return 1;
   }
 
+  /** The signed-in child's class session (Start Class), or null. */
+  function classSession() {
+    try {
+      var s = JSON.parse(root.localStorage.getItem('thinkaStudentSession') || 'null');
+      return s && s.token ? s : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   function getSignedInStudentName() {
+    var sess = classSession();
+    if (sess && (sess.displayName || sess.firstName)) return String(sess.displayName || sess.firstName).slice(0, 22);
     try {
       var raw = root.localStorage.getItem('thinka_student') ||
                 root.localStorage.getItem('thinkaStudent') ||
@@ -102,17 +114,100 @@
     }
   }
 
+  // Class tournament bots kept by Start Class (GET /class/api/bots), so
+  // classmates on other laptops show up too. Offline it stays empty and the
+  // laptop's own roster (thinkaBotTournament_v1) is used.
+  var serverBots = [];
+  var serverListeners = [];
+
+  /** Which class the viewer belongs to: the signed-in child's, or ?classId= (Teacher Dashboard). */
+  function viewerClassId() {
+    var sess = classSession();
+    if (sess && sess.classId) return String(sess.classId);
+    return getQueryParam('classId') || '';
+  }
+
+  function viewerStudentId() {
+    var sess = classSession();
+    return sess && sess.studentId ? String(sess.studentId) : '';
+  }
+
+  /**
+   * Bots in the viewer's class only: the class server's list, then this
+   * laptop's roster. A bot saved by a child of another class never shows;
+   * without a class (offline, nobody signed in) only bots saved without a
+   * class (on this laptop) show.
+   */
+  function classBots() {
+    var cid = viewerClassId();
+    var out = [];
+    var seen = {};
+    function add(b, fromServer) {
+      if (!b || b.isAI || !String(b.code || '').trim()) return;
+      var bc = b.classId ? String(b.classId) : '';
+      if (bc !== cid) return;
+      var key = b.studentId ? 's:' + b.studentId : 'n:' + b.name;
+      if (seen[key] || seen['n:' + b.name]) return;
+      seen[key] = seen['n:' + b.name] = true;
+      out.push({id: b.id || key, name: String(b.name || 'Class bot').slice(0, 22), code: String(b.code || ''),
+        classId: bc, studentId: b.studentId || '', submittedAt: b.submittedAt || 0, fromServer: !!fromServer,
+        mine: !!(b.studentId && b.studentId === viewerStudentId())});
+    }
+    serverBots.forEach(function(b) { add(b, true); });
+    getTournamentRoster().forEach(function(b) { add(b, false); });
+    return out;
+  }
+
+  function botsRequest(method, url, body, done) {
+    var C = root.ThinkaClass;
+    if (!C || !C.server || !root.XMLHttpRequest) { if (done) done(null); return; }
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open(method, url, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = function() {
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (done) done(xhr.status === 200 ? data : null);
+      };
+      xhr.onerror = function() { if (done) done(null); };
+      xhr.send(body ? JSON.stringify(body) : null);
+    } catch (e) {
+      if (done) done(null);
+    }
+  }
+
+  function loadServerBots() {
+    var sess = classSession();
+    var cid = viewerClassId();
+    if (!sess && !cid) return;
+    var url = '/class/api/bots?' + (sess ? 'token=' + encodeURIComponent(sess.token) : 'classId=' + encodeURIComponent(cid));
+    botsRequest('GET', url, null, function(data) {
+      if (!data || !Array.isArray(data.bots)) return;
+      serverBots = data.bots;
+      serverListeners.forEach(function(fn) { try { fn(); } catch (e) {} });
+    });
+  }
+
   function submitBot(name, code) {
     var roster = getTournamentRoster();
     var botName = String(name || getSignedInStudentName()).trim() || 'Player Bot';
+    var sess = classSession();
     var entry = {
       id: 'student-' + Date.now(),
       name: botName,
       isAI: false,
       strategy: 'custom',
       code: String(code || '').slice(0, 2000),
-      submittedAt: Date.now()
+      submittedAt: Date.now(),
+      classId: sess && sess.classId ? String(sess.classId) : '',
+      studentId: sess && sess.studentId ? String(sess.studentId) : ''
     };
+    if (sess) {
+      botsRequest('POST', '/class/api/bots', {token: sess.token, bot: {name: botName, code: entry.code}}, function() {
+        loadServerBots();
+      });
+    }
     // Replace existing entry by same student name so roster stays crisp
     roster = roster.filter(function(b) { return b && b.name !== botName; });
     roster.unshift(entry);
@@ -126,10 +221,12 @@
   function buildLineup(extraPlayerBot) {
     var lineup = [];
     if (extraPlayerBot) lineup.push(extraPlayerBot);
-    var saved = getTournamentRoster();
+    // Classmates' bots only (Cycle 12), so a tap can show their code.
+    var saved = classBots();
     for (var i = 0; i < saved.length && lineup.length < 4; i++) {
       var already = lineup.some(function(b) { return b.name === saved[i].name; });
-      if (!already) lineup.push(saved[i]);
+      if (!already) lineup.push({id: saved[i].id, name: saved[i].name, isAI: false, strategy: 'custom',
+        code: saved[i].code, classmate: true});
     }
     for (var j = 0; j < AI_BOTS.length && lineup.length < 4; j++) {
       lineup.push(AI_BOTS[j]);
@@ -159,6 +256,22 @@
     var editorDiv = document.getElementById('editor');
     var hasBlocklySvg = !!(blocklyDiv && blocklyDiv.querySelector('svg'));
     var workspaceNode = hasBlocklySvg ? blocklyDiv : (editorDiv || blocklyDiv);
+    // Labels follow the way this level is coded (Cycle 12): typed code
+    // levels never talk about snapping blocks, and get no second code panel.
+    var typed = !hasBlocklySvg;
+    var WORDS = typed ? {
+      head: '⌨️ Type your bot’s code here',
+      ready: 'Type your code, then press Start Match.',
+      noCannon: 'Type a cannon line first, then press Start Match.',
+      addCannon: 'Type cannon(angle, range); then press Start Match.',
+      howTo: 'Type your bot’s code on the right.'
+    } : {
+      head: '🧩 Plan your bot: snap blocks here',
+      ready: 'Snap your blocks, then press Start Match.',
+      noCannon: 'Snap a cannon block into your plan first, then press Start Match.',
+      addCannon: 'Add a cannon block, then press Start Match.',
+      howTo: 'Drag blocks into the plan on the right.'
+    };
 
     if (!tourneyMode && !workspaceNode) return;
 
@@ -212,7 +325,8 @@
             levelPills +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<button type="button" id="baToggleJsBtn" class="tk-p-dark" style="height:32px;padding:0 10px;border-radius:10px;border:2px solid #241C35;background:#1B1530;color:#14B8A6;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">&lt;/&gt; Hide JavaScript</button>' +
+            (typed ? '' : '<button type="button" id="baToggleJsBtn" class="tk-p-dark" style="height:32px;padding:0 10px;border-radius:10px;border:2px solid #241C35;background:#1B1530;color:#14B8A6;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">&lt;/&gt; Hide JavaScript</button>') +
+            '<button type="button" id="baClassBotsBtn" class="tk-p-white" style="height:32px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">👀 Class bots</button>' +
             '<button type="button" id="baSubmitBtn" class="tk-p-fyn" style="height:32px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap;">🏆 Submit Bot to Tournament</button>' +
           '</div>' +
         '</header>';
@@ -244,18 +358,18 @@
           '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
             '<div id="baCodePanel" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
               '<div id="baCodeHead" style="height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-                '<span style="font-weight:800;font-size:14px;color:#241C35;">🧩 Plan your bot: snap blocks here</span>' +
-                '<span id="baRosterCount" style="font-size:14px;font-weight:800;color:#5B5170;"></span>' +
+                '<span id="baCodeHeadText" style="font-weight:800;font-size:14px;color:#241C35;">' + WORDS.head + '</span>' +
+                '<button type="button" id="baRosterCount" class="tk-p-white" style="border:0;background:transparent;font-size:14px;font-weight:800;color:#5B5170;cursor:pointer;padding:0;"></button>' +
               '</div>' +
               '<div id="baWorkspaceSlot" style="flex:1;min-height:0;position:relative;"></div>' +
             '</div>' +
-            '<div id="baJsPanel" style="flex:0 0 138px;display:flex;flex-direction:column;background:#1B1530;color:#FBF6EC;border:2px solid #241C35;border-radius:14px;overflow:hidden;box-shadow:0 3px 0 #241C35;">' +
+            (typed ? '' : '<div id="baJsPanel" style="flex:0 0 138px;display:flex;flex-direction:column;background:#1B1530;color:#FBF6EC;border:2px solid #241C35;border-radius:14px;overflow:hidden;box-shadow:0 3px 0 #241C35;">' +
               '<div style="height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#2A2147;border-bottom:1px solid #3A2F5E;">' +
                 '<span style="font-size:14px;font-weight:800;color:#14B8A6;">&lt;/&gt; Your blocks as JavaScript (real code)</span>' +
                 '<span style="font-size:14px;color:#FFC233;font-weight:700;">Updates as you snap blocks</span>' +
               '</div>' +
               '<pre id="baJsPreview" style="margin:0;padding:8px 10px;flex:1;overflow:hidden;font-family:JetBrains Mono,ui-monospace,SFMono-Regular,monospace;font-size:14px;line-height:1.35;color:#FBF6EC;white-space:pre-wrap;"></pre>' +
-            '</div>' +
+            '</div>') +
           '</section>' +
         '</main>';
 
@@ -304,6 +418,9 @@
     var bgGfx, arenaGfx, fxGfx;
     var jsVisible = true;
     var submittedCount = 0;
+    var aimTxt = null;
+    var nameTags = [];
+    var held = false;   // test hook: a free match stands still
 
     function refreshJsPreview() {
       var pre = document.getElementById('baJsPreview');
@@ -312,9 +429,301 @@
       }
       var rc = document.getElementById('baRosterCount');
       if (rc) {
-        var n = getTournamentRoster().length;
+        var n = classBots().length;
         rc.textContent = '🏆 ' + n + (n === 1 ? ' class bot' : ' class bots') + ' in the tournament';
+        rc.setAttribute('aria-label', 'See the class bots (' + n + ')');
       }
+      updateAim();
+    }
+
+    /* ---------- Live aim preview (Cycle 12) ----------
+     * Malcolm: "Make the beam adjust as you change the code to show where you
+     * will be firing". Before Start Match, the child's code runs at once (no
+     * animation, at most 20000 steps) up to its first action, and the arena
+     * shows it: one beam from the cannon to where the tag ring lands, with
+     * the angle written beside the bot; a swim shows the way the bot will go.
+     */
+    var aim = null;
+    var aimCode = null;
+    var atStart = true;
+    var aimSeen = 0;
+
+    function currentCode() {
+      try { return root.ThinkaBlocklyJs ? String(root.ThinkaBlocklyJs() || '') : ''; } catch (e) { return ''; }
+    }
+
+    function firstAction(code) {
+      var Interp = root.Interpreter;
+      if (!Interp) return {kind: 'loading'};
+      var me = practice ? PRACTICE_PLAYER : drillDef.player;
+      var foe = practice ? PRACTICE_TARGET : drillDef.foe;
+      var out = null;
+      var it;
+      try {
+        it = new Interp(code, function(i, g) {
+          function nat(name, fn) { i.setProperty(g, name, i.createNativeFunction(fn)); }
+          function first(a) { if (!out) out = a; }
+          nat('__step', function() {});
+          nat('cannon', function(deg, range) { first({kind: 'cannon', deg: Number(deg) || 0, range: Number(range) || 0}); return true; });
+          nat('scan', function(deg) {
+            // Same radar as the match: Level 1 target practice has none.
+            if (practice) return Infinity;
+            deg = Number(deg) || 0;
+            return angleGap(angleTo(me, foe), deg) <= 7.5 ? Math.hypot(foe.x - me.x, foe.y - me.y) : Infinity;
+          });
+          nat('swim', function(deg) { first({kind: 'swim', deg: Number(deg) || 0}); });
+          nat('drive', function(deg) { first({kind: 'swim', deg: Number(deg) || 0}); });
+          nat('stop', function() { first({kind: 'stop'}); });
+          nat('getX', function() { return me.x; });
+          nat('getY', function() { return me.y; });
+          nat('loc_x', function() { return me.x; });
+          nat('loc_y', function() { return me.y; });
+          nat('damage', function() { return me.damage || 0; });
+          nat('health', function() { return 100 - (me.damage || 0); });
+          nat('speed', function() { return 0; });
+          nat('log', function() {});
+        });
+      } catch (e) {
+        return {kind: 'error'};
+      }
+      try {
+        for (var k = 0; k < 20000 && !out; k++) {
+          if (!it.step()) break;
+        }
+      } catch (e) {
+        return {kind: 'error'};
+      }
+      return out || {kind: 'none'};
+    }
+
+    /** Where a ray from px point p at deg (y up) leaves the arena (pond units 0-100). */
+    function rayEnd(me, deg, maxLen) {
+      var rad = deg * Math.PI / 180;
+      var dx = Math.cos(rad), dy = Math.sin(rad);
+      var t = maxLen;
+      if (dx > 1e-6) t = Math.min(t, (100 - me.x) / dx);
+      if (dx < -1e-6) t = Math.min(t, (0 - me.x) / dx);
+      if (dy > 1e-6) t = Math.min(t, (100 - me.y) / dy);
+      if (dy < -1e-6) t = Math.min(t, (0 - me.y) / dy);
+      t = Math.max(0, t);
+      return {x: me.x + dx * t, y: me.y + dy * t};
+    }
+
+    function updateAim(force) {
+      if (!(practice || drillDef)) { aim = null; return; }
+      var code = currentCode();
+      if (!force && code === aimCode) return;
+      var changed = aimCode !== null && code !== aimCode;
+      aimCode = code;
+      // Changing the code after a match puts the bots back at the start, so
+      // the beam always shows the next shot from where it will be fired.
+      if (changed && !matchRunning && !atStart && ready) {
+        if (practice) initPractice(false);
+        else initDrill(false);
+      }
+      var act = firstAction(code);
+      if (act.kind === 'loading') {
+        aimCode = null;
+        setTimeout(function() { updateAim(); }, 200);
+        return;
+      }
+      var me = practice ? PRACTICE_PLAYER : drillDef.player;
+      var foe = practice ? PRACTICE_TARGET : drillDef.foe;
+      var from = pondToPx(me.x, me.y);
+      aimSeen++;
+      if (act.kind === 'cannon') {
+        var range = practice ? Math.max(0, act.range) : Math.max(0, Math.min(70, act.range));
+        var rad = act.deg * Math.PI / 180;
+        // Level 1 rings stop at the arena wall; drill rings fly their range.
+        var end = practice ? rayEnd(me, act.deg, range) : {x: me.x + Math.cos(rad) * range, y: me.y + Math.sin(rad) * range};
+        var miss = Math.hypot(end.x - foe.x, end.y - foe.y);
+        // A drill ring that would land past the arena wall: the beam stops at the wall.
+        var shown = rayEnd(me, act.deg, range);
+        var out = Math.hypot(shown.x - end.x, shown.y - end.y) > 0.5;
+        aim = {kind: 'cannon', deg: act.deg, range: act.range, from: from, to: pondToPx(shown.x, shown.y),
+          land: {x: end.x, y: end.y}, out: out, hit: !out && miss <= (practice ? 8 : 7)};
+      } else if (act.kind === 'swim') {
+        var stopAt = rayEnd(me, act.deg, 200);
+        aim = {kind: 'swim', deg: act.deg, from: from, to: pondToPx(stopAt.x, stopAt.y)};
+      } else {
+        aim = {kind: act.kind, from: from};
+      }
+      if (atStart && bots[0] && aim.deg != null) bots[0].scanAngle = -aim.deg;
+    }
+
+    function normDeg(d) { return ((d % 360) + 360) % 360; }
+
+    /** The beam from the cannon to the landing spot, the angle, and a landing ring. */
+    function drawAim(g) {
+      var show = aim && atStart && !matchRunning && (aim.kind === 'cannon' || aim.kind === 'swim');
+      if (aimTxt) aimTxt.setVisible(!!show);
+      if (!show) return;
+      var t = Date.now();
+      var fx = aim.from.x, fy = aim.from.y, tx = aim.to.x, ty = aim.to.y;
+      var len = Math.hypot(tx - fx, ty - fy);
+      var ux = len ? (tx - fx) / len : 1, uy = len ? (ty - fy) / len : 0;
+      var swim = aim.kind === 'swim';
+      var col = swim ? 0x14B8A6 : 0xFF5A1F;
+      // Angle: a faint 0° line to the right, an arc round to the aim, the number.
+      var d = normDeg(aim.deg);
+      g.lineStyle(2, 0x8E86A0, 0.6);
+      g.lineBetween(fx + 20, fy, fx + 46, fy);
+      if (d > 0.5) {
+        g.lineStyle(3, 0xFFC233, 0.95);
+        g.beginPath();
+        if (d <= 180) g.arc(fx, fy, 34, 0, -d * Math.PI / 180, true);
+        else g.arc(fx, fy, 34, 0, (360 - d) * Math.PI / 180, false);
+        g.strokePath();
+      }
+      if (aimTxt) {
+        // The number sits inside the arc, kept clear of the beam itself.
+        var back = 360 - d;
+        var midDeg = d <= 180 ? (d < 40 ? d + 40 : d / 2) : (back < 40 ? -(back + 40) : -back / 2);
+        var mid = midDeg * Math.PI / 180;
+        var lx = fx + Math.cos(mid) * 58, ly = fy - Math.sin(mid) * 58;
+        aimTxt.setText(Math.round(d) + '°');
+        aimTxt.setPosition(Math.max(24, Math.min(STAGE_W - 24, lx)), Math.max(16, Math.min(STAGE_H - 16, ly)));
+      }
+      if (len < 2) return;
+      // The beam: a soft glow, a bright core, and dots running towards the landing spot.
+      g.lineStyle(12, col, 0.2);
+      g.lineBetween(fx, fy, tx, ty);
+      g.lineStyle(3, swim ? 0x9FF5EA : 0xFFE3A3, 0.95);
+      g.lineBetween(fx + ux * 18, fy + uy * 18, tx, ty);
+      var off = (t / 14) % 22;
+      for (var s = 18 + off; s < len - 6; s += 22) {
+        g.fillStyle(0xFFFFFF, 0.9);
+        g.fillCircle(fx + ux * s, fy + uy * s, 2.6);
+      }
+      if (swim) {
+        // Arrowhead where the swim would reach the wall.
+        var px = -uy, py = ux;
+        g.fillStyle(col, 1);
+        g.fillTriangle(tx, ty, tx - ux * 16 + px * 9, ty - uy * 16 + py * 9, tx - ux * 16 - px * 9, ty - uy * 16 - py * 9);
+        return;
+      }
+      var pulse = 0.5 + 0.5 * Math.sin(t / 160);
+      if (aim.out) {
+        // The ring would fly out past the wall: a small splash where it leaves.
+        g.lineStyle(3, 0xFFC233, 0.6 + 0.4 * pulse);
+        g.strokeCircle(tx, ty, 6 + pulse * 3);
+        return;
+      }
+      // Landing ring: green when the shot will land on the target.
+      if (aim.hit) {
+        g.fillStyle(0x1FA463, 0.35 + 0.2 * pulse);
+        g.fillCircle(tx, ty, 15);
+      }
+      g.lineStyle(3, aim.hit ? 0x1FA463 : 0xFBF6EC, 1);
+      g.strokeCircle(tx, ty, 13 + pulse * 2);
+      g.lineBetween(tx - 7, ty, tx + 7, ty);
+      g.lineBetween(tx, ty - 7, tx, ty + 7);
+    }
+
+    /* ---------- Classmates' tournament code, read-only (Cycle 12) ---------- */
+
+    function esc(t) {
+      return String(t == null ? '' : t).replace(/[&<>"']/g, function(c) {
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+      });
+    }
+
+    function findClassBot(id) {
+      var list = classBots();
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    }
+
+    function closeClassUi() {
+      ['baClassBots', 'baCodeViewer'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      });
+    }
+
+    function noCopy(el) {
+      ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(function(evt) {
+        el.addEventListener(evt, function(e) { e.preventDefault(); });
+      });
+    }
+
+    /** Read-only view of one classmate's submitted bot: their name and code. */
+    function openBotCode(bot) {
+      if (!bot) return;
+      closeClassUi();
+      var lines = String(bot.code || '').replace(/\r/g, '').split('\n');
+      var rows = lines.map(function(line, i) {
+        return '<div style="display:flex;gap:10px;"><span style="flex:0 0 26px;text-align:right;color:#8E86A0;">' + (i + 1) +
+          '</span><span style="white-space:pre-wrap;word-break:break-word;">' + (esc(line) || ' ') + '</span></div>';
+      }).join('');
+      var wrap = document.createElement('div');
+      wrap.id = 'baCodeViewer';
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.setAttribute('aria-label', bot.name + '’s bot code');
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:4000;background:rgba(27,21,48,0.55);display:flex;align-items:center;justify-content:center;';
+      wrap.innerHTML =
+        '<div style="width:min(620px,92vw);max-height:84vh;display:flex;flex-direction:column;background:#FFFFFF;border:3px solid #241C35;border-radius:18px;box-shadow:0 6px 0 #241C35;overflow:hidden;">' +
+          '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:#FFF3CC;border-bottom:2px solid #241C35;">' +
+            '<span style="font-size:26px;" aria-hidden="true">🤖</span>' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div id="baCodeViewerName" style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:20px;color:#241C35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(bot.name) + (bot.mine ? ' (you)' : '') + '</div>' +
+              '<div style="font-size:14px;font-weight:700;color:#5B5170;">Look and learn, then write your own.</div>' +
+            '</div>' +
+            '<span style="padding:3px 10px;border-radius:999px;background:#ECE6FF;border:2px solid #241C35;font-size:14px;font-weight:800;color:#241C35;">👀 Look only</span>' +
+          '</div>' +
+          '<pre id="baCodeViewerCode" aria-readonly="true" style="margin:0;padding:12px 14px;flex:1;overflow:auto;background:#1B1530;color:#FBF6EC;font-family:JetBrains Mono,ui-monospace,SFMono-Regular,monospace;font-size:16px;line-height:1.45;user-select:none;-webkit-user-select:none;">' + rows + '</pre>' +
+          '<div style="display:flex;justify-content:flex-end;padding:10px 14px;border-top:2px solid #241C35;">' +
+            '<button type="button" id="baCodeViewerClose" class="tk-p-ember" style="height:42px;padding:0 18px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:16px;cursor:pointer;">Close</button>' +
+          '</div>' +
+        '</div>';
+      shell.appendChild(wrap);
+      noCopy(wrap.querySelector('#baCodeViewerCode'));
+      wrap.addEventListener('click', function(e) { if (e.target === wrap) closeClassUi(); });
+      wrap.querySelector('#baCodeViewerClose').addEventListener('click', closeClassUi);
+      wrap.querySelector('#baCodeViewerClose').focus();
+      TP.sfx('click');
+    }
+
+    /** The class's bots in a list: tap one to see its code. */
+    function openClassBots() {
+      closeClassUi();
+      var list = classBots();
+      var box = document.createElement('div');
+      box.id = 'baClassBots';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', 'Class bots');
+      box.style.cssText = 'position:fixed;top:60px;right:14px;z-index:3900;width:330px;max-height:calc(100vh - 80px);display:flex;flex-direction:column;background:#FFFFFF;border:3px solid #241C35;border-radius:16px;box-shadow:0 5px 0 #241C35;overflow:hidden;';
+      var rows = list.map(function(b) {
+        return '<button type="button" class="tk-p-white ba-bot-row" data-ba-bot="' + esc(b.id) + '" style="box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:6px 12px;border:0;border-bottom:2px solid #F2EADB;background:#FFFFFF;color:#241C35;text-align:left;cursor:pointer;font-weight:800;font-size:16px;">' +
+          '<span aria-hidden="true" style="font-size:22px;">🤖</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(b.name) + (b.mine ? ' (you)' : '') + '</span>' +
+          '<span style="color:#FF5A1F;font-size:14px;white-space:nowrap;">See code →</span></button>';
+      }).join('');
+      box.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
+          '<strong style="font-size:16px;color:#241C35;">🏆 Class bots</strong>' +
+          '<button type="button" id="baClassBotsClose" class="tk-p-white" aria-label="Close" style="width:34px;height:34px;border-radius:10px;border:2px solid #241C35;background:#FFFFFF;font-weight:800;font-size:16px;cursor:pointer;">×</button>' +
+        '</div>' +
+        (list.length ? '<div style="overflow:auto;">' + rows + '</div>' :
+          '<div style="padding:14px 12px;display:flex;flex-direction:column;gap:10px;font-size:16px;font-weight:700;color:#241C35;">' +
+            '<span>No class bots yet. Be the first!</span>' +
+            (tourneyMode ? '' : '<button type="button" id="baClassBotsSubmit" class="tk-p-fyn" style="height:42px;border-radius:12px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:16px;cursor:pointer;">🏆 Submit my bot</button>') +
+          '</div>');
+      shell.appendChild(box);
+      box.querySelector('#baClassBotsClose').addEventListener('click', closeClassUi);
+      var sub = box.querySelector('#baClassBotsSubmit');
+      if (sub) sub.addEventListener('click', function() { closeClassUi(); document.getElementById('baSubmitBtn').click(); });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-ba-bot]'), function(btn) {
+        btn.addEventListener('click', function() { openBotCode(findClassBot(btn.getAttribute('data-ba-bot'))); });
+      });
+      TP.sfx('click');
+    }
+
+    /** A bot on the arena or in the lineup was tapped: show a classmate's code. */
+    function tapBot(b) {
+      if (!b || !b.classmate) return false;
+      openBotCode(findClassBot(b.entryId) || {name: b.name, code: b.code || ''});
+      return true;
     }
 
     function renderScoreboard() {
@@ -323,9 +732,10 @@
       board.innerHTML = bots.map(function(b) {
         var pct = Math.max(0, Math.round(b.shield));
         var dim = pct <= 0 ? 'opacity:0.55;' : '';
-        return '<div style="background:' + (tourneyMode ? '#1B1530' : '#FFFFFF') + ';border:2px solid ' + b.color.css + ';border-radius:10px;padding:5px 7px;' + dim + '">' +
+        var tap = b.classmate ? ' role="button" tabindex="0" data-ba-tile="' + bots.indexOf(b) + '" title="See ' + esc(b.name) + '’s code" aria-label="See ' + esc(b.name) + '’s code"' : '';
+        return '<div' + tap + ' style="background:' + (tourneyMode ? '#1B1530' : '#FFFFFF') + ';border:2px solid ' + b.color.css + ';border-radius:10px;padding:5px 7px;' + (b.classmate ? 'cursor:pointer;' : '') + dim + '">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;color:' + (tourneyMode ? '#FBF6EC' : '#241C35') + ';">' +
-            '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px;">' + b.name + '</span>' +
+            '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px;">' + (b.classmate ? '👀 ' : '') + esc(b.name) + '</span>' +
             '<span>' + pct + '%</span>' +
           '</div>' +
           '<div style="height:6px;border-radius:999px;background:#3A2F5E;margin-top:4px;overflow:hidden;">' +
@@ -371,6 +781,8 @@
           x: t.x, y: t.y, vx: 0, vy: 0, scanAngle: 90, shield: 100, cooldown: 0, phase: 0}
       ];
       matchRunning = false;
+      atStart = true;
+      if (aim && aim.deg != null) bots[0].scanAngle = -aim.deg;
       renderScoreboard();
       if (!fire) {
         setBanner('🎯 Target practice! Aim your cannon at Target Bot, then press Start Match.');
@@ -384,11 +796,11 @@
       }
       if (!shot) {
         if (TT && TT.noteRun) TT.noteRun(false, 1);
-        setBanner('Snap a cannon block into your plan first, then press Start Match.');
+        setBanner(WORDS.noCannon);
         TP.sfx('miss');
         if (TT && TT.showFailureNudge) {
-          TT.showFailureNudge({container: '#baWorkspaceSlot', message: 'Your bot has no cannon block yet.',
-            tip: 'Drag the cannon block into your plan, then press Start Match.'});
+          TT.showFailureNudge({container: '#baWorkspaceSlot', message: typed ? 'Your bot has no cannon line yet.' : 'Your bot has no cannon block yet.',
+            tip: WORDS.addCannon});
         }
         return;
       }
@@ -401,6 +813,7 @@
       }
       var rad = shot.deg * Math.PI / 180;
       bots[0].scanAngle = -shot.deg;
+      atStart = false;
       rings.push({
         owner: 'local-player', color: bots[0].color.hex, practice: true,
         x: p.x, y: p.y, vx: Math.cos(rad) * 4.4, vy: -Math.sin(rad) * 4.4,
@@ -812,7 +1225,7 @@
           {message: 'Your bot did not swim yet.', tip: 'Use “swim” and point it at ' + name + ' (' + want + '°).'};
       }
       if (!res.shots.length) {
-        return {message: 'Your bot did not fire a tag ring yet.', tip: 'Add a cannon block, then press Start Match.'};
+        return {message: 'Your bot did not fire a tag ring yet.', tip: WORDS.addCannon};
       }
       if (!res.hits) {
         var s = res.shots[0];
@@ -867,9 +1280,11 @@
       var def = drillDef;
       bots = drillBots(def.player.x, def.player.y, def.player.damage || 0, 90, def.foe.x, def.foe.y, def.foe.damage || 0);
       matchRunning = false;
+      atStart = true;
+      if (aim && aim.deg != null) bots[0].scanAngle = -aim.deg;
       renderScoreboard();
       if (!fire) {
-        setBanner('Snap your blocks, then press Start Match.');
+        setBanner(WORDS.ready);
         return;
       }
       var res = simulateDrill(def);
@@ -887,6 +1302,7 @@
       // Long matches play faster, so a run never drags on past ~6 seconds.
       drill = {res: res, idx: 0, per: Math.max(1, Math.ceil(res.frames.length / 360)), lastId: null, lastPd: -1, lastFd: -1};
       matchRunning = true;
+      atStart = false;
       setBanner('⚡ Your bot is running your plan!');
     }
 
@@ -995,7 +1411,10 @@
           scanAngle: sp.ang,
           shield: 100,
           cooldown: 20 + idx * 14,
-          phase: idx * 1.6
+          phase: idx * 1.6,
+          entryId: entry.id || '',
+          code: entry.code || '',
+          classmate: !!entry.classmate
         };
       });
       matchRunning = true;
@@ -1118,13 +1537,21 @@
         var b = bots[i];
         if (b.shield <= 0) continue;
         var rad = b.scanAngle * Math.PI / 180;
-        // Live radar sweep cone
-        arenaGfx.fillStyle(b.color.hex, 0.14);
-        arenaGfx.beginPath();
-        arenaGfx.moveTo(b.x, b.y);
-        arenaGfx.arc(b.x, b.y, 118, rad - 0.22, rad + 0.22, false);
-        arenaGfx.closePath();
-        arenaGfx.fillPath();
+        if (!b.still) {
+          // Live radar sweep cone (free matches, where bots roam and look around)
+          arenaGfx.fillStyle(b.color.hex, 0.14);
+          arenaGfx.beginPath();
+          arenaGfx.moveTo(b.x, b.y);
+          arenaGfx.arc(b.x, b.y, 118, rad - 0.22, rad + 0.22, false);
+          arenaGfx.closePath();
+          arenaGfx.fillPath();
+        } else if (b.id === 'local-player') {
+          // The cannon barrel points where the code aims (Cycle 12).
+          arenaGfx.lineStyle(9, 0x241C35, 1);
+          arenaGfx.lineBetween(b.x, b.y, b.x + Math.cos(rad) * 27, b.y + Math.sin(rad) * 27);
+          arenaGfx.lineStyle(5, b.color.hex, 1);
+          arenaGfx.lineBetween(b.x, b.y, b.x + Math.cos(rad) * 26, b.y + Math.sin(rad) * 26);
+        }
 
         // Hover-bot outer glow ring
         arenaGfx.lineStyle(2.5, b.color.hex, 0.75);
@@ -1137,6 +1564,16 @@
         // Directional visor
         arenaGfx.fillStyle(0xFFFFFF, 1);
         arenaGfx.fillCircle(b.x + Math.cos(rad) * 7, b.y + Math.sin(rad) * 7, 3.2);
+      }
+
+      drawAim(fxGfx);
+
+      // Name tags under the bots in a free match, so a classmate's bot is easy to tap.
+      for (var nt = 0; nt < nameTags.length; nt++) {
+        var nb = !drillDef && !practice ? bots[nt] : null;
+        var showTag = !!(nb && nb.shield > 0);
+        nameTags[nt].setVisible(showTag);
+        if (showTag) nameTags[nt].setText((nb.classmate ? '👀 ' : '') + nb.name).setPosition(nb.x, nb.y + 30);
       }
 
       // Draw pulsing energy-tag rings
@@ -1186,8 +1623,8 @@
       root.ThinkaTutorial.helpButton({near: '#baHintBtn', place: 'after',
         level: function() { return levelNum; },
         howTo: {title: 'How to play Bot Arena', steps: [
-          {icon: '👆', text: 'Drag blocks into the plan on the right (or type code).'},
-          {icon: '🔢', text: 'Your bot runs the plan from the top down.'},
+          {icon: '👆', text: WORDS.howTo},
+          {icon: '🎯', text: 'The beam shows where your shot will go.'},
           {icon: '▶️', text: 'Press Start Match and watch your bot play!'}
         ]}});
     }
@@ -1215,6 +1652,32 @@
       });
     }
 
+    // Class bots (Cycle 12): the list, a tap on a lineup tile, Escape to close.
+    var classBotsBtn = document.getElementById('baClassBotsBtn');
+    if (classBotsBtn) classBotsBtn.addEventListener('click', openClassBots);
+    var rosterBtn = document.getElementById('baRosterCount');
+    if (rosterBtn) rosterBtn.addEventListener('click', openClassBots);
+    var board = document.getElementById('baScoreboard');
+    if (board) {
+      board.addEventListener('click', function(e) {
+        var tile = e.target && e.target.closest ? e.target.closest('[data-ba-tile]') : null;
+        if (tile) tapBot(bots[Number(tile.getAttribute('data-ba-tile'))]);
+      });
+      board.addEventListener('keydown', function(e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var tile = e.target && e.target.closest ? e.target.closest('[data-ba-tile]') : null;
+        if (tile) { e.preventDefault(); tapBot(bots[Number(tile.getAttribute('data-ba-tile'))]); }
+      });
+    }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeClassUi(); });
+    serverListeners.push(function() {
+      refreshJsPreview();
+      if (document.getElementById('baClassBots')) openClassBots();
+      // The Teacher Dashboard's tournament fills its lineup with the class's bots.
+      if (tourneyMode && ready) initMatch();
+    });
+    loadServerBots();
+
     var submitBtn = document.getElementById('baSubmitBtn');
     if (submitBtn) {
       submitBtn.addEventListener('click', function() {
@@ -1241,6 +1704,22 @@
             bgGfx = this.add.graphics().setDepth(1);
             arenaGfx = this.add.graphics().setDepth(10);
             fxGfx = this.add.graphics().setDepth(20);
+            aimTxt = this.add.text(0, 0, '', {
+              fontFamily: '"Andika", "Thinka Nunito", system-ui, sans-serif', fontSize: '20px', fontStyle: 'bold',
+              color: '#FFC233', backgroundColor: '#1B1530', padding: {x: 5, y: 1}
+            }).setOrigin(0.5, 0.5).setDepth(30).setVisible(false);
+            for (var nt = 0; nt < 4; nt++) {
+              nameTags.push(this.add.text(0, 0, '', {
+                fontFamily: '"Andika", "Thinka Nunito", system-ui, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#FBF6EC'
+              }).setOrigin(0.5, 0).setDepth(25).setVisible(false));
+            }
+            // Tap a classmate's bot on the arena to see its code.
+            this.input.on('pointerdown', function(p) {
+              for (var bi = 0; bi < bots.length; bi++) {
+                var tb = bots[bi];
+                if (tb.classmate && tb.shield > 0 && Math.hypot(tb.x - p.x, tb.y - p.y) < 28) { tapBot(tb); return; }
+              }
+            });
             drawArenaBg();
             if (!tourneyMode && root.ThinkaBlocklyBridge && root.ThinkaBlocklyBridge.getCode && root.ThinkaBlocklyBridge.setCode) {
               try {
@@ -1258,15 +1737,22 @@
             if (root.ThinkaBlocklyBridge && root.ThinkaBlocklyBridge.onChange) {
               root.ThinkaBlocklyBridge.onChange(refreshJsPreview);
             }
+            // Typed levels: every key press moves the aim beam.
+            if (typed && editorDiv && root.ace && root.ace.edit) {
+              try { root.ace.edit('editor').on('change', function() { setTimeout(refreshJsPreview, 0); }); } catch (e) {}
+            }
             ready = true;
+            updateAim(true);
           },
           update: function(_time, delta) {
             var dt = Math.min(0.05, (delta || 16) / 1000);
+            // A quiet check twice a second catches any change no event told us about.
+            if ((practice || drillDef) && !matchRunning && (this.aimPoll = (this.aimPoll || 0) + 1) % 30 === 0) updateAim();
             if (practice) {
               if (matchRunning) stepPractice(dt);
             } else if (drillDef) {
               if (matchRunning) stepDrill();
-            } else if (matchRunning) {
+            } else if (matchRunning && !held) {
               stepSimulation(dt);
             }
             drawArenaFrame();
@@ -1285,6 +1771,18 @@
           return {outcome: r.outcome, used: e.used, par: e.par};
         },
         refreshJsPreview: refreshJsPreview,
+        // Test hooks (Cycle 12): the live aim beam and the class bots.
+        aimState: function() {
+          return aim ? {kind: aim.kind, deg: aim.deg, range: aim.range, hit: !!aim.hit,
+            from: aim.from, to: aim.to, land: aim.land || null, shown: !!(atStart && !matchRunning && (aim.kind === 'cannon' || aim.kind === 'swim')),
+            label: aimTxt && aimTxt.visible ? aimTxt.text : '', updates: aimSeen,
+            barrel: bots[0] ? Math.round(normDeg(-bots[0].scanAngle)) : null} : null;
+        },
+        classBots: classBots,
+        openClassBots: openClassBots,
+        reloadClassBots: loadServerBots,
+        hold: function(on) { held = !!on; return held; },
+        botScreen: function(i) { var b = bots[i]; return b ? {x: b.x, y: b.y, name: b.name, classmate: !!b.classmate} : null; },
         submitBot: function(name) {
           var res = submitBot(name || getSignedInStudentName(), extractWorkspaceCode());
           submittedCount++;
@@ -1461,7 +1959,7 @@
           done: rangeOk
         }
       ],
-      run: {target: '#baStartBtn', say: 'Awesome! Now press Start Match to fire your tag ring!', cue: 'Start the match and watch!'},
+      run: {target: '#baStartBtn', say: 'Awesome! Now press Start Match to fire your tag ring!', cue: 'Start the match and watch!', badge: 'Tap Start Match'},
       next: {target: '[data-ba-level="2"]', say: '🎉 You did it! Bullseye on Target Bot. Tap Level 2 when you are ready.'},
       signature: function() {
         return hasBlocks ? JSON.stringify(B.program()) : (root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '');

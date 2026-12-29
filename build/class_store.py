@@ -57,7 +57,7 @@ def default_data_file():
 
 
 def empty_data():
-  return {'version': 2, 'classes': {}, 'students': {}, 'tokens': {}, 'patterns': {}}
+  return {'version': 2, 'classes': {}, 'students': {}, 'tokens': {}, 'patterns': {}, 'bots': {}}
 
 
 def required_kind(record):
@@ -932,6 +932,7 @@ class ClassStore(object):
     data.setdefault('students', {})
     data.setdefault('tokens', {})
     data.setdefault('patterns', {})
+    data.setdefault('bots', {})
     if self._upgrade(data):
       self._write(data)
     return data
@@ -1422,6 +1423,58 @@ class ClassStore(object):
       board.append(row)
       if len(board) > 40:
         del board[0:len(board) - 40]
+      return row, None
+    return self._mutate(write)
+
+  # Bot Arena class tournament (Cycle 12): each child's latest submitted bot,
+  # one per child, visible to classmates in the same class only.
+  def _bot_rows(self, data, class_id):
+    rows = list((data.get('bots') or {}).get(class_id) or [])
+    rows.sort(key=lambda row: int(row.get('submittedAt') or 0), reverse=True)
+    return rows
+
+  def list_bots(self, class_id):
+    def read(data):
+      if class_id not in data['classes']:
+        return None
+      return self._bot_rows(data, class_id)
+    return self._view(read)
+
+  def list_bots_for_token(self, token):
+    def read(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None
+      return self._bot_rows(data, student.get('classId'))
+    return self._view(read)
+
+  def add_bot(self, token, bot):
+    if not isinstance(bot, dict):
+      return None, 'A bot needs a map.'
+    code = str(bot.get('code') or '')
+    if not code.strip():
+      return None, 'A bot needs some code.'
+
+    def write(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None, 'sign-in'
+      class_id = student.get('classId')
+      if class_id not in data['classes']:
+        return None, 'That class is not on this laptop.'
+      board = data.setdefault('bots', {}).setdefault(class_id, [])
+      row = {
+          'id': 'b_' + student['id'],
+          'classId': class_id,
+          'studentId': student['id'],
+          'name': str(bot.get('name') or display_name(student))[:22],
+          'code': code[:2000],
+          'submittedAt': int(time.time() * 1000),
+      }
+      board[:] = [item for item in board if item.get('studentId') != student['id']]
+      board.append(row)
+      if len(board) > 60:
+        del board[0:len(board) - 60]
       return row, None
     return self._mutate(write)
 

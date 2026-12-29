@@ -376,6 +376,25 @@ def handle(method, path, query, raw, store=None, headers=None):
       if puzzles is None:
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'puzzles': puzzles})
+    if path == '/class/api/bots' and method == 'GET':
+      token = _first(query, 'token')
+      if token:
+        rows = store.list_bots_for_token(token)
+        if rows is None:
+          return _error(401, 'sign-in')
+        return _json(200, {'ok': True, 'bots': rows})
+      rows = store.list_bots(_first(query, 'classId'))
+      if rows is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'bots': rows})
+    if path == '/class/api/bots' and method == 'POST':
+      body = _read_json(raw)
+      row, err = store.add_bot(body.get('token') or '', body.get('bot') or {})
+      if err == 'sign-in':
+        return _error(401, err)
+      if err:
+        return _error(400, err)
+      return _json(200, {'ok': True, 'bot': row})
     if path == '/class/api/patterns' and method == 'GET':
       token = ''
       class_id = ''

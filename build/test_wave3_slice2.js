@@ -128,8 +128,10 @@ async function testLaserVault(cdp, base) {
   await chrome.sleep(300);
   await checkNoScroll(cdp, 'laservault.html');
 
+  // Cycle 12: no Run button; the vault opens a beat after the beam arrives.
   await chrome.evaluate(cdp, 'ThinkaLaserVault.selectLevel(11); ThinkaLaserVault.loadSolution(); ThinkaLaserVault.runProgram();');
-  await chrome.sleep(450);
+  await chrome.waitFor(cdp, '!!localStorage.getItem("thinkaLeaderboard_laservault")', 8000);
+  await chrome.sleep(150);
   const lvPassCls = await chrome.evaluate(cdp, 'document.getElementById("lvFeedback").className');
   assert.ok(lvPassCls.includes('pass'), 'Laser Vault L12 solution should unlock both gold doors');
   const lvStore = await chrome.evaluate(cdp, '({lb: localStorage.getItem("thinkaLeaderboard_laservault") || "", rep: localStorage.getItem("thinkaReport_laservault") || ""})');

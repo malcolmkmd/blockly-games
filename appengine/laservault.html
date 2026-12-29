@@ -132,6 +132,19 @@
     .lv-block { justify-content: flex-start; gap: 8px; font-size: 14px; }
     .lv-rm { margin-left: auto; width: 30px; height: 30px; font-size: 16px; flex: 0 0 auto; }
     .lv-controls .lv-btn { min-height: 40px; }
+    /* A colour block shows its colour (Cycle 12). */
+    .lv-swatch {
+      display: inline-block; width: 16px; height: 16px; margin-left: 7px; vertical-align: -2px;
+      border-radius: 50%; border: 2px solid #241C35; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+    }
+    /* Live play (Cycle 12): the block just added pops as its mirror turns. */
+    .lv-block.lv-just-added { animation: lv-pop 520ms ease-out; }
+    @keyframes lv-pop {
+      0% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(255, 194, 51, 0.9); }
+      45% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(255, 194, 51, 0.55); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 194, 51, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) { .lv-block.lv-just-added { animation: none; } }
   </style>
   <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
   <link rel="stylesheet" href="common/thinka-blocks.css?v=unified1">
@@ -156,22 +169,21 @@
         </div>
         <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
         <div class="lv-palette tt-palette" id="lvPalette"></div>
-        <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">the vault bot does them in order</span></div>
+        <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">each one works at once</span></div>
         <div class="lv-program tt-program" id="lvProgram"></div>
         <div class="lv-controls">
-          <button type="button" class="lv-btn lv-btn--go tt-run" id="lvRunBtn">▶ Run &amp; Fire</button>
           <button type="button" class="lv-btn" id="lvResetBtn">Reset</button>
           <button type="button" class="lv-btn lv-btn--sun" id="lvNextBtn">Next Vault →</button>
         </div>
-        <div class="lv-feedback" id="lvFeedback" role="status">Turn the mirrors so the laser hits the vault door, then press Run &amp; Fire!</div>
+        <div class="lv-feedback" id="lvFeedback" role="status">Turn the mirrors so the laser hits the vault door.</div>
       </section>
       <section class="lv-stage-wrap" aria-label="Laser Vault grid">
         <div id="lvStage"></div>
       </section>
     </main>
   </div>
-  <script src="common/thinka-tutorial.js?v=cycle1"></script>
+  <script src="common/thinka-tutorial.js?v=cycle12"></script>
   <script src="common/thinka-blocks.js?v=unified1"></script>
-  <script src="laservault-phaser.js?v=wave3"></script>
+  <script src="laservault-phaser.js?v=cycle12"></script>
 </body>
 </html>

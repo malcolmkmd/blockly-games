@@ -190,6 +190,21 @@ for (const r of lvResults) {
     failures.push({source: 'laservault', track: 'levels', level: 'L' + r.id, kind: 'unsolvable', reason: r.reason || 'vault did not unlock'});
   }
 }
+// Live play (Cycle 12): every block works the moment it is added, so the
+// game checks the program after each change. No vault may open with an
+// empty program, building the worked solution block by block may only win
+// on its last block, and no vault uses a Fire block or a Run step.
+for (const lv of LaserVault.LEVELS) {
+  const rule = (reason) => {
+    lvRow.capped++;
+    failures.push({source: 'laservault', track: 'levels', level: 'L' + lv.id, kind: 'cap', reason: reason});
+  };
+  if (LaserVault.simulateLevel(lv, []).pass) rule('opens with an empty program');
+  for (let k = 1; k < lv.solution.length; k++) {
+    if (LaserVault.simulateLevel(lv, lv.solution.slice(0, k)).pass) rule('opens after only ' + k + ' of its ' + lv.solution.length + ' solution blocks');
+  }
+  if (JSON.stringify(lv.solution).indexOf('fire_beam') !== -1 || (lv.palette || []).indexOf('fire_beam') !== -1) rule('still uses a Fire laser block');
+}
 summary.push(lvRow);
 
 // Wave 4 Slice 1: Pixel Pet Lab (12), Farm Bot (12), Rhythm Runner (12).

@@ -100,8 +100,9 @@ function ruleChecks() {
       assert.ok(/\bblocks:/.test(c) && /\bpar:/.test(c), g + ': win card gets blocks + par');
       assert.ok(!/stars:\s*3\s*,/.test(c) && !/\?\s*3\s*:\s*2/.test(c), g + ': no hard-coded stars on the card');
     }
-    // Puzzle has no Run button: it passes firstTry (no wrong drop) itself.
-    assert.ok(/noteRun\(/.test(src) || (g === 'puzzle' && /firstTry:/.test(src)), g + ': notes every run for First try!');
+    // Puzzle and Laser Vault (Cycle 12, live mirrors) have no Run button:
+    // they pass firstTry themselves (no wrong drop / no block taken out).
+    assert.ok(/noteRun\(/.test(src) || (/^(puzzle|laservault)$/.test(g) && /firstTry:/.test(src)), g + ': notes every run for First try!');
   }
   ok('all 15 win-card games pass blocks + par to the card, none hard-codes stars, all track First try! (Puzzle: no wrong drop)');
 

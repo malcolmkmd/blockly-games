@@ -2304,7 +2304,8 @@
   if ($('liveBotTourney')) {
     $('liveBotTourney').onclick = function() {
       if (togglePanel('liveBotTourneyPanel', 'liveRoboSoccerPanel', $('liveBotTourney'))) {
-        $('liveBotTourneyFrame').src = 'pond-duck.html?tournament=1&embed=1';
+        // The class goes along so the tournament shows that class's bots only.
+        $('liveBotTourneyFrame').src = 'pond-duck.html?tournament=1&embed=1' + (classId ? '&classId=' + encodeURIComponent(classId) : '');
       }
     };
   }

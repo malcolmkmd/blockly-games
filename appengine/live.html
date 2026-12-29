@@ -44,6 +44,8 @@
         <button type="button" class="live-tab" id="liveTabSettings" role="tab" data-tab="settings" aria-selected="false" aria-controls="liveViewSettings">Settings</button>
       </nav>
       <div class="live-links" aria-label="Dashboard tools">
+        <button type="button" class="live-btn live-btn--quiet" id="liveWalk" title="Open this week's lesson as a Teacher. Jump to any step and grade. Nothing is saved.">Walk through lesson</button>
+        <button type="button" class="live-btn live-btn--quiet" id="liveOpenGames" title="Open every game and level for testing or a demo">Open Games</button>
         <a class="live-btn live-btn--quiet" id="liveProjector" href="projector.html" target="_blank">Projector</a>
         <button type="button" class="live-btn live-btn--quiet" id="liveLock" title="Lock the dashboard. The teacher code opens it again.">Lock dashboard</button>
       </div>
@@ -84,6 +86,8 @@
                   <select id="liveWeekPick" class="live-field" aria-label="Week"></select>
                   <button type="button" class="live-btn live-btn--go" id="liveStart">Start Today's Lesson</button>
                   <div class="live-running" id="liveRunning" hidden>
+                    <button type="button" class="live-btn live-btn--go" id="liveOpenActivity" hidden>Open Activity</button>
+                    <button type="button" class="live-btn" id="liveGuideBtn" aria-expanded="false" aria-controls="liveGuide">Teach Guide</button>
                     <button type="button" class="live-btn" id="livePause">Pause everyone</button>
                     <button type="button" class="live-btn" id="liveNext">Next part</button>
                   </div>
@@ -103,6 +107,35 @@
                 </div>
               </section>
             </div>
+
+            <!-- Teach Guide: Start Today's Lesson opens it. Students wait on
+                 "Eyes up — Teacher is teaching!" until Open Activity. -->
+            <section class="live-card live-guide" id="liveGuide" hidden aria-labelledby="liveGuideTitle">
+              <div class="live-guide-head">
+                <div>
+                  <p class="live-guide-kicker" id="liveGuideKicker">Teach Guide · Week 1</p>
+                  <h2 id="liveGuideTitle">Knowing Your Computer</h2>
+                </div>
+                <p class="live-guide-phase" id="liveGuidePhase" role="status">Student screens: “Eyes up — Teacher is teaching!”</p>
+              </div>
+              <div class="live-guide-body">
+                <div class="live-guide-col">
+                  <h3>Story hook</h3>
+                  <p class="live-guide-story" id="liveGuideStory"></p>
+                  <h3>Talking points</h3>
+                  <ul class="live-guide-points" id="liveGuidePoints"></ul>
+                </div>
+                <div class="live-guide-col live-guide-ask">
+                  <h3>Ask the class</h3>
+                  <ol id="liveGuideAsk"></ol>
+                </div>
+              </div>
+              <div class="live-guide-foot">
+                <button type="button" class="live-btn live-btn--go live-btn--big" id="liveGuideOpen">Open Activity</button>
+                <button type="button" class="live-btn" id="liveGuideClose" hidden>Back to Live Room</button>
+                <span class="live-note" id="liveGuideNote">Students start when you press Open Activity.</span>
+              </div>
+            </section>
 
             <div class="live-card live-students" id="liveMonitor">
               <div class="live-students-head">
@@ -573,13 +606,39 @@
     </main>
   </div>
 
-  <aside class="live-drawer live-card" id="liveDrawer" hidden>
-    <button type="button" class="live-btn live-btn--sm" id="liveDrawerClose">Close</button>
-    <h2 id="liveDrawerTitle">Child</h2>
-    <p class="live-drawer-open" id="liveDrawerOpen"></p>
-    <button type="button" class="live-btn live-btn--go" id="liveDrawerPass">Give a games pass</button>
-    <p class="live-sub" id="liveDrawerNote"></p>
-    <div id="liveDrawerSessions"></div>
+  <aside class="live-drawer live-card" id="liveDrawer" role="dialog" aria-labelledby="liveDrawerTitle" hidden>
+    <div class="live-drawer-head">
+      <h2 id="liveDrawerTitle">Child</h2>
+      <button type="button" class="live-btn live-btn--sm" id="liveDrawerClose">Close</button>
+    </div>
+    <p class="live-drawer-grade" id="liveDrawerGrade"></p>
+    <!-- Right now: exact week, step or game level, tries / stuck. -->
+    <section class="live-drawer-sec" aria-labelledby="liveDrawerNowTitle">
+      <h3 id="liveDrawerNowTitle">Right now</h3>
+      <p class="live-drawer-now" id="liveDrawerNow">Not signed in.</p>
+      <p class="live-drawer-tries" id="liveDrawerTries"></p>
+      <p class="live-drawer-answers" id="liveDrawerAnswers"></p>
+      <ul class="live-drawer-resume" id="liveDrawerResume"></ul>
+    </section>
+    <section class="live-drawer-sec" aria-labelledby="liveDrawerGamesTitle">
+      <h3 id="liveDrawerGamesTitle">Games</h3>
+      <p class="live-drawer-open" id="liveDrawerOpen"></p>
+      <button type="button" class="live-btn live-btn--go" id="liveDrawerPass">Give a games pass</button>
+    </section>
+    <section class="live-drawer-sec live-drawer-reset" aria-labelledby="liveDrawerResetTitle">
+      <h3 id="liveDrawerResetTitle">Reset this child</h3>
+      <div class="live-drawer-row">
+        <select id="liveDrawerLesson" class="live-field" aria-label="Lesson to reset"></select>
+        <button type="button" class="live-btn" id="liveDrawerResetLesson">Reset this lesson…</button>
+      </div>
+      <button type="button" class="live-btn live-btn--danger live-btn--sm" id="liveDrawerResetAll">Reset all progress for this child…</button>
+      <p class="live-note" id="liveDrawerResetNote" role="status"></p>
+    </section>
+    <section class="live-drawer-sec" aria-labelledby="liveDrawerLaptopsTitle">
+      <h3 id="liveDrawerLaptopsTitle">Laptops</h3>
+      <p class="live-sub" id="liveDrawerNote"></p>
+      <div id="liveDrawerSessions"></div>
+    </section>
   </aside>
 
   <script>
@@ -600,6 +659,7 @@
   <script src="common/thinka_rewards.js"></script>
   <script src="common/class_wizard.js"></script>
   <script src="lessons/outline.js"></script>
+  <script src="lessons/teach-guide.js"></script>
   <script src="common/lesson_gate.js?v=thinka-gate"></script>
   <script src="common/term-calendar.js"></script>
   <script src="live.js"></script>

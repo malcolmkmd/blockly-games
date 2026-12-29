@@ -14,6 +14,7 @@
   var QUEUE_KEY = 'thinkaSyncQueue';
   var WEEKS_KEY = 'thinkaOpenWeeks';
   var RESET_KEY = 'thinkaProgressResetAt';
+  var STUDENT_RESET_KEY = 'thinkaStudentResetSeen';
   var resetReloading = false;
   var suppressing = false;
   var originals = null;
@@ -35,6 +36,12 @@
     return;
   }
   if (location.protocol === 'file:') {
+    return;
+  }
+  // Teacher Lesson Walkthrough (common/walkthrough.js): no child, no sync,
+  // no sign-in screen. Nothing on this page is ever saved.
+  if (window.ThinkaWalkthrough) {
+    window.ThinkaClass.mode = 'walkthrough';
     return;
   }
 
@@ -170,6 +177,38 @@
     }
     suppressing = false;
     rememberReset(n);
+    return true;
+  }
+
+  /**
+   * The Teacher reset this child (one lesson or all) from the Teacher
+   * Dashboard's student panel. The hub already cleared the saved keys; this
+   * laptop drops its unsent saves so the old answers never come back.
+   * Returns true when the marker was newer than the last one applied here.
+   */
+  function applyStudentReset(marker) {
+    var n = parseInt(marker, 10) || 0;
+    var seen = 0;
+    try {
+      seen = parseInt(store.getItem(STUDENT_RESET_KEY) || '0', 10) || 0;
+    } catch (e) {
+      seen = 0;
+    }
+    if (n <= seen) {
+      return false;
+    }
+    suppressing = true;
+    try {
+      originalsRemove(QUEUE_KEY);
+    } catch (e2) {
+      // Nothing queued.
+    }
+    try {
+      originalsSet(STUDENT_RESET_KEY, String(n));
+    } catch (e3) {
+      // The next load checks again.
+    }
+    suppressing = false;
     return true;
   }
 
@@ -419,7 +458,7 @@
         if (reply && reply.stale) {
           // The server refused saves from before a teacher reset.
           writeQueue({});
-          if (applyProgressReset(reply.progressResetAt) && !resetReloading) {
+          if ((applyProgressReset(reply.progressResetAt) | applyStudentReset(reply.studentResetAt)) && !resetReloading) {
             resetReloading = true;
             location.reload();
           }
@@ -488,9 +527,61 @@
     wait();
   }
 
+  // Teacher pages never get the student waiting screens.
+  var TEACHER_PAGE = /(^|\/)(live|report|projector|teacher|facilitator|leaderboard)\.html$/;
+
+  /**
+   * Start Today's Lesson → Teach Guide: while the Teacher teaches (today.phase
+   * 'teach', still the warm-up part), every child's screen shows a calm
+   * "Eyes up — Teacher is teaching!" card with the lesson name, so nobody
+   * races ahead. Open Activity (or Next part) lifts it straight away.
+   */
+  function applyTeaching(today) {
+    var teaching = !!(today && today.phase === 'teach' && (today.part || 'hook') === 'hook') &&
+        !TEACHER_PAGE.test(location.pathname || '');
+    var layer = document.getElementById('thinkaTeaching');
+    var week = (today && Number(today.week)) || 1;
+    var lesson = teaching && window.ThinkaLessons && ThinkaLessons.lessonByWeek ? ThinkaLessons.lessonByWeek(week) : null;
+    var title = 'Week ' + week + (lesson ? ' · ' + (lesson.title || lesson.concept || '') : '');
+    window.ThinkaClass.teaching = teaching;
+    if (document.documentElement) {
+      document.documentElement.setAttribute('data-class-phase', teaching ? 'teach' : 'activity');
+    }
+    if (!teaching) {
+      if (layer) {
+        layer.hidden = true;
+      }
+      return;
+    }
+    if (!document.body) {
+      return;
+    }
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'thinkaTeaching';
+      layer.className = 'tk-teaching';
+      layer.setAttribute('role', 'dialog');
+      layer.setAttribute('aria-modal', 'true');
+      layer.setAttribute('aria-labelledby', 'thinkaTeachingTitle');
+      layer.innerHTML = '<div class="tk-teaching-card">' +
+          '<div class="tk-teaching-bot" id="thinkaTeachingBot" aria-hidden="true"></div>' +
+          '<p class="tk-teaching-week" id="thinkaTeachingWeek"></p>' +
+          '<h2 class="tk-teaching-title" id="thinkaTeachingTitle">Eyes up — Teacher is teaching!</h2>' +
+          '<p class="tk-teaching-sub">Look at your Teacher. We start together soon.</p>' +
+        '</div>';
+      document.body.appendChild(layer);
+      if (window.ThinkaBot && ThinkaBot.mount) {
+        ThinkaBot.mount(document.getElementById('thinkaTeachingBot'), {id: 'thinkaTeachingBotSvg', pose: 'wave'});
+      }
+    }
+    document.getElementById('thinkaTeachingWeek').textContent = title;
+    layer.hidden = false;
+  }
+
   function applyToday(today) {
     var overlay = document.getElementById('thinkaPause');
     window.ThinkaClass.today = today || null;
+    applyTeaching(today);
     if (!today || !today.paused) {
       if (overlay) {
         overlay.hidden = true;
@@ -559,7 +650,7 @@
       } catch (e) {
         return;
       }
-      if (data && applyProgressReset(data.progressResetAt) && !resetReloading) {
+      if (data && (applyProgressReset(data.progressResetAt) | applyStudentReset(data.studentResetAt)) && !resetReloading) {
         // Teacher reset while this page was open: start fresh.
         resetReloading = true;
         location.reload();
@@ -626,6 +717,7 @@
       forgetSession(false);
     } else if (remote.data && remote.data.ok) {
       applyProgressReset(remote.data.progressResetAt);
+      applyStudentReset(remote.data.studentResetAt);
       var merged = core.overlay(remote.data.progress || {}, readQueue());
       applyMap(merged);
       applyWeeks(remote.data.openWeeks, true);

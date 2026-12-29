@@ -455,12 +455,15 @@
     }
     select.innerHTML = html;
     var bandWrap = select.parentNode;
-    if (root.ThinkaClass && ThinkaClass.session) {
-      select.disabled = true;
-      if (bandWrap) {
-        bandWrap.hidden = true;
-      }
+    // Grade lock: a signed-in child only ever sees their own grade's track.
+    // The switcher stays for unsigned local testing and Teacher walkthrough.
+    var locked = !!(root.ThinkaClass && ThinkaClass.session) && !state.walkthrough;
+    select.disabled = locked;
+    if (bandWrap) {
+      bandWrap.hidden = locked;
+      bandWrap.classList.toggle('is-walkthrough', !!state.walkthrough);
     }
+    document.body.setAttribute('data-grade-lock', locked ? 'on' : 'off');
     if (select._xpBandBound) {
       return;
     }
@@ -478,6 +481,13 @@
       file = String((root.location && root.location.pathname) || '').split('/').pop() ||
           'lesson-play.html';
       query = 'week=' + encodeURIComponent(state.week) + '&band=' + encodeURIComponent(next);
+      if (state.walkthrough || /[?&]grade=/.test(String((root.location && root.location.search) || ''))) {
+        // Keep a grade in the link so the class sign-in stays off for testing.
+        query += '&grade=' + ({foundation: 2, intermediate: 5, senior: 8}[next] || 2);
+      }
+      if (state.walkthrough) {
+        query += '&walkthrough=1';
+      }
       if (state.fast) {
         query += '&fast=1';
       }
@@ -488,18 +498,450 @@
     });
   }
 
-  function renderDots() {
-    var wrap = $('xpDots');
-    if (!wrap || !state) {
+  // -------------------------------------------------------------------
+  // Glanceable step progress. Every lesson screen shows "Step 2 of 6 ·
+  // Meet the parts" with numbered pills (done ✓, now, still to come), so a
+  // Teacher walking past can see how far a child is. Done steps can be
+  // tapped (or ‹ Back / Forward ›) to look back at a Teach beat or an
+  // answer without losing anything. Hosts: any [data-xp-steps] element (the
+  // lesson bar's #xpDots, the Week 1 HUDs). Module HUDs without a host get a
+  // small "2/6" chip next to Lesson guide that opens the same stepper.
+
+  var STEP_LABELS = {
+    care: 'Care cards', parts: 'Meet the parts', check: 'Quick check',
+    open: 'Open the laptop', keypress: 'Follow a key', pull: 'Fix loose parts', ticket0: 'First job',
+    tickets: 'Fix-it jobs', machine: 'Build a machine', overtime: 'Bonus jobs'
+  };
+
+  function cap(text) {
+    return String(text || '').replace(/^\w/, function(ch) {
+      return ch.toUpperCase();
+    });
+  }
+
+  function stepLabel(scene, i) {
+    var id = String((scene && scene.id) || '');
+    var m;
+    if (scene && scene.label) {
+      return scene.label;
+    }
+    if (STEP_LABELS[id]) {
+      return STEP_LABELS[id];
+    }
+    m = /^([a-z]+?)[-_]?(\d+)$/i.exec(id);
+    if (m) {
+      return cap(m[1]) + ' ' + m[2];
+    }
+    return id ? cap(id.replace(/[-_]+/g, ' ')) : 'Step ' + ((i || 0) + 1);
+  }
+
+  function stepStatus() {
+    if (!state) {
+      return '';
+    }
+    return 'Step ' + (state.index + 1) + ' of ' + state.scenes.length + ' · ' +
+        stepLabel(state.scenes[state.index], state.index);
+  }
+
+  function canGoTo(i) {
+    if (!state || i < 0 || i >= state.scenes.length || i === state.index) {
+      return false;
+    }
+    return state.walkthrough || i <= state.reached;
+  }
+
+  function stepperHtml(compact) {
+    var html = '';
+    var i;
+    var cls;
+    var label;
+    var mark;
+    var n = state.scenes.length;
+    html += '<button type="button" class="xp-step-nav" data-step-go="back" aria-label="Back a step"' +
+        (canGoTo(state.index - 1) ? '' : ' disabled') + '>‹</button>';
+    html += '<ol class="xp-step-list" aria-label="Lesson steps">';
+    for (i = 0; i < n; i++) {
+      label = stepLabel(state.scenes[i], i);
+      if (i === state.index) {
+        cls = 'is-now';
+      } else if (i < state.reached || (state.done && i <= state.reached)) {
+        cls = 'is-done';
+      } else if (i === state.reached) {
+        cls = 'is-frontier';
+      } else {
+        cls = 'is-todo';
+      }
+      mark = cls === 'is-done' ? '✓' : String(i + 1);
+      html += '<li><button type="button" class="xp-dot xp-step ' + cls + '" data-step-index="' + i + '"' +
+          (cls === 'is-now' ? ' aria-current="step"' : '') +
+          (canGoTo(i) ? '' : ' disabled') +
+          ' aria-label="Step ' + (i + 1) + ': ' + esc(label) + '" title="' + esc(label) + '"><i>' + mark + '</i>' +
+          (cls === 'is-now' && !compact ? '<span class="xp-step-name">' + esc(label) + '</span>' : '') +
+          '</button></li>';
+    }
+    html += '</ol>';
+    html += '<button type="button" class="xp-step-nav" data-step-go="fwd" aria-label="Forward a step"' +
+        (canGoTo(state.index + 1) ? '' : ' disabled') + '>›</button>';
+    if (state.walkthrough && state.explainerScenes && state.exerciseScenes && state.exerciseScenes.length) {
+      // Teacher walkthrough: jump between the Learn part and the Practise part.
+      html += state.part === 'exercise' ?
+          '<button type="button" class="xp-step-part" data-step-go="explainer">← Learn</button>' :
+          '<button type="button" class="xp-step-part" data-step-go="exercise">Practise →</button>';
+    }
+    html += '<span class="xp-step-status" data-xp-step-status>' + esc(stepStatus()) + '</span>';
+    return html;
+  }
+
+  function paintSteppers() {
+    var hosts;
+    var i;
+    if (!state || !root.document) {
       return;
     }
-    wrap.innerHTML = '';
-    var i;
-    for (i = 0; i < state.scenes.length; i++) {
-      var dot = document.createElement('span');
-      dot.className = 'xp-dot' + (i === state.index ? ' is-now' : (i < state.index ? ' is-done' : ''));
-      wrap.appendChild(dot);
+    hosts = document.querySelectorAll('[data-xp-steps]');
+    for (i = 0; i < hosts.length; i++) {
+      hosts[i].innerHTML = stepperHtml(hosts[i].hasAttribute('data-compact'));
+      hosts[i].classList.add('xp-stepper');
+      hosts[i].setAttribute('data-step', String(state.index + 1));
+      hosts[i].setAttribute('data-total', String(state.scenes.length));
+      hosts[i].setAttribute('data-reached', String(state.reached + 1));
+      hosts[i].setAttribute('data-reviewing', state.reviewing ? '1' : '0');
     }
+    document.body.setAttribute('data-step', String(state.index + 1));
+    document.body.setAttribute('data-step-total', String(state.scenes.length));
+    document.body.setAttribute('data-step-label', stepLabel(state.scenes[state.index], state.index));
+    document.body.classList.toggle('xp-reviewing', !!state.reviewing);
+    placeStepChip();
+    paintReviewBar();
+  }
+
+  function renderDots() {
+    paintSteppers();
+  }
+
+  /** Module HUDs with no stepper host get a small "2/6" chip next to Lesson guide. */
+  function placeStepChip() {
+    var chip = $('xpStepChip');
+    var hosts;
+    var shown = false;
+    var guide = $('xpGuide');
+    var i;
+    hosts = document.querySelectorAll('[data-xp-steps]');
+    for (i = 0; i < hosts.length; i++) {
+      if (visible(hosts[i])) {
+        shown = true;
+      }
+    }
+    if (!chip) {
+      chip = document.createElement('button');
+      chip.type = 'button';
+      chip.id = 'xpStepChip';
+      chip.className = 'xp-step-chip';
+      chip.addEventListener('click', toggleStepPop);
+    }
+    var want = !!(state && !shown && !(teach.open && teach.mode === 'intro') && state.scenes.length > 1);
+    chip.hidden = !want;
+    if (!want) {
+      closeStepPop();
+      return;
+    }
+    chip.textContent = (state.index + 1) + '/' + state.scenes.length;
+    chip.setAttribute('aria-label', stepStatus() + '. Tap to see every step.');
+    chip.title = stepStatus();
+    if (guide && guide.parentNode && !guide.hidden) {
+      if (chip.nextSibling !== guide) {
+        guide.parentNode.insertBefore(chip, guide);
+      }
+      chip.classList.toggle('is-float', guide.classList.contains('is-float'));
+    } else if (chip.parentNode !== document.body) {
+      chip.classList.add('is-float');
+      document.body.appendChild(chip);
+    }
+    var pop = $('xpStepPop');
+    if (pop && !pop.hidden) {
+      pop.querySelector('.xp-stepper').innerHTML = stepperHtml(false);
+    }
+  }
+
+  function toggleStepPop() {
+    var pop = $('xpStepPop');
+    if (pop && !pop.hidden) {
+      closeStepPop();
+      return;
+    }
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'xpStepPop';
+      pop.className = 'xp-step-pop';
+      pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-label', 'Lesson steps');
+      pop.innerHTML = '<div class="xp-stepper"></div>';
+      document.body.appendChild(pop);
+    }
+    pop.querySelector('.xp-stepper').innerHTML = stepperHtml(false);
+    pop.hidden = false;
+  }
+
+  function closeStepPop() {
+    var pop = $('xpStepPop');
+    if (pop) {
+      pop.hidden = true;
+    }
+  }
+
+  /** Looking back at a done step: a ribbon says answers are safe and leads back. */
+  function paintReviewBar() {
+    var bar = $('xpReviewBar');
+    var want = !!(state && state.reviewing && !state.walkthrough);
+    if (!bar) {
+      if (!want) {
+        return;
+      }
+      bar = document.createElement('div');
+      bar.id = 'xpReviewBar';
+      bar.className = 'xp-review-bar';
+      bar.setAttribute('role', 'status');
+      document.body.appendChild(bar);
+      bar.addEventListener('click', function(ev) {
+        if (match(ev.target, '#xpReviewBack')) {
+          goToStep(state.reached);
+        }
+      });
+    }
+    bar.hidden = !want;
+    if (!want) {
+      return;
+    }
+    bar.innerHTML = '<span class="xp-review-eye" aria-hidden="true">👀</span>' +
+        '<span class="xp-review-text"><b>Looking back at Step ' + (state.index + 1) + '</b>' +
+        '<small>Your answers are saved.</small></span>' +
+        '<button type="button" class="xp-review-go" id="xpReviewBack">Back to Step ' + (state.reached + 1) + ' →</button>';
+  }
+
+  /** Jump to a step: done steps (review), or any step in Teacher walkthrough. */
+  function goToStep(i) {
+    if (!state || i === state.index || i < 0 || i >= state.scenes.length) {
+      return false;
+    }
+    if (!state.walkthrough && i > state.reached) {
+      return false;
+    }
+    closeStepPop();
+    state.index = i;
+    if (state.walkthrough && i > state.reached) {
+      state.reached = i;
+    }
+    state.reviewing = !state.walkthrough && i < state.reached;
+    if (root.ThinkaSfx) {
+      ThinkaSfx.play('tap');
+    }
+    runScene();
+    return true;
+  }
+
+  /** The next step: a reviewed step moves forward; the frontier moves on. */
+  function goNext() {
+    if (!state || state.index >= state.scenes.length - 1) {
+      return false;
+    }
+    state.index++;
+    if (state.index > state.reached) {
+      state.reached = state.index;
+    }
+    state.reviewing = !state.walkthrough && state.index < state.reached;
+    runScene();
+    return true;
+  }
+
+  if (root.document && root.document.addEventListener) {
+    root.document.addEventListener('click', function(ev) {
+      var pill = match(ev.target, '[data-step-index]');
+      var nav = !pill && match(ev.target, '[data-step-go]');
+      if (!state || (!pill && !nav)) {
+        if (state && !match(ev.target, '#xpStepPop') && !match(ev.target, '#xpStepChip')) {
+          closeStepPop();
+        }
+        return;
+      }
+      if ((pill || nav).disabled) {
+        return;
+      }
+      if (pill) {
+        goToStep(Number(pill.getAttribute('data-step-index')));
+      } else if (nav.getAttribute('data-step-go') === 'exercise') {
+        closeStepPop();
+        startExercise();
+      } else if (nav.getAttribute('data-step-go') === 'explainer') {
+        closeStepPop();
+        restartExplainer();
+      } else {
+        goToStep(state.index + (nav.getAttribute('data-step-go') === 'back' ? -1 : 1));
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------
+  // Save and resume. The current step and the answers so far live in
+  // thinkaResume_t1wN (synced to the class hub like any lesson key), so a
+  // refresh or a trip Home offers "Continue where you left off" at the exact
+  // step. Teacher walkthrough never saves.
+
+  function resumeKey(week) {
+    return 'thinkaResume_t1w' + (Number(week) || 1);
+  }
+
+  function readResume(week) {
+    try {
+      var raw = window.localStorage.getItem(resumeKey(week));
+      var data = raw ? JSON.parse(raw) : null;
+      return data && typeof data === 'object' ? data : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function saveResume() {
+    var scene;
+    if (!state || state.walkthrough || state.allDone) {
+      return;
+    }
+    scene = state.scenes[state.reached] || {};
+    try {
+      window.localStorage.setItem(resumeKey(state.week), JSON.stringify({
+        v: 1,
+        week: state.week,
+        part: state.part || 'explainer',
+        index: state.reached,
+        scene: scene.id || '',
+        label: stepLabel(scene, state.reached),
+        total: state.scenes.length,
+        band: state.band,
+        grade: state.grade || 0,
+        answers: state.answers || {},
+        at: nowSec()
+      }));
+    } catch (err) {
+      // Private mode: the lesson still plays, it just cannot resume.
+    }
+  }
+
+  function clearResume() {
+    if (!state || state.walkthrough) {
+      return;
+    }
+    try {
+      window.localStorage.removeItem(resumeKey(state.week));
+    } catch (err) {
+      // Ignore.
+    }
+  }
+
+  /** Short summary of saved answers for the Teacher Dashboard. */
+  function answerSummary() {
+    var out = [];
+    var id;
+    var a;
+    if (!state || !state.answers) {
+      return '';
+    }
+    for (id in state.answers) {
+      if (!Object.prototype.hasOwnProperty.call(state.answers, id)) {
+        continue;
+      }
+      a = state.answers[id];
+      if (a && a.summary) {
+        out.push(String(a.summary));
+      }
+    }
+    return out.join(' · ').slice(0, 240);
+  }
+
+  function resumeWords(rec) {
+    return 'Week ' + rec.week + ' · Step ' + (Number(rec.index) + 1) + ': ' + (rec.label || 'Keep going');
+  }
+
+  /**
+   * Called when a part starts. If this part was left part-way, either jump
+   * straight there (?resume=1, from Home's Continue button) or show the big
+   * Continue card. Returns true when it took over the start.
+   */
+  function maybeResume(part) {
+    var rec = readResume(state.week);
+    var i;
+    if (!rec || state.walkthrough || (rec.part || 'explainer') !== part ||
+        (rec.band && state.band && rec.band !== state.band)) {
+      // A different grade track has different steps: start it fresh.
+      return false;
+    }
+    i = Number(rec.index) || 0;
+    if (!(i > 0) || i >= state.scenes.length || (state.scenes[i] && state.scenes[i].id !== rec.scene)) {
+      if (rec.answers && i < state.scenes.length) {
+        state.answers = rec.answers;
+      }
+      return false;
+    }
+    state.answers = rec.answers || {};
+    if (query('resume') === '1') {
+      state.index = i;
+      state.reached = i;
+      state.reviewing = false;
+      runScene();
+      return true;
+    }
+    if (state.fast && query('resumecard') !== '1') {
+      state.answers = {};
+      return false;
+    }
+    showResumeCard(rec);
+    return true;
+  }
+
+  function showResumeCard(rec) {
+    var layer = $('xpResume');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'xpResume';
+      layer.className = 'xp-resume';
+      layer.setAttribute('role', 'dialog');
+      layer.setAttribute('aria-modal', 'true');
+      layer.setAttribute('aria-labelledby', 'xpResumeTitle');
+      document.body.appendChild(layer);
+    }
+    $('xpRoot').setAttribute('data-scene', 'resume');
+    layer.innerHTML = '<div class="xp-resume-card">' +
+        '<div class="xp-resume-bot" id="xpResumeBot" aria-hidden="true"></div>' +
+        '<h2 class="xp-resume-title" id="xpResumeTitle">Welcome back!</h2>' +
+        '<button type="button" class="xp-resume-go" id="xpResumeGo">' +
+          '<span>Continue where you left off</span><small>' + esc(resumeWords(rec)) + '</small></button>' +
+        '<button type="button" class="xp-resume-fresh" id="xpResumeFresh">Start from Step 1</button>' +
+      '</div>';
+    layer.hidden = false;
+    document.body.classList.add('xp-resume-open');
+    if (root.ThinkaBot) {
+      ThinkaBot.mount($('xpResumeBot'), {id: 'xpResumeBotSvg', pose: 'wave'});
+    }
+    function close() {
+      layer.hidden = true;
+      layer.innerHTML = '';
+      document.body.classList.remove('xp-resume-open');
+    }
+    $('xpResumeGo').onclick = function() {
+      close();
+      state.index = Number(rec.index) || 0;
+      state.reached = state.index;
+      state.reviewing = false;
+      runScene();
+    };
+    // Starting again never wipes anything: the furthest step stays reachable.
+    $('xpResumeFresh').onclick = function() {
+      close();
+      state.index = 0;
+      state.reached = Number(rec.index) || 0;
+      state.reviewing = state.reached > 0;
+      runScene();
+    };
+    $('xpResumeGo').focus();
+    renderDots();
   }
 
   function metrics() {
@@ -536,7 +978,7 @@
   function persistExplainer(done) {
     var api = metrics();
     var stars = done ? explainerStars() : 0;
-    if (!api || !state) {
+    if (!api || !state || state.walkthrough) {
       return;
     }
     if (state.part === 'exercise') {
@@ -560,15 +1002,19 @@
   function persistLive(status) {
     var api = metrics();
     var scene;
-    if (!api || !state) {
+    if (!api || !state || state.walkthrough) {
       return;
     }
-    scene = state.scenes[state.index] || {};
+    // The Teacher sees the furthest step reached, not a step being reviewed.
+    scene = state.scenes[state.reached] || state.scenes[state.index] || {};
     api.saveLive({
       week: state.week,
       part: state.part || 'explainer',
       scene: scene.id || '',
-      sceneIndex: state.index + 1,
+      label: stepLabel(scene, state.reached),
+      answers: answerSummary(),
+      reviewing: !!state.reviewing,
+      sceneIndex: state.reached + 1,
       sceneTotal: state.scenes.length,
       stuckCount: state.stuckCount,
       needsHelp: !!state.needsHelp || state.stuckCount >= 3,
@@ -689,7 +1135,7 @@
 
   function iconHtml(icon) {
     var text = String(icon || '');
-    if (/^\s*<svg/i.test(text)) {
+    if (/^\s*<(svg|img)/i.test(text)) {
       return text;
     }
     return '<span class="xp-teach-emoji">' + esc(text) + '</span>';
@@ -733,7 +1179,7 @@
     var last = teach.card >= total - 1;
     var points = card.points || [];
     var go = !last ? 'Next →' : (teach.mode === 'guide' ? 'Got it' : (beat.go || 'Try it!') + ' →');
-    var html = '<div class="xp-teach-card' + (card.art ? ' has-art' : '') + '">' +
+    var html = '<div class="xp-teach-card' + (card.art ? ' has-art' : '') + (teach.fresh ? ' is-entering' : '') + '">' +
       '<div class="xp-teach-top">' +
         (teach.mode === 'intro' ? '<a class="xp-teach-back" href="lessons.html">← Lessons</a>' : '') +
         '<span class="xp-teach-kicker">' + esc(beat.kicker || 'Let’s learn') + '</span>' +
@@ -762,6 +1208,7 @@
       '</div>' +
     '</div>';
     layer.innerHTML = html;
+    teach.fresh = false;
     layer.setAttribute('data-mode', teach.mode);
     layer.setAttribute('data-card', String(teach.card + 1));
     if (root.ThinkaBot) {
@@ -798,6 +1245,7 @@
     teach.mode = mode === 'guide' ? 'guide' : 'intro';
     teach.beat = beat;
     teach.card = 0;
+    teach.fresh = true;
     teach.onGo = onGo || null;
     teach.returnFocus = mode === 'guide' ? document.activeElement : null;
     teachLayer().hidden = false;
@@ -941,6 +1389,7 @@
     var scope = $('xpRoot');
     state.api = makeCtx(scope);
     scene.setup(state.api);
+    paintSteppers();
     if (state.part === 'exercise') {
       var pose = document.getElementById('xpRobot');
       if (pose && (!pose.getAttribute('data-pose') || pose.getAttribute('data-pose') === 'idle')) {
@@ -979,8 +1428,14 @@
       teach.onGo = null;
       closeTeach();
     }
+    saveResume();
     var beat = sceneBeat(scene, state.index, state.part);
     var key = (state.part || 'explainer') + ':' + state.index + ':' + scene.id;
+    // Looking back at a done step goes straight to it (Lesson guide still
+    // shows the teaching cards); the frontier step teaches once.
+    if (state.reviewing) {
+      state.taught[key] = true;
+    }
     if (beat && !state.taught[key] && !skipTeachIntro()) {
       state.taught[key] = true;
       openTeach(beat, 'intro', function() {
@@ -994,10 +1449,29 @@
   }
 
   function makeCtx(scope) {
+    var sceneNow = state.scenes[state.index] || {};
     return {
       root: scope,
       band: state.band,
       fast: state.fast,
+      // Back/forward review: true while looking back at a done step.
+      reviewing: !!state.reviewing,
+      walkthrough: !!state.walkthrough,
+      stepLabel: stepLabel(sceneNow, state.index),
+      /** This step's saved answers (restored on resume and review). */
+      saved: (state.answers && state.answers[sceneNow.id]) || null,
+      /** Save this step's answers: {summary: 'short words', ...anything}. */
+      saveAnswer: function(data) {
+        if (!state || !sceneNow.id) {
+          return;
+        }
+        state.answers = state.answers || {};
+        state.answers[sceneNow.id] = data;
+        saveResume();
+        if (!state.reviewing) {
+          persistLive('working');
+        }
+      },
       robot: function() {
         return robotSvg('xpRobot');
       },
@@ -1055,6 +1529,9 @@
             return;
           }
           if (state.index >= state.scenes.length - 1) {
+            if (state.reviewing || state.walkthrough && state.index < state.reached) {
+              return;
+            }
             if (state.part === 'exercise') {
               finishExercise();
             } else if (state.api && state.api.finish) {
@@ -1062,8 +1539,7 @@
             }
             return;
           }
-          state.index++;
-          runScene();
+          goNext();
         }, wait);
       },
       hint: function(text) {
@@ -1071,7 +1547,7 @@
         if (root.ThinkaSfx) {
           ThinkaSfx.play('bonk');
         }
-        if (!state) {
+        if (!state || state.reviewing || state.walkthrough) {
           return;
         }
         state.attempts++;
@@ -1086,7 +1562,7 @@
         persistLive('working');
       },
       recordAttempt: function(ok, meta) {
-        if (!state) {
+        if (!state || state.reviewing || state.walkthrough) {
           return;
         }
         state.attempts++;
@@ -1121,7 +1597,9 @@
         var wipe;
         var dots;
         try {
-          window.localStorage.setItem(state.progressKey, '1');
+          if (!state.walkthrough) {
+            window.localStorage.setItem(state.progressKey, '1');
+          }
         } catch (err) {
           // Private mode can throw. The hand-off still plays.
         }
@@ -1189,6 +1667,12 @@
       taught: {},
       exerciseHref: '',
       index: 0,
+      reached: 0,
+      reviewing: false,
+      done: false,
+      answers: {},
+      part: 'explainer',
+      walkthrough: !!opts.walkthrough || query('walkthrough') === '1',
       api: null,
       attempts: 0,
       wrongAttempts: 0,
@@ -1253,11 +1737,7 @@
       runScene();
     });
     $('xpNext').addEventListener('click', function() {
-      if (state.index >= state.scenes.length - 1) {
-        return;
-      }
-      state.index++;
-      runScene();
+      goNext();
     });
     var help = $('xpHelp');
     if (help && !help._xpBound) {
@@ -1290,7 +1770,7 @@
       paintMute();
     }
     renderDots();
-    if (lessonPartDone('exercise') &&
+    if (!state.walkthrough && lessonPartDone('exercise') &&
         String((root.location && root.location.search) || '').indexOf('overtime=1') === -1) {
       state.finished = true;
       placeGuide();
@@ -1307,8 +1787,15 @@
       }
       return;
     }
-    if (lessonPartDone('explainer') && state.exerciseScenes && state.exerciseScenes.length) {
+    if (!state.walkthrough && lessonPartDone('explainer') && state.exerciseScenes && state.exerciseScenes.length) {
       startExercise();
+      return;
+    }
+    if (query('part') === 'exercise' && state.exerciseScenes && state.exerciseScenes.length) {
+      // load.js starts the exercise straight after this.
+      return;
+    }
+    if (maybeResume('explainer')) {
       return;
     }
     runScene();
@@ -1326,6 +1813,24 @@
     }
   }
 
+  /** Teacher walkthrough: back to the Learn part from Practise. */
+  function restartExplainer() {
+    if (!state || !state.explainerScenes) {
+      return;
+    }
+    state.scenes = state.explainerScenes;
+    state.part = 'explainer';
+    state.index = 0;
+    state.reached = 0;
+    state.reviewing = false;
+    state.done = false;
+    state.finished = false;
+    state.allDone = false;
+    state.progressKey = root.ThinkaLessons ? ThinkaLessons.progressKey(state.week, 'explainer') :
+        ('thinkaLesson_t1w' + state.week + '_explainer');
+    runScene();
+  }
+
   function startExercise() {
     var key;
     if (!state || !state.exerciseScenes) {
@@ -1333,6 +1838,10 @@
     }
     state.scenes = state.exerciseScenes;
     state.index = 0;
+    state.reached = 0;
+    state.reviewing = false;
+    state.done = false;
+    state.answers = {};
     state.finished = false;
     state.part = 'exercise';
     state.attempts = 0;
@@ -1346,6 +1855,9 @@
     state.progressKey = key;
     persistLive('working');
     renderDots();
+    if (maybeResume('exercise')) {
+      return;
+    }
     runScene();
   }
 
@@ -1373,6 +1885,9 @@
   function finishExercise(result) {
     var payload = result || {};
     try {
+      if (state && state.walkthrough) {
+        throw new Error('walkthrough');
+      }
       window.localStorage.setItem(
           root.ThinkaLessons ? ThinkaLessons.progressKey(state.week, 'exercise') :
               ('thinkaLesson_t1w' + state.week + '_exercise'),
@@ -1382,7 +1897,11 @@
     }
     persistLive('done');
     if (state) {
+      clearResume();
       state.allDone = true;
+      state.done = true;
+      state.reviewing = false;
+      paintSteppers();
       placeGuide();
     }
     if (root.ThinkaMetrics) {
@@ -1452,6 +1971,32 @@
     },
     startExercise: startExercise,
     finishExercise: finishExercise,
+    // Step progress, review and resume (see the notes above stepperHtml).
+    goToStep: goToStep,
+    next: goNext,
+    stepLabel: stepLabel,
+    resumeKey: resumeKey,
+    readResume: readResume,
+    resumeWords: resumeWords,
+    paintSteppers: paintSteppers,
+    stepState: function() {
+      if (!state) {
+        return null;
+      }
+      return {
+        index: state.index + 1,
+        reached: state.reached + 1,
+        total: state.scenes.length,
+        part: state.part || 'explainer',
+        reviewing: !!state.reviewing,
+        walkthrough: !!state.walkthrough,
+        scene: (state.scenes[state.index] || {}).id || '',
+        label: stepLabel(state.scenes[state.index], state.index),
+        status: stepStatus(),
+        labels: state.scenes.map(function(sc, i) { return stepLabel(sc, i); }),
+        answers: JSON.parse(JSON.stringify(state.answers || {}))
+      };
+    },
     catchUpNext: catchUpNext,
     SYMBOL: SYMBOL,
     stepMs: stepMs,

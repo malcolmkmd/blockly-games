@@ -4,8 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /* Week 1 — Knowing Your Computer (lessons/basics.js). A full-screen,
-   no-scroll 1366x768 app like the Fix-it Bench: HUD, one mission line,
-   then the stage. Mistakes are jacaranda, success is fynbos. Never red. */
+   no-scroll 1366x768 app: a slim HUD with the lesson stepper, then ONE
+   focused beat per screen. The big question sits right above the pictures
+   (a child's eyes go question → pictures), one big button below. Pictures
+   are the Bright Toybox WebP set (lessons/art/w1), crisp in rounded frames.
+   Mistakes are jacaranda, success is fynbos. Never red. */
 
 body.is-basics .xp-bar,
 body.is-basics .xp-caption,
@@ -39,14 +42,15 @@ body.is-basics .xp-root {
   font-family: var(--f-text);
 }
 
-.kc-app button {
+/* Zero specificity, so every button class below keeps its own font. */
+:where(.kc-app) button {
   margin: 0;
   font: inherit;
 }
 
 /* ---- HUD ---------------------------------------------------------- */
 .kc-hud {
-  height: 52px;
+  height: 56px;
   flex: none;
   display: flex;
   align-items: center;
@@ -60,13 +64,14 @@ body.is-basics .xp-root {
 .kc-help {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 14px;
-  border: 2px solid var(--edge);
+  border: 2.5px solid var(--edge);
   border-radius: 999px;
   background: var(--paper-0);
-  color: var(--ink-2);
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 16px;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -80,116 +85,97 @@ body.is-basics .xp-root {
 .kc-title {
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 19px;
+  font-size: 18px;
   white-space: nowrap;
 }
 
+/* The lesson stepper (ThinkaPlayer fills [data-xp-steps]). */
 .kc-steps {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
 }
 
-.kc-step {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 12px 3px 4px;
-  border: 2px solid var(--ink-3);
-  border-radius: 999px;
-  color: var(--ink-2);
-  font-weight: 700;
-  font-size: 14px;
-  white-space: nowrap;
-  background: var(--paper-1);
+.kc-steps .xp-step:disabled,
+.kc-steps .xp-step.is-now {
+  opacity: 1;
 }
 
-.kc-step i {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid var(--ink-3);
-  font-style: normal;
-  font-size: 14px;
+/* "Step 2 of 7 · Meet the parts", readable from across the room. */
+.kc-steps .xp-step-status {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  margin-left: 8px;
+  font-family: var(--f-display);
   font-weight: 800;
-}
-
-.kc-step.is-now {
-  border-color: var(--ink);
-  background: var(--sun-tint);
+  font-size: 16px;
   color: var(--ink);
-  box-shadow: 0 0 0 3px var(--sun);
 }
 
-.kc-step.is-now i {
-  border-color: var(--ink);
-  background: var(--sun);
+/* ---- Stage: question row, then the pictures, then one big button --- */
+.kc-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 28px 16px;
 }
 
-.kc-step.is-done {
-  border-color: var(--fyn);
-  background: var(--fyn-tint);
-  color: #11663D;
-}
-
-.kc-step.is-done i {
-  border-color: var(--fyn);
-  background: var(--fyn);
-  color: var(--paper-1);
-}
-
-.kc-step--game {
-  border-style: dashed;
-}
-
-/* ---- Mission line ------------------------------------------------- */
-.kc-mission {
+.kc-ask-row {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 8px 18px 0;
-  padding: 6px 14px;
-  min-height: 58px;
-  background: var(--sun-tint);
-  border: 2.5px solid var(--edge);
-  border-radius: 16px;
-  box-shadow: 0 4px 0 var(--edge-lip);
+  gap: 16px;
+  min-height: 84px;
 }
 
-.kc-mission-icon svg {
-  width: 38px;
-  height: 38px;
-  display: block;
+.kc-ask-bot {
+  flex: none;
+  width: 78px;
+  height: 84px;
 }
 
-.kc-mission-text {
+.kc-ask-bot svg,
+.kc-ask-bot .tb {
+  width: 100%;
+  height: 100%;
+}
+
+.kc-ask {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
-#kcPrompt {
+#kcPrompt,
+.kc-prompt {
+  margin: 0;
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 23px;
-  line-height: 1.15;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--ink);
 }
 
 .kc-sub {
+  margin: 0;
   min-height: 0;
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.2;
 }
 
 .kc-sub:empty {
   display: none;
+}
+
+.kc-sub.is-new {
+  animation: kc-pop var(--t-move, 220ms) var(--ease-snap, ease-out);
 }
 
 .kc-sub--ok { color: #11663D; }
@@ -197,12 +183,13 @@ body.is-basics .xp-root {
 
 .kc-count {
   flex: none;
-  padding: 4px 12px;
-  border: 2px solid var(--edge);
+  padding: 6px 16px;
+  border: 2.5px solid var(--edge);
   border-radius: 999px;
-  background: var(--paper-1);
+  background: var(--sun-tint);
+  font-family: var(--f-display);
   font-weight: 800;
-  font-size: 15px;
+  font-size: 20px;
   white-space: nowrap;
 }
 
@@ -211,19 +198,24 @@ body.is-basics .xp-root {
   display: none;
 }
 
-/* ---- Stage and panels --------------------------------------------- */
-.kc-stage {
+.kc-body {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 400px minmax(0, 1fr);
-  gap: 16px;
-  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
 }
 
-.kc-app[data-basics="2"] .kc-stage,
-.kc-app[data-basics="3"] .kc-stage {
-  grid-template-columns: minmax(0, 1fr);
+.kc-body > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.kc-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
 }
 
 .kc-panel {
@@ -232,20 +224,12 @@ body.is-basics .xp-root {
   padding: 14px 16px;
   background: var(--paper-1);
   border: 2.5px solid var(--edge);
-  border-radius: 18px;
+  border-radius: 20px;
   box-shadow: 0 4px 0 var(--edge-lip);
 }
 
 .kc-panel[hidden] {
   display: none !important;
-}
-
-.kc-h2 {
-  margin: 0 0 10px;
-  font-family: var(--f-display);
-  font-weight: 800;
-  font-size: 24px;
-  line-height: 1.15;
 }
 
 .kc-bot {
@@ -254,14 +238,10 @@ body.is-basics .xp-root {
   flex: none;
 }
 
-.kc-bot .tb {
+.kc-bot .tb,
+.kc-bot svg {
   width: 100%;
   height: 100%;
-}
-
-.kc-bot--small {
-  width: 84px;
-  height: 84px;
 }
 
 .kc-bot--big {
@@ -269,52 +249,94 @@ body.is-basics .xp-root {
   height: 170px;
 }
 
-.kc-bubble {
-  position: relative;
-  margin: 0;
-  padding: 10px 14px;
-  background: var(--sky-tint);
-  border: 2px solid var(--edge);
+/* Pictures: crisp, never faded, object-fit: contain in rounded frames. */
+.kc-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.kc-care-frame,
+.kc-pill-frame,
+.kc-flow-frame,
+.kc-option-frame,
+.kc-answer-frame,
+.kc-info-art {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  background: #fff;
+  border: 2.5px solid var(--edge);
   border-radius: 16px;
-  font-weight: 700;
-  font-size: 18px;
-  line-height: 1.25;
 }
 
-.kc-bubble.is-new {
-  animation: kc-pop var(--t-move) var(--ease-snap);
-}
-
+/* The primary button: big, bold, unmistakable. */
 .kc-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
-  padding: 0 22px;
+  min-height: 60px;
+  padding: 0 26px;
   border: 3px solid var(--edge);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--ember);
   color: var(--paper-1);
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 20px;
-  box-shadow: 0 4px 0 var(--edge-lip);
+  font-size: 22px;
+  box-shadow: 0 5px 0 var(--edge-lip);
   cursor: pointer;
   white-space: nowrap;
 }
 
+.kc-cta--big {
+  min-height: 76px;
+  min-width: 360px;
+  padding: 0 40px;
+  border-radius: 24px;
+  font-size: 30px;
+  box-shadow: 0 6px 0 var(--edge-lip);
+}
+
+.kc-cta:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--edge-lip);
+}
+
 .kc-cta:disabled {
+  opacity: 1;
   background: var(--paper-2);
-  color: var(--ink-3);
-  border-color: var(--ink-3);
+  color: var(--ink-2);
+  border-color: var(--ink-2);
+  border-style: dashed;
   box-shadow: none;
   cursor: default;
 }
 
+/* Step 1 (care) and the quick check: the question, the pictures and the
+   button sit together in the middle, so nothing floats far away. */
+.kc-app[data-basics="1"] .kc-stage {
+  justify-content: center;
+  gap: 18px;
+}
+
+.kc-app[data-basics="1"] .kc-body {
+  flex: none;
+}
+
+.kc-app[data-basics="1"] .kc-foot {
+  justify-content: center;
+}
+
 .kc-progress {
+  font-family: var(--f-display);
   font-weight: 800;
-  font-size: 17px;
-  color: var(--ink-2);
+  font-size: 22px;
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -322,64 +344,12 @@ body.is-basics .xp-root {
   animation: kc-glow 1.2s ease-in-out infinite;
 }
 
-/* ---- Step 1: welcome and care ------------------------------------- */
-.kc-welcome {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.kc-hello {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.kc-what {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 10px;
-  background: var(--paper-2);
-  border: 2px solid var(--edge);
-  border-radius: 16px;
-}
-
-.kc-what-art {
-  width: 100%;
-  max-width: 300px;
-  height: auto;
-  max-height: 200px;
-}
-
-.kc-what .kc-h2 {
-  margin: 8px 0 4px;
-  font-size: 28px;
-}
-
-.kc-lead {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-
-.kc-care-panel {
-  display: flex;
-  flex-direction: column;
-}
-
+/* ---- Step 1: care cards (four big pictures in one row) ------------ */
 .kc-care-grid {
-  flex: 1;
-  min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
 }
 
 .kc-care {
@@ -387,96 +357,79 @@ body.is-basics .xp-root {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 10px;
   min-height: 0;
-  padding: 8px 10px;
-  border: 2.5px solid var(--edge);
-  border-radius: 16px;
-  background: var(--paper-0);
+  padding: 14px 14px 12px;
+  border: 3px solid var(--edge);
+  border-radius: 24px;
+  background: var(--paper-1);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--edge-lip);
-  transition: transform var(--t-tap) var(--ease-out);
+  box-shadow: 0 6px 0 var(--edge-lip);
+  transition: transform var(--t-tap, 120ms) var(--ease-out, ease-out);
 }
 
 .kc-care:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
 }
 
-.kc-care-art {
+.kc-care-frame {
   width: 100%;
-  max-width: 150px;
-  height: auto;
-  flex: 1 1 auto;
-  min-height: 0;
+  aspect-ratio: 4 / 3;
+  max-height: 248px;
 }
 
 .kc-care b {
   font-family: var(--f-display);
-  font-size: 21px;
+  font-size: 26px;
   line-height: 1.1;
+  text-align: center;
 }
 
 .kc-care-say {
-  font-size: 15px;
-  color: var(--ink-2);
-  font-weight: 700;
-  visibility: hidden;
-}
-
-.kc-care-num {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid var(--edge);
-  background: var(--sun);
+  min-height: 1.3em;
+  font-size: 19px;
   font-weight: 800;
+  color: #11663D;
+  text-align: center;
+  visibility: hidden;
 }
 
 .kc-care-tick {
   position: absolute;
-  top: 8px;
-  right: 10px;
+  top: 6px;
+  right: 6px;
   display: none;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  border: 2px solid var(--edge);
+  border: 3px solid var(--edge);
   background: var(--fyn);
   color: var(--paper-1);
   font-weight: 800;
+  font-size: 22px;
 }
 
 .kc-care.is-seen {
   background: var(--fyn-tint);
   border-color: var(--fyn);
-  box-shadow: 0 4px 0 #11663D;
+  box-shadow: 0 6px 0 #11663D;
 }
 
 .kc-care.is-seen .kc-care-say { visibility: visible; }
 .kc-care.is-seen .kc-care-tick { display: grid; }
 
-.kc-cta-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  margin-top: 12px;
+.kc-care.is-pop {
+  animation: kc-bounce .55s var(--ease-snap, ease-out);
 }
 
 /* ---- Step 2: parts ------------------------------------------------ */
 .kc-parts {
-  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 390px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
 }
 
 .kc-parts[data-view="flow"] {
@@ -544,37 +497,38 @@ body.is-basics .xp-root {
 }
 
 .kc-info {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 132px;
-  padding: 8px 10px;
+  gap: 12px;
+  min-height: 136px;
+  padding: 8px 12px;
   background: var(--sky-tint);
-  border: 2px solid var(--edge);
-  border-radius: 16px;
+  border: 2.5px solid var(--edge);
+  border-radius: 18px;
 }
 
 .kc-info.is-new {
-  animation: kc-pop var(--t-move) var(--ease-snap);
-}
-
-.kc-bot--info {
-  width: 82px;
-  height: 96px;
+  animation: kc-pop var(--t-move, 220ms) var(--ease-snap, ease-out);
 }
 
 .kc-info-art {
-  flex: none;
-}
-
-.kc-info-icon {
-  width: 72px;
-  height: 60px;
-  display: block;
+  width: 152px;
+  height: 114px;
 }
 
 .kc-info[data-part=""] .kc-info-art {
-  display: none;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+}
+
+.kc-info-hint {
+  font-size: 44px;
+  animation: kc-nudge 1.2s ease-in-out infinite;
 }
 
 .kc-info-text {
@@ -585,15 +539,15 @@ body.is-basics .xp-root {
 
 .kc-info-name {
   font-family: var(--f-display);
-  font-size: 21px;
+  font-size: 24px;
   line-height: 1.15;
 }
 
 .kc-info-job {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 800;
   line-height: 1.25;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .kc-pills {
@@ -608,34 +562,39 @@ body.is-basics .xp-root {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 1 1 0;
-  max-height: 62px;
+  max-height: 64px;
   min-height: 46px;
-  padding: 4px 12px;
+  padding: 4px 12px 4px 6px;
   border: 2.5px solid var(--edge);
-  border-radius: 14px;
-  background: var(--paper-0);
+  border-radius: 16px;
+  background: var(--paper-1);
   color: var(--ink);
   font-weight: 800;
-  font-size: 18px;
+  font-size: 19px;
   text-align: left;
   cursor: pointer;
   box-shadow: 0 3px 0 var(--edge-lip);
 }
 
-.kc-pill-art {
-  width: 42px;
-  height: 35px;
-  flex: none;
+.kc-pill-frame {
+  width: 66px;
+  height: 50px;
+  border-width: 2px;
+  border-radius: 10px;
+}
+
+.kc-pill-name {
+  min-width: 0;
 }
 
 .kc-pill-tick {
   display: none;
   margin-left: auto;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex: none;
   border-radius: 50%;
   background: var(--fyn);
@@ -661,18 +620,6 @@ body.is-basics .xp-root {
   outline-offset: 2px;
 }
 
-.kc-side-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.kc-side-foot .kc-cta {
-  font-size: 18px;
-  padding: 0 16px;
-}
-
 /* Input → brain → output (Grades 4–9). */
 .kc-flow {
   display: flex;
@@ -680,32 +627,13 @@ body.is-basics .xp-root {
   gap: 12px;
 }
 
-.kc-flow .kc-h2 {
-  margin: 0;
-}
-
 .kc-flow-row {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr) 60px minmax(0, 1fr);
   align-items: stretch;
   gap: 6px;
-}
-
-.kc-flow-mem {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-}
-
-.kc-flow-mem .kc-flow-card {
-  width: min(380px, 40%);
-  flex-direction: row;
-  text-align: left;
-  min-height: 110px;
-}
-
-.kc-flow-mem .kc-flow-card b {
-  min-width: 0;
 }
 
 .kc-flow-card {
@@ -715,34 +643,33 @@ body.is-basics .xp-root {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 190px;
+  min-height: 0;
   padding: 10px 12px;
   border: 2.5px solid var(--edge);
-  border-radius: 16px;
-  background: var(--paper-0);
+  border-radius: 18px;
+  background: var(--paper-1);
   color: var(--ink);
   text-align: center;
   cursor: pointer;
   box-shadow: 0 4px 0 var(--edge-lip);
 }
 
-.kc-flow-art {
-  width: 76px;
-  height: 64px;
-  flex: none;
+.kc-flow-frame {
+  width: 176px;
+  height: 132px;
 }
 
 .kc-flow-card b {
   font-family: var(--f-display);
-  font-size: 21px;
+  font-size: 24px;
   line-height: 1.1;
 }
 
 .kc-flow-words {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
   line-height: 1.25;
-  color: var(--ink-2);
+  color: var(--ink);
   visibility: hidden;
 }
 
@@ -759,6 +686,40 @@ body.is-basics .xp-root {
   position: absolute;
   top: 8px;
   right: 8px;
+}
+
+.kc-flow-mem {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.kc-flow-mem .kc-flow-card {
+  width: min(440px, 46%);
+  min-height: 120px;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-content: center;
+  text-align: left;
+}
+
+.kc-flow-mem .kc-flow-frame {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 120px;
+  height: 90px;
+}
+
+.kc-flow-mem .kc-flow-card > b,
+.kc-flow-mem .kc-flow-card > .kc-flow-words {
+  display: block;
+}
+
+.kc-flow-mem .kc-flow-words {
+  font-size: 16px;
 }
 
 .kc-arrow {
@@ -804,26 +765,15 @@ body.is-basics .xp-root {
   animation: kc-signal 1.1s linear infinite;
 }
 
-.kc-flow-foot {
-  margin-top: auto;
-}
-
-.kc-flow-foot .kc-bubble {
-  flex: 1;
-  font-size: 16px;
-}
-
-/* ---- Step 3: quick check ------------------------------------------ */
+/* ---- Step 3: quick check (three big picture cards) ---------------- */
 .kc-check {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.kc-check-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .kc-options {
@@ -831,7 +781,7 @@ body.is-basics .xp-root {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 24px;
 }
 
 .kc-option {
@@ -841,29 +791,29 @@ body.is-basics .xp-root {
   justify-content: center;
   gap: 12px;
   min-height: 0;
-  padding: 14px;
+  padding: 16px;
   border: 3px solid var(--edge);
-  border-radius: 20px;
-  background: var(--paper-0);
+  border-radius: 26px;
+  background: var(--paper-1);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 5px 0 var(--edge-lip);
-  transition: transform var(--t-tap) var(--ease-out), opacity var(--t-quick);
+  box-shadow: 0 6px 0 var(--edge-lip);
+  transition: transform var(--t-tap, 120ms) var(--ease-out, ease-out), opacity var(--t-quick, 160ms);
 }
 
 .kc-option:active {
   transform: translateY(3px);
 }
 
-.kc-option-art {
-  width: min(200px, 70%);
-  height: auto;
-  max-height: 170px;
+.kc-option-frame {
+  width: min(330px, 92%);
+  aspect-ratio: 4 / 3;
+  max-height: 248px;
 }
 
 .kc-option b {
   font-family: var(--f-display);
-  font-size: 26px;
+  font-size: 30px;
   line-height: 1.1;
   text-align: center;
 }
@@ -872,13 +822,14 @@ body.is-basics .xp-root {
 .kc-option.is-wrong {
   border-color: var(--jac);
   background: var(--jac-tint);
-  box-shadow: 0 5px 0 var(--jac);
+  box-shadow: 0 6px 0 var(--jac);
 }
 
 .kc-option.is-right {
   border-color: var(--fyn);
   background: var(--fyn-tint);
-  box-shadow: 0 5px 0 var(--fyn);
+  box-shadow: 0 6px 0 var(--fyn);
+  animation: kc-bounce .55s var(--ease-snap, ease-out);
 }
 
 .kc-option.is-dim {
@@ -886,13 +837,14 @@ body.is-basics .xp-root {
 }
 
 .kc-retry {
-  min-height: 46px;
+  flex: none;
+  min-height: 52px;
   margin: 0;
   padding: 8px 14px;
-  border: 2px solid transparent;
-  border-radius: 14px;
+  border: 2.5px solid transparent;
+  border-radius: 16px;
   font-weight: 800;
-  font-size: 20px;
+  font-size: 22px;
   text-align: center;
 }
 
@@ -917,7 +869,7 @@ body.is-basics .xp-root {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   text-align: center;
   background:
     radial-gradient(circle at 50% 30%, var(--fyn-tint), transparent 60%),
@@ -928,7 +880,7 @@ body.is-basics .xp-root {
   margin: 0;
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 44px;
+  font-size: 52px;
   color: #11663D;
 }
 
@@ -936,7 +888,7 @@ body.is-basics .xp-root {
   margin: 0;
   max-width: 760px;
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.3;
 }
 
@@ -960,6 +912,47 @@ body.is-basics .xp-root {
 
 .kc-auto i.is-running {
   width: 100%;
+}
+
+/* Looking back at the quick check: what this child picked. */
+.kc-answers {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.kc-answer {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 16px;
+  border: 2.5px solid var(--fyn);
+  border-radius: 18px;
+  background: var(--fyn-tint);
+}
+
+.kc-answer.is-tries {
+  border-color: var(--sun-deep, #C98A00);
+  background: var(--sun-tint);
+}
+
+.kc-answer-frame {
+  width: 140px;
+  height: 105px;
+}
+
+.kc-answer-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.kc-answer-text b {
+  font-family: var(--f-display);
+  font-size: 23px;
 }
 
 /* ---- Review from the Fix-it Bench --------------------------------- */
@@ -1011,18 +1004,19 @@ body.is-basics .xp-root {
 
 .kc-parts--review {
   flex: 1;
+  min-height: 0;
 }
 
 /* ---- Feedback ------------------------------------------------------ */
 .kc-spark {
   position: fixed;
   z-index: 130;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
   border-radius: 50%;
   pointer-events: none;
-  animation: kc-spark .8s var(--ease-out) forwards;
+  animation: kc-spark .8s var(--ease-out, ease-out) forwards;
 }
 
 .kc-app .is-oops {
@@ -1036,9 +1030,16 @@ body.is-basics .xp-root {
 
 @keyframes kc-wobble {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-8px); }
-  50% { transform: translateX(7px); }
+  25% { transform: translateX(-8px) rotate(-1.5deg); }
+  50% { transform: translateX(7px) rotate(1.5deg); }
   75% { transform: translateX(-4px); }
+}
+
+@keyframes kc-bounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.06) translateY(-6px); }
+  65% { transform: scale(.98); }
+  100% { transform: scale(1); }
 }
 
 @keyframes kc-pop {
@@ -1046,9 +1047,14 @@ body.is-basics .xp-root {
   to { transform: scale(1); }
 }
 
+@keyframes kc-nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
 @keyframes kc-glow {
-  0%, 100% { box-shadow: 0 4px 0 var(--edge-lip), 0 0 0 0 rgba(255, 194, 51, 0.0); }
-  50% { box-shadow: 0 4px 0 var(--edge-lip), 0 0 0 7px rgba(255, 194, 51, 0.75); }
+  0%, 100% { box-shadow: 0 5px 0 var(--edge-lip), 0 0 0 0 rgba(255, 194, 51, 0.0); }
+  50% { box-shadow: 0 5px 0 var(--edge-lip), 0 0 0 8px rgba(255, 194, 51, 0.75); }
 }
 
 @keyframes kc-march {
@@ -1068,7 +1074,10 @@ body.is-basics .xp-root {
 @media (prefers-reduced-motion: reduce) {
   .kc-hot .kc-hit,
   .kc-target:not(:disabled),
-  .kc-flow.is-flowing .kc-arrow i {
+  .kc-flow.is-flowing .kc-arrow i,
+  .kc-care.is-pop,
+  .kc-option.is-right,
+  .kc-info-hint {
     animation: none;
   }
 }
@@ -1079,67 +1088,16 @@ body.is-basics .xp-root {
   white-space: nowrap;
 }
 
-/* Fit tweaks at 1366x768. */
-.kc-side .kc-side-foot {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+/* The quick check: question, three pictures and the hint line together. */
+.kc-app[data-basics="3"]:has(#kcCheck:not([hidden])) .kc-stage {
+  justify-content: center;
+  gap: 18px;
 }
 
-.kc-side .kc-side-foot .kc-progress {
-  text-align: center;
+.kc-app[data-basics="3"]:has(#kcCheck:not([hidden])) .kc-body {
+  flex: none;
 }
 
-.kc-flow-row {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.kc-flow-row .kc-flow-card {
-  min-height: 0;
-}
-
-.kc-flow-art {
-  width: 104px;
-  height: 86px;
-}
-
-.kc-flow-card b {
-  font-size: 24px;
-}
-
-.kc-flow-words {
-  font-size: 18px;
-}
-
-.kc-flow-mem .kc-flow-card {
-  min-height: 132px;
-  gap: 12px;
-}
-
-.kc-flow-mem .kc-flow-art {
-  width: 84px;
-  height: 70px;
-}
-
-.kc-flow-mem .kc-flow-card > b,
-.kc-flow-mem .kc-flow-card > .kc-flow-words {
-  display: block;
-}
-
-.kc-flow-mem .kc-flow-card {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  align-content: center;
-}
-
-.kc-flow-mem .kc-flow-art {
-  grid-row: 1 / span 2;
-  align-self: center;
-}
-
-.kc-flow-mem .kc-flow-words {
-  font-size: 16px;
+.kc-app[data-basics="3"] .kc-options {
+  flex: none;
 }

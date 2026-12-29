@@ -26,6 +26,7 @@ _ARCADE = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/arcade$')
 _PASS = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/pass$')
 _TERM_REPORT = re.compile(r'^/class/api/classes/([A-Za-z0-9_]+)/term-report$')
 _CART_ACTION = re.compile(r'^/class/api/carts/([A-Za-z0-9_]+)/(play|report)$')
+_STUDENT_RESET = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/reset-progress$')
 _ACTION = re.compile(r'^/class/api/students/([A-Za-z0-9_]+)/(move|remove|reset-secret|end-session|edit)$')
 
 
@@ -170,6 +171,17 @@ def handle(method, path, query, raw, store=None, headers=None):
       if report is None:
         return _error(404, 'That class is not on this laptop.')
       return _json(200, report)
+    matched = _STUDENT_RESET.match(path or '')
+    if matched and method == 'POST':
+      # Teacher Dashboard student panel: reset one lesson, or everything, for
+      # one child. Behind the teacher code like Reset all student progress.
+      if not _teacher_code_ok(store, headers):
+        return _error(403, 'Not that code. Nothing was reset.')
+      body = _read_json(raw)
+      result, err = store.reset_student_progress(matched.group(1), body.get('lesson') or '')
+      if err:
+        return _error(404 if 'not on this laptop' in err else 400, err)
+      return _json(200, result)
     matched = _ACTION.match(path or '')
     if matched and method == 'POST':
       student_id, action = matched.group(1), matched.group(2)
@@ -345,7 +357,8 @@ def handle(method, path, query, raw, store=None, headers=None):
       return _json(200, {'ok': True, 'today': info.get('today'), 'grade': info.get('grade'),
                          'openWeeks': info.get('openWeeks') or [1],
                          'playswap': info.get('playswap'), 'hubPass': bool(info.get('hubPass')),
-                         'progressResetAt': info.get('progressResetAt') or 0})
+                         'progressResetAt': info.get('progressResetAt') or 0,
+                         'studentResetAt': info.get('studentResetAt') or 0})
     if path == '/class/api/puzzles' and method == 'GET':
       token = ''
       lesson = 't1w1'
@@ -405,7 +418,8 @@ def handle(method, path, query, raw, store=None, headers=None):
         return _error(401, 'sign-in')
       return _json(200, {'ok': True, 'progress': progress,
                          'openWeeks': store.open_weeks_for_token(token) or [1],
-                         'progressResetAt': store.progress_reset_at()})
+                         'progressResetAt': store.progress_reset_at(),
+                         'studentResetAt': store.student_reset_at_for_token(token)})
     if path == '/class/api/progress' and method == 'PUT':
       body = _read_json(raw)
       result, err = store.put_progress(body.get('token') or '', body.get('changes') or {})

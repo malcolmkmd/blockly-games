@@ -609,6 +609,12 @@ async function facilitator(cdp, base, port, dataDir) {
   const refused = await api(port, 'POST', '/class/api/classes/' + classId + '/playswap', {action: 'start'});
   assert.strictEqual(refused.ok, false);
   assert.match(refused.error, /2 children have launched/);
+  // Cycle 8: Start Today's Lesson opens the Teach Guide in the students'
+  // place (students wait on "Eyes up"); the Teacher can still look at who is
+  // signed in without opening the activity.
+  await chrome.waitFor(cdp, "!document.getElementById('liveGuide').hidden && !document.getElementById('liveGuideOpen').hidden");
+  await chrome.evaluate(cdp, "document.getElementById('liveGuideClose').click();1");
+  await chrome.waitFor(cdp, "document.getElementById('liveGuide').hidden && getComputedStyle(document.getElementById('liveMonitor')).display !== 'none'");
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
   await layoutCheck(cdp, 'live board steps', {
     within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveRunning', '#livePassAll', '#livePills', '#liveMonitor', '#cuePanel', '#liveSideJoin'],
@@ -1497,6 +1503,14 @@ async function main() {
       'window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message||e)+" @ "+(e.filename||"")+":"+(e.lineno||""));});'});
     await cdp.send('Emulation.setEmulatedMedia', {media: '', features: [{name: 'prefers-reduced-motion', value: 'no-preference'}]});
     const ids = await facilitator(cdp, base, port, dataDir);
+    // Cycle 8: Start Today's Lesson put the class in the teaching phase
+    // (students wait on "Eyes up"). The Teacher has finished teaching but
+    // not opened the lesson yet, so children can use Home and Games.
+    for (const row of (await api(port, 'GET', '/class/api/classes')).classes || []) {
+      if (row.today && row.today.phase === 'teach') {
+        await api(port, 'POST', '/class/api/classes/' + row.id + '/today', {phase: 'activity'});
+      }
+    }
     await studentHub(cdp, base, port, dataDir, ids);
     await leaderboards(cdp, base, port, dataDir, ids);
     await report(cdp, base, dataDir, ids);

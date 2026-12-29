@@ -458,8 +458,10 @@ async function week1(cdp, base) {
     await teachCardClean(cdp, 'Week 1 teach card 1, Grade ' + grade);
     await chrome.click(cdp, '#xpTeachGo');
     st = await chrome.evaluate(cdp, TEACH);
-    assert.deepStrictEqual([st.card, st.title, st.go, st.points], [2, 'Look after it gently', 'Try it! →',
-      ['Clean, dry hands', 'No food or drinks nearby', 'Carry it with two hands', 'Press keys gently']]);
+    // Cycle 8: the second card is "Keep your laptop safe" (the filler
+    // "Look after it gently" heading is gone) with the four care pictures.
+    assert.deepStrictEqual([st.card, st.title, st.go, st.points], [2, 'Keep your laptop safe', 'Try it! →',
+      ['Clean, dry hands', 'No food or drinks', 'Carry with two hands', 'Press keys gently']]);
     await teachCardClean(cdp, 'Week 1 teach card 2, Grade ' + grade);
     if (grade === 2) {
       await shot(cdp, 'cycle7-w1-teach-intro.png');
@@ -627,7 +629,7 @@ async function students(cdp, base, port, classId) {
   await chrome.click(cdp, '#xpTeachGo');
   await chrome.click(cdp, '#xpTeachGo');
   await chrome.waitFor(cdp, "document.querySelectorAll('.kc-care').length === 4", 6000);
-  await bigText(cdp, 'Week 1 Look after it');
+  await bigText(cdp, 'Week 1 Care cards');
   ok('Games page (locked and every group open), lessons list and Week 1: no text under 14px, cards clean, zero scroll at 1366x768');
 }
 

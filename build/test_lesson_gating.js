@@ -393,13 +393,15 @@ async function weekOne(cdp, base, spec) {
 
   // Step 1: welcome and gentle care.
   await chrome.waitFor(cdp, SCENE + " === 'care' && document.querySelector('.kc-care')", 12000);
+  // Cycle 8: one focused beat. The big question sits right above four Bright
+  // Toybox WebP pictures ("This is a computer" is its own Teach card).
   const first = await ev(`({bench: !!document.querySelector('.bn-app'), title: document.querySelector('.kc-title').textContent,
-    lead: document.querySelector('.kc-lead').textContent, care: Array.prototype.map.call(document.querySelectorAll('.kc-care b'), function(b){return b.textContent;}),
-    art: document.querySelectorAll('.kc-care svg, .kc-what svg').length, next: document.getElementById('kcNextParts').textContent,
-    disabled: document.getElementById('kcNextParts').disabled, now: document.querySelector('.kc-step.is-now').textContent})`);
-  assert.deepStrictEqual(first, {bench: false, title: 'Knowing Your Computer', lead: 'A helpful machine that follows our instructions.',
-    care: ['Clean, dry hands', 'No food or drinks nearby', 'Carry it with two hands', 'Press keys gently'], art: 5,
-    next: 'Next: Meet the parts →', disabled: true, now: '1Look after it'}, spec.label + ' opens on Knowing Your Computer, not the bench');
+    prompt: document.getElementById('kcPrompt').textContent, care: Array.prototype.map.call(document.querySelectorAll('.kc-care b'), function(b){return b.textContent;}),
+    art: document.querySelectorAll('.kc-care img[src^="lessons/art/w1/"]').length, next: document.getElementById('kcNextParts').textContent,
+    disabled: document.getElementById('kcNextParts').disabled, now: document.querySelector('.kc-steps .xp-step.is-now').textContent})`);
+  assert.deepStrictEqual(first, {bench: false, title: 'Knowing Your Computer', prompt: 'Tap each picture!',
+    care: ['Clean, dry hands', 'No food or drinks', 'Carry with two hands', 'Press keys gently'], art: 4,
+    next: 'Next: Meet the parts →', disabled: true, now: '1Care cards'}, spec.label + ' opens on Knowing Your Computer, not the bench');
   await noScroll(cdp, spec.label + ' step 1');
   await noFacilitator(cdp, spec.label + ' step 1');
   await shot(cdp, 'gating-w1-' + spec.grade + '-1-care.png');
@@ -461,7 +463,8 @@ async function weekOne(cdp, base, spec) {
   await chrome.waitFor(cdp, SCENE + " === 'check' && document.querySelector('.kc-option')", 8000);
   const checks = await ev("ThinkaBasics.checksFor('" + spec.band + "')");
   assert.ok(checks.length >= 2 && checks.length <= 3);
-  assert.strictEqual(await ev("document.getElementById('kcPrompt').textContent"), 'Tap the part that moves the little arrow on the screen!');
+  assert.strictEqual(await ev("document.getElementById('kcPrompt').textContent"),
+      spec.grade <= 3 ? 'Which part moves the arrow?' : 'Tap the part that moves the little arrow on the screen!');
   const wrongId = checks[0].options.filter((id) => id !== checks[0].answer)[0];
   await ev("document.querySelector('.kc-option[data-answer=\"" + wrongId + "\"]').click();1");
   const wrong = await ev(`(function(){var b=document.querySelector('.kc-option.is-wrong');var r=document.getElementById('kcRetry');
@@ -492,12 +495,17 @@ async function weekOne(cdp, base, spec) {
   await shot(cdp, 'gating-w1-' + spec.grade + '-4-done.png');
   await ev("document.getElementById('kcGoBench').click();1");
 
-  // Straight into the Fix-it Bench, with a quiet way back to the parts.
-  await chrome.waitFor(cdp, SCENE + " === 'open' && document.querySelector('.bn-app [data-screw]')", 10000);
+  // Straight into the Fix-it Bench (Grades 1–3: Thinka Bot's Fix-it Shop),
+  // with a quiet way back to the parts.
+  const firstBench = spec.grade <= 3 ? 'shop-milo' : 'open';
+  await chrome.waitFor(cdp, SCENE + " === '" + firstBench + "' && document.querySelector(" +
+      JSON.stringify(spec.grade <= 3 ? '.bs-app .bs-part' : '.bn-app [data-screw]') + ")", 10000);
   const bench = await ev(`({title: document.querySelector('.bn-title').textContent, prompt: document.getElementById('bnPrompt').textContent,
     basics: document.body.classList.contains('is-basics'), review: document.getElementById('bnReview').textContent})`);
-  assert.deepStrictEqual(bench, {title: 'Fix-it Bench', prompt: 'Drag the ' + (spec.grade >= 7 ? 4 : 2) + ' screws into the tray to open the laptop!',
-    basics: false, review: 'Computer parts'});
+  assert.deepStrictEqual(bench, spec.grade <= 3 ?
+    {title: 'Fix-it Shop', prompt: 'Which part shows pictures?', basics: false, review: 'Computer parts'} :
+    {title: 'Fix-it Bench', prompt: 'Drag the ' + (spec.grade >= 7 ? 4 : 2) + ' screws into the tray to open the laptop!',
+      basics: false, review: 'Computer parts'});
   await noScroll(cdp, spec.label + ' Fix-it Bench');
   await noFacilitator(cdp, spec.label + ' Fix-it Bench');
   const hudFits = await ev("(function(){var h=document.querySelector('.bn-hud');return h.scrollWidth <= h.clientWidth + 1 && document.getElementById('bnHelp').getBoundingClientRect().right <= innerWidth;})()");
@@ -509,14 +517,15 @@ async function weekOne(cdp, base, spec) {
   assert.match(await ev("document.getElementById('kcFoundR').textContent"), /^1 \/ \d explored$/);
   await noScroll(cdp, spec.label + ' parts review');
   await ev("document.getElementById('kcReviewClose').click();1");
-  await chrome.waitFor(cdp, "!document.getElementById('kcReview') && " + SCENE + " === 'open'");
+  await chrome.waitFor(cdp, "!document.getElementById('kcReview') && " + SCENE + " === '" + firstBench + "'");
   await noErrors(cdp, spec.label + ' Week 1');
   // Exercise afterwards: Grades 1–3 the Workshop Hunt, Grades 4–9 bench jobs.
   const practise = await ev("ThinkaModules.basics.exercise('" + spec.band + "', " + spec.grade + ")[0].id");
   assert.strictEqual(practise, spec.practise);
-  ok(spec.label + ' Week 1: Knowing Your Computer first (Look after it → ' + spec.parts + ' parts' +
+  ok(spec.label + ' Week 1: Knowing Your Computer first (Care cards → ' + spec.parts + ' parts' +
       (spec.flow ? ' → ' + spec.flow + ' input/processing/output cards' : '') +
-      ' → quick check with a jacaranda retry and fynbos success → "Awesome!") then straight into the Fix-it Bench, with a Computer parts review; no scroll');
+      ' → quick check with a jacaranda retry and fynbos success → "Awesome!") then straight into the ' +
+      (spec.grade <= 3 ? 'Fix-it Shop' : 'Fix-it Bench') + ', with a Computer parts review; no scroll');
 }
 
 async function weekOneAlways(cdp, base) {

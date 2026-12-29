@@ -11,7 +11,8 @@
  *
  * Teach → then Question: when a step opens with its teaching card (not in
  * fast=1 mode unless teach=1), the walk presses Next / Try it! the way a
- * child does before it looks for the activity.
+ * child does before it looks for the activity. A "Continue where you left
+ * off" card (a reload of a lesson left part-way) gets "Start from Step 1".
  */
 'use strict';
 
@@ -19,7 +20,11 @@ const SCENE = "document.getElementById('xpRoot') && document.getElementById('xpR
 
 /** cond, once any teaching card is stepped through (each poll presses its button). */
 function taught(cond) {
-  return "((window.ThinkaPlayer && ThinkaPlayer.teachState && ThinkaPlayer.teachState().open) ? " +
+  // Cycle 8: a reload of a part-way lesson offers "Continue where you left
+  // off"; these walks want the start, so they press "Start from Step 1".
+  return "((document.getElementById('xpResumeFresh') && !document.getElementById('xpResume').hidden) ? " +
+      "(document.getElementById('xpResumeFresh').click(), false) : " +
+      "(window.ThinkaPlayer && ThinkaPlayer.teachState && ThinkaPlayer.teachState().open) ? " +
       "(document.getElementById('xpTeachGo').click(), false) : (" + cond + "))";
 }
 

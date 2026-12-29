@@ -1979,3 +1979,252 @@ body.thinka-live .live-sec-title:first-child {
   font-weight: 700;
   font-size: 13px;
 }
+
+/* ---- Cycle 8: teacher-paced lesson, Teach Guide, student panel ------- */
+.live-ctl-tools {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.live-ctl-head > .live-lesson-state {
+  margin-left: 4px;
+}
+
+.live-btn--big {
+  min-height: 48px;
+  padding: 0 26px;
+  font-size: 17px;
+}
+
+/* Teach Guide: calm and plain, readable from a step away. */
+.live-guide {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+}
+
+.live-guide[hidden] {
+  display: none;
+}
+
+.live-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.live-guide-kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ad-muted, #6B6178);
+}
+
+.live-guide h2 {
+  margin: 2px 0 0;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+body.thinka-live .live-guide h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--ad-muted, #6B6178);
+}
+
+.live-guide-phase {
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 999px;
+  background: var(--ad-subtle);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-guide-phase.is-open {
+  background: #E3F4EA;
+  border-color: #9ED3B4;
+}
+
+.live-guide-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 22px;
+  overflow: hidden;
+}
+
+.live-guide-story {
+  margin: 0 0 14px;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.live-guide-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.live-guide-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ad-line);
+  border-radius: 10px;
+  background: var(--ad-surface);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.live-guide-points li i {
+  flex: none;
+  font-style: normal;
+  font-size: 24px;
+}
+
+.live-guide-ask {
+  padding: 14px 16px;
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  background: var(--ad-subtle);
+}
+
+.live-guide-ask ol {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.live-guide-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* While the guide is up, it takes the students' place (Live Room after). */
+body.live-guide-on #liveMonitor {
+  display: none;
+}
+
+/* Student panel (drawer): exact step, answers, per-lesson reset. */
+.live-drawer {
+  width: min(400px, 94vw);
+  gap: 10px;
+  padding: 16px 18px;
+}
+
+.live-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.live-drawer-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.live-drawer-grade {
+  margin: -6px 0 0;
+  color: var(--ad-muted, #6B6178);
+  font-weight: 700;
+}
+
+.live-drawer-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ad-line);
+}
+
+body.thinka-live .live-drawer-sec h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ad-muted, #6B6178);
+}
+
+.live-drawer-now {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.live-drawer-tries,
+.live-drawer-answers {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.live-drawer-tries:empty,
+.live-drawer-answers:empty,
+.live-drawer-resume:empty {
+  display: none;
+}
+
+.live-drawer-tries.is-stuck {
+  color: var(--ad-brick);
+  font-weight: 700;
+}
+
+.live-drawer-resume {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.live-drawer-row {
+  display: flex;
+  gap: 8px;
+}
+
+.live-drawer-row .live-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.live-drawer-reset .live-btn--danger {
+  align-self: flex-start;
+}
+
+.live-kid.is-picked {
+  outline: 2px solid var(--ad-ink, #241C35);
+  outline-offset: 1px;
+}
+
+/* Teacher tools in the top bar: compact, so the bar never wraps. */
+.live-links #liveWalk,
+.live-links #liveOpenGames {
+  padding: 0 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}

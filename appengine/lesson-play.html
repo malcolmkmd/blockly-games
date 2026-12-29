@@ -12,7 +12,7 @@
 <body class="xp-page">
   <header class="xp-bar">
     <a class="xp-back" href="lessons.html">← Lessons</a>
-    <div id="xpDots" class="xp-dots"></div>
+    <div id="xpDots" class="xp-dots" data-xp-steps></div>
     <button type="button" id="xpHelp" class="xp-help" aria-pressed="false" title="Need help">
       <span class="xp-help-hand" aria-hidden="true">✋</span>
       <span class="xp-help-label">Need help</span>
@@ -28,6 +28,7 @@
   <button type="button" id="xpNext" class="xp-next" hidden>Next</button>
   <div id="xpWipe" class="tk-wipe" hidden></div>
   <a id="xpMaze" class="xp-maze" hidden href="lesson-play.html?week=1&part=exercise">Practise</a>
+  <script src="common/walkthrough.js?v=cycle8"></script>
   <script src="common/class_sync_core.js?v=thinka-class"></script>
   <script src="common/class_sync.js?v=thinka-class"></script>
   <!-- Only weeks the Teacher opened: a closed week goes back to lessons.html

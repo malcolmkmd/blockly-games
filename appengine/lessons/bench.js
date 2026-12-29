@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Week 1 Fix-it Bench for Grades 4–9.
+ * Week 1 Fix-it Bench. Grades 1–3 play Thinka Bot's Fix-it Shop (see
+ * setupShop: three friends, one clear problem each, tap or drag the right
+ * part). Grades 4–9 play the deeper bench below.
  *
  * Every step has ONE short, concrete action in the mission bar at the top
  * ("Drag the 2 screws into the tray to open the laptop!"). The thing to
@@ -400,6 +402,9 @@
       glow(screw);
     });
     guide(screws[0], tray);
+    // The story hook: whose laptop this is, and why it matters today.
+    var who = state.ticket0 && state.ticket0.who;
+    setSub((who && who.name ? who.name : 'A classmate') + '’s laptop must work for class day tomorrow!', 'info');
     function begin() {
       if (!started) {
         started = true;
@@ -1527,7 +1532,459 @@
     show();
   }
 
+  // -------------------------------------------------------------------
+  // Grades 1–3: Thinka Bot's Fix-it Shop. Class day is tomorrow, and three
+  // friends bring in a broken laptop, one at a time. The friend's one-line
+  // story says WHY ("My screen went dark before story time!"), one big
+  // question asks which part fixes it, and three big part pictures (the
+  // Bright Toybox Week 1 set) wait in the tray. Tap a part (or drag it onto
+  // the glowing spot): the right part flies in and snaps, a power beam
+  // runs, the screen wakes up smiling, sparkles burst and the friend
+  // bounces "Yay!". A wrong part wobbles with a gentle purple hint (never
+  // red); after two, the right part glows. Grades 4–9 keep the deeper bench.
+
+  var SHOP_ART = {
+    screen: ['part-screen', 'Screen'],
+    keyboard: ['part-keyboard', 'Keyboard'],
+    trackpad: ['part-trackpad-mouse', 'Trackpad'],
+    power: ['part-power-charger', 'Charger'],
+    speakers: ['part-speakers-headphones', 'Headphones']
+  };
+
+  function shopJobs() {
+    return root.BenchFaults && BenchFaults.shopJobs ? BenchFaults.shopJobs() : [];
+  }
+
+  function friendOf(id) {
+    var list = (root.ThinkaBenchNames && ThinkaBenchNames.shop) || [];
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].id === id) {
+        return list[i];
+      }
+    }
+    return {id: id, name: id, animal: 'otter', colour: '#B9774A', tint: '#F6E3D3'};
+  }
+
+  /** A friendly animal face (otter, zebra, lion), sad or happy by CSS. */
+  function face(id) {
+    var f = friendOf(id);
+    var ink = '#241C35';
+    var head = '';
+    var ears = '';
+    var extra = '';
+    if (f.animal === 'lion') {
+      ears = '<circle cx="60" cy="62" r="52" fill="#F29A2E" stroke="' + ink + '" stroke-width="3"/>' +
+          '<circle cx="60" cy="62" r="52" fill="none" stroke="#D9761A" stroke-width="10" stroke-dasharray="6 9"/>' +
+          '<circle cx="30" cy="30" r="10" fill="#FFC233" stroke="' + ink + '" stroke-width="3"/>' +
+          '<circle cx="90" cy="30" r="10" fill="#FFC233" stroke="' + ink + '" stroke-width="3"/>';
+      head = '<circle cx="60" cy="64" r="36" fill="#FFC233" stroke="' + ink + '" stroke-width="3"/>';
+      extra = '<ellipse cx="60" cy="80" rx="15" ry="11" fill="#FFF1D6"/>';
+    } else if (f.animal === 'zebra') {
+      ears = '<path d="M30 30 L24 6 L44 22 Z M90 30 L96 6 L76 22 Z" fill="#fff" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+          '<path d="M52 14 Q60 2 68 14" fill="none" stroke="' + ink + '" stroke-width="7" stroke-linecap="round"/>';
+      head = '<ellipse cx="60" cy="62" rx="38" ry="44" fill="#fff" stroke="' + ink + '" stroke-width="3"/>' +
+          '<path d="M24 50 Q36 52 40 44 M22 66 Q36 66 40 58 M96 50 Q84 52 80 44 M98 66 Q84 66 80 58 M50 22 Q56 32 54 40 M70 22 Q64 32 66 40" ' +
+          'fill="none" stroke="' + ink + '" stroke-width="5" stroke-linecap="round"/>';
+      extra = '<ellipse cx="60" cy="88" rx="22" ry="16" fill="#CFC7E0" stroke="' + ink + '" stroke-width="3"/>' +
+          '<circle cx="53" cy="88" r="2.6" fill="' + ink + '"/><circle cx="67" cy="88" r="2.6" fill="' + ink + '"/>';
+    } else {
+      ears = '<circle cx="28" cy="34" r="11" fill="#B9774A" stroke="' + ink + '" stroke-width="3"/>' +
+          '<circle cx="92" cy="34" r="11" fill="#B9774A" stroke="' + ink + '" stroke-width="3"/>';
+      head = '<circle cx="60" cy="62" r="42" fill="#B9774A" stroke="' + ink + '" stroke-width="3"/>';
+      extra = '<ellipse cx="60" cy="80" rx="24" ry="17" fill="#F6E3D3"/>' +
+          '<path d="M34 80h-16M34 86h-14M86 80h16M86 86h14" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>';
+    }
+    var eyes = '<g class="bs-eyes"><circle cx="46" cy="58" r="5.5" fill="' + ink + '"/><circle cx="74" cy="58" r="5.5" fill="' + ink + '"/>' +
+        '<circle cx="47.5" cy="56.5" r="1.8" fill="#fff"/><circle cx="75.5" cy="56.5" r="1.8" fill="#fff"/></g>';
+    var brows = '<path class="bs-brow-sad" d="M38 50l12 -6M82 50l-12 -6" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
+    var nose = f.animal === 'zebra' ? '' : '<ellipse cx="60" cy="74" rx="6" ry="4.5" fill="' + ink + '"/>';
+    var mouthY = f.animal === 'zebra' ? 98 : 84;
+    var mouths = '<path class="bs-mouth-sad" d="M50 ' + (mouthY + 6) + 'q10 -8 20 0" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<path class="bs-mouth-happy" d="M48 ' + mouthY + 'q12 14 24 0" fill="#FF6FA3" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>';
+    var cheeks = '<g class="bs-cheeks"><circle cx="36" cy="72" r="6" fill="#FF6FA3" opacity=".55"/><circle cx="84" cy="72" r="6" fill="#FF6FA3" opacity=".55"/></g>';
+    return '<svg class="bs-face" data-friend="' + esc(f.id) + '" viewBox="0 0 120 120" role="img" aria-label="' +
+        esc(f.name + ' the ' + f.animal) + '">' + ears + head + extra + eyes + brows + nose + mouths + cheeks + '</svg>';
+  }
+
+  /** The broken laptop for one job: the problem, the glowing spot, the fixed look. */
+  function shopLaptop(job) {
+    var ink = '#241C35';
+    var keys = '';
+    var r;
+    var c;
+    for (r = 0; r < 3; r++) {
+      for (c = 0; c < 10; c++) {
+        keys += '<rect x="' + (156 + c * 25 + (r % 2) * 6) + '" y="' + (262 + r * 15) + '" width="20" height="11" rx="3" fill="#FBF6EC" stroke="' + ink + '" stroke-width="1.6"/>';
+      }
+    }
+    // The screen's three looks: off (the problem), music (Zara) and on (smiling).
+    var off = job.problem === 'battery' ?
+        '<g class="bs-scr-off"><rect x="128" y="28" width="304" height="194" rx="8" fill="#3D3550"/>' +
+          '<rect x="232" y="100" width="86" height="46" rx="8" fill="none" stroke="#CFC7E0" stroke-width="5"/>' +
+          '<rect x="318" y="114" width="8" height="18" rx="2" fill="#CFC7E0"/>' +
+          '<rect class="bs-batt-low" x="240" y="108" width="16" height="30" rx="3" fill="#FF9A3C"/>' +
+          '<text class="bs-zzz" x="338" y="96" fill="#CFC7E0" font-size="30" font-weight="800">z z z</text></g>' :
+        job.problem === 'sound' ?
+        '<g class="bs-scr-off"><rect x="128" y="28" width="304" height="194" rx="8" fill="#E9F5FE"/>' +
+          '<path d="M208 108h18l22-18v60l-22-18h-18z" fill="#8B6CF6" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+          '<path d="M266 102l28 28M294 102l-28 28" stroke="#8B6CF6" stroke-width="7" stroke-linecap="round"/>' +
+          '<g fill="' + ink + '" opacity=".35"><circle cx="340" cy="140" r="9"/><rect x="346" y="96" width="5" height="44"/><circle cx="372" cy="128" r="9"/><rect x="378" y="84" width="5" height="44"/><rect x="346" y="84" width="37" height="7"/></g></g>' :
+        '<g class="bs-scr-off"><rect x="128" y="28" width="304" height="194" rx="8" fill="#241C35"/>' +
+          '<path d="M150 48l40 30M410 200l-46 -26" stroke="#3D3550" stroke-width="4" stroke-linecap="round"/></g>';
+    var on = '<g class="bs-scr-on"><rect x="128" y="28" width="304" height="194" rx="8" fill="#BFE3FB"/>' +
+        '<circle cx="390" cy="66" r="20" fill="#FFC233"/>' +
+        '<path d="M128 200l70 -44 52 30 50 -28 132 54v2a8 8 0 0 1 -8 8H136a8 8 0 0 1 -8 -8z" fill="#1FA463" opacity=".8"/>' +
+        '<g class="bs-smile"><circle cx="246" cy="104" r="10" fill="' + ink + '"/><circle cx="314" cy="104" r="10" fill="' + ink + '"/>' +
+        '<path d="M244 136q36 34 72 0" fill="none" stroke="' + ink + '" stroke-width="7" stroke-linecap="round"/></g></g>';
+    var slot = '';
+    var fixedBits = '';
+    if (job.problem === 'screen') {
+      slot = '<g class="bs-slot" id="bnShopSpot" data-spot="screen"><rect x="122" y="22" width="316" height="206" rx="12" fill="rgba(255,194,51,.12)"/>' +
+          '<text x="280" y="148" text-anchor="middle" font-size="84" font-weight="800" fill="#FFC233">?</text></g>';
+    } else if (job.problem === 'sound') {
+      slot = '<g class="bs-slot" id="bnShopSpot" data-spot="sound"><circle cx="512" cy="296" r="34" fill="rgba(255,194,51,.14)"/>' +
+          '<circle cx="512" cy="296" r="8" fill="' + ink + '"/><text x="512" y="252" text-anchor="middle" font-size="40" font-weight="800" fill="#E0A100">?</text></g>';
+      fixedBits = '<g class="bs-fixed-bits"><path class="bs-cable" d="M512 296c30 -10 26 -70 -2 -96" fill="none" stroke="' + ink + '" stroke-width="5" stroke-linecap="round"/>' +
+          '<g class="bs-phones" transform="translate(470 120)"><path d="M10 52a32 32 0 0 1 64 0" fill="none" stroke="' + ink + '" stroke-width="8" stroke-linecap="round"/>' +
+          '<rect x="0" y="46" width="20" height="30" rx="8" fill="#FF6FA3" stroke="' + ink + '" stroke-width="3"/><rect x="64" y="46" width="20" height="30" rx="8" fill="#FF6FA3" stroke="' + ink + '" stroke-width="3"/></g>' +
+          '<g class="bs-notes" fill="#8B6CF6"><g class="bs-note"><circle cx="420" cy="118" r="8"/><rect x="426" y="84" width="4" height="34"/></g>' +
+          '<g class="bs-note bs-note--2"><circle cx="540" cy="96" r="8"/><rect x="546" y="62" width="4" height="34"/></g>' +
+          '<g class="bs-note bs-note--3"><circle cx="452" cy="70" r="7"/><rect x="457" y="40" width="4" height="30"/></g></g></g>';
+    } else {
+      slot = '<g class="bs-slot" id="bnShopSpot" data-spot="battery"><circle cx="48" cy="296" r="34" fill="rgba(255,194,51,.14)"/>' +
+          '<rect x="40" y="290" width="16" height="12" rx="3" fill="' + ink + '"/><text x="48" y="252" text-anchor="middle" font-size="40" font-weight="800" fill="#E0A100">?</text></g>';
+      fixedBits = '<g class="bs-fixed-bits"><path class="bs-cable" d="M48 296c-30 8 -30 56 -4 66h60" fill="none" stroke="' + ink + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<path class="bs-beam" d="M48 296c-30 8 -30 56 -4 66h60" fill="none" stroke="#FFC233" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 16"/>' +
+          '<rect x="100" y="350" width="34" height="24" rx="6" fill="#FFC233" stroke="' + ink + '" stroke-width="3"/>' +
+          '<g class="bs-batt-full" transform="translate(146 40)"><rect x="0" y="0" width="44" height="22" rx="5" fill="#fff" stroke="' + ink + '" stroke-width="3"/>' +
+          '<rect x="44" y="7" width="5" height="8" rx="1" fill="' + ink + '"/><rect class="bs-batt-fill" x="4" y="4" width="36" height="14" rx="2" fill="#1FA463"/></g></g>';
+    }
+    return '<svg class="bs-laptop" viewBox="0 0 560 380" role="img" aria-label="' + esc(friendOf(job.friend).name + '’s laptop') + '">' +
+        '<ellipse cx="280" cy="368" rx="250" ry="10" fill="#E8DCC6"/>' +
+        '<g class="bs-glow"><rect x="96" y="-4" width="368" height="258" rx="30" fill="none" stroke="#FFC233" stroke-width="10" opacity=".0"/></g>' +
+        '<rect x="110" y="10" width="340" height="230" rx="18" fill="#FBF6EC" stroke="' + ink + '" stroke-width="5"/>' +
+        '<g class="bs-screen">' + off + on + '</g>' +
+        '<path d="M86 246h388l52 92a8 8 0 0 1 -7 12H41a8 8 0 0 1 -7 -12z" fill="#F2EADB" stroke="' + ink + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<g>' + keys + '</g>' +
+        '<rect x="232" y="312" width="96" height="24" rx="6" fill="#FFF1D6" stroke="' + ink + '" stroke-width="3"/>' +
+        '<circle class="bs-led" cx="438" cy="262" r="6" fill="#CFC7E0" stroke="' + ink + '" stroke-width="2"/>' +
+        fixedBits + slot +
+      '</svg>';
+  }
+
+  function shopArt(id) {
+    var art = SHOP_ART[id] || SHOP_ART.screen;
+    return '<img class="bs-part-img" src="lessons/art/w1/' + art[0] + '.webp" alt="" width="480" height="360" draggable="false">';
+  }
+
+  function shopBurst(x, y, count) {
+    var colours = ['#FFC233', '#FF5A1F', '#1FA463', '#3FA9F5', '#FF6FA3', '#8B6CF6'];
+    var i;
+    if (!document.body) {
+      return;
+    }
+    for (i = 0; i < count; i++) {
+      var bit = document.createElement('i');
+      var angle = (Math.PI * 2 * i) / count + (i % 2) * 0.2;
+      var dist = 70 + (i % 4) * 34;
+      bit.className = 'bs-confetti' + (i % 3 === 0 ? ' is-strip' : '');
+      bit.style.left = x + 'px';
+      bit.style.top = y + 'px';
+      bit.style.background = colours[i % colours.length];
+      bit.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+      bit.style.setProperty('--dy', Math.round(Math.sin(angle) * dist - 40) + 'px');
+      bit.style.setProperty('--rot', ((i * 47) % 360) + 'deg');
+      document.body.appendChild(bit);
+      (function(node) {
+        root.setTimeout(function() {
+          if (node.parentNode) {
+            node.parentNode.removeChild(node);
+          }
+        }, 1300);
+      })(bit);
+    }
+  }
+
+  var shopNow = null;
+
+  function setupShop(ctx, index) {
+    var jobs = shopJobs();
+    var job = jobs[index] || jobs[0];
+    var friend = friendOf(job.friend);
+    var saved = ctx.saved || {};
+    var last = index >= jobs.length - 1;
+    var tries = 0;
+    var wrong = 0;
+    var done = false;
+    var cards = '';
+    markBench();
+    document.body.classList.add('is-shop');
+    ctx.onCleanup(function() {
+      document.body.classList.remove('is-shop');
+      shopNow = null;
+    });
+    job.options.forEach(function(id) {
+      cards += '<button type="button" class="bs-part" data-part="' + id + '" aria-label="' + esc(SHOP_ART[id][1]) + '">' +
+          '<span class="bs-part-frame">' + shopArt(id) + '</span><b>' + esc(SHOP_ART[id][1]) + '</b></button>';
+    });
+    ctx.root.innerHTML = '<div class="bn-app bs-app" data-bench="1" data-shop="' + esc(job.id) + '">' +
+        '<header class="bn-hud bs-hud">' +
+          '<a class="bn-back" href="lessons.html">← Lessons</a>' +
+          '<span class="bn-title bs-title">Fix-it Shop</span>' +
+          '<div class="bs-steps kc-steps" data-xp-steps></div>' +
+          (root.ThinkaBasics ? '<button type="button" class="bn-back bn-review" id="bnReview" title="Look at the computer parts again">Computer parts</button>' : '') +
+          '<button type="button" class="bn-back" id="bnHelp">Need help</button>' +
+        '</header>' +
+        '<main class="bs-stage">' +
+          '<section class="bs-counter" aria-label="' + esc(friend.name) + '">' +
+            '<div class="bs-friend" id="bnShopFriend" data-mood="sad" style="--friend:' + friend.tint + '">' + face(friend.id) +
+              '<span class="bs-name">' + esc(friend.name) + '</span></div>' +
+            '<p class="bs-say" id="bnShopSay">' + esc(job.story) + '</p>' +
+            '<span class="bs-jobs" aria-hidden="true">' + jobs.map(function(j, i) {
+              return '<i class="' + (i < index ? 'is-done' : (i === index ? 'is-now' : '')) + '"></i>';
+            }).join('') + '</span>' +
+          '</section>' +
+          '<section class="bs-bench" id="bnShopBench" data-problem="' + esc(job.problem) + '">' +
+            shopLaptop(job) +
+            '<div class="bs-bot" id="bnBot" aria-hidden="true"></div>' +
+          '</section>' +
+          '<div class="bs-ask" role="status" aria-live="polite">' +
+            '<h1 class="bs-prompt" id="bnPrompt">' + esc(job.ask) + '</h1>' +
+            '<p class="bn-sub bs-sub" id="bnSub">Tap it, or drag it to the laptop.</p>' +
+          '</div>' +
+          '<div class="bs-row">' +
+            '<div class="bs-tray" id="bnShopTray" role="group" aria-label="Parts">' + cards + '</div>' +
+            '<div class="bs-go">' +
+              '<button type="button" class="kc-cta kc-cta--big bs-next" id="bnShopNext" disabled>' +
+                (last ? 'All fixed! Finish →' : 'Next friend →') + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</main></div>';
+    mountBot('point');
+    var app = ctx.root.querySelector('.bs-app');
+    var bench = document.getElementById('bnShopBench');
+    var spot = document.getElementById('bnShopSpot');
+    var say = document.getElementById('bnShopSay');
+    var friendEl = document.getElementById('bnShopFriend');
+    var next = document.getElementById('bnShopNext');
+    var tray = document.getElementById('bnShopTray');
+    shopNow = {job: job.id, fixed: false, tries: 0, answer: job.answer};
+    var help = document.getElementById('bnHelp');
+    if (help) {
+      help.addEventListener('click', function() {
+        var theirs = document.getElementById('xpHelp');
+        if (theirs) {
+          theirs.click();
+        }
+        var on = !!(theirs && theirs.getAttribute('aria-pressed') === 'true');
+        help.classList.toggle('is-on', on);
+        help.textContent = on ? 'Help is coming' : 'Need help';
+      });
+    }
+
+    function showFixed(quiet) {
+      done = true;
+      shopNow.fixed = true;
+      bench.classList.add('is-fixed');
+      app.classList.add('is-fixed');
+      friendEl.setAttribute('data-mood', 'happy');
+      say.textContent = job.yay;
+      say.classList.add('is-yay');
+      document.getElementById('bnPrompt').textContent = last ? 'All 3 friends are happy!' : 'You fixed it!';
+      setSub(last ? 'Thinka Bot’s Fix-it Shop is ready for class day.' : 'Thinka Bot says: great fixing!', 'ok');
+      Array.prototype.forEach.call(tray.querySelectorAll('.bs-part'), function(btn) {
+        btn.disabled = true;
+        btn.classList.toggle('is-right', btn.getAttribute('data-part') === job.answer);
+        btn.classList.toggle('is-dim', btn.getAttribute('data-part') !== job.answer);
+      });
+      next.disabled = false;
+      next.classList.add('kc-target');
+      botPose('cheer');
+      if (!quiet) {
+        friendEl.classList.remove('is-bounce');
+        void friendEl.offsetWidth;
+        friendEl.classList.add('is-bounce');
+        var box = spot.getBoundingClientRect();
+        shopBurst(box.left + box.width / 2, box.top + box.height / 2, 26);
+        var fb = friendEl.getBoundingClientRect();
+        shopBurst(fb.left + fb.width / 2, fb.top + fb.height / 3, 14);
+        sfx('star');
+      }
+      next.focus();
+    }
+
+    /** The right part flies from its card into the glowing spot, then snaps. */
+    function flyIn(btn, done2) {
+      var img = btn.querySelector('img');
+      var from = img.getBoundingClientRect();
+      var to = spot.getBoundingClientRect();
+      var ghost = img.cloneNode(true);
+      ghost.className = 'bs-fly';
+      ghost.style.left = from.left + 'px';
+      ghost.style.top = from.top + 'px';
+      ghost.style.width = from.width + 'px';
+      ghost.style.height = from.height + 'px';
+      document.body.appendChild(ghost);
+      void ghost.offsetWidth;
+      var scale = Math.max(0.25, Math.min(1, to.width / from.width));
+      ghost.style.transform = 'translate(' + Math.round(to.left + to.width / 2 - from.left - from.width / 2) + 'px,' +
+          Math.round(to.top + to.height / 2 - from.top - from.height / 2) + 'px) scale(' + scale.toFixed(2) + ')';
+      later(ctx, 560, function() {
+        if (ghost.parentNode) {
+          ghost.parentNode.removeChild(ghost);
+        }
+        sfx('snap');
+        bench.classList.add('is-snap');
+        done2();
+      });
+    }
+
+    function pick(btn) {
+      var id = btn.getAttribute('data-part');
+      if (done || ctx.reviewing && saved.fixed) {
+        return;
+      }
+      tries++;
+      shopNow.tries = tries;
+      if (id !== job.answer) {
+        wrong++;
+        ctx.recordAttempt(false);
+        sfx('bonk');
+        botPose('encourage');
+        btn.classList.add('is-wrong');
+        wobble(btn);
+        setSub((job.hints[id] || 'Not that one.') + ' Try another!', 'oops');
+        friendEl.classList.remove('is-shake');
+        void friendEl.offsetWidth;
+        friendEl.classList.add('is-shake');
+        if (wrong >= 2) {
+          var right = tray.querySelector('.bs-part[data-part="' + job.answer + '"]');
+          if (right) {
+            right.classList.add('is-hint');
+          }
+        }
+        return;
+      }
+      done = true;
+      ctx.recordAttempt(true);
+      btn.classList.add('is-right');
+      ctx.saveAnswer({fixed: true, tries: tries, summary: job.label + (tries > 1 ? ' fixed (' + tries + ' tries)' : ' fixed first try')});
+      flyIn(btn, function() {
+        showFixed(false);
+      });
+    }
+
+    // Tap, or drag onto the glowing spot. A drag that misses slides back.
+    var drag = null;
+    function onDown(ev) {
+      var btn = ev.target.closest && ev.target.closest('.bs-part');
+      if (!btn || btn.disabled || done) {
+        return;
+      }
+      drag = {btn: btn, x: ev.clientX, y: ev.clientY, ghost: null, moved: false};
+    }
+    function onMove(ev) {
+      if (!drag) {
+        return;
+      }
+      var dx = ev.clientX - drag.x;
+      var dy = ev.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 10) {
+        return;
+      }
+      if (!drag.moved) {
+        drag.moved = true;
+        var img = drag.btn.querySelector('img');
+        var r = img.getBoundingClientRect();
+        drag.ghost = img.cloneNode(true);
+        drag.ghost.className = 'bs-drag';
+        drag.ghost.style.width = r.width + 'px';
+        drag.ghost.style.height = r.height + 'px';
+        drag.ox = drag.x - r.left;
+        drag.oy = drag.y - r.top;
+        document.body.appendChild(drag.ghost);
+        drag.btn.classList.add('is-lifted');
+        bench.classList.add('is-dragging');
+      }
+      drag.ghost.style.left = (ev.clientX - drag.ox) + 'px';
+      drag.ghost.style.top = (ev.clientY - drag.oy) + 'px';
+      var s = spot.getBoundingClientRect();
+      var over = ev.clientX > s.left - 40 && ev.clientX < s.right + 40 && ev.clientY > s.top - 40 && ev.clientY < s.bottom + 40;
+      bench.classList.toggle('is-over', over);
+    }
+    function onUp(ev) {
+      if (!drag) {
+        return;
+      }
+      var d = drag;
+      drag = null;
+      bench.classList.remove('is-dragging', 'is-over');
+      if (!d.moved) {
+        return;
+      }
+      d.btn.classList.remove('is-lifted');
+      d.btn.setAttribute('data-dragged', String(Date.now()));
+      if (d.ghost && d.ghost.parentNode) {
+        d.ghost.parentNode.removeChild(d.ghost);
+      }
+      var s = spot.getBoundingClientRect();
+      if (ev.clientX > s.left - 40 && ev.clientX < s.right + 40 && ev.clientY > s.top - 40 && ev.clientY < s.bottom + 40) {
+        pick(d.btn);
+      } else {
+        setSub('Drop it on the glowing spot!', 'info');
+      }
+    }
+    tray.addEventListener('pointerdown', onDown);
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    ctx.onCleanup(function() {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+    });
+    tray.addEventListener('click', function(ev) {
+      var btn = ev.target.closest && ev.target.closest('.bs-part');
+      if (!btn || btn.disabled) {
+        return;
+      }
+      if (Date.now() - Number(btn.getAttribute('data-dragged') || 0) < 400) {
+        return;
+      }
+      pick(btn);
+    });
+    next.addEventListener('click', function() {
+      if (next.disabled) {
+        return;
+      }
+      sfx('whoosh');
+      ctx.advance();
+    });
+    if (saved.fixed) {
+      // Resume or look back: this friend's laptop is already fixed.
+      showFixed(true);
+    } else {
+      sfx('tap');
+      friendEl.classList.add('is-arriving');
+    }
+  }
+
+  function shopScenes() {
+    return shopJobs().map(function(job, i) {
+      return {id: 'shop-' + job.id, caption: '', label: job.label, setup: function(ctx) {
+        setupShop(ctx, i);
+      }};
+    });
+  }
+
+  function shopFor(band, grade) {
+    var g = Number(grade) || 0;
+    return g ? g <= 3 : band !== 'senior' && band !== 'intermediate';
+  }
+
   function scenes(band, grade) {
+    if (shopFor(band, grade)) {
+      return shopScenes();
+    }
     return [
       {id: 'open', caption: '', setup: setupOpen},
       {id: 'keypress', caption: '', setup: setupKeypress},
@@ -1560,5 +2017,10 @@
     wipe: true
   };
   root.ThinkaBench = {ensureShift: ensureShift, setupOvertime: setupOvertime,
-    faultOf: faultOf, machineCost: machineCost};
+    faultOf: faultOf, machineCost: machineCost,
+    // Grades 1–3 Fix-it Shop.
+    face: face, shopJobs: shopJobs, shopFor: shopFor,
+    shopState: function() {
+      return shopNow ? {job: shopNow.job, fixed: shopNow.fixed, tries: shopNow.tries} : null;
+    }};
 })(typeof window !== 'undefined' ? window : globalThis);

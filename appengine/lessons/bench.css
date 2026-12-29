@@ -1452,3 +1452,621 @@ g.is-oops .bn-hit { stroke: #8B6CF6; stroke-width: 5; fill: rgba(139, 108, 246, 
 }
 .bn-machine-grid .bn-opt span { color: var(--ink-2); }
 .bn-machine .bn-quote { margin: 0 0 4px; }
+
+/* ===================================================================
+   Grades 1–3: Thinka Bot's Fix-it Shop (lessons/bench.js setupShop).
+   One friend, one broken laptop, one big question right above three big
+   part pictures. Lively: the right part flies in and snaps, a power beam
+   runs, the screen wakes up smiling, confetti bursts, the friend bounces.
+   A wrong part wobbles purple (never red). Fits 1366x768, no scroll. */
+
+.bs-app {
+  margin: 0 auto;
+}
+
+.bs-hud {
+  height: 56px;
+  gap: 12px;
+}
+
+.bs-hud .bn-back {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-width: 2.5px;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bs-hud .bn-back.is-on {
+  background: var(--ember);
+  color: var(--paper-1);
+}
+
+.bs-title {
+  white-space: nowrap;
+}
+
+.bs-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "counter bench"
+    "ask ask"
+    "row row";
+  column-gap: 22px;
+  row-gap: 10px;
+  padding: 12px 26px 16px;
+}
+
+/* The shop counter: the friend and their one-line story. */
+.bs-counter {
+  grid-area: counter;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  border: 3px solid var(--edge);
+  border-radius: 26px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 194, 51, .18) 0 26px, transparent 26px 52px),
+    var(--paper-1);
+  box-shadow: 0 6px 0 var(--edge-lip);
+}
+
+.bs-friend {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 170px;
+}
+
+.bs-friend .bs-face {
+  width: 150px;
+  height: 150px;
+  padding: 8px;
+  border: 3px solid var(--edge);
+  border-radius: 50%;
+  background: var(--friend, #fff);
+  box-shadow: 0 5px 0 var(--edge-lip);
+}
+
+.bs-name {
+  margin-top: -14px;
+  padding: 2px 16px;
+  border: 2.5px solid var(--edge);
+  border-radius: 999px;
+  background: var(--sun);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.bs-face .bs-mouth-happy,
+.bs-face .bs-cheeks {
+  display: none;
+}
+
+.bs-friend[data-mood="happy"] .bs-mouth-happy,
+.bs-friend[data-mood="happy"] .bs-cheeks {
+  display: inline;
+}
+
+.bs-friend[data-mood="happy"] .bs-mouth-sad,
+.bs-friend[data-mood="happy"] .bs-brow-sad {
+  display: none;
+}
+
+.bs-say {
+  position: relative;
+  margin: 6px 0 0;
+  padding: 12px 18px;
+  border: 3px solid var(--edge);
+  border-radius: 22px;
+  background: #fff;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink);
+}
+
+.bs-say::before {
+  content: "";
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  margin-left: -12px;
+  border: 12px solid transparent;
+  border-bottom: 14px solid var(--edge);
+  border-top: 0;
+}
+
+.bs-say.is-yay {
+  background: var(--fyn-tint);
+  border-color: var(--fyn);
+  color: #11663D;
+  animation: bs-pop .45s var(--ease-snap, ease-out);
+}
+
+.bs-jobs {
+  display: flex;
+  gap: 8px;
+}
+
+.bs-jobs i {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--edge);
+  border-radius: 50%;
+  background: var(--paper-2);
+}
+
+.bs-jobs i.is-done { background: var(--fyn); }
+.bs-jobs i.is-now { background: var(--sun); box-shadow: 0 0 0 3px var(--sun-tint); }
+
+.bs-friend.is-arriving {
+  animation: bs-arrive .7s var(--ease-snap, ease-out);
+}
+
+.bs-friend.is-bounce {
+  animation: bs-bounce .9s var(--ease-snap, ease-out) 2;
+}
+
+.bs-friend.is-shake {
+  animation: bs-shake .45s ease-in-out;
+}
+
+/* The bench: the broken laptop and its glowing spot. */
+.bs-bench {
+  grid-area: bench;
+  position: relative;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 3px solid var(--edge);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 40%, #fff, transparent 70%),
+    var(--sky-tint);
+  box-shadow: 0 6px 0 var(--edge-lip);
+  overflow: hidden;
+}
+
+.bs-laptop {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.bs-bot {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  width: 92px;
+  height: 104px;
+}
+
+.bs-bot svg,
+.bs-bot .tb {
+  width: 100%;
+  height: 100%;
+}
+
+.bs-scr-on,
+.bs-fixed-bits {
+  opacity: 0;
+}
+
+.bs-slot rect,
+.bs-slot circle:first-child {
+  stroke: #FFC233;
+  stroke-width: 6;
+  stroke-dasharray: 14 9;
+  animation: bs-march 1s linear infinite;
+}
+
+.bs-slot {
+  animation: bs-breathe 1.4s ease-in-out infinite;
+}
+
+.bs-bench.is-over .bs-slot rect,
+.bs-bench.is-over .bs-slot circle:first-child {
+  fill: rgba(31, 164, 99, .25);
+  stroke: var(--fyn);
+}
+
+.bs-zzz {
+  animation: bs-float 2s ease-in-out infinite;
+}
+
+/* Fixed: the spot goes, the power glow runs, the screen wakes up. */
+.bs-bench.is-fixed .bs-slot {
+  display: none;
+}
+
+.bs-bench.is-fixed .bs-scr-off {
+  opacity: 0;
+  transition: opacity .3s;
+}
+
+.bs-bench.is-fixed .bs-scr-on {
+  opacity: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bs-wake .6s var(--ease-snap, ease-out);
+}
+
+.bs-bench.is-fixed .bs-fixed-bits {
+  opacity: 1;
+  transition: opacity .25s;
+}
+
+.bs-bench.is-fixed .bs-led {
+  fill: var(--fyn);
+}
+
+.bs-bench.is-fixed .bs-glow rect {
+  animation: bs-power 1.1s ease-out 2;
+}
+
+.bs-bench.is-fixed .bs-smile {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bs-grin 1.6s ease-in-out infinite;
+}
+
+.bs-bench.is-fixed .bs-beam {
+  animation: bs-beam .6s linear infinite;
+}
+
+.bs-bench.is-fixed .bs-batt-fill {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bs-charge 1s ease-out;
+}
+
+.bs-bench.is-fixed .bs-note {
+  animation: bs-note 1.6s ease-in-out infinite;
+}
+
+.bs-bench.is-fixed .bs-note--2 { animation-delay: .4s; }
+.bs-bench.is-fixed .bs-note--3 { animation-delay: .8s; }
+
+.bs-bench.is-snap .bs-laptop {
+  animation: bs-snap .35s var(--ease-snap, ease-out);
+}
+
+/* The big question, right above the parts. */
+.bs-ask {
+  grid-area: ask;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  min-height: 52px;
+}
+
+.bs-ask #bnPrompt,
+.bs-prompt {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.bs-ask #bnSub {
+  margin: 0;
+  min-height: 0;
+  font-weight: 800;
+  font-size: 21px;
+  color: var(--ink);
+}
+
+.bs-ask .bn-sub--ok { color: #11663D; }
+.bs-ask .bn-sub--oops { color: var(--jac-deep); }
+
+/* A crowded HUD keeps the pills; the words stay for screen readers. */
+.bs-hud .bs-steps .xp-step-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Three big part pictures. */
+.bs-row {
+  grid-area: row;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.bs-tray {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.bs-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 10px 8px;
+  border: 3px solid var(--edge);
+  border-radius: 24px;
+  background: var(--paper-1);
+  color: var(--ink);
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 6px 0 var(--edge-lip);
+  transition: transform var(--t-tap, 120ms) var(--ease-out, ease-out), opacity .2s;
+}
+
+.bs-part:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+.bs-part:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.bs-part-frame {
+  display: block;
+  width: 196px;
+  height: 147px;
+  overflow: hidden;
+  border: 2.5px solid var(--edge);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.bs-part-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.bs-part b {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+.bs-part.is-wrong {
+  border-color: var(--jac);
+  background: var(--jac-tint);
+  box-shadow: 0 6px 0 var(--jac);
+}
+
+.bs-part.is-right {
+  border-color: var(--fyn);
+  background: var(--fyn-tint);
+  box-shadow: 0 6px 0 var(--fyn);
+}
+
+.bs-part.is-dim {
+  opacity: .45;
+}
+
+.bs-part:disabled {
+  cursor: default;
+}
+
+.bs-part.is-hint:not(:disabled) {
+  animation: bs-hint 1.1s ease-in-out infinite;
+}
+
+.bs-part.is-lifted {
+  opacity: .4;
+}
+
+.bs-part.is-oops {
+  animation: bs-shake .5s ease-in-out;
+}
+
+.bs-go {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 380px;
+}
+
+.bs-next:disabled {
+  opacity: 1;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  border-color: var(--ink-2);
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+  animation: none;
+}
+
+/* The flying part, the dragged part and the confetti live on <body>. */
+.bs-fly,
+.bs-drag {
+  position: fixed;
+  z-index: 140;
+  object-fit: contain;
+  border: 3px solid var(--edge);
+  border-radius: 16px;
+  background: #fff;
+  pointer-events: none;
+  box-shadow: 0 10px 24px rgba(36, 28, 53, .25);
+}
+
+.bs-fly {
+  transition: transform .52s cubic-bezier(.5, -0.3, .4, 1.3), opacity .52s;
+}
+
+.bs-drag {
+  transform: rotate(-4deg) scale(1.04);
+}
+
+.bs-confetti {
+  position: fixed;
+  z-index: 141;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 3px;
+  pointer-events: none;
+  animation: bs-confetti 1.2s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+.bs-confetti.is-strip {
+  width: 6px;
+  height: 16px;
+}
+
+@keyframes bs-confetti {
+  0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--rot)) scale(.7); opacity: 0; }
+}
+
+@keyframes bs-arrive {
+  from { transform: translateX(-120px) rotate(-6deg); opacity: 0; }
+  70% { transform: translateX(8px) rotate(2deg); opacity: 1; }
+  to { transform: none; }
+}
+
+@keyframes bs-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-22px) scale(1.05, .96); }
+  55% { transform: translateY(0) scale(.96, 1.04); }
+  75% { transform: translateY(-8px); }
+}
+
+@keyframes bs-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-9px) rotate(-2deg); }
+  50% { transform: translateX(8px) rotate(2deg); }
+  75% { transform: translateX(-4px); }
+}
+
+@keyframes bs-pop {
+  from { transform: scale(.85); }
+  to { transform: scale(1); }
+}
+
+@keyframes bs-march {
+  to { stroke-dashoffset: -46; }
+}
+
+@keyframes bs-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+
+@keyframes bs-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes bs-wake {
+  from { transform: scale(.6); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  to { transform: scale(1); }
+}
+
+@keyframes bs-power {
+  0% { opacity: .95; stroke-width: 4; }
+  100% { opacity: 0; stroke-width: 26; }
+}
+
+@keyframes bs-grin {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes bs-beam {
+  to { stroke-dashoffset: -26; }
+}
+
+@keyframes bs-charge {
+  from { transform: scaleX(.1); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes bs-note {
+  0% { transform: translateY(8px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-34px); opacity: 0; }
+}
+
+@keyframes bs-snap {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bs-hint {
+  0%, 100% { box-shadow: 0 6px 0 var(--edge-lip), 0 0 0 0 rgba(255, 194, 51, 0); }
+  50% { box-shadow: 0 6px 0 var(--edge-lip), 0 0 0 9px rgba(255, 194, 51, .8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-friend.is-arriving,
+  .bs-friend.is-bounce,
+  .bs-slot,
+  .bs-slot rect,
+  .bs-zzz,
+  .bs-bench.is-fixed .bs-smile,
+  .bs-bench.is-fixed .bs-note,
+  .bs-bench.is-fixed .bs-beam,
+  .bs-part.is-hint:not(:disabled) {
+    animation: none;
+  }
+}
+
+/* The big Next button (same look as Week 1's .kc-cta--big, which this
+   file may load without). */
+.bs-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  min-width: 360px;
+  margin: 0;
+  padding: 0 40px;
+  border: 3px solid var(--edge);
+  border-radius: 24px;
+  background: var(--ember);
+  color: var(--paper-1);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 30px;
+  box-shadow: 0 6px 0 var(--edge-lip);
+  cursor: pointer;
+  white-space: nowrap;
+  animation: bs-pop .4s var(--ease-snap, ease-out);
+}

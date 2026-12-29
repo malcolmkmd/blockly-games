@@ -636,12 +636,18 @@ body.xp-teach-open {
   border: 3px solid var(--edge);
   border-radius: 32px;
   box-shadow: 0 8px 0 var(--edge-lip);
+}
+
+/* Crisp from the first frame: the card slides in once when it opens (never
+   fades, so a projector or a screenshot never catches it washed out), and
+   stepping between cards does not replay it. */
+.xp-teach-card.is-entering {
   animation: xp-teach-in var(--t-scene, 360ms) var(--ease-out, ease-out);
 }
 
 @keyframes xp-teach-in {
-  from { transform: translateY(14px) scale(0.98); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from { transform: translateY(14px) scale(0.98); }
+  to { transform: none; }
 }
 
 .xp-teach-top {
@@ -725,7 +731,7 @@ body.xp-teach-open {
   margin: 0;
   font-size: 22px;
   font-weight: 700;
-  color: var(--ink-2);
+  color: var(--ink);
   line-height: 1.3;
 }
 
@@ -777,6 +783,34 @@ body.xp-teach-open {
   height: 76px;
 }
 
+/* Bright Toybox pictures (lessons/art/w1/*.webp): big, crisp, framed. */
+.xp-teach-ic img,
+.xp-teach-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 18px;
+}
+
+.xp-teach-point.has-img .xp-teach-ic,
+.xp-teach-points:has(img) .xp-teach-ic {
+  width: 100%;
+  max-width: 196px;
+  height: 147px;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--edge);
+  background: #fff;
+}
+
+.xp-teach-art img {
+  width: 300px;
+  height: 225px;
+  border: 3px solid var(--edge);
+  background: #fff;
+}
+
 .xp-teach-emoji {
   font-size: 52px;
   line-height: 1;
@@ -792,7 +826,7 @@ body.xp-teach-open {
 .xp-teach-sub {
   font-size: 17px;
   font-weight: 700;
-  color: var(--ink-2);
+  color: var(--ink);
   line-height: 1.3;
 }
 
@@ -925,4 +959,385 @@ body.xp-teach-open {
 
 body.xp-teach-open .xp-guide {
   visibility: hidden;
+}
+
+
+/* ---- Step progress (ThinkaPlayer stepper) ---------------------------
+   "Step 2 of 6 · Meet the parts" with numbered pills a Teacher can read
+   from across the room: done ✓ (fynbos), now (orange, with its name),
+   still to come (paper). Done pills and ‹ › go back and forward. */
+.xp-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xp-step-list {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.xp-step-list li {
+  display: flex;
+  flex: none;
+}
+
+.xp-stepper > * {
+  flex-shrink: 0;
+}
+
+.xp-step,
+.xp-step-nav,
+.xp-step-part {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.xp-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2.5px solid var(--edge);
+  border-radius: 999px;
+  background: var(--paper-1);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.xp-dot.xp-step {
+  width: auto;
+  height: 30px;
+  transform: none;
+  border-radius: 999px;
+}
+
+.xp-step i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  font-style: normal;
+}
+
+.xp-step.is-done,
+.xp-dot.xp-step.is-done {
+  background: var(--fyn);
+  border-color: var(--fyn-deep, #157A49);
+  color: #fff;
+}
+
+.xp-step.is-frontier {
+  background: var(--sun-tint);
+  border-color: var(--sun-deep, #C98A00);
+  box-shadow: 0 0 0 3px var(--sun);
+}
+
+.xp-step.is-now,
+.xp-dot.xp-step.is-now {
+  padding-right: 12px;
+  background: var(--go-fill, var(--ember));
+  border-color: var(--edge);
+  color: var(--on-go, #fff);
+  box-shadow: 0 3px 0 var(--edge-lip);
+}
+
+.xp-step.is-todo {
+  background: var(--paper-2);
+  color: var(--ink-2);
+  border-style: dashed;
+}
+
+.xp-step:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.xp-step:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.xp-step-name {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+
+.xp-step-nav {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2.5px solid var(--edge);
+  border-radius: 50%;
+  background: var(--paper-1);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.xp-step-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.xp-step-part {
+  height: 30px;
+  padding: 0 12px;
+  border: 2.5px solid var(--edge);
+  border-radius: 999px;
+  background: var(--sky-tint);
+  color: var(--ink);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* The words live on for screen readers and tests; the pills say it visually. */
+.xp-step-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.xp-dots.xp-stepper {
+  justify-content: center;
+}
+
+.xp-dots .xp-step-status {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  margin-left: 6px;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+/* Module HUDs without a stepper: a small "2/6" chip opens the stepper. */
+.xp-step-chip {
+  flex: 0 0 auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 2.5px solid var(--edge);
+  border-radius: 999px;
+  background: var(--sun-tint);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.xp-step-chip[hidden] {
+  display: none !important;
+}
+
+.xp-step-chip.is-float {
+  position: fixed;
+  left: 12px;
+  bottom: 60px;
+  z-index: 90;
+}
+
+.xp-step-pop {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  z-index: 420;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  padding: 12px 16px;
+  border: 3px solid var(--edge);
+  border-radius: 22px;
+  background: var(--paper-1);
+  box-shadow: 0 6px 0 var(--edge-lip);
+}
+
+.xp-step-pop[hidden] {
+  display: none;
+}
+
+.xp-step-pop .xp-step-status {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  margin-left: 8px;
+  font-family: var(--f-display);
+  font-weight: 800;
+}
+
+/* Looking back at a done step. */
+.xp-review-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  z-index: 380;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  transform: translateX(-50%);
+  border: 3px solid var(--edge);
+  border-radius: 999px;
+  background: var(--sky-tint);
+  box-shadow: 0 5px 0 var(--edge-lip);
+  font-family: var(--f-display);
+  color: var(--ink);
+}
+
+.xp-review-bar[hidden] {
+  display: none;
+}
+
+.xp-review-eye {
+  font-size: 24px;
+}
+
+.xp-review-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.xp-review-text b {
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.xp-review-text small {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.xp-review-go {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  border: 3px solid var(--edge);
+  border-radius: 999px;
+  background: var(--go-fill, var(--ember));
+  color: var(--on-go, #fff);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 17px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--edge-lip);
+}
+
+/* Continue where you left off (refresh or back from Home). */
+.xp-resume {
+  position: fixed;
+  inset: 0;
+  z-index: 410;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper-0) var(--dots);
+}
+
+.xp-resume[hidden] {
+  display: none;
+}
+
+.xp-resume-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(640px, 92vw);
+  padding: 28px 34px 32px;
+  border: 3px solid var(--edge);
+  border-radius: 32px;
+  background: var(--card, #fff);
+  box-shadow: 0 8px 0 var(--edge-lip);
+  text-align: center;
+}
+
+.xp-resume-bot {
+  width: 150px;
+  height: 170px;
+}
+
+.xp-resume-bot svg {
+  width: 100%;
+  height: 100%;
+}
+
+.xp-resume-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 36px;
+  color: var(--ink);
+}
+
+.xp-resume-go {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 96px;
+  margin: 0;
+  padding: 14px 24px;
+  border: 3px solid var(--edge);
+  border-radius: 26px;
+  background: var(--go-fill, var(--ember));
+  color: var(--on-go, #fff);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 30px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--edge-lip);
+}
+
+.xp-resume-go small {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.xp-resume-go:active {
+  transform: translateY(5px);
+  box-shadow: none;
+}
+
+.xp-resume-fresh {
+  min-height: 48px;
+  margin: 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--lip);
+}
+
+/* Teacher walkthrough badge. */
+.xp-preview.is-walk b {
+  background: var(--sky-tint);
 }

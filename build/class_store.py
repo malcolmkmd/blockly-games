@@ -28,6 +28,7 @@ PRIVATE_KEYS = (
     'thinkaDeviceId',
     'thinkaMigrated_t1',
     'thinkaOpenWeeks',
+    'thinkaStudentResetSeen',
 )
 
 LESSON_WEEKS = 8
@@ -352,6 +353,25 @@ def showcase_cart(cart, hide_snapshot=False):
 
 def progress_key_ok(key):
   return isinstance(key, str) and bool(_KEY_RE.match(key)) and key not in PRIVATE_KEYS
+
+
+def lesson_key_of(key, week):
+  """True when a saved key belongs to Term 1 Week N (t1wN in its name)."""
+  return bool(re.search(r'(^|_)t1w%d(_|$)' % int(week), str(key or '')))
+
+
+def resume_of(progress, week):
+  """Where a child left a week's lesson (lessons/player.js thinkaResume_t1wN)."""
+  rec = parse_metric((progress or {}).get('thinkaResume_t1w%d' % int(week)))
+  if not isinstance(rec, dict):
+    return None
+  try:
+    index = int(rec.get('index') or 0)
+    total = int(rec.get('total') or 0)
+  except (TypeError, ValueError):
+    return None
+  return {'week': int(week), 'part': str(rec.get('part') or 'explainer'), 'step': index + 1,
+          'total': total, 'label': str(rec.get('label') or '')[:60]}
 
 
 def game_done(progress, game):
@@ -1453,6 +1473,61 @@ class ClassStore(object):
               'classes': len(data.get('classes') or {})}
     return self._mutate(change)
 
+  def _student_reset_at(self, student):
+    try:
+      return int((student or {}).get('progressResetAt') or 0)
+    except (TypeError, ValueError):
+      return 0
+
+  def student_reset_at_for_token(self, token):
+    def read(data):
+      return self._student_reset_at(self._student_for_token(data, token))
+    return self._view(read)
+
+  def reset_student_progress(self, student_id, lesson):
+    """Teacher reset for ONE child: one lesson (t1wN) or everything ('all').
+
+    One lesson clears every saved key for that week (lesson flags, metrics,
+    resume point, bonus, teacher unlocks) and the live line if it was on
+    that week. 'all' clears the child's whole progress and showcase. Names,
+    class, grade, secret and sign-in stay. Bumps the child's own reset
+    marker so that child's laptop drops its old local copy and unsent saves.
+    """
+    lesson = str(lesson or '')
+    week = 0
+    if lesson != 'all':
+      matched = re.match(r'^t1w([1-9])$', lesson)
+      if not matched:
+        return None, 'Pick a lesson to reset.'
+      week = int(matched.group(1))
+
+    def change(data):
+      student = data['students'].get(student_id)
+      if not student:
+        return None, 'That child is not on this laptop.'
+      progress = student.setdefault('progress', {})
+      cleared = 0
+      if week:
+        for key in list(progress.keys()):
+          if lesson_key_of(key, week):
+            progress.pop(key, None)
+            cleared += 1
+        live = parse_metric(progress.get('thinkaLive'))
+        if isinstance(live, dict) and int(live.get('week') or 0) == week:
+          progress.pop('thinkaLive', None)
+          cleared += 1
+      else:
+        cleared = len(progress)
+        student['progress'] = {}
+        student.pop('showcase', None)
+      now_ms = int(time.time() * 1000)
+      marker = max(self._student_reset_at(student) + 1, now_ms)
+      student['progressResetAt'] = marker
+      student['updated'] = int(time.time())
+      return {'ok': True, 'studentId': student_id, 'lesson': lesson, 'cleared': cleared,
+              'studentResetAt': marker}, None
+    return self._mutate(change)
+
   def _reset_pending(self, data, token):
     # True when a teacher reset happened since this session last loaded progress.
     info = data['tokens'].get(token or '')
@@ -1462,7 +1537,16 @@ class ClassStore(object):
       seen = int(info.get('progressResetSeen') or 0)
     except (TypeError, ValueError):
       seen = 0
-    return seen < self.progress_reset_at(data)
+    if seen < self.progress_reset_at(data):
+      return True
+    # The Teacher reset this one child (a lesson, or all) since this session
+    # last loaded progress.
+    student = data['students'].get(info.get('studentId') or '')
+    try:
+      seen_mine = int(info.get('studentResetSeen') or 0)
+    except (TypeError, ValueError):
+      seen_mine = 0
+    return seen_mine < self._student_reset_at(student)
 
   def get_progress(self, token):
     def read(data):
@@ -1471,6 +1555,7 @@ class ClassStore(object):
         return None
       self._touch(data, token)
       data['tokens'][token]['progressResetSeen'] = self.progress_reset_at(data)
+      data['tokens'][token]['studentResetSeen'] = self._student_reset_at(student)
       return dict(student.get('progress') or {})
     return self._mutate(read)
 
@@ -1486,7 +1571,8 @@ class ClassStore(object):
         # A teacher reset all progress after this laptop last loaded it.
         # Old saves from that laptop must not come back.
         return {'ok': True, 'saved': 0, 'stale': True,
-                'progressResetAt': self.progress_reset_at(data)}, None
+                'progressResetAt': self.progress_reset_at(data),
+                'studentResetAt': self._student_reset_at(student)}, None
       progress = student.setdefault('progress', {})
       saved = 0
       for key, value in changes.items():
@@ -1583,7 +1669,23 @@ class ClassStore(object):
           for part_id, flag in flags.items():
             lesson_cells[lesson['id'] + '_' + part_id] = bool(flag)
           metrics[lesson['id']] = lesson_metrics(progress, lesson)
-        live = live_status(progress)
+        live = dict(live_status(progress))
+        raw_live = parse_metric(progress.get('thinkaLive'))
+        if isinstance(raw_live, dict):
+          # The exact step for the Teacher's student panel (lessons/player.js).
+          live['stepLabel'] = str(raw_live.get('label') or '')[:60]
+          live['answers'] = str(raw_live.get('answers') or '')[:240]
+          live['sceneIndex'] = int(raw_live.get('sceneIndex') or 0)
+          live['sceneTotal'] = int(raw_live.get('sceneTotal') or 0)
+          live['level'] = str(raw_live.get('level') or '')[:60]
+        resume = {}
+        started = []
+        for wk in range(1, LESSON_WEEKS + 1):
+          spot = resume_of(progress, wk)
+          if spot:
+            resume[str(wk)] = spot
+          if any(lesson_key_of(key, wk) for key in progress):
+            started.append(wk)
         sessions = self._active_sessions(data, student['id'])
         if sessions and (live.get('status') or 'away') == 'away':
           live = dict(live)
@@ -1608,6 +1710,8 @@ class ClassStore(object):
             'lessons': lesson_cells,
             'metrics': metrics,
             'live': live,
+            'resume': resume,
+            'lessonsStarted': started,
             'bonusRounds': rewards['bonusRounds'],
             'rewards': rewards,
             'sessions': sessions,
@@ -1687,6 +1791,7 @@ class ClassStore(object):
           'openWeeks': open_weeks_of(record),
           'hubPass': hub_pass_on(record, student, week_now),
           'progressResetAt': self.progress_reset_at(data),
+          'studentResetAt': self._student_reset_at(student),
           'playswap': {'on': bool(swap.get('on')), 'round': int(swap.get('round') or 0),
                        'ready': self._launched_count(data, record.get('id')) >= PLAYSWAP_MIN},
       }

@@ -413,14 +413,16 @@
     var gate = root.ThinkaLessonGate;
     var doc = root.document;
     var badge;
-    if (!gate || !doc || gate.isOpen(week) || !gate.teacherPreview()) {
+    var walk = !!root.ThinkaWalkthrough;
+    if (!doc || (!walk && (!gate || gate.isOpen(week) || !gate.teacherPreview()))) {
       return;
     }
     badge = doc.createElement('p');
-    badge.id = 'xpPreview';
-    badge.className = 'xp-preview';
+    badge.id = walk ? 'xpWalk' : 'xpPreview';
+    badge.className = 'xp-preview' + (walk ? ' is-walk' : '');
     badge.setAttribute('role', 'status');
-    badge.innerHTML = '<b>Teacher preview</b><span>Students cannot see Week ' + week + ' yet</span>';
+    badge.innerHTML = walk ? '<b>Teacher walkthrough</b><span>Nothing is saved</span>' :
+        '<b>Teacher preview</b><span>Students cannot see Week ' + week + ' yet</span>';
     function place() {
       var bar = doc.querySelector('.xp-bar');
       var shown = bar && root.getComputedStyle && root.getComputedStyle(bar).display !== 'none' &&

@@ -195,6 +195,84 @@ body.thinka-facilitator {
   text-align: center;
 }
 
+/* "Eyes up — Teacher is teaching!" (common/class_sync.js applyTeaching):
+   calm and friendly, above everything, while the Teacher teaches. */
+.tk-teaching {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--paper-0, #FFF8EC) var(--dots, none);
+}
+
+.tk-teaching[hidden] {
+  display: none;
+}
+
+.tk-teaching-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(720px, 92vw);
+  padding: 30px 36px 36px;
+  border: 3px solid var(--edge, var(--ink));
+  border-radius: 32px;
+  background: var(--card, #fff);
+  box-shadow: 0 8px 0 var(--edge-lip, var(--ink));
+  text-align: center;
+  color: var(--ink);
+}
+
+.tk-teaching-bot {
+  width: 180px;
+  height: 200px;
+  animation: tk-teaching-sway 3s ease-in-out infinite;
+}
+
+.tk-teaching-bot svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tk-teaching-week {
+  margin: 0;
+  padding: 4px 16px;
+  border: 2.5px solid var(--edge, var(--ink));
+  border-radius: 999px;
+  background: var(--sky-tint, #E9F5FE);
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.tk-teaching-title {
+  margin: 4px 0 0;
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: 46px;
+  line-height: 1.1;
+}
+
+.tk-teaching-sub {
+  margin: 0;
+  font-weight: 800;
+  font-size: 24px;
+}
+
+@keyframes tk-teaching-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-teaching-bot {
+    animation: none;
+  }
+}
+
 .tk-wipe {
   position: fixed;
   inset: 0;

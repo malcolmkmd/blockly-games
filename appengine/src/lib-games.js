@@ -410,6 +410,16 @@ BlocklyGames.isLevelPlayable = function(name, level) {
   if (!ThinkaConfig.isTeacherPasswordOn()) {
     return true;
   }
+  // Teacher Dashboard → Open Games: that tab plays every level (testing and
+  // demos). Only tabs opened from the dashboard carry this key.
+  try {
+    if (window.sessionStorage &&
+        window.sessionStorage.getItem('thinkaTeacherGames') === '1') {
+      return true;
+    }
+  } catch (e) {
+    // No sessionStorage: the normal locks apply.
+  }
   return ThinkaConfig.isLevelPlayable(
       level,
       function(lvl) {

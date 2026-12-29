@@ -127,6 +127,7 @@ test: test-levels
 	node build/test_cycle6_mission_help.js
 	node build/test_reset_progress.js
 	node build/test_cycle7_ux.js
+	node build/test_cycle8_classroom.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves

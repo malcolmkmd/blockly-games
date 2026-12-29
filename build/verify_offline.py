@@ -91,8 +91,16 @@ REQUIRED = [
     TOP + 'server/serve.py',
     TOP + 'server/updater.py',
     TOP + 'server/class_store.py',
+    GAMES + 'common/walkthrough.js',
+    GAMES + 'lessons/teach-guide.js',
 ] + [GAMES + 'thinka-art/g1w1/part-%s.png' % p for p in
-     ('laptop', 'camera', 'keyboard', 'mouse', 'speaker', 'power', 'mic', 'trackpad')]
+     ('laptop', 'camera', 'keyboard', 'mouse', 'speaker', 'power', 'mic', 'trackpad')] + [
+    # Week 1 Bright Toybox pictures (lessons/basics.js, the Fix-it Shop).
+    GAMES + 'lessons/art/w1/%s.webp' % name for name in (
+        'care-clean-hands', 'care-no-food', 'care-two-hands', 'care-gentle-keys',
+        'part-screen', 'part-keyboard', 'part-trackpad-mouse', 'part-power-charger',
+        'part-speakers-headphones', 'part-ports',
+        'flow-input', 'flow-brain-cpu', 'flow-memory-ram', 'flow-storage', 'flow-output')]
 
 # Loading from the network: script/link/img src or href, CSS url()/@import,
 # fetch/XHR to a full URL. Namespace strings (xmlns="http://www.w3.org/...")

@@ -526,7 +526,40 @@
     return need <= have;
   }
 
+  // Thinka Bot's Fix-it Shop (Grades 1–3): one clear problem per friend,
+  // three big part pictures (lessons/art/w1), one right part. Short words:
+  // the friend's story, one question, one hint per wrong part, one cheer.
+  var SHOP = [
+    {id: 'milo', friend: 'milo', label: 'Milo’s screen', problem: 'screen',
+      story: 'My screen went dark before story time!',
+      ask: 'Which part shows pictures?',
+      answer: 'screen', options: ['keyboard', 'screen', 'speakers'],
+      yay: 'Yay! Now I can read my story!',
+      hints: {keyboard: 'That one types letters.', speakers: 'That one plays sound.'}},
+    {id: 'zara', friend: 'zara', label: 'Zara’s music', problem: 'sound',
+      story: 'I can’t hear my music!',
+      ask: 'Which part plays sound?',
+      answer: 'speakers', options: ['speakers', 'screen', 'trackpad'],
+      yay: 'Yay! Now I can dance!',
+      hints: {screen: 'That one shows pictures.', trackpad: 'That one moves the arrow.'}},
+    {id: 'leo', friend: 'leo', label: 'Leo’s battery', problem: 'battery',
+      story: 'My battery is sleepy!',
+      ask: 'Which part gives it power?',
+      answer: 'power', options: ['trackpad', 'keyboard', 'power'],
+      yay: 'Yay! Now I can draw!',
+      hints: {trackpad: 'That one moves the arrow.', keyboard: 'That one types letters.'}}
+  ];
+
+  function shopJobs() {
+    return SHOP.map(function(job) {
+      return {id: job.id, friend: job.friend, label: job.label, problem: job.problem, story: job.story,
+        ask: job.ask, answer: job.answer, options: job.options.slice(), yay: job.yay,
+        hints: Object.assign({}, job.hints)};
+    });
+  }
+
   root.BenchFaults = {
+    shopJobs: shopJobs,
     KB: KB,
     MB: MB,
     GB: GB,

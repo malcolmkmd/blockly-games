@@ -162,6 +162,11 @@
     return into;
   }
 
+  function samePlace(partial, current) {
+    return (partial.week == null || Number(partial.week) === Number(current.week)) &&
+        (!partial.part || partial.part === current.part);
+  }
+
   function saveLive( partial) {
     var current = read(LIVE_KEY) || {};
     var next = {
@@ -174,6 +179,13 @@
       needsHelp: !!(partial.needsHelp != null ? partial.needsHelp : current.needsHelp),
       status: partial.status || current.status || 'working',
       stars: Number(partial.stars != null ? partial.stars : current.stars) || 0,
+      // The exact step and a short answer summary for the Teacher's student
+      // panel (lessons/player.js). A new week or part starts them fresh.
+      label: String(partial.label != null ? partial.label :
+          (samePlace(partial, current) ? current.label || '' : '')).slice(0, 60),
+      answers: String(partial.answers != null ? partial.answers :
+          (samePlace(partial, current) ? current.answers || '' : '')).slice(0, 240),
+      level: String(partial.level != null ? partial.level : (samePlace(partial, current) ? current.level || '' : '')).slice(0, 60),
       updatedAt: nowSec()
     };
     if (next.stuckCount >= 3) {

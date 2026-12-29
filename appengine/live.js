@@ -377,6 +377,7 @@
       }
     }
     $('liveMonitor').hidden = !hasClass;
+    paintGuide(today);
     paintJoinViews();
     paintSwapButton();
     paintWeeks();
@@ -700,6 +701,9 @@
           card.setAttribute('role', 'button');
           card.setAttribute('tabindex', '0');
           card.setAttribute('data-student', student.id);
+          if ($('liveDrawer') && !$('liveDrawer').hidden && $('liveDrawer').getAttribute('data-student') === student.id) {
+            card.classList.add('is-picked');
+          }
           card.innerHTML =
             '<div class="live-kid-av" aria-hidden="true"></div>' +
             '<div class="live-kid-info">' +
@@ -775,7 +779,132 @@
     }
   }
 
+  /** "Week 1 · Step 3 of 6: Quick check" from a child's live line. */
+  function nowWords(student) {
+    var live = student.live || {};
+    var bits = [];
+    if (!live.week && (live.status || 'away') === 'away') {
+      return (student.sessions || []).length ? 'Signed in. Not in a lesson yet.' : 'Not signed in.';
+    }
+    if (live.part === 'bonus') {
+      return 'Week ' + (live.week || '?') + ' · Bonus round' + (live.scene ? ': ' + live.scene : '');
+    }
+    if (live.week) {
+      bits.push('Week ' + live.week);
+    }
+    if (live.sceneTotal) {
+      bits.push('Step ' + (live.sceneIndex || 1) + ' of ' + live.sceneTotal +
+          (live.stepLabel ? ': ' + live.stepLabel : ''));
+    } else if (live.stepLabel || live.scene) {
+      bits.push(live.stepLabel || live.scene);
+    }
+    if (live.level) {
+      bits.push('Level ' + live.level);
+    }
+    var words = bits.join(' · ') || (live.label || 'Working');
+    if (live.part === 'exercise') {
+      words += ' (Practise)';
+    } else if (live.part === 'explainer') {
+      words += ' (Learn)';
+    }
+    if (live.status === 'done') {
+      words += ' · Done';
+    }
+    return words;
+  }
+
+  function lessonOptions(student) {
+    var pick = $('liveDrawerLesson');
+    var live = student.live || {};
+    var started = student.lessonsStarted || [];
+    var keep = pick.getAttribute('data-student') === student.id ? pick.value : '';
+    var html = '';
+    var lessons = window.THINKA_LESSONS || [];
+    var i;
+    for (i = 1; i <= 8; i++) {
+      var les = lessons.filter(function(l) { return Number(l.week) === i; })[0] || {};
+      html += '<option value="t1w' + i + '">Week ' + i + (les.concept ? ' · ' + esc(les.concept) : '') +
+          (started.indexOf(i) !== -1 ? ' (started)' : '') + '</option>';
+    }
+    pick.innerHTML = html;
+    pick.value = keep || ('t1w' + (Number(live.week) || (started.length ? started[started.length - 1] : 0) ||
+        Number((todayNow() || {}).week) || 1));
+    pick.setAttribute('data-student', student.id);
+  }
+
+  function postStudentReset(studentId, lesson, code, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/class/api/students/' + encodeURIComponent(studentId) + '/reset-progress', true);
+    xhr.timeout = 8000;
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('X-Thinka-Teacher-Code', code || '');
+    xhr.onreadystatechange = function() {
+      var data = null;
+      if (xhr.readyState !== 4) {
+        return;
+      }
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (e) {
+        data = null;
+      }
+      done(xhr.status, data);
+    };
+    xhr.onerror = function() { done(0, null); };
+    xhr.ontimeout = function() { done(0, null); };
+    xhr.send(JSON.stringify({lesson: lesson}));
+  }
+
+  function askStudentReset(student, lesson) {
+    var name = student.displayName || 'this child';
+    var all = lesson === 'all';
+    var week = all ? 0 : Number(String(lesson).replace('t1w', '')) || 1;
+    TC.ask({
+      title: all ? 'Reset all progress for ' + name + '?' : 'Reset Week ' + week + ' for ' + name + '?',
+      copy: all ? 'Every lesson, star, score and reward for ' + name + ' is cleared. Their name, class and sign-in stay. Other children are not changed. Type the teacher code to reset.' :
+          'Week ' + week + ' starts again from Step 1 for ' + name + ' only. Other weeks and other children are not changed. Type the teacher code to reset.',
+      action: all ? 'Reset all for ' + name : 'Reset Week ' + week,
+      confirmOnly: true,
+      onOk: function(code) {
+        note('liveDrawerResetNote', 'Resetting…');
+        postStudentReset(student.id, lesson, code, function(status, data) {
+          if (status === 200 && data && data.ok) {
+            note('liveDrawerResetNote', all ? 'Done. All progress for ' + name + ' is reset.' :
+                'Done. Week ' + week + ' is reset for ' + name + '. Their laptop starts it again.');
+            load();
+            return;
+          }
+          note('liveDrawerResetNote', status === 403 ? 'Not that code for the class laptop. Nothing was reset.' :
+              ((data && data.error) || 'Could not reset. Is Start Class still open?'));
+        });
+      }
+    });
+  }
+
   function paintDrawer(student) {
+    var live = student.live || {};
+    var resume = student.resume || {};
+    $('liveDrawerGrade').textContent = (student.grade ? 'Grade ' + student.grade : '') +
+        (live.label ? (student.grade ? ' · ' : '') + live.label : '');
+    $('liveDrawerNow').textContent = nowWords(student);
+    var tries = $('liveDrawerTries');
+    var stuck = Number(live.stuckCount) || 0;
+    tries.textContent = live.needsHelp ? 'Needs help' + (stuck ? ' · stuck ' + stuck + ' times' : '') :
+        (stuck ? 'Tried ' + stuck + ' times on this step' : '');
+    tries.classList.toggle('is-stuck', !!live.needsHelp);
+    $('liveDrawerAnswers').textContent = live.answers ? 'Answers so far: ' + live.answers : '';
+    $('liveDrawerResume').innerHTML = Object.keys(resume).sort().map(function(wk) {
+      var r = resume[wk];
+      return '<li>Week ' + esc(wk) + ' left at Step ' + esc(r.step) + (r.total ? ' of ' + esc(r.total) : '') +
+          (r.label ? ': ' + esc(r.label) : '') + '</li>';
+    }).join('');
+    lessonOptions(student);
+    $('liveDrawerResetLesson').onclick = function() {
+      askStudentReset(student, $('liveDrawerLesson').value);
+    };
+    $('liveDrawerResetAll').onclick = function() {
+      askStudentReset(student, 'all');
+    };
     var open = student.hubOpen;
     $('liveDrawerOpen').textContent = open ?
         'Games are open on this child\'s laptop (' + (OPEN_WORDS[open] || 'pass').toLowerCase() + ').' :
@@ -801,8 +930,14 @@
     if (!drawer) {
       return;
     }
+    if (drawer.getAttribute('data-student') !== student.id) {
+      note('liveDrawerResetNote', '');
+    }
     drawer.hidden = false;
     drawer.setAttribute('data-student', student.id);
+    Array.prototype.forEach.call(document.querySelectorAll('.live-kid'), function(card) {
+      card.classList.toggle('is-picked', card.getAttribute('data-student') === student.id);
+    });
     $('liveDrawerTitle').textContent = student.displayName || 'Child';
     paintDrawer(student);
     $('liveDrawerNote').textContent = student.duplicate ?
@@ -955,7 +1090,9 @@
       term: 1,
       week: week,
       part: 'hook',
-      paused: false
+      paused: false,
+      // Teacher-paced: the Teach Guide first; students wait on "Eyes up".
+      phase: 'teach'
     }, function(status, data) {
       start.disabled = false;
       if (!data || !data.ok) {
@@ -963,8 +1100,131 @@
         return;
       }
       weekTouched = false;
+      guideMode = 'auto';
+      paintGuide(data.today);
       load();
     });
+  }
+
+  // -------------------------------------------------------------------
+  // Teach Guide → Open Activity. While today.phase is 'teach' (still the
+  // warm-up part) student screens show "Eyes up — Teacher is teaching!"
+  // (common/class_sync.js). Open Activity moves the class to the lesson
+  // (part 'explainer'), which unlocks every laptop and pulls children in;
+  // the dashboard shows the Live Room, with Teach Guide to look again.
+
+  var guideMode = 'auto';   // auto: shown while teaching; open; closed.
+
+  function todayNow() {
+    var record = currentClass();
+    return (lastReport && lastReport['class'] && lastReport['class'].today) ||
+        (record && record.today) || null;
+  }
+
+  function isTeaching(today) {
+    return !!(today && today.week && today.phase === 'teach' && (today.part || 'hook') === 'hook');
+  }
+
+  function guideShown(today) {
+    if (!online || !currentClass() || !(today && today.week)) {
+      return guideMode === 'open';
+    }
+    if (guideMode === 'open') {
+      return true;
+    }
+    if (guideMode === 'closed') {
+      return false;
+    }
+    return isTeaching(today);
+  }
+
+  function paintGuide(todayArg) {
+    var today = todayArg || todayNow();
+    var week = Number((today && today.week) || ($('liveWeekPick') || {}).value) || 1;
+    var teaching = isTeaching(today);
+    var show = guideShown(today);
+    var data = window.ThinkaTeachGuide ? ThinkaTeachGuide.forWeek(week) : null;
+    var host = $('liveGuide');
+    if (!host) {
+      return;
+    }
+    host.hidden = !show;
+    document.body.classList.toggle('live-guide-on', show);
+    $('liveGuideBtn').setAttribute('aria-expanded', show ? 'true' : 'false');
+    $('liveOpenActivity').hidden = !teaching;
+    // While teaching nobody is working yet: Open Activity replaces Next part.
+    $('livePause').hidden = teaching;
+    $('liveNext').hidden = teaching;
+    $('liveGuideOpen').hidden = !teaching;
+    $('liveGuideClose').hidden = false;
+    $('liveGuideClose').textContent = teaching ? 'See who is signed in' : 'Back to Live Room';
+    $('liveGuideNote').textContent = teaching ? 'Students start when you press Open Activity.' :
+        'The activity is open. Students are working.';
+    var phase = $('liveGuidePhase');
+    phase.textContent = teaching ? 'Student screens: “Eyes up — Teacher is teaching!”' :
+        (today && today.week ? 'Activity is open on student laptops' : 'Not started yet');
+    phase.classList.toggle('is-open', !teaching && !!(today && today.week));
+    if (!data || host.getAttribute('data-week') === String(week)) {
+      return;
+    }
+    host.setAttribute('data-week', String(week));
+    $('liveGuideKicker').textContent = 'Teach Guide · Week ' + week;
+    $('liveGuideTitle').textContent = data.title;
+    $('liveGuideStory').textContent = data.story;
+    $('liveGuidePoints').innerHTML = data.points.map(function(p) {
+      return '<li><i aria-hidden="true">' + esc(p.icon) + '</i><span>' + esc(p.text) + '</span></li>';
+    }).join('');
+    $('liveGuideAsk').innerHTML = data.ask.map(function(q) {
+      return '<li>' + esc(q) + '</li>';
+    }).join('');
+  }
+
+  function openActivity() {
+    if (needClass()) {
+      return;
+    }
+    var btns = [$('liveOpenActivity'), $('liveGuideOpen')];
+    btns.forEach(function(b) { b.disabled = true; });
+    request('POST', classUrl('/today'), {part: 'explainer', phase: 'activity', paused: false}, function(status, data) {
+      btns.forEach(function(b) { b.disabled = false; });
+      if (!data || !data.ok) {
+        guideToStep1((data && data.error) || 'Could not open the activity. Is Start Class still open?');
+        return;
+      }
+      guideMode = 'auto';
+      if (lastReport && lastReport['class']) {
+        lastReport['class'].today = data.today;
+      }
+      paintGuide(data.today);
+      load();
+    });
+  }
+
+  /** The week the Teacher is looking at: today's lesson, else the week picker. */
+  function weekForTools() {
+    var today = todayNow();
+    var pick = Number(($('liveWeekPick') || {}).value) || 0;
+    return pick || Number(today && today.week) || 1;
+  }
+
+  /** Walk through lesson: Teacher preview, any step and grade, nothing saved. */
+  function walkHref() {
+    var record = currentClass();
+    var grade = Number(record && record.grade) || 2;
+    return 'lesson-play.html?week=' + weekForTools() + '&grade=' + grade + '&walkthrough=1';
+  }
+
+  function openTab(href) {
+    // window.open (not a target=_blank link) so this tab's Teacher session
+    // comes along: the new tab starts in Teacher view.
+    try {
+      sessionStorage.setItem('thinkaTeacherDash', '1');
+    } catch (e) {}
+    var win = window.open(href, '_blank');
+    if (!win) {
+      location.href = href;
+    }
+    return win;
   }
 
   function control(action) {
@@ -1395,6 +1655,22 @@
   }, 5000);
 
   $('liveStart').onclick = startToday;
+  $('liveOpenActivity').onclick = openActivity;
+  $('liveGuideOpen').onclick = openActivity;
+  $('liveGuideBtn').onclick = function() {
+    guideMode = guideShown(todayNow()) ? 'closed' : 'open';
+    paintGuide();
+  };
+  $('liveGuideClose').onclick = function() {
+    guideMode = 'closed';
+    paintGuide();
+  };
+  $('liveWalk').onclick = function() {
+    openTab(walkHref());
+  };
+  $('liveOpenGames').onclick = function() {
+    openTab('games.html?teacher=1');
+  };
   $('livePause').onclick = function() {
     control(paused ? 'resume' : 'pause');
   };

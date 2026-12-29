@@ -489,6 +489,9 @@
     if (play) {
       play.textContent = behind ? (explainer ? 'Finish Week ' + behind : 'Start Week ' + behind) :
           (done === 1 ? 'Keep going' : (done >= 2 ? 'Play again' : 'Start'));
+      play.removeAttribute('data-resume');
+      // A lesson left part-way: "Continue where you left off" wins.
+      paintResume(play, behind || currentWeek());
     }
     renderStars('stars-lessons', done, 2);
     return done > 0;
@@ -717,6 +720,57 @@
 
   var lastToday = '';
 
+  /**
+   * Save and resume (lessons/player.js keeps thinkaResume_t1wN): a lesson
+   * left part-way turns Start into a big "Continue where you left off"
+   * button that names the exact step and jumps straight back there.
+   */
+  function readResume(week) {
+    var raw;
+    var rec;
+    try {
+      raw = localStorage.getItem('thinkaResume_t1w' + week);
+      rec = raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      rec = null;
+    }
+    if (!rec || typeof rec !== 'object' || !(Number(rec.index) > 0) || lessonPartDone(week, 'exercise') ||
+        (rec.band && rec.band !== lessonBand())) {
+      return null;
+    }
+    return rec;
+  }
+
+  function paintResume(play, week) {
+    var rec = readResume(week);
+    var words;
+    var href;
+    play.classList.toggle('is-resume', !!rec);
+    if (!rec) {
+      if (play.getAttribute('data-resume')) {
+        play.removeAttribute('data-resume');
+        play.textContent = 'Start';
+      }
+      play.removeAttribute('aria-label');
+      return;
+    }
+    words = 'Week ' + week + ' · Step ' + (Number(rec.index) + 1) + ': ' + (rec.label || 'Keep going');
+    href = play.getAttribute('href') || ('lesson-play.html?week=' + week);
+    if (rec.part === 'exercise' && href.indexOf('part=exercise') === -1) {
+      href += '&part=exercise';
+    }
+    if (!/[?&]resume=1(&|$)/.test(href)) {
+      play.setAttribute('href', href + '&resume=1');
+    }
+    if (play.getAttribute('data-resume') !== words || play.textContent.indexOf('Continue where') !== 0) {
+      play.setAttribute('data-resume', words);
+      play.innerHTML = '<span class="hub-resume-main">Continue where you left off</span>' +
+          '<small class="hub-resume-step"></small>';
+      play.querySelector('.hub-resume-step').textContent = 'Continue ' + words;
+    }
+    play.setAttribute('aria-label', 'Continue where you left off: ' + words);
+  }
+
   function paintToday() {
     var now = currentWeek();
     var behind = catchUpWeek();
@@ -754,6 +808,7 @@
     }
     if (play) {
       play.href = lessonHref(week, band, behind ? now : 0);
+      paintResume(play, week);
     }
     if ($('gamesLessonGo')) {
       $('gamesLessonGo').setAttribute('href', lessonHref(week, band, behind ? now : 0));
@@ -949,7 +1004,18 @@
 
   function teacherUnlocked() {
     try {
-      return sessionStorage.getItem('thinkaTeacherHub') === '1';
+      if (sessionStorage.getItem('thinkaTeacherHub') === '1') {
+        return true;
+      }
+      // Teacher Dashboard → Open Games (games.html?teacher=1): the dashboard
+      // tab's Teacher session comes along, so every game and level opens.
+      if (/[?&]teacher=1(&|$)/.test(String(location.search || '')) &&
+          sessionStorage.getItem('thinkaTeacherDash') === '1') {
+        // This tab plays every level too (BlocklyGames.isLevelPlayable).
+        sessionStorage.setItem('thinkaTeacherGames', '1');
+        return true;
+      }
+      return sessionStorage.getItem('thinkaTeacherGames') === '1';
     } catch (e) {
       return false;
     }

@@ -11,7 +11,9 @@
  * One card, three or four big pictures, one short line each (and a smaller
  * second line). Plain words a Teacher can read out on the projector or a
  * child can read alone. Week 1 keeps its cards in lessons/basics.js (it
- * teaches before every step).
+ * teaches before every step, with the approved Bright Toybox WebP set in
+ * lessons/art/w1). Weeks 2 and 3 reuse the trackpad and keyboard pictures
+ * from that set as their card picture (no inline SVG drawings).
  *
  * Each entry is a beat or function(band, grade) → beat:
  *   {kicker, cards: [{title, lead, flow?, points: [{icon, text, sub}]}], go}
@@ -35,14 +37,27 @@
     return {icon: icon, text: text, sub: sub};
   }
 
+  /**
+   * A Bright Toybox picture from the approved Week 1 set (lessons/art/w1,
+   * bundled by `make offline`), for weeks that teach the same part again.
+   */
+  function art(name, alt) {
+    return '<img src="lessons/art/w1/' + name + '.webp" alt="' + alt + '" width="480" height="360" decoding="async" draggable="false">';
+  }
+
+  function withArt(b, picture) {
+    b.cards[0].art = picture;
+    return b;
+  }
+
   root.ThinkaTeachBeats = {
     // Week 2: mouse and trackpad.
-    pointer: beat(2, 'Mouse and trackpad', 'They move the little arrow on the screen.', [
+    pointer: withArt(beat(2, 'Mouse and trackpad', 'They move the little arrow on the screen.', [
       p('🖱️', 'Move', 'Slide to move the arrow'),
       p('👆', 'Click', 'Press once'),
       p('✊', 'Drag', 'Hold, move, let go'),
       p('✌️', 'Double-click', 'Two quick clicks')
-    ]),
+    ]), art('part-trackpad-mouse', 'A trackpad and a mouse')),
     precision: function(band, grade) {
       if (studio(grade, band)) {
         return beat(2, 'Select like a pro', 'Pick exactly the words you want.', [
@@ -61,12 +76,12 @@
     },
 
     // Week 3: the keyboard.
-    keyboard: beat(3, 'Your keyboard', 'Every key does a job.', [
+    keyboard: withArt(beat(3, 'Your keyboard', 'Every key does a job.', [
       p('🔤', 'Letter keys', 'Type a letter'),
       p('⬜', 'Space bar', 'Makes a gap'),
       p('⬅️', 'Backspace', 'Rubs out a mistake'),
       p('👐', 'F and J', 'Feel the little bumps')
-    ]),
+    ]), art('part-keyboard', 'A laptop keyboard')),
     keyline: function(band, grade) {
       if (studio(grade, band)) {
         return beat(3, 'Move fast with keys', 'Keep your hands on the keyboard.', [

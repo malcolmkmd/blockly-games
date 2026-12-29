@@ -169,7 +169,12 @@
     var info = lesson.bands[band];
     var bandControl = '';
     var name;
-    if (compact) {
+    var child = window.ThinkaClass && ThinkaClass.session;
+    if (child && !teacher) {
+      // Grade lock: a signed-in child sees only their own grade's track.
+      bandControl = '<p class="lesson-band-chip is-locked" id="bandLocked">My grade: Grade ' +
+          (Number(child.grade) || '') + '</p>';
+    } else if (compact) {
       bandControl = '<label class="lesson-band-chip">My grade <select id="bandSelect" aria-label="My grade">';
       for (name = 0; name < BANDS.length; name++) {
         var id = BANDS[name];
@@ -212,7 +217,7 @@
           (lesson.week === 1 ? '<p class="lesson-note" id="exerciseLabel">Knowing Your Computer, then the Fix-it Bench</p>' :
             '<p class="lesson-note" id="exerciseLabel">' + esc(info.exerciseLabel || '') + '</p>') +
         '</article>';
-    if (compact) {
+    if (compact && $('bandSelect')) {
       $('bandSelect').addEventListener('change', function() {
         var next = $('bandSelect').value;
         if (window.ThinkaLessons) {

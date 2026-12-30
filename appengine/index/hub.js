@@ -973,7 +973,26 @@
     var surprise = (window.ThinkaQuestSurprise && ThinkaQuestSurprise.BADGES) || [];
     var foundSurprise = surprise.filter(function(b) { return earned[b.id]; });
     var got = all.filter(function(b) { return earned[b.id]; }).length;
-    var manyBadges = all.length + foundSurprise.length + (foundSurprise.length && foundSurprise.length < surprise.length ? 1 : 0) > 18;
+    var badgeButtons = [];
+    foundSurprise.forEach(function(badge) {
+      badgeButtons.push('<button type="button" class="mp-badge is-earned is-surprise" title="' + badge.name +
+          '" data-badge="' + badge.id + '">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, true) : '') + '</button>');
+    });
+    all.forEach(function(badge) {
+      var on = !!earned[badge.id];
+      badgeButtons.push('<button type="button" class="mp-badge' + (on ? ' is-earned' : ' is-locked') + '" title="' + badge.name +
+          (on ? '' : ': ' + badge.how) + '" data-badge="' + badge.id + '">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, on) : '') + '</button>');
+    });
+    if (foundSurprise.length && foundSurprise.length < surprise.length) {
+      badgeButtons.push('<button type="button" class="mp-badge is-locked is-mystery" title="Surprise" data-badge="mystery">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon('first-lamp', false, true) : '') + '</button>');
+    }
+    var pageSize = 18;
+    var pages = Math.max(1, Math.ceil(badgeButtons.length / pageSize));
+    var page = Math.max(0, Math.min(pages - 1, Number(panel.getAttribute('data-badge-page') || 0)));
+    var manyBadges = badgeButtons.length > pageSize;
     var spot = data.spot;
     var spotText = !data.grade ? 'View grade leaderboard' :
         (spot && spot[0] ? '#' + spot[0] + ' on the Grade ' + data.grade + ' board' :
@@ -987,30 +1006,35 @@
         '<a class="mp-board" id="myProgressBoard" href="leaderboard.html">' + spotText + '</a>' +
         '<p class="mp-badges-head">Badges <span>' + got + ' of ' + all.length +
           (foundSurprise.length ? ' · ' + foundSurprise.length + (foundSurprise.length === 1 ? ' surprise' : ' surprises') : '') +
-          (manyBadges ? ' · Scroll for more' : '') + '</span></p>' +
+          (manyBadges ? ' · Page ' + (page + 1) + ' of ' + pages : '') + '</span></p>' +
         '<div class="mp-badges' + (manyBadges ? ' is-many' : '') + '"' +
           (manyBadges ? ' role="group" aria-label="Badge collection"' : '') + '>';
-    var lessonHtml = '';
-    all.forEach(function(badge) {
-      var on = !!earned[badge.id];
-      lessonHtml += '<button type="button" class="mp-badge' + (on ? ' is-earned' : ' is-locked') + '" title="' + badge.name +
-          (on ? '' : ': ' + badge.how) + '" data-badge="' + badge.id + '">' +
-          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, on) : '') + '</button>';
-    });
-    var surpriseHtml = '';
-    foundSurprise.forEach(function(badge) {
-      surpriseHtml += '<button type="button" class="mp-badge is-earned is-surprise" title="' + badge.name +
-          '" data-badge="' + badge.id + '">' +
-          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, true) : '') + '</button>';
-    });
-    html += manyBadges ? surpriseHtml + lessonHtml : lessonHtml + surpriseHtml;
-    if (foundSurprise.length && foundSurprise.length < surprise.length) {
-      html += '<button type="button" class="mp-badge is-locked is-mystery" title="Surprise" data-badge="mystery">' +
-          (window.ThinkaRewards ? ThinkaRewards.icon('first-lamp', false, true) : '') + '</button>';
-    }
+    html += badgeButtons.slice(page * pageSize, page * pageSize + pageSize).join('');
     html += '</div>';
+    if (manyBadges) {
+      html += '<div class="mp-badge-nav">' +
+          '<button type="button" class="tk-btn" id="mpBadgePrev"' + (page <= 0 ? ' disabled' : '') + '>Previous badges</button>' +
+          '<button type="button" class="tk-btn" id="mpBadgeNext"' + (page >= pages - 1 ? ' disabled' : '') + '>More badges</button>' +
+          '</div>';
+    }
     body.innerHTML = html;
     if (window.ThinkaRewards && ThinkaRewards.bindTaps) ThinkaRewards.bindTaps(body);
+    var prev = document.getElementById('mpBadgePrev');
+    var next = document.getElementById('mpBadgeNext');
+    if (prev) {
+      prev.onclick = function() {
+        panel.setAttribute('data-badge-page', String(Math.max(0, page - 1)));
+        progressSig = '';
+        paintProgress(true);
+      };
+    }
+    if (next) {
+      next.onclick = function() {
+        panel.setAttribute('data-badge-page', String(Math.min(pages - 1, page + 1)));
+        progressSig = '';
+        paintProgress(true);
+      };
+    }
     panel.setAttribute('data-sig-paints', String(Number(panel.getAttribute('data-sig-paints') || 0) + 1));
     return true;
   }

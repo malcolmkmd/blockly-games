@@ -406,23 +406,8 @@
       desk.setDisplaySize(W, H);
 
       // Round progress: "3 of 10" in the display font, with dots.
-      card(scene, 22, 16, 318, 64, {r: 18, lift: 4});
-      text(scene, 42, 48, (state.index + 1) + ' of ' + state.total, {display: true, size: 32, ox: 0});
       var dots = scene.add.graphics();
-      var d;
-      for (d = 0; d < state.total; d++) {
-        var dx = 168 + d * 16;
-        if (d < state.index) {
-          dots.fillStyle(C.fyn, 1);
-        } else if (d === state.index) {
-          dots.fillStyle(C.ember, 1);
-        } else {
-          dots.fillStyle(C.paper2, 1);
-        }
-        dots.fillCircle(dx, 48, d === state.index ? 7 : 6);
-        dots.lineStyle(2, C.ink, 1);
-        dots.strokeCircle(dx, 48, d === state.index ? 7 : 6);
-      }
+      dots.setVisible(false);
 
       // The laptop.
       var laptop = scene.add.image(lay.x, lay.y, 'laptop').setScale(lay.s).setDepth(10);
@@ -469,7 +454,9 @@
       // box. Give the bubble text its own fresh, transparent canvas.
       freshTextCanvas(bubbleText);
       bubble.add([bubbleG, bubbleText]);
+      bubble.setVisible(false);
       function say(str, tone) {
+        bubble.setVisible(true);
         var fill = C.paper1;
         var color = CSS.ink;
         if (tone === 'ok') {
@@ -775,8 +762,6 @@
           }
           fail(box, null);
         });
-        say(item.part === 'power' ? 'It wakes the laptop.' :
-            (item.part === 'trackpad' ? 'Slide a finger on it.' : 'Look at the laptop.'));
       }
 
       // ----- Which rounds: tap one chunky object on the desk ---------------
@@ -835,7 +820,6 @@
           objs[id] = obj;
           register(id, box, choose);
         });
-        say('Tap the right one.');
       }
 
       // ----- Drag rounds: a dashed glowing slot on the laptop --------------
@@ -1076,7 +1060,6 @@
         slotZone.on('pointerup', tapSlot);
         register('slot', slotBox, tapSlot);
 
-        say(item.part === 'mouse' ? 'The mouse goes on the desk.' : 'Drag it to the glowing spot.');
         if (state.index === FIRST_DRAG) {
           scene.time.delayedCall(ms(500), showGuide);
         }

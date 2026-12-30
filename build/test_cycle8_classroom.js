@@ -159,7 +159,7 @@ function staticChecks() {
   assert.ok(html.indexOf('lessons/teach-guide.js') !== -1);
   const live = read('live.js');
   assert.match(live, /phase: 'teach'/, 'Start Today\'s Lesson starts the teaching phase');
-  assert.match(live, /part: 'explainer', phase: 'activity'/, 'Open Activity opens the lesson');
+  assert.match(live, /setTodayPart\('explainer', 'activity'/, 'Open Activity opens the lesson');
   assert.match(live, /reset-progress/);
   assert.match(live, /X-Thinka-Teacher-Code/);
   assert.match(live, /confirmOnly: true[\s\S]{0,200}postStudentReset/, 'student resets always ask for the teacher code');
@@ -631,7 +631,7 @@ async function teacher(tcdp, scdp, base, port, dataDir) {
     phase: document.getElementById('liveGuidePhase').textContent, monitor: getComputedStyle(document.getElementById('liveMonitor')).display !== 'none',
     theme: document.documentElement.getAttribute('data-theme')})`);
   assert.strictEqual(guide.title, 'Knowing Your Computer');
-  assert.match(guide.kicker, /Teacher guide · Week 1/);
+  assert.match(guide.kicker, /Week 1/);
   assert.ok(guide.points >= 3 && guide.say >= 3);
   assert.deepStrictEqual([guide.open, guide.openTop, guide.phase, guide.monitor, guide.theme],
       [true, false, 'Student screens: “Eyes up — Teacher is teaching!”', true, null]);

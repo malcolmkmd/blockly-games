@@ -209,6 +209,11 @@ body.is-basics .xp-root {
   flex: 1;
   min-height: 0;
 }
+.kc-body > .kc-care--one.is-fit {
+  flex: none;
+  height: auto;
+  align-self: center;
+}
 
 .kc-foot {
   flex: none;
@@ -350,6 +355,15 @@ body.is-basics .xp-root {
   margin: 0 auto;
   min-height: 360px;
 }
+.kc-care--one.is-fit {
+  min-height: 0;
+  height: auto;
+  width: min(460px, 100%);
+}
+.kc-care--one.is-fit .kc-care-frame {
+  min-height: 0;
+  height: auto;
+}
 .kc-care--one .kc-care-frame {
   width: min(420px, 100%);
   min-height: 240px;
@@ -479,11 +493,25 @@ body.is-basics .xp-root {
 
 .kc-care-say {
   min-height: 1.3em;
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 800;
   color: #11663D;
   text-align: center;
   visibility: hidden;
+}
+.kc-care--one .kc-care-say {
+  visibility: visible;
+}
+.kc-care--one:not(.is-seen) .kc-care-say {
+  visibility: hidden;
+}
+.kc-care-tap {
+  display: block;
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--ink);
 }
 
 .kc-care-tick {
@@ -1192,24 +1220,23 @@ body.is-basics .xp-root {
   flex: none;
 }
 
-/* Keep the review bar separate from the bottom Next button. */
-@media screen and (min-width: 1200px) {
-  body.is-basics:has(.kc-app:not([data-basics="1"]) .kc-foot) .xp-review-bar {
-    left: max(28px, calc((100vw - 1366px) / 2 + 28px));
+/* Keep the review bar off Next, wide enough for the explanation, and on one line. */
+@media screen and (min-width: 1100px) {
+  body.is-basics .xp-review-bar,
+  body.is-bench .xp-review-bar,
+  body.xp-page .xp-review-bar {
+    left: 20px;
+    right: auto;
     transform: none;
-    max-width: 920px;
+    width: min(760px, calc(100vw - 220px));
+    max-width: none;
     box-sizing: border-box;
   }
-  body.is-basics:has(.kc-app:not([data-basics="1"]) .kc-foot) .xp-review-text {
+  .xp-review-text {
     white-space: nowrap;
     min-width: 0;
   }
-  body.is-basics:has(.kc-app:not([data-basics="1"]) .kc-foot) .xp-review-text b,
-  body.is-basics:has(.kc-app:not([data-basics="1"]) .kc-foot) .xp-review-text small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  body.is-basics:has(.kc-app:not([data-basics="1"]) .kc-foot) .xp-review-go {
+  .xp-review-go {
     white-space: nowrap;
     flex: none;
   }

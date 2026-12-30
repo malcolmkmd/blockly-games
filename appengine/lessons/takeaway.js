@@ -386,10 +386,10 @@
           '<span class="tk-take-sun"></span><span class="tk-take-hill"></span>' +
           '<span class="tk-take-star tk-take-star-a"></span><span class="tk-take-star tk-take-star-b"></span>' +
         '</div>' +
-        '<div class="tk-take-card" role="dialog" aria-labelledby="tkTakeLearned">' +
+        '<div class="tk-take-card" role="dialog" aria-labelledby="tkTakeAsk">' +
           '<div class="tk-take-bot" id="tkTakeBot"></div>' +
           '<p class="tk-take-kicker">Week ' + info.week + '</p>' +
-          '<h2 id="tkTakeLearned">' + item.learned + '</h2>' +
+          '<h2 id="tkTakeLearned" hidden></h2>' +
           '<p class="tk-take-ask" id="tkTakeAsk">' + item.ask + '</p>' +
           '<div class="tk-take-choices' + (young ? ' is-young' : '') + '" id="tkTakeChoices" role="group" aria-label="Answers"></div>' +
           '<p class="tk-take-hint" id="tkTakeHint" role="status"></p>' +
@@ -419,8 +419,13 @@
         picked = choice.id;
         tries++;
         if (choice.ok) {
+          var learned = root.document.getElementById('tkTakeLearned');
           btn.classList.add('is-right');
-          hint.textContent = young ? 'Yes!' : 'Yes. That is the idea from today.';
+          if (learned) {
+            learned.hidden = false;
+            learned.textContent = item.learned;
+          }
+          hint.textContent = young ? 'Yes!' : ('Yes. ' + (item.why || 'That is the idea from today.'));
           mark(info.week);
           if (root.ThinkaSfx) {
             ThinkaSfx.play('success');
@@ -432,7 +437,7 @@
             if (typeof next === 'function') {
               next();
             }
-          }, opts && opts.fast ? 40 : 700);
+          }, opts && opts.fast ? 80 : 1600);
           return;
         }
         btn.classList.add('is-wrong');

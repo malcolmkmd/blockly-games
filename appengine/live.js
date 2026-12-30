@@ -359,7 +359,7 @@
     }
     var start = $('liveStart');
     start.setAttribute('aria-disabled', hasClass ? 'false' : 'true');
-    start.hidden = hasClass && started && !weekChanged(today);
+    start.hidden = hasClass;
     $('liveRunning').hidden = !(hasClass && started);
     var stateEl = $('liveToday');
     if (stateEl) {
@@ -369,7 +369,7 @@
       } else if (started) {
         var wk = Number(today.week) || 1;
         var les = lessonFor(wk) || {};
-        stateEl.textContent = 'Today: Week ' + wk + ' · ' + (les.concept || '') + ' (' + partName(today.part) + (today.paused ? ' · paused' : '') + ')';
+        stateEl.textContent = 'Week ' + wk + (today.paused ? ' · paused' : '');
         stateEl.classList.add('is-running');
       } else {
         stateEl.textContent = 'Not started';
@@ -1224,6 +1224,15 @@
     if ($('liveOnlineCount')) {
       $('liveOnlineCount').textContent = students.length ? (onlineCount + ' of ' + students.length + ' online') : '';
     }
+    if ($('liveLiveCounts')) {
+      var joined = onlineCount;
+      $('liveLiveCounts').querySelector('[data-count="joined"]').textContent = 'Joined ' + joined;
+      $('liveLiveCounts').querySelector('[data-count="working"]').textContent = 'Working ' + (summary.working || 0);
+      $('liveLiveCounts').querySelector('[data-count="help"]').textContent = 'Need help ' + (summary.needsHelp || 0);
+      $('liveLiveCounts').querySelector('[data-count="done"]').textContent = 'Done ' + (summary.done || 0);
+      document.body.classList.toggle('live-has-joined', joined > 0);
+      document.body.classList.toggle('live-need-help', (summary.needsHelp || 0) > 0);
+    }
     var pillDefs = [
       ['all', '', 'All ' + students.length],
       ['needs_help', 'is-help', 'Needs help ' + (summary.needsHelp || 0)],
@@ -1324,7 +1333,7 @@
           card.querySelector('.live-kid-loc').textContent = live.location ? ' · ' + live.location : '';
           var badgesHost = card.querySelector('.live-badges');
           var badges = (student.rewards && student.rewards.badges) || [];
-          badges.slice(0, 6).forEach(function(id) {
+          badges.forEach(function(id) {
             var icon = document.createElement('button');
             icon.type = 'button';
             icon.className = 'live-badge';
@@ -1337,6 +1346,18 @@
             }
             badgesHost.appendChild(icon);
           });
+          if (badges.length) {
+            var more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'live-badge-all';
+            more.textContent = 'See ' + badges.length + (badges.length === 1 ? ' medal' : ' medals');
+            more.title = 'See every medal ' + student.displayName + ' has earned';
+            more.addEventListener('click', function(ev) {
+              ev.stopPropagation();
+              openDrawer(student);
+            });
+            badgesHost.appendChild(more);
+          }
           if (window.ThinkaRewards && ThinkaRewards.bindTaps) ThinkaRewards.bindTaps(badgesHost);
           var openEl = card.querySelector('.live-open');
           if (student.hubOpen) {
@@ -1723,7 +1744,9 @@
       }
       weekTouched = false;
       guideMode = 'auto';
-      guideBandTouched = false;
+      guideAnswerOpen = false;
+      fullGuideOpen = false;
+      endSummary = null;
       paintGuide(data.today);
       load();
     });
@@ -1740,6 +1763,8 @@
   var guideBand = 'foundation';
   var guideBandTouched = false;
   var guideAnswerOpen = false;
+  var fullGuideOpen = false;
+  var endSummary = null;
 
   function classGuideBand() {
     var record = currentClass();
@@ -1762,6 +1787,19 @@
     return !!(today && today.week && today.phase === 'teach' && (today.part || 'hook') === 'hook');
   }
 
+  function currentStageId(today) {
+    if (window.ThinkaTeachGuide && ThinkaTeachGuide.stageForPart) {
+      return ThinkaTeachGuide.stageForPart(today && today.part, today && today.phase);
+    }
+    if (!today || !today.week || today.phase === 'teach' || (today.part || 'hook') === 'hook') {
+      return 'teach';
+    }
+    if (today.part === 'explainer') return 'activity';
+    if (today.part === 'exercise' || today.part === 'bonus') return 'practice';
+    if (today.part === 'share') return 'wrap';
+    return 'teach';
+  }
+
   function guideShown(today) {
     if (!online || !currentClass()) {
       return false;
@@ -1772,26 +1810,52 @@
     return true;
   }
 
-  function fillGuide(week) {
+  function fillList(id, items, tag) {
+    var host = $(id);
+    if (!host) {
+      return;
+    }
+    host.innerHTML = (items || []).map(function(text) {
+      return '<' + (tag || 'li') + '>' + esc(text) + '</' + (tag || 'li') + '>';
+    }).join('');
+  }
+
+  function fillGuide(week, today) {
     var host = $('liveGuide');
     var data = window.ThinkaTeachGuide ? ThinkaTeachGuide.forWeek(week, guideBand) : null;
+    var stageId = currentStageId(today);
+    var stage;
     var key;
     if (!host || !data) {
       return;
     }
-    key = week + ':' + data.band;
-    if (host.getAttribute('data-guide') === key) {
-      return;
-    }
+    stage = (data.stages && data.stages[stageId]) || data.stages.teach;
+    key = week + ':' + data.band + ':' + stageId + ':' + (fullGuideOpen ? 'full' : 'now') + ':' + (endSummary ? 'end' : 'run');
     host.setAttribute('data-guide', key);
     host.setAttribute('data-week', String(week));
-    $('liveGuideKicker').textContent = 'Teacher guide · Week ' + week + ' · ' + data.bandLabel;
+    host.setAttribute('data-stage', stageId);
+    document.body.classList.toggle('live-stage-wrap', stageId === 'wrap' && !endSummary);
+    $('liveGuideKicker').textContent = 'Week ' + week + ' · ' + data.bandLabel;
     $('liveGuideTitle').textContent = data.title;
     $('liveGuideGoal').textContent = data.goal;
     $('liveGuideStory').textContent = data.goal;
-    $('liveGuideFlow').innerHTML = data.flow.map(function(step) {
-      return '<li><strong>' + esc(step.min) + '</strong>' + esc(step.text) + '</li>';
+    if ($('liveWeekName')) {
+      $('liveWeekName').textContent = data.title;
+    }
+    $('liveGuideFlow').innerHTML = ['teach', 'activity', 'practice', 'wrap'].map(function(id) {
+      var meta = data.stages[id];
+      var on = id === stageId && !endSummary;
+      return '<li class="' + (on ? 'is-now' : '') + '" data-stage="' + id + '"><strong>' +
+          esc(meta.label) + '</strong><span>' + meta.minutes + ' min</span>' +
+          (on ? '<em id="liveStageTimer">0:00</em>' : '') + '</li>';
     }).join('');
+    $('liveStageKicker').textContent = stage.label + ' · ' + stage.minutes + ' min';
+    fillList('liveStageSay', stage.say);
+    $('liveStageShow').textContent = stage.show;
+    $('liveStageKids').textContent = stage.children;
+    $('liveStageCorrect').textContent = stage.correct;
+    fillList('liveStageWatch', stage.watch);
+    fillList('liveStageStuck', stage.stuck);
     $('liveGuideSay').innerHTML = data.say.map(function(line) {
       return '<li>' + esc(line) + '</li>';
     }).join('');
@@ -1809,13 +1873,69 @@
     $('liveGuideWrapQ').textContent = data.wrap.q;
     $('liveGuideWrapA').textContent = 'Expected answer: ' + data.wrap.a;
     $('liveGuideAsk').innerHTML = '<li>' + esc(data.wrap.q) + '</li>';
-    guideAnswerOpen = false;
-    $('liveGuideWrapA').hidden = true;
-    $('liveGuideAnswerBtn').setAttribute('aria-expanded', 'false');
-    $('liveGuideAnswerBtn').textContent = 'Show expected answer';
+    if ($('liveFullStages')) {
+      $('liveFullStages').innerHTML = ['teach', 'activity', 'practice', 'wrap'].map(function(id) {
+        var s = data.stages[id];
+        return '<section class="live-full-stage"><h3>' + esc(s.label) + ' · ' + s.minutes + ' min</h3>' +
+            '<p><b>Say this.</b> ' + s.say.map(esc).join(' ') + '</p>' +
+            '<p><b>Show or do.</b> ' + esc(s.show) + '</p>' +
+            '<p><b>Children.</b> ' + esc(s.children) + '</p>' +
+            '<p><b>A correct response.</b> ' + esc(s.correct) + '</p></section>';
+      }).join('') + '<p class="live-guide-wrap-a"><b>Wrap-up.</b> ' + esc(data.wrap.q) +
+          ' Expected answer: ' + esc(data.wrap.a) + '</p>';
+    }
+    fillPrintGuide(data);
     Array.prototype.forEach.call(document.querySelectorAll('#liveGuideBands [data-band]'), function(btn) {
       btn.setAttribute('aria-selected', btn.getAttribute('data-band') === data.band ? 'true' : 'false');
     });
+    paintStageTimer(today, stage);
+  }
+
+  function fillPrintGuide(data) {
+    var host = $('livePrintGuide');
+    if (!host || !data) {
+      return;
+    }
+    host.innerHTML = '<h1>' + esc(data.title) + '</h1>' +
+        '<p>' + esc(data.bandLabel) + ' · Week ' + data.week + '</p>' +
+        '<p><b>Goal.</b> ' + esc(data.goal) + '</p>' +
+        ['teach', 'activity', 'practice', 'wrap'].map(function(id) {
+          var s = data.stages[id];
+          return '<h2>' + esc(s.label) + ' · ' + s.minutes + ' min</h2>' +
+              '<p><b>Say this.</b></p><ol>' + s.say.map(function(line) { return '<li>' + esc(line) + '</li>'; }).join('') + '</ol>' +
+              '<p><b>Show or do.</b> ' + esc(s.show) + '</p>' +
+              '<p><b>Children.</b> ' + esc(s.children) + '</p>' +
+              '<p><b>A correct response.</b> ' + esc(s.correct) + '</p>' +
+              '<p><b>Watch for.</b> ' + s.watch.map(esc).join(' ') + '</p>' +
+              '<p><b>If a child is stuck.</b> ' + s.stuck.map(esc).join(' ') + '</p>';
+        }).join('') +
+        '<h2>Wrap-up check</h2><p>' + esc(data.wrap.q) + '</p>' +
+        '<p>Expected answer: ' + esc(data.wrap.a) + '</p>';
+  }
+
+  function paintStageTimer(today, stage) {
+    var el = $('liveStageTimer');
+    var started;
+    var elapsed;
+    var left;
+    var mm;
+    var ss;
+    if (!el || !stage) {
+      return;
+    }
+    started = Number(today && (today.partStartedAt || today.startedAt)) || 0;
+    if (!started || !(today && today.week)) {
+      el.textContent = stage.minutes + ':00';
+      return;
+    }
+    elapsed = Math.max(0, Math.floor(Date.now() / 1000) - started);
+    left = stage.minutes * 60 - elapsed;
+    if (left < 0) {
+      left = 0;
+    }
+    mm = Math.floor(left / 60);
+    ss = left % 60;
+    el.textContent = mm + ':' + (ss < 10 ? '0' : '') + ss;
   }
 
   function paintGuide(todayArg) {
@@ -1823,70 +1943,160 @@
     var week = Number((today && today.week) || ($('liveWeekPick') || {}).value) || 1;
     var teaching = isTeaching(today);
     var started = !!(today && today.week);
+    var stageId = currentStageId(today);
     var show = guideShown(today);
     var host = $('liveGuide');
+    var needsHelp = document.body.classList.contains('live-need-help');
     if (!host) {
       return;
     }
     if (!guideBandTouched) {
       guideBand = classGuideBand();
     }
-    host.hidden = !show;
-    var runningControls = $('liveRunning');
-    var guideFoot = host.querySelector('.live-guide-foot');
-    var lessonRow = $('liveWeekPick') && $('liveWeekPick').parentNode;
-    var controlsParent = show && started && !teaching && guideFoot ? guideFoot : lessonRow;
-    if (runningControls && controlsParent && runningControls.parentNode !== controlsParent) {
-      controlsParent.appendChild(runningControls);
+    host.hidden = !show && !endSummary;
+    if (endSummary) {
+      host.hidden = false;
     }
-    document.body.classList.toggle('live-guide-on', show);
-    document.body.classList.toggle('live-guide-wide', !show && !!currentClass());
-    $('liveGuideBtn').setAttribute('aria-expanded', show ? 'true' : 'false');
-    // One next action: the guide button while the guide is open, else the top bar.
+    document.body.classList.toggle('live-guide-on', show || !!endSummary);
+    document.body.classList.toggle('live-guide-wide', !show && !!currentClass() && !endSummary);
+    document.body.classList.toggle('live-full-guide-on', fullGuideOpen);
+    if ($('liveGuideBtn')) {
+      $('liveGuideBtn').setAttribute('aria-expanded', show ? 'true' : 'false');
+    }
     if ($('liveStart')) {
-      $('liveStart').hidden = show || (started && !weekChanged(today));
+      $('liveStart').hidden = !!currentClass();
     }
-    $('liveOpenActivity').hidden = show || !teaching;
-    // While teaching nobody is working yet: Open Activity replaces Next part.
-    $('livePause').hidden = teaching;
-    $('liveNext').hidden = teaching;
-    $('liveGuideStart').hidden = !show || started;
-    $('liveGuideOpen').hidden = !show || !teaching;
-    $('liveGuideClose').hidden = !show;
-    $('liveGuideClose').textContent = 'See students full width';
+    if ($('liveOpenActivity')) {
+      $('liveOpenActivity').hidden = true;
+    }
+    if ($('livePause')) {
+      $('livePause').hidden = !started || teaching;
+    }
+    if ($('liveNext')) {
+      $('liveNext').hidden = true;
+    }
+    $('liveGuideStart').hidden = started || !(show || endSummary);
+    $('liveGuideOpen').hidden = !show || !teaching || !!endSummary;
+    if ($('liveGuidePractice')) {
+      $('liveGuidePractice').hidden = !show || !started || teaching || stageId !== 'activity' || !!endSummary;
+    }
+    if ($('liveGuideWrapAsk')) {
+      $('liveGuideWrapAsk').hidden = !show || stageId !== 'practice' || !!endSummary;
+    }
+    $('liveGuideAnswerBtn').hidden = !show || stageId !== 'wrap' || guideAnswerOpen || !!endSummary;
+    if ($('liveGuideEnd')) {
+      $('liveGuideEnd').hidden = !show || stageId !== 'wrap' || !guideAnswerOpen || !!endSummary;
+    }
+    $('liveGuideClose').hidden = !show && !endSummary;
+    $('liveGuideClose').textContent = guideMode === 'closed' ? 'Back to the lesson' : 'See students full width';
+    if ($('liveFullGuideBtn')) {
+      $('liveFullGuideBtn').hidden = !!endSummary;
+      $('liveFullGuideBtn').textContent = fullGuideOpen ? 'Back to this stage' : 'Full guide';
+    }
+    if ($('liveStageNow')) {
+      $('liveStageNow').hidden = fullGuideOpen || !!endSummary;
+    }
+    if ($('liveFullGuide')) {
+      $('liveFullGuide').hidden = !fullGuideOpen || !!endSummary;
+    }
+    if ($('liveEndSummary')) {
+      $('liveEndSummary').hidden = !endSummary;
+    }
+    if ($('liveGuideWrap')) {
+      $('liveGuideWrap').hidden = stageId !== 'wrap' || fullGuideOpen || !!endSummary;
+    }
+    if ($('liveSayBlock')) {
+      $('liveSayBlock').hidden = !!endSummary;
+    }
+    if ($('liveStageCorrect')) {
+      var correctCol = $('liveStageCorrect').parentNode;
+      if (correctCol) {
+        correctCol.hidden = stageId === 'wrap' && !guideAnswerOpen && !fullGuideOpen && !endSummary;
+      }
+    }
+    $('liveGuideWrapA').hidden = !guideAnswerOpen;
+    $('liveGuideAnswerBtn').setAttribute('aria-expanded', guideAnswerOpen ? 'true' : 'false');
+    $('liveGuideAnswerBtn').textContent = 'Reveal answer';
+    if ($('liveHelp')) {
+      $('liveHelp').open = !!needsHelp;
+    }
     if ($('liveGuideNote')) {
       $('liveGuideNote').hidden = true;
     }
     var phase = $('liveGuidePhase');
-    if (teaching) {
+    if (endSummary) {
+      phase.textContent = 'Lesson closed';
+    } else if (teaching) {
       phase.textContent = 'Student screens: “Eyes up — Teacher is teaching!”';
+    } else if (stageId === 'wrap') {
+      phase.textContent = 'Ask the wrap-up question, then reveal the answer.';
+    } else if (stageId === 'practice') {
+      phase.textContent = 'Children are practising on their laptops.';
     } else if (started) {
       phase.textContent = 'Activity is open on student laptops';
     } else {
       phase.textContent = 'Laptops stay closed while you teach.';
     }
-    phase.classList.toggle('is-open', !teaching && started);
-    fillGuide(week);
+    phase.classList.toggle('is-open', !teaching && started && !endSummary);
+    fillGuide(week, today);
     paintCue(week);
   }
 
-  function openActivity() {
+  function setTodayPart(part, phase, failMsg) {
     if (needClass()) {
       return;
     }
-    var btns = [$('liveOpenActivity'), $('liveGuideOpen')];
-    btns.forEach(function(b) { b.disabled = true; });
-    request('POST', classUrl('/today'), {part: 'explainer', phase: 'activity', paused: false}, function(status, data) {
-      btns.forEach(function(b) { b.disabled = false; });
+    request('POST', classUrl('/today'), {part: part, phase: phase || 'activity', paused: false}, function(status, data) {
       if (!data || !data.ok) {
-        guideToStep1((data && data.error) || 'Could not open the activity. Is Start Class still open?');
+        guideToStep1((data && data.error) || failMsg || 'Could not move the lesson on. Is Start Class still open?');
         return;
       }
       guideMode = 'auto';
+      guideAnswerOpen = false;
+      fullGuideOpen = false;
       if (lastReport && lastReport['class']) {
         lastReport['class'].today = data.today;
       }
       paintGuide(data.today);
+      load();
+    });
+  }
+
+  function openActivity() {
+    setTodayPart('explainer', 'activity', 'Could not open the activity. Is Start Class still open?');
+  }
+
+  function startPractice() {
+    setTodayPart('exercise', 'activity', 'Could not start practice. Is Start Class still open?');
+  }
+
+  function askWrap() {
+    setTodayPart('share', 'activity', 'Could not start wrap-up. Is Start Class still open?');
+  }
+
+  function endLesson() {
+    var students = ((lastReport && lastReport.students) || []).slice();
+    var done = [];
+    var follow = [];
+    students.forEach(function(student) {
+      var status = (student.live && student.live.status) || 'away';
+      if (status === 'done' || status === 'bonus') {
+        done.push(student.displayName);
+      } else {
+        follow.push(student.displayName + (status === 'needs_help' ? ' (needs help)' : ''));
+      }
+    });
+    endSummary = {
+      done: done,
+      follow: follow
+    };
+    request('POST', classUrl('/control'), {action: 'end'}, function() {
+      if ($('liveEndDone')) {
+        $('liveEndDone').textContent = done.length ? ('Finished: ' + done.join(', ') + '.') : 'No child has finished yet.';
+      }
+      if ($('liveEndFollow')) {
+        $('liveEndFollow').textContent = follow.length ? ('Follow up: ' + follow.join(', ') + '.') : 'Every child finished. No follow-up needed.';
+      }
       load();
     });
   }
@@ -2370,20 +2580,44 @@
   $('liveOpenActivity').onclick = openActivity;
   $('liveGuideOpen').onclick = openActivity;
   $('liveGuideStart').onclick = startToday;
+  if ($('liveGuidePractice')) {
+    $('liveGuidePractice').onclick = startPractice;
+  }
+  if ($('liveGuideWrapAsk')) {
+    $('liveGuideWrapAsk').onclick = askWrap;
+  }
+  if ($('liveGuideEnd')) {
+    $('liveGuideEnd').onclick = endLesson;
+  }
+  if ($('liveFullGuideBtn')) {
+    $('liveFullGuideBtn').onclick = function() {
+      fullGuideOpen = !fullGuideOpen;
+      paintGuide();
+    };
+  }
   $('liveGuideBtn').onclick = function() {
     guideMode = guideShown(todayNow()) ? 'closed' : 'open';
     paintGuide();
   };
   $('liveGuideClose').onclick = function() {
-    guideMode = 'closed';
+    guideMode = guideMode === 'closed' ? 'open' : 'closed';
     paintGuide();
   };
   $('liveGuideAnswerBtn').onclick = function() {
-    guideAnswerOpen = !guideAnswerOpen;
-    $('liveGuideWrapA').hidden = !guideAnswerOpen;
-    $('liveGuideAnswerBtn').setAttribute('aria-expanded', guideAnswerOpen ? 'true' : 'false');
-    $('liveGuideAnswerBtn').textContent = guideAnswerOpen ? 'Hide expected answer' : 'Show expected answer';
+    guideAnswerOpen = true;
+    $('liveGuideWrapA').hidden = false;
+    $('liveGuideAnswerBtn').setAttribute('aria-expanded', 'true');
+    paintGuide();
   };
+  setInterval(function() {
+    var today = todayNow();
+    var week = Number((today && today.week) || ($('liveWeekPick') || {}).value) || 1;
+    var data = window.ThinkaTeachGuide ? ThinkaTeachGuide.forWeek(week, guideBand) : null;
+    var stageId = currentStageId(today);
+    if (data && data.stages) {
+      paintStageTimer(today, data.stages[stageId]);
+    }
+  }, 1000);
   $('liveGuideBands').onclick = function(event) {
     var btn = event.target && event.target.closest && event.target.closest('[data-band]');
     if (!btn) {
@@ -2391,6 +2625,7 @@
     }
     guideBand = btn.getAttribute('data-band');
     guideBandTouched = true;
+    endSummary = null;
     if ($('liveGuide')) {
       $('liveGuide').removeAttribute('data-guide');
     }
@@ -2774,21 +3009,13 @@
 
   // Cue card: print just the cue card for today's week.
   $('liveCueLink').onclick = function() {
-    var answer = $('liveGuideWrapA');
-    var btn = $('liveGuideAnswerBtn');
+    var week = weekForTools();
+    var data = window.ThinkaTeachGuide ? ThinkaTeachGuide.forWeek(week, guideBand) : null;
+    fillPrintGuide(data);
     document.body.classList.add('is-print-cue');
-    if (answer) {
-      answer.hidden = false;
-    }
     window.print();
     setTimeout(function() {
       document.body.classList.remove('is-print-cue');
-      if (answer && !guideAnswerOpen) {
-        answer.hidden = true;
-      }
-      if (btn) {
-        btn.setAttribute('aria-expanded', guideAnswerOpen ? 'true' : 'false');
-      }
     }, 500);
   };
 

@@ -1424,10 +1424,12 @@ header.kc-hud.xp-who-host .kc-title,
 header.bn-hud.xp-who-host .bn-title,
 header.kl-hud.xp-who-host .pr-title,
 header.pr-hud.xp-who-host .pr-title {
-  min-width: 0;
-  max-width: 210px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 header.kc-hud.xp-who-host {
@@ -1446,10 +1448,9 @@ header.xp-who-host:not(.xp-bar):not(.sc-head) .xp-who {
   min-width: 0;
 }
 .xp-who-lesson {
-  display: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
+  display: inline-block;
+  overflow: visible;
+  white-space: nowrap;
   font-size: 14px;
   font-weight: 700;
 }
@@ -1462,13 +1463,14 @@ html[data-theme] body.xp-page .xp-bar.xp-who-host {
   flex: none;
 }
 html[data-theme] body.xp-page .xp-bar.xp-who-host .xp-who {
-  max-width: 350px;
+  max-width: none;
+  flex: none;
   padding-right: 8px;
   border-right: 2px solid rgba(36, 48, 68, .22);
 }
 html[data-theme] body.xp-page .xp-bar.xp-who-host .xp-who-name {
-  flex: 0 1 auto;
-  max-width: 120px;
+  flex: none;
+  max-width: 140px;
 }
 html body.xp-page header.xp-who-host > #thinkaStudentBar .who-bar-name {
   display: none;

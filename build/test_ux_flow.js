@@ -304,7 +304,7 @@ async function signIn(cdp, base, className, name) {
   await chrome.clickText(cdp, '[data-student]', name);
   await chrome.waitFor(cdp, "document.getElementById('whoYes')");
   await chrome.click(cdp, '#whoYes');
-  await chrome.waitFor(cdp, "window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.token && document.body.getAttribute('data-hub')");
+  await chrome.waitFor(cdp, "document.body && window.ThinkaClass && ThinkaClass.session && ThinkaClass.session.token && document.body.getAttribute('data-hub')");
 }
 
 async function signOut(cdp) {
@@ -538,8 +538,8 @@ async function facilitator(cdp, base, port, dataDir) {
   assert.strictEqual(guided.focus, 'liveNewName', 'focus goes to the Create class form right on Today\'s Class (Cycle 10)');
   assert.deepStrictEqual((await api(port, 'GET', '/class/api/classes')).classes, [], 'nothing was posted');
   await layoutCheck(cdp, 'live board, no class', {
-    within: ['.live-bar', '#liveNewClass', '#liveLessonCard', '#liveWeeks', '#liveStart', '#liveEmptyState'],
-    apart: [['.live-bar', '#liveViewToday'], ['#liveLessonCard', '#liveWeeks']],
+    within: ['.live-bar', '#liveNewClass', '#liveLessonCard', '#liveWeeks', '#liveEmptyState'],
+    apart: [['.live-bar', '#liveViewToday']],
     text: ['.live-btn', '.live-tab', '#liveEmptyTitle'],
   });
   await shot(cdp, 'ux-facilitator-noclass.png');
@@ -597,7 +597,8 @@ async function facilitator(cdp, base, port, dataDir) {
     swap: document.getElementById('liveArcade').hidden,
     buttons: document.querySelectorAll('.live-bar .tk-btn, .live-steps .tk-btn').length
   })`);
-  assert.match(steps.title, /Today: Week 1 · Knowing Your Computer/);
+  assert.match(steps.title, /Week 1/);
+  assert.match(await chrome.evaluate(cdp, "document.getElementById('liveWeekName').textContent"), /Knowing Your Computer/);
   assert.strictEqual(steps.start, true, 'once started, Step 2 shows the running controls');
   assert.strictEqual(steps.reports, 'report.html?class=' + classId);
   assert.strictEqual(steps.boards, 'BUTTON', 'leaderboards open inline, not on another page');
@@ -612,8 +613,8 @@ async function facilitator(cdp, base, port, dataDir) {
   await chrome.waitFor(cdp, "!document.getElementById('liveGuide').hidden && !document.getElementById('liveGuideOpen').hidden");
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
   await layoutCheck(cdp, 'live board steps', {
-    within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveGuideOpen', '#livePassAll', '#livePills', '#liveMonitor', '#liveGuide', '#liveSideJoin'],
-    apart: [['.live-bar', '#liveViewToday'], ['#liveLessonCard', '#liveWeeks'],
+    within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveGuideOpen', '#livePassAll', '#liveLiveCounts', '#liveMonitor', '#liveGuide', '#liveSideJoin'],
+    apart: [['.live-bar', '#liveViewToday'],
       ['.live-today-main', '.live-side'], ['.live-kid', '.live-kid']],
     text: ['.live-btn', '.live-tab', '.live-kid strong', '.live-pill', '#liveToday'],
   });

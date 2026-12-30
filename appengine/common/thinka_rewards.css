@@ -377,15 +377,15 @@ body.surprise-reveal-open #thinkaSurpriseReveal {
     border: 0;
     background: transparent;
     aspect-ratio: auto;
-    height: 72px;
+    height: 52px;
   }
   body.thinka-hub .mp-badge.is-locked {
     background: transparent;
   }
   body.thinka-hub .mp-badge .badge-icon,
   body.thinka-hub .mp-badge .badge-icon svg {
-    width: 72px;
-    height: 72px;
+    width: 52px;
+    height: 52px;
   }
   body.thinka-hub .mp-badge.is-locked .badge-icon svg {
     opacity: .48;
@@ -460,7 +460,7 @@ body.surprise-reveal-open #thinkaSurpriseReveal {
   }
   html[data-theme] body.thinka-hub .mp-badge,
   html[data-theme] body.thinka-hub .mp-badge.is-locked {
-    height: 70px;
+    height: 52px;
     padding: 0;
     border: 0;
     background: transparent;
@@ -471,8 +471,8 @@ body.surprise-reveal-open #thinkaSurpriseReveal {
   }
   html[data-theme] body.thinka-hub .mp-badge .badge-icon,
   html[data-theme] body.thinka-hub .mp-badge .badge-icon svg {
-    width: 70px;
-    height: 70px;
+    width: 52px;
+    height: 52px;
     max-width: 100%;
     object-fit: contain;
   }
@@ -499,18 +499,14 @@ button.report-badge {
     box-sizing: border-box;
     margin: 0;
     justify-self: center;
-    width: 70px;
+    width: 52px;
     max-width: 100%;
-    height: 70px;
+    height: 52px;
   }
   html[data-theme] body.thinka-hub .mp-badges.is-many {
-    max-height: 238px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 3px 2px 8px;
-    scrollbar-width: thin;
-    scrollbar-color: #B9A58A transparent;
-    overscroll-behavior: contain;
+    max-height: none;
+    overflow: visible;
+    padding: 3px 2px 4px;
   }
 }
 .mp-badge .badge-icon {

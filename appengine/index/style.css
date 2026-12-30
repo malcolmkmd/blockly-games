@@ -109,6 +109,7 @@ body.is-student .thinka-teacher-link {
 
 .today-copy .tk-hero {
   font-size: 28px;
+  line-height: 1.25;
 }
 
 .today-bot {
@@ -624,7 +625,7 @@ body[data-catchup]:not([data-catchup=""]) #featuredKicker {
   flex-direction: column;
   gap: 8px;
   margin: 0;
-  padding: 12px 16px;
+  padding: 10px 12px;
   min-width: 0;
   overflow: hidden;
 }
@@ -663,7 +664,7 @@ body[data-catchup]:not([data-catchup=""]) #featuredKicker {
 .mp-stat b {
   font-family: var(--f-display);
   font-size: 22px;
-  line-height: 1.1;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 
@@ -706,7 +707,13 @@ body[data-catchup]:not([data-catchup=""]) #featuredKicker {
 .mp-badges {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
+}
+
+.mp-badge-nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .mp-badge {
@@ -732,8 +739,8 @@ body[data-catchup]:not([data-catchup=""]) #featuredKicker {
 
 .mp-badge .badge-icon,
 .mp-badge .badge-icon svg {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
 }
 
 .mp-badge .badge-lock {
@@ -806,7 +813,7 @@ body[data-catchup]:not([data-catchup=""]) #featuredKicker {
   font-family: var(--f-display);
   font-weight: 800;
   font-size: 26px;
-  line-height: 1.1;
+  line-height: 1.25;
 }
 
 .home-games-state {

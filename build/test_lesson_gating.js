@@ -7,7 +7,7 @@
  *      No Week 2–8 cards, no locked teasers, padlocks or "coming soon".
  *   2. A student who types lesson-play.html?week=2 or ?week=5 lands back on
  *      lessons.html, and the locked lesson never draws.
- *   3. The Teacher Dashboard's "Lessons open to students" opens Week 2 and
+ *   3. The Teacher Dashboard's "Weeks open" control opens Week 2 and
  *      Week 3 (and closes Week 3 again), on a single laptop (localStorage)
  *      and on the class hub (build/serve.py → class_api.py → class_sync.js),
  *      while Weeks 4–8 stay hidden.
@@ -274,7 +274,7 @@ async function standaloneDashboard(cdp, base) {
   assert.strictEqual(await pills(cdp), '10000000', 'Week 1 open by default');
   const strip = await chrome.evaluate(cdp, `({title: document.getElementById('liveWeeksTitle').textContent,
     w1: document.querySelector('.live-week-pill[data-week="1"]').getAttribute('aria-disabled')})`);
-  assert.deepStrictEqual(strip, {title: 'Lessons open to students', w1: 'true'});
+  assert.deepStrictEqual(strip, {title: 'Weeks open', w1: 'true'});
   await noScroll(cdp, 'live.html (single laptop)');
   await noPasswordBoxes(cdp, 'live.html');
   await clickPill(cdp, 2);
@@ -397,14 +397,14 @@ async function weekOne(cdp, base, spec) {
   // Toybox WebP pictures ("This is a computer" is its own Teach card).
   const young = spec.band === 'foundation';
   const first = await ev(`({bench: !!document.querySelector('.bn-app'), title: document.querySelector('.kc-title').textContent,
-    prompt: document.getElementById('kcPrompt').textContent, care: Array.prototype.map.call(document.querySelectorAll(${JSON.stringify(young ? '.kc-care .kc-care-say' : '.kc-care b')}), function(b){return b.textContent;}),
+    prompt: document.getElementById('kcPrompt').textContent, care: Array.prototype.map.call(document.querySelectorAll(${JSON.stringify(young ? '.kc-care .kc-care-tap' : '.kc-care b')}), function(b){return b.textContent;}),
     art: document.querySelectorAll('.kc-care img[src^="lessons/art/w1/"], .kc-care svg').length,
     next: document.getElementById('kcNextParts') ? document.getElementById('kcNextParts').textContent : '',
     disabled: document.getElementById('kcNextParts') ? document.getElementById('kcNextParts').disabled : false,
     now: document.querySelector('.kc-steps .xp-step.is-now').textContent})`);
   if (young) {
     assert.deepStrictEqual(first, {bench: false, title: 'Knowing Your Computer', prompt: 'Clean, dry hands',
-      care: ['Wash and dry first!'], art: 1, next: '', disabled: false, now: '1Care cards'}, spec.label + ' opens on one care idea');
+      care: ['Tap'], art: 1, next: '', disabled: false, now: '1Care cards'}, spec.label + ' opens on one care idea');
   } else {
     assert.deepStrictEqual(first, {bench: false, title: 'Knowing Your Computer', prompt: 'Tap each picture!',
       care: ['Clean, dry hands', 'No food or drinks', 'Carry with two hands', 'Press keys gently'], art: 4,
@@ -654,8 +654,9 @@ async function offlineDashboardFits(cdp, base) {
   await chrome.go(cdp, base + '/live.html');
   await teacherGate(cdp);
   await noScroll(cdp, 'live.html offline');
+  await chrome.evaluate(cdp, "document.getElementById('liveWeeks').open = true; 1");
   const fits = await chrome.evaluate(cdp, `(function(){var s=document.getElementById('liveWeeks').getBoundingClientRect();
-    var last=document.querySelector('.live-weeks-actions').getBoundingClientRect();return s.bottom <= innerHeight && last.right <= innerWidth;})()`);
+    var last=document.getElementById('liveOpenNext').getBoundingClientRect();return s.bottom <= innerHeight && last.right <= innerWidth && last.bottom <= innerHeight;})()`);
   assert.strictEqual(fits, true);
 }
 

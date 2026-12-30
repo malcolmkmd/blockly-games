@@ -329,7 +329,7 @@ async function browserChecks() {
     assert.deepStrictEqual(tried, {tried: true, sub: 'That fix did not help. Try another one!', border: 'rgb(139, 108, 246)'});
     await drag('.bn-fix[data-fix="' + ids.right + '"]', '.bn-laptop');
     await chrome.waitFor(cdp, "document.querySelector('.bn-laptop').classList.contains('is-fixed')", 3000);
-    await chrome.sleep(650);
+    await chrome.waitFor(cdp, "(document.getElementById('bnBotSvg') || {getAttribute: function(){return '';}}).getAttribute('data-pose') === 'cheer'", 2000);
     const fixed = await ev(`({prompt: document.getElementById('bnPrompt').textContent, live: getComputedStyle(document.querySelector('.bn-laptop .bn-trace')).animationName,
       boot: getComputedStyle(document.querySelector('.bn-laptop .bn-boot')).opacity, faults: document.querySelectorAll('.bn-part.is-fault').length,
       healed: document.querySelectorAll('.bn-part.is-healed').length, bot: (document.getElementById('bnBotSvg') || {getAttribute: function(){return '';}}).getAttribute('data-pose')})`);

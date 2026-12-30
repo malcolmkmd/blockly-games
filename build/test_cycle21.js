@@ -202,9 +202,10 @@ async function browserChecks() {
     await chrome.evaluate(tcdp, "document.getElementById('liveGuideStart').click();1");
     await chrome.waitFor(tcdp, "!document.getElementById('liveGuideOpen').hidden && /Eyes up/.test(document.getElementById('liveGuidePhase').textContent)", 8000);
     await shot(tcdp, 'cycle21-start-lesson.png');
-    await chrome.evaluate(tcdp, "document.getElementById('liveGuideAnswerBtn').click();1");
-    const answer = await chrome.evaluate(tcdp, "document.getElementById('liveGuideWrapA').hidden === false && /Expected answer/.test(document.getElementById('liveGuideWrapA').textContent)");
+    await chrome.evaluate(tcdp, "document.getElementById('liveFullGuideBtn').click();1");
+    const answer = await chrome.evaluate(tcdp, "/Expected answer/.test(document.getElementById('liveFullStages').textContent)");
     assert.strictEqual(answer, true);
+    await chrome.evaluate(tcdp, "document.getElementById('liveFullGuideBtn').click();1");
     await chrome.evaluate(tcdp, "document.getElementById('liveGuideOpen').click();1");
     await chrome.waitFor(tcdp, "/Activity is open/.test(document.getElementById('liveGuidePhase').textContent)", 8000);
     const after = await chrome.evaluate(tcdp, "!document.getElementById('liveGuide').hidden && !document.getElementById('liveMonitor').hidden");
@@ -272,15 +273,16 @@ async function browserChecks() {
     ok('Signed-in child identity is visible during the Week 1 lesson and practice');
     await chrome.evaluate(scdp, `localStorage.setItem('thinkaLesson_t1w1_explainer','1'); localStorage.setItem('thinkaLesson_t1w1_exercise','1'); localStorage.removeItem('thinkaTakeaway_t1w1'); 1`);
     await chrome.go(scdp, base + '/lesson-play.html?week=1&grade=2&fast=1');
-    await chrome.waitFor(scdp, "document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden && document.getElementById('tkTakeLearned')", 10000);
+    await chrome.waitFor(scdp, "document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden && document.getElementById('tkTakeAsk')", 10000);
     const take2 = await chrome.evaluate(scdp, `({
-      learned: document.getElementById('tkTakeLearned').textContent,
+      learned: document.getElementById('tkTakeLearned').hidden ? '' : document.getElementById('tkTakeLearned').textContent,
       ask: document.getElementById('tkTakeAsk').textContent,
       pics: document.querySelectorAll('.tk-take-pic').length,
       pressed: document.querySelectorAll('.tk-take-choice[aria-pressed="true"]').length,
       who: document.getElementById('thinkaLessonWho') && document.getElementById('thinkaLessonWho').textContent
     })`);
-    assert.match(take2.learned, /^I learned/);
+    assert.strictEqual(take2.learned, '', 'the answer stays hidden until the check');
+    assert.match(take2.ask, /shows pictures/);
     assert.ok(take2.pics >= 3, 'Grade 2 check is picture-based');
     assert.strictEqual(take2.pressed, 0, 'no answer is preselected');
     assert.ok(take2.who && /Grade 2/.test(take2.who) && /Week 1/.test(take2.who), 'identity strip ' + take2.who);
@@ -288,6 +290,7 @@ async function browserChecks() {
     await chrome.evaluate(scdp, "document.querySelector('.tk-take-choice[data-answer=\"keys\"]').click();1");
     await chrome.waitFor(scdp, "document.getElementById('tkTakeHint').textContent.length > 3");
     await chrome.evaluate(scdp, "document.querySelector('.tk-take-choice[data-answer=\"screen\"]').click();1");
+    await chrome.waitFor(scdp, "!document.getElementById('tkTakeLearned').hidden && /^I learned/.test(document.getElementById('tkTakeLearned').textContent)", 4000);
     await chrome.waitFor(scdp, "localStorage.getItem('thinkaTakeaway_t1w1') === '1'", 4000);
     ok('Grade 2 lesson ends with I learned and a picture quick check');
 
@@ -296,14 +299,17 @@ async function browserChecks() {
     await chrome.go(scdp, base + '/lesson-play.html?week=1&grade=6&fast=1');
     await chrome.waitFor(scdp, "document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden", 10000);
     const take6 = await chrome.evaluate(scdp, `({
-      learned: document.getElementById('tkTakeLearned').textContent,
+      learnedHidden: document.getElementById('tkTakeLearned').hidden,
+      ask: document.getElementById('tkTakeAsk').textContent,
       pics: document.querySelectorAll('.tk-take-pic').length,
       who: document.getElementById('thinkaLessonWho') && document.getElementById('thinkaLessonWho').textContent
     })`);
-    assert.match(take6.learned, /^I learned/);
+    assert.strictEqual(take6.learnedHidden, true);
+    assert.match(take6.ask, /input or output/i);
     assert.strictEqual(take6.pics, 0, 'Grade 6 check uses words, not the Grades 1–3 pictures');
     await shot(scdp, 'cycle21-takeaway-grade6.png');
     await chrome.evaluate(scdp, "document.querySelector('.tk-take-choice[data-answer=\"in\"]').click();1");
+    await chrome.waitFor(scdp, "!document.getElementById('tkTakeLearned').hidden && /^I learned/.test(document.getElementById('tkTakeLearned').textContent)", 4000);
     await chrome.waitFor(scdp, "localStorage.getItem('thinkaTakeaway_t1w1') === '1'", 4000);
     ok('Grade 6 lesson ends with I learned and a quick check');
   } finally {

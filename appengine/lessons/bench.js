@@ -147,6 +147,22 @@
       '<div class="bn-stage">' + body + '</div></div>';
   }
 
+  function reviewBeat(ctx, state, spec) {
+    markBench();
+    document.body.classList.add('is-bench');
+    ctx.root.innerHTML = shell(state,
+        '<div class="bn-card bn-review-card" data-critical>' +
+          '<div class="bn-review-art">' + (spec.art || '') + '</div>' +
+          '<div class="bn-review-copy">' +
+            '<p><b>You did:</b> ' + esc(spec.did) + '</p>' +
+            '<p><b>What happened:</b> ' + esc(spec.happened) + '</p>' +
+            '<p><b>Why it worked:</b> ' + esc(spec.why) + '</p>' +
+          '</div>' +
+        '</div>',
+        spec.title, spec.ticketNo || 0, spec.total || 6, spec.step || '');
+    mountBot('cheer');
+  }
+
   function setPrompt(text, step) {
     var el = document.getElementById('bnPrompt');
     var st = document.getElementById('bnStep');
@@ -199,8 +215,22 @@
 
   function botPose(pose) {
     var el = document.getElementById('bnBotSvg');
+    var tries = 0;
+    function apply() {
+      var now = document.getElementById('bnBotSvg');
+      if (!now || !root.ThinkaBot) {
+        return;
+      }
+      ThinkaBot.setPose(now, pose);
+      // Thinka Bot ignores a new pose for 400 ms, so a cheer right after a
+      // bump would otherwise stay on encourage.
+      if (now.getAttribute('data-pose') !== pose && tries < 3) {
+        tries++;
+        root.setTimeout(apply, 420);
+      }
+    }
     if (el && root.ThinkaBot) {
-      ThinkaBot.setPose(el, pose);
+      apply();
     }
   }
 
@@ -308,6 +338,8 @@
     }, 600);
   }
 
+  var oopsTimer = null;
+
   /** A mistake: purple message, the thing wobbles, Thinka Bot bumps then encourages. */
   function oops(ctx, text, el) {
     ctx.recordAttempt(false);
@@ -318,12 +350,23 @@
     }
     setSub(text || 'Not that one. Try again!', 'oops');
     wobble(el);
-    root.setTimeout(function() {
+    if (oopsTimer) {
+      root.clearTimeout(oopsTimer);
+    }
+    oopsTimer = root.setTimeout(function() {
+      oopsTimer = null;
       botPose('encourage');
       if (ctx.setFace) {
         ctx.setFace('encourage');
       }
     }, 500);
+  }
+
+  function clearOops() {
+    if (oopsTimer) {
+      root.clearTimeout(oopsTimer);
+      oopsTimer = null;
+    }
   }
 
   function bubbleAt(part, title, text, kind) {
@@ -378,6 +421,17 @@
     var left = count;
     var state = ensureShift(ctx);
     var started = false;
+    if (ctx.reviewing) {
+      reviewBeat(ctx, state, {
+        title: 'You opened the laptop',
+        art: ThinkaBenchArt.underside(count),
+        did: 'You took out ' + count + ' screws and put them in the tray.',
+        happened: 'The laptop opened.',
+        why: 'The screws hold the bottom on. Taking them out lets us look inside.',
+        step: 'Step 1 of 4'
+      });
+      return;
+    }
     markBench();
     ctx.root.innerHTML = shell(state,
         '<div class="bn-card bn-explore bn-open" data-critical>' +
@@ -447,6 +501,7 @@
             setPrompt('The laptop is open. Let\'s look inside!', 'Step 1 of 4');
             botPose('cheer');
             sfx('whoosh');
+            ctx.saveAnswer({summary: 'Opened the laptop', did: 'Took out ' + count + ' screws'});
             ctx.advance();
           }
         },
@@ -482,6 +537,17 @@
     var state = ensureShift(ctx);
     var step = 0;
     var ctrlTapped = false;
+    if (ctx.reviewing) {
+      reviewBeat(ctx, state, {
+        title: 'You followed a key press',
+        art: ThinkaBenchArt.chassis(BenchFaults.nodesFor(state.grade)),
+        did: 'You pressed a key, then saved with Ctrl+S.',
+        happened: 'The signal ran to the screen, then storage kept the work.',
+        why: 'A key press is input. Saving writes the work into storage so it stays.',
+        step: 'Step 2 of 4'
+      });
+      return;
+    }
     markBench();
     ctx.root.innerHTML = shell(state,
         '<div class="bn-card bn-explore" data-critical>' +
@@ -555,6 +621,7 @@
       document.getElementById('bnKeyLog').innerHTML += '<div class="bn-log">Processor → storage. Saved!</div>';
       setPrompt('Saved! Storage keeps your work safe.', 'Step 2 of 4');
       quip('Saved. Nothing lost!');
+      ctx.saveAnswer({summary: 'Pressed a key and saved', did: 'Pressed a key, then Ctrl+S'});
       ctx.advance();
     }
     keyAny.onclick = function() {
@@ -596,6 +663,17 @@
     var cpuId = nodes.some(function(n) { return n.id === 'cpu'; }) ? 'cpu' : 'processor';
     var phase = memId ? 'seat' : 'cool';
     var started = false;
+    if (ctx.reviewing) {
+      reviewBeat(ctx, state, {
+        title: memId ? 'You seated the memory stick' : 'You cooled the fan',
+        art: ThinkaBenchArt.chassis(nodes),
+        did: memId ? 'You put the memory stick into its slot, then cooled the fan.' : 'You cooled the hot fan.',
+        happened: 'The laptop ran calmly again.',
+        why: memId ? 'RAM holds what is open now. It only works when the stick sits in its slot.' : 'A cool fan lets the chip keep working.',
+        step: 'Step 3 of 4'
+      });
+      return;
+    }
     markBench();
     ctx.root.innerHTML = shell(state,
         '<div class="bn-card bn-explore" data-critical>' +
@@ -687,6 +765,7 @@
       setPrompt('Cool! The fan spins smoothly again.', 'Step 3 of 4');
       botPose('cheer');
       quip('Ahh, much better.');
+      ctx.saveAnswer({summary: memId ? 'Seated memory and cooled the fan' : 'Cooled the fan'});
       ctx.advance();
     });
     ctx.onCleanup(clearGuide);
@@ -772,6 +851,19 @@
   }
 
   function playChain(ctx, ticket, state, ticketNo, total, onPass, opts) {
+    if (ctx.reviewing) {
+      reviewBeat(ctx, state, {
+        title: 'You fixed this job',
+        art: ThinkaBenchArt.chassis(ticket.nodes || [], {fault: faultOf(ticket)}),
+        did: (ctx.saved && ctx.saved.did) || 'You tested the broken part, then chose the fix.',
+        happened: (ctx.saved && ctx.saved.happened) || 'The laptop worked again.',
+        why: (ctx.saved && ctx.saved.why) || (ticket && ticket.why) || 'The right fix matches the broken part, so the laptop can do its job.',
+        ticketNo: ticketNo,
+        total: total,
+        step: 'Job ' + (ticketNo + 1) + ' of ' + total
+      });
+      return;
+    }
     var probesLeft = ticket.budget || (state.grade >= 7 ? 2 : 3);
     var guided = !!(opts && opts.guided);
     var phase = 'test';
@@ -912,11 +1004,18 @@
         }
         paintScore(state);
         card.classList.add('is-right');
+        clearOops();
         botPose('cheer');
         quip('Yes! That fixed it!');
         if (ctx.setFace) {
           ctx.setFace('cheer');
         }
+        ctx.saveAnswer({
+          summary: 'Fixed: ' + (ticket.prompt || ticket.id || 'job'),
+          did: 'You chose ' + ((card.querySelector('span') && card.querySelector('span').textContent) || 'the fix') + '.',
+          happened: 'The laptop worked again.',
+          why: ticket.why || 'The right fix matches the broken part, so the laptop can do its job.'
+        });
         onFixed();
         return;
       }
@@ -1269,6 +1368,21 @@
   }
 
   function playTicket(ctx, ticket, state, ticketNo, total, onPass, opts) {
+    if (ctx.reviewing && ticket.kind && ticket.kind !== 'chain') {
+      reviewBeat(ctx, state, {
+        title: 'You finished this job',
+        art: ticket.kind === 'space' && ThinkaBenchArt.diskDonut ?
+            ThinkaBenchArt.diskDonut(40, 'Disk') :
+            (ThinkaBenchArt.chassis ? ThinkaBenchArt.chassis(ticket.nodes || BenchFaults.nodesFor(gradeOf(ctx))) : ''),
+        did: (ctx.saved && ctx.saved.did) || 'You solved the job.',
+        happened: (ctx.saved && ctx.saved.happened) || 'The laptop was ready again.',
+        why: (ctx.saved && ctx.saved.why) || ticket.why || 'The right check matches the problem.',
+        ticketNo: ticketNo,
+        total: total,
+        step: 'Job ' + (ticketNo + 1) + ' of ' + total
+      });
+      return;
+    }
     markBench();
     if (ticket.kind === 'space') {
       playSpace(ctx, ticket, state, ticketNo, total, onPass);
@@ -1718,6 +1832,18 @@
     var wrong = 0;
     var done = false;
     var cards = '';
+    if (ctx.reviewing) {
+      var partName = (SHOP_ART[job.answer] && SHOP_ART[job.answer][1]) || job.answer;
+      document.body.classList.add('is-shop');
+      ctx.root.innerHTML = '<div class="bn-app bs-app" data-bench="1"><main class="bs-stage bn-review-card">' +
+          '<div class="bn-review-art">' + shopArt(job.answer) + '</div>' +
+          '<div class="bn-review-copy">' +
+            '<p><b>You did:</b> You picked the ' + esc(partName) + '.</p>' +
+            '<p><b>What happened:</b> ' + esc(job.yay || 'The laptop worked again.') + '</p>' +
+            '<p><b>Why it worked:</b> The ' + esc(partName) + ' is the part that does this job.</p>' +
+          '</div></main></div>';
+      return;
+    }
     markBench();
     document.body.classList.add('is-shop');
     ctx.onCleanup(function() {

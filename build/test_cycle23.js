@@ -213,7 +213,7 @@ async function browserChecks() {
     await tcdp.send('Emulation.setEmulatedMedia', {media: 'print'});
     await chrome.evaluate(tcdp, "document.body.classList.add('is-print-cue'); document.getElementById('liveGuideWrapA').hidden = false; 1");
     const printed = await chrome.evaluate(tcdp, `({
-      answer: document.getElementById('liveGuideWrapA').textContent,
+      answer: (document.getElementById('livePrintGuide') || document.getElementById('liveGuideWrapA')).textContent,
       goal: document.getElementById('liveGuideGoal').textContent
     })`);
     assert.match(printed.answer, /Expected answer/);
@@ -295,7 +295,7 @@ async function browserChecks() {
       bg: getComputedStyle(document.getElementById('thinkaTakeaway')).backgroundColor,
       who: document.getElementById('thinkaLessonWho') && document.getElementById('thinkaLessonWho').textContent
     })`);
-    assert.match(take2.learned, /screen shows pictures/);
+    assert.strictEqual(take2.learned, '');
     assert.match(take2.ask, /shows pictures/);
     assert.ok(take2.who && /Amahle/.test(take2.who));
     await shot(scdp, 'cycle23-takeaway-grade2.png');

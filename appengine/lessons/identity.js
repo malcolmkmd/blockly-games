@@ -71,8 +71,7 @@
     if (root.ThinkaPlayer && ThinkaPlayer.stepState) {
       var st = ThinkaPlayer.stepState();
       if (st && st.total) {
-        var extra = st.sub ? (' · ' + st.sub) : '';
-        return 'Week ' + week + ' · Step ' + st.index + ' of ' + st.total + extra;
+        return 'Week ' + week + ' · Step ' + st.index + ' of ' + st.total;
       }
     }
     if (query('lesson') || (!/lesson-play\.html/.test(String(root.location.pathname || '')) && query('week'))) {
@@ -103,12 +102,16 @@
       return bar;
     }
     var path = String(root.location && root.location.pathname || '');
-    if (/\/arcade\.html$/.test(path)) {
-      var arcade = doc.querySelectorAll('header.veld-top, .thinka-header > tbody > tr > td:first-child, .thinka-header > tr > td:first-child');
-      for (var j = 0; j < arcade.length; j++) {
-        if (shown(arcade[j])) {
-          return arcade[j];
-        }
+    var arcade = doc.querySelectorAll('header.veld-top, .thinka-header > tbody > tr > td:first-child, .thinka-header > tr > td:first-child');
+    for (var j = 0; j < arcade.length; j++) {
+      if (shown(arcade[j])) {
+        return arcade[j];
+      }
+    }
+    if (/\/keys\.html$/.test(path)) {
+      var keysHead = doc.querySelector('header');
+      if (shown(keysHead)) {
+        return keysHead;
       }
     }
     var headers = doc.querySelectorAll(
@@ -168,8 +171,22 @@
     var whoEl = root.document.getElementById('thinkaLessonWho');
     var bar = whoEl && whoEl.parentNode;
     // A lesson sub-step can replace the whole header that held this button.
-    if (!done && savedDone && !savedDone.isConnected && session() && chip && chip.isConnected && bar) {
+    if (!done && savedDone && !savedDone.isConnected && session() && bar) {
       done = savedDone;
+    }
+    if (!done && session() && bar) {
+      done = root.document.createElement('button');
+      done.type = 'button';
+      done.className = 'tk-btn who-done';
+      done.id = 'thinkaDone';
+      done.textContent = 'I\'m done';
+      done.addEventListener('click', function() {
+        if (root.ThinkaClass && ThinkaClass.finishAndSignOut) {
+          ThinkaClass.finishAndSignOut();
+        } else if (root.ThinkaClass && ThinkaClass.signOut) {
+          ThinkaClass.signOut();
+        }
+      });
     }
     if (!done) {
       if (!session()) {
@@ -185,6 +202,11 @@
     if (bar && done.parentNode !== bar) {
       bar.appendChild(done);
     }
+    Array.prototype.forEach.call(root.document.querySelectorAll('.who-done, #thinkaDone'), function(btn) {
+      if (btn !== done && btn.parentNode) {
+        btn.parentNode.removeChild(btn);
+      }
+    });
   }
 
   function paint() {

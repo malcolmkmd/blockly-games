@@ -315,15 +315,16 @@ async function dashboard(cdp, base) {
   // Today's Class.
   await noScroll(cdp, "Today's Class");
   await clean(cdp, "Today's Class: buttons, pills and tabs", '.live-btn, .live-tab, .live-week-pill, .live-pill, .live-kid strong, .live-join-url, .live-join-code');
+  await chrome.evaluate(cdp, "document.getElementById('liveWeeks').open = true; 1");
   const pills = await chrome.evaluate(cdp, `(function(){
     var last = document.querySelectorAll('.live-week-pill'); last = last[last.length - 1];
     var btn = document.getElementById('liveOpenNext');
     var a = last.getBoundingClientRect(), b = btn.getBoundingClientRect();
-    return {gap: Math.round(b.left - a.right), margin: getComputedStyle(btn).marginLeft, count: document.querySelectorAll('.live-week-pill').length};
+    return {gap: Math.round(b.top - a.bottom), overlap: !(a.bottom <= b.top + 1 || b.bottom <= a.top + 1 || a.right <= b.left + 1 || b.right <= a.left + 1), margin: getComputedStyle(btn).marginLeft, count: document.querySelectorAll('.live-week-pill').length};
   })()`);
   assert.strictEqual(pills.count, 8);
-  assert.ok(pills.gap >= 4, 'week pill 8 never runs under "Open week N" (gap ' + pills.gap + 'px)');
-  assert.strictEqual(pills.margin, '0px', 'no stray button margins');
+  assert.strictEqual(pills.overlap, false, 'week pill 8 never runs under "Open week N"');
+  await chrome.evaluate(cdp, "document.getElementById('liveWeeks').open = false; 1");
   const sideUrl = await chrome.evaluate(cdp, "(function(){var e=document.getElementById('liveSideUrl');return {lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || 18)), cut: e.scrollWidth > e.clientWidth + 1};})()");
   assert.deepStrictEqual(sideUrl, {lines: 1, cut: false}, 'the side card address stays on one line');
   assert.strictEqual(await chrome.evaluate(cdp, "!!document.getElementById('liveEditKids') && document.getElementById('liveEditKids').getClientRects().length > 0"), true,

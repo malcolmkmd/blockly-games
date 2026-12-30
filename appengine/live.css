@@ -1740,37 +1740,47 @@ body.live-guide-on #liveGuideBtn {
   .live-students,
   .live-empty-box,
   .live-side-foot,
-  .live-join-pop {
+  .live-join-pop,
+  .live-run-head,
+  .live-stagebar,
+  .live-guide,
+  .live-side,
+  .live-today-main {
     display: none !important;
   }
   .live-today {
     display: block;
   }
-  .live-guide,
-  .cue-panel {
-    overflow: visible;
-    border: 0;
-  }
-  .live-side,
-  .live-controls,
-  .live-guide-foot,
-  .live-guide-bands,
-  .live-guide-phase,
-  .live-guide-note,
-  #liveGuideAnswerBtn,
-  #liveGuideStart,
-  #liveGuideOpen,
-  #liveGuideClose {
-    display: none !important;
-  }
-  .live-guide-wrap-a {
+  body.thinka-live .live-print-guide,
+  body.thinka-live .live-print-guide[hidden] {
     display: block !important;
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.4;
   }
 }
 
 /* The hidden attribute must win over the button/card display rules. */
 body.thinka-live [hidden] {
   display: none !important;
+}
+
+body.thinka-live.is-print-cue .live-bar,
+body.thinka-live.is-print-cue .live-today,
+body.thinka-live.is-print-cue .live-join-pop,
+body.thinka-live.is-print-cue .live-offline,
+body.thinka-live.is-print-cue .live-alert {
+  display: none !important;
+}
+
+body.thinka-live.is-print-cue .live-print-guide,
+body.thinka-live.is-print-cue .live-print-guide[hidden] {
+  display: block !important;
+  padding: 24px 32px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #243044;
+  background: #fff;
 }
 
 /* Buttons built by live.js keep the calm dashboard look. */
@@ -2302,9 +2312,7 @@ body.thinka-live .live-guide h3 {
 }
 
 .live-side .live-pills {
-  width: 100%;
-  flex-wrap: wrap;
-  overflow: visible;
+  display: none;
 }
 
 .live-side .live-students-head {
@@ -2695,6 +2703,374 @@ body.thinka-live .live-drawer-sec h3 {
   margin-top: auto;
 }
 
+/* Cycle 24: Today's Class is a lesson run sheet. */
+.live-today {
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 12px;
+}
+
+.live-today-main {
+  gap: 8px;
+}
+
+.live-run-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+}
+
+.live-run-lesson {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.live-run-lesson .live-field {
+  width: 92px;
+  flex: none;
+}
+
+.live-week-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-weeks-compact {
+  position: relative;
+  flex: none;
+}
+
+.live-weeks-compact > summary {
+  list-style: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 999px;
+  background: var(--ad-surface);
+  font: 700 13px/36px var(--f-text);
+  cursor: pointer;
+}
+
+.live-weeks-compact > summary::-webkit-details-marker {
+  display: none;
+}
+
+.live-weeks-compact[open] {
+  z-index: 8;
+}
+
+.live-weeks-compact[open] {
+  padding: 8px 10px 10px;
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  background: var(--ad-surface);
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 280px;
+  z-index: 9;
+}
+
+.live-weeks-compact[open] .live-weeks-note,
+.live-weeks-compact[open] .live-weeks-pills,
+.live-weeks-compact[open] #liveOpenNext {
+  display: flex;
+  position: static;
+  width: auto;
+}
+
+.live-weeks-compact[open] .live-weeks-pills {
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.live-stagebar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: none;
+}
+
+.live-stagebar li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ad-line);
+  border-radius: 10px;
+  background: var(--ad-subtle);
+  font-size: 14px;
+}
+
+.live-stagebar li.is-now {
+  background: #E3F4EA;
+  border-color: #9ED3B4;
+}
+
+.live-stagebar strong {
+  font-size: 15px;
+}
+
+.live-stagebar em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-guide {
+  gap: 8px;
+  padding: 12px 16px 12px;
+}
+
+.live-guide h2 {
+  font-size: 26px;
+}
+
+.live-guide-goal {
+  font-size: 16px;
+  margin: 0;
+}
+
+.live-stage-now {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.live-stage-kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.live-say-block h3,
+.live-do-grid h3,
+.live-help h3,
+.live-guide-wrap h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.live-stage-now .live-guide-say {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 8px;
+}
+
+.live-stage-now .live-guide-say li {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  line-height: 1.28;
+  font-weight: 800;
+}
+
+.live-do-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.live-do-grid p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.live-help {
+  margin-top: auto;
+  border: 1px solid var(--ad-line);
+  border-radius: 10px;
+  background: var(--ad-subtle);
+  padding: 6px 10px;
+}
+
+body.live-stage-wrap .live-guide-goal {
+  display: none;
+}
+
+body.live-stage-wrap .live-stage-now .live-guide-say li {
+  font-size: 22px;
+}
+
+body.live-stage-wrap .live-guide-wrap-q {
+  font-size: 24px;
+}
+
+body.live-stage-wrap .live-guide-wrap-a {
+  font-size: 18px;
+}
+
+body.live-stage-wrap .live-help {
+  margin-top: 4px;
+}
+
+.live-help > summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.live-help-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.live-help .live-guide-watch li,
+.live-help .live-guide-stuck li {
+  font-size: 14px;
+}
+
+.live-guide-wrap {
+  display: block;
+  padding: 10px 12px;
+}
+
+.live-guide-wrap-q {
+  font-size: 28px;
+  margin: 0;
+}
+
+.live-guide-wrap-a {
+  font-size: 22px;
+  font-weight: 800;
+  margin: 8px 0 0;
+}
+
+.live-full-guide {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+body.live-full-guide-on .live-guide-goal,
+body.live-full-guide-on .live-guide-head {
+  display: none;
+}
+
+body.live-full-guide-on .live-full-stage p {
+  font-size: 13px;
+}
+
+.live-full-guide .live-guide-body {
+  display: none;
+}
+
+.live-full-stage {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ad-line);
+}
+
+.live-full-stage h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.live-full-stage {
+  margin: 0 0 10px;
+}
+
+.live-full-stage p,
+.live-full-guide p {
+  margin: 0 0 2px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.live-end-summary p {
+  font-size: 18px;
+  margin: 8px 0 0;
+}
+
+.live-guide-foot {
+  gap: 8px;
+}
+
+.live-guide-foot .live-btn--big {
+  min-height: 52px;
+  font-size: 18px;
+}
+
+.live-live-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  flex: none;
+}
+
+.live-live-counts span {
+  padding: 4px 6px;
+  border: 1px solid var(--ad-line);
+  border-radius: 8px;
+  background: var(--ad-surface);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.live-side .live-kid {
+  min-height: 40px;
+  padding: 4px 6px;
+}
+
+.live-side .live-badge {
+  display: none;
+}
+
+.live-side .live-kid-tags {
+  margin-top: 0;
+}
+
+.live-side .live-kid-meta,
+.live-side .live-kid-loc {
+  display: none;
+}
+
+.live-badge-all {
+  border: 0;
+  background: transparent;
+  font: 700 11px/1 var(--f-text);
+  color: var(--ink-2);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+body.live-has-joined .live-side .live-qr {
+  width: 56px;
+  height: 56px;
+}
+
+body.live-has-joined .live-join-url {
+  font-size: 11px;
+}
+
+.live-print-guide {
+  display: none;
+}
+
+.live-controls {
+  display: none;
+}
+
 /* The top bar fits 1366px with a class open (Join link & QR showing). */
 .live-bar {
   gap: 10px;
@@ -2931,144 +3307,24 @@ body.thinka-live .live-drawer-sec h3 {
   font-size: 13px;
 }
 
-/* Keep every teaching line visible above the wrap-up on laptop screens. */
+/* Cycle 24 run sheet stays a single column at laptop height. */
 @media screen and (max-height: 820px) {
   body.thinka-live #liveGuide {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
-    column-gap: 10px;
-    row-gap: 6px;
+    display: flex;
+    flex-direction: column;
     padding: 10px 16px 10px;
   }
   body.thinka-live #liveGuide[hidden] {
     display: none !important;
   }
-  body.thinka-live #liveGuide > .live-guide-head {
-    display: contents;
-  }
-  body.thinka-live #liveGuide > .live-guide-head > div {
-    grid-row: 1;
-    grid-column: 1;
-    align-self: center;
-  }
-  body.thinka-live #liveGuide .live-guide-kicker {
-    display: inline;
-    margin-right: 8px;
-    font-size: 11px;
-    letter-spacing: 0;
-  }
-  body.thinka-live #liveGuide h2 {
-    display: inline;
-    font-size: 20px;
-  }
-  body.thinka-live #liveGuide > .live-guide-bands {
-    grid-row: 1;
-    grid-column: 2;
-    justify-self: end;
-    align-self: center;
-  }
-  body.thinka-live #liveGuide .live-guide-goal {
-    grid-row: 2;
-    grid-column: 1;
-    align-self: center;
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.25;
-  }
-  body.thinka-live #liveGuide .live-guide-phase {
-    grid-row: 2;
-    grid-column: 2;
-    justify-self: end;
-    align-self: center;
-    padding: 3px 10px;
-    font-size: 13px;
-  }
-  body.thinka-live #liveGuide > .live-guide-flow {
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-  body.thinka-live #liveGuide .live-guide-flow strong {
-    display: inline;
-    margin-right: 4px;
-  }
-  body.thinka-live #liveGuide > .live-guide-body {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    align-content: stretch;
-  }
-  body.thinka-live #liveGuide h3 {
-    margin-bottom: 3px;
-  }
-  body.thinka-live #liveGuide .live-guide-points,
-  body.thinka-live #liveGuide .live-guide-watch,
-  body.thinka-live #liveGuide .live-guide-stuck,
-  body.thinka-live #liveGuide .live-guide-say {
-    gap: 3px;
-    margin-bottom: 7px;
-  }
-  body.thinka-live #liveGuide .live-guide-points li,
-  body.thinka-live #liveGuide .live-guide-watch li,
-  body.thinka-live #liveGuide .live-guide-stuck li,
-  body.thinka-live #liveGuide .live-guide-say li {
-    padding: 2px 7px;
-    font-size: 13px;
-    line-height: 1.2;
-  }
-  body.thinka-live #liveGuide > .live-guide-wrap {
-    grid-column: 1 / -1;
-    grid-row: 5;
-    row-gap: 4px;
-  }
-  body.thinka-live #liveGuide .live-guide-wrap h3,
-  body.thinka-live #liveGuide .live-guide-wrap-q {
-    margin: 0;
-    font-size: 14px;
-  }
-  body.thinka-live #liveGuide > .live-guide-foot {
-    grid-column: 1 / -1;
-    grid-row: 6;
+  body.thinka-live #liveGuide .live-stage-now .live-guide-say li {
+    font-size: 24px;
   }
 }
 
-/* While a lesson runs, keep the lesson name readable beside the week picker. */
-@media screen and (min-width: 1200px) {
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 5px 8px;
-  }
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) > .live-ctl-head,
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) > .live-ctl-row {
-    display: contents;
-  }
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) #liveWeekPick {
-    grid-row: 1;
-    grid-column: 1;
-  }
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) #liveWeekName {
-    grid-row: 1;
-    grid-column: 2 / -1;
-  }
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) #liveToday {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    min-width: 0;
-    font-size: 12px;
-    line-height: 1.5;
-    padding-bottom: 2px;
-    align-self: center;
-  }
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) .live-ctl-head > span:first-child {
-    display: none;
-  }
-  body.thinka-live.live-guide-on #liveLessonCard:has(#liveToday.is-running) #liveRunning {
-    grid-row: 2;
-    grid-column: 3;
-    justify-self: end;
-  }
+/* Compact lesson header stays one row while a lesson runs. */
+body.thinka-live #liveLessonCard {
+  display: flex;
 }
 
 /* While teaching from the guide, its footer holds the running lesson controls. */

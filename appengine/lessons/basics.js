@@ -656,10 +656,11 @@
       var item = CARE[index];
       var art = root.ThinkaCareAnim ? ThinkaCareAnim.picture(item.id, item.title) : artImg(item.id, 'kc-care-art');
       ctx.root.innerHTML = shell(0, item.title,
-          '<button type="button" class="kc-care kc-care--one kc-target" data-care="' + item.id + '" aria-pressed="' +
-            (seen.indexOf(item.id) !== -1 ? 'true' : 'false') + '">' +
+          '<button type="button" class="kc-care kc-care--one' + (ctx.reviewing ? ' is-seen' : ' kc-target') + '" data-care="' + item.id + '" aria-pressed="' +
+            (seen.indexOf(item.id) !== -1 || ctx.reviewing ? 'true' : 'false') + '">' +
             '<span class="kc-care-frame kc-play-host" data-play="' + item.id + '">' + art + '</span>' +
-            '<span class="kc-care-say">' + esc(item.say) + '</span>' +
+            (ctx.reviewing ? '<span class="kc-care-say">' + esc(item.say) + '</span>' :
+              '<span class="kc-care-tap">Tap</span>') +
           '</button>',
           ctx.reviewing ? '<button type="button" class="kc-cta kc-cta--big" id="kcNextParts">Next →</button>' : '');
       mountBot(document.getElementById('kcBot'), 'wave');
@@ -677,8 +678,14 @@
         playArt(host, item.id);
         sfx('snap');
         botPose('cheer');
-        say(item.say, 'ok');
         btn.classList.add('is-seen', 'is-pop');
+        var sayEl = btn.querySelector('.kc-care-say');
+        if (!sayEl) {
+          sayEl = document.createElement('span');
+          sayEl.className = 'kc-care-say';
+          btn.appendChild(sayEl);
+        }
+        sayEl.textContent = item.say;
         if (seen.indexOf(item.id) === -1) {
           seen.push(item.id);
           ctx.recordAttempt(true);
@@ -989,7 +996,7 @@
       var words = PART_WORDS[id];
       var art = root.ThinkaCareAnim ? ThinkaCareAnim.picture(id, words[0]) : artImg(id, 'kc-care-art');
       ctx.root.innerHTML = shell(1, words[0],
-          '<button type="button" class="kc-care kc-care--one kc-target" data-part="' + id + '">' +
+          '<button type="button" class="kc-care kc-care--one' + (ctx.reviewing ? ' is-seen is-fit' : ' kc-target') + '" data-part="' + id + '">' +
             '<span class="kc-care-frame kc-play-host">' + art + '</span>' +
             '<span class="kc-care-say">' + esc(words[1]) + '</span>' +
           '</button>',

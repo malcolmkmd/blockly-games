@@ -17,7 +17,11 @@
 
   var ACTIONS = ['feed', 'recharge', 'play', 'wash', 'dance'];
   var STATS = ['hunger', 'energy', 'happy', 'clean'];
+  var STAT_LABEL = { hunger: 'Tummy', energy: 'Battery', happy: 'Happy', clean: 'Clean' };
   var EVENTS = ['petted', 'sleepy', 'hungry'];
+  var EVENT_LABEL = { petted: 'petted', sleepy: 'sleepy', hungry: 'hungry' };
+
+  function tummyOf(hunger) { return clamp(100 - (Number(hunger) || 0), 0, 100); }
 
   var ACTION_LABELS = {
     feed: 'Feed pet',
@@ -52,10 +56,10 @@
     {
       id: 1,
       title: 'Feed Your Pixel Pet',
-      mission: ['🍎', 'Feed Pixel until hunger is 45'],
-      desc: 'Pixel is very hungry! Feed Pixel to bring the hunger bar down from 80 to 45 or less.',
+      mission: ['🍎', 'Feed Pixel a yummy snack'],
+      desc: 'Pixel is very hungry! Feed Pixel so the tummy meter fills up.',
       hints: [
-        'Look at the bars. Which one is too high?',
+        'Look at the tummy meter. Is it empty or full?',
         'Pixel is hungry. A food block can help.',
         {say: 'Look for the food block. It glows now!', glow: 'feed'}
       ],
@@ -65,17 +69,17 @@
       drift: { hunger: 0, energy: 0, happy: 0, clean: 0 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 45; },
-      failMsg: 'Pixel is still hungry! Add "Feed pet" to bring hunger down.',
+      failMsg: 'Pixel is still hungry! Add "Feed pet" to fill the tummy.',
       solution: [{ type: 'action', action: 'feed' }]
     },
     {
       id: 2,
       title: 'Dinner and Bubble Bath',
       mission: ['🛁', 'Feed Pixel and give a bath'],
-      desc: 'Pixel is hungry (75) and muddy (clean is only 25). Feed Pixel and give a bath so hunger is 45 or less and clean is 60 or more.',
+      desc: 'Pixel is hungry and muddy. Feed Pixel and give a bath so the tummy and clean meters look happy.',
       hints: [
-        'Pixel is hungry and muddy. Which 2 bars need help?',
-        'Each job block fixes one bar. You need two jobs.',
+        'Pixel is hungry and muddy. Which 2 meters need help?',
+        'Each job block fixes one meter. You need two jobs.',
         {say: 'Start with food. What helps a muddy pet?', glow: 'feed'}
       ],
       ticks: 1,
@@ -90,10 +94,10 @@
     {
       id: 3,
       title: 'Joy Booster',
-      mission: ['🎾', 'Play until happy is 80'],
-      desc: 'Pixel feels bored (happy is only 30). Get happy up to 80 or more. Try playing, or use a repeat!',
+      mission: ['🎾', 'Play until Pixel is happy'],
+      desc: 'Pixel feels bored. Play until the happy meter is full. Try playing, or use a repeat!',
       hints: [
-        'Happy is only 30. How high does it need to go?',
+        'The happy meter is low. How can it fill up?',
         'A Repeat block can do one job more than once.',
         {say: 'Playing makes Pixel happy. How many plays?', glow: 'repeat'}
       ],
@@ -110,11 +114,11 @@
       id: 4,
       title: 'Auto-Feeder Rule',
       mission: ['🍎', 'Add a rule to feed when hungry'],
-      desc: 'For 6 hours, hunger goes up by 14 every hour. Add a rule: "If hunger is more than 60, feed pet", so hunger stays at 60 or less.',
+      desc: 'For 6 hours, the tummy gets emptier. Add a rule: if the tummy is low, feed pet, so Pixel stays nicely full.',
       hints: [
-        'Which bar keeps going up every hour?',
-        'An If block checks a bar, then does a job only when it is needed.',
-        {say: 'Use “If… otherwise…” and pick hunger. When should Pixel eat?', glow: 'if'}
+        'Which meter keeps going down every hour?',
+        'An If block checks a meter, then does a job only when it is needed.',
+        {say: 'Use “If… otherwise…” and pick Tummy. When should Pixel eat?', glow: 'if'}
       ],
       ticks: 6,
       par: 1,
@@ -122,14 +126,14 @@
       drift: { hunger: 14, energy: -2, happy: -2, clean: -2 },
       pettedTicks: [],
       check: function(st, meta) { return st.hunger <= 60 && meta.actions.filter(function(a){return a==='feed';}).length >= 2; },
-      failMsg: 'Hunger went too high! Add "If hunger is more than 60, Feed pet".',
+      failMsg: 'The tummy got too empty! Add "If Tummy is less than 40, Feed pet".',
       solution: [{ type: 'if', stat: 'hunger', op: '>', value: 60, thenAction: 'feed', elseAction: 'none' }]
     },
     {
       id: 5,
       title: 'Keep Pixel Charged',
-      mission: ['🔋', 'Keep energy at 40 or more'],
-      desc: 'For 6 hours, energy goes down by 12 every hour. Keep energy at 40 or more, and never let it reach 0.',
+      mission: ['🔋', 'Keep Pixel charged and awake'],
+      desc: 'For 6 hours, the battery goes down every hour. Keep Pixel charged, and never let the battery reach empty.',
       hints: [
         'Energy goes down every hour. When should Pixel charge?',
         'An If block can watch the energy bar for you.',
@@ -148,11 +152,11 @@
       id: 6,
       title: 'Food First, Then Fun',
       mission: ['🍎', 'Feed if hungry, otherwise play'],
-      desc: 'For 6 hours, hunger goes up by 12 and happy goes down by 10 every hour. Use ONE "If… otherwise…" block: if hunger is more than 50, feed pet, otherwise play!',
+      desc: 'For 6 hours, the tummy empties and happy drops. Use ONE "If… otherwise…" block: if the tummy is low, feed pet, otherwise play!',
       hints: [
         'When should Pixel eat? What should happen the rest of the time?',
         'One “If… otherwise…” block can do two jobs.',
-        {say: 'Check hunger in the If part. What makes Pixel happy?', glow: 'if'}
+        {say: 'Check Tummy in the If part. What makes Pixel happy?', glow: 'if'}
       ],
       ticks: 6,
       par: 1,
@@ -160,16 +164,16 @@
       drift: { hunger: 12, energy: -3, happy: -10, clean: -2 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 55 && st.happy >= 55; },
-      failMsg: 'Look after both bars! Try "If hunger is more than 50, Feed pet, otherwise Play with pet".',
+      failMsg: 'Look after both meters! Try "If Tummy is less than 50, Feed pet, otherwise Play with pet".',
       solution: [{ type: 'if', stat: 'hunger', op: '>', value: 50, thenAction: 'feed', elseAction: 'play' }]
     },
     {
       id: 7,
       title: 'A Routine Every 2 Hours',
       mission: ['⏰', 'Feed and bath every 2 hours'],
-      desc: 'For 8 hours, hunger goes up by 9 and clean goes down by 8 every hour. Feed Pixel and give a bath every 2 hours!',
+      desc: 'For 8 hours, the tummy empties and Pixel gets muddy. Feed Pixel and give a bath every 2 hours!',
       hints: [
-        'Which two bars change every hour?',
+        'Which two meters change every hour?',
         'An “Every few hours…” block does a job again and again.',
         {say: 'Use “Every few hours…” for food first. Then think about clean.', glow: 'every'}
       ],
@@ -189,7 +193,7 @@
       id: 8,
       title: 'Fix It: Back-to-Front Rule',
       mission: ['🔧', 'Fix the back-to-front charge rule'],
-      desc: 'Oops! Someone wrote "If energy is more than 80, Charge battery". That is back to front! Fix it so energy stays 50 or more and hunger stays 55 or less.',
+      desc: 'Oops! Someone wrote "If battery is more than 80, Charge battery". That is back to front! Fix it so Pixel stays charged and the tummy stays full.',
       hints: [
         'Read the rule out loud. Does it make sense?',
         'Pixel should charge when energy is low, not when it is high.',
@@ -215,7 +219,7 @@
       id: 9,
       title: 'When You Pet Pixel',
       mission: ['💃', 'Make Pixel dance when petted'],
-      desc: 'You will pet Pixel in hour 2 and hour 4! Add "When petted → Dance" and get happy up to 85 or more.',
+      desc: 'You will pet Pixel in hour 2 and hour 4! Add "When petted → Dance" and fill the happy meter.',
       hints: [
         'Dancing helps. Is it enough to reach 85?',
         'Dancing is not enough on its own. Another block can push a bar up.',
@@ -236,12 +240,12 @@
     {
       id: 10,
       title: 'Three Bars to Watch',
-      mission: ['📊', 'Keep all three bars healthy'],
-      desc: 'For 8 hours, hunger, clean and energy all change! Keep hunger at 45 or less, clean at 60 or more, and energy at 60 or more.',
+      mission: ['📊', 'Keep all three meters healthy'],
+      desc: 'For 8 hours, tummy, clean and battery all change! Keep the tummy full, Pixel clean, and the battery charged.',
       hints: [
-        'Which three bars change in these 8 hours?',
+        'Which three meters change in these 8 hours?',
         'Each bar can have its own If rule.',
-        {say: 'Start with a rule for hunger. Then do the same for the others.', glow: 'if'}
+        {say: 'Start with a rule for Tummy. Then do the same for the others.', glow: 'if'}
       ],
       ticks: 8,
       par: 3,
@@ -249,7 +253,7 @@
       drift: { hunger: 11, energy: -9, happy: -2, clean: -9 },
       pettedTicks: [],
       check: function(st) { return st.hunger <= 45 && st.clean >= 60 && st.energy >= 60; },
-      failMsg: 'One bar slipped! Add a rule for hunger (more than 45), clean (less than 60) and energy (less than 60).',
+      failMsg: 'One meter slipped! Add a rule for Tummy, Clean and Battery.',
       solution: [
         { type: 'if', stat: 'hunger', op: '>', value: 45, thenAction: 'feed', elseAction: 'none' },
         { type: 'if', stat: 'clean', op: '<', value: 60, thenAction: 'wash', elseAction: 'none' },
@@ -259,12 +263,12 @@
     {
       id: 11,
       title: 'Healthy for 12 Hours',
-      mission: ['💚', 'Keep all 4 bars healthy for 12 hours'],
-      desc: 'Keep ALL 4 bars healthy for 12 hours: hunger 50 or less, and energy, happy and clean 50 or more.',
+      mission: ['💚', 'Keep all 4 meters healthy'],
+      desc: 'Keep ALL 4 meters healthy for 12 hours: a full tummy, and charged, happy and clean.',
       hints: [
-        'There are 4 bars now. Which ones need looking after?',
+        'There are 4 meters now. Which ones need looking after?',
         'Give every bar its own If rule, with a safe number.',
-        {say: 'Start with hunger: feed Pixel when it gets too high.', glow: 'if'}
+        {say: 'Start with Tummy: feed Pixel when it gets too low.', glow: 'if'}
       ],
       ticks: 12,
       par: 4,
@@ -272,7 +276,7 @@
       drift: { hunger: 9, energy: -8, happy: -8, clean: -8 },
       pettedTicks: [6],
       check: function(st) { return st.hunger <= 50 && st.energy >= 50 && st.happy >= 50 && st.clean >= 50; },
-      failMsg: 'Keep all 4 bars healthy! Add a rule for hunger, energy, happy and clean.',
+      failMsg: 'Keep all 4 meters healthy! Add a rule for Tummy, Battery, Happy and Clean.',
       solution: [
         { type: 'if', stat: 'hunger', op: '>', value: 45, thenAction: 'feed', elseAction: 'none' },
         { type: 'if', stat: 'energy', op: '<', value: 55, thenAction: 'recharge', elseAction: 'none' },
@@ -284,11 +288,11 @@
       id: 12,
       title: 'Master Pet Keeper',
       mission: ['🏆', 'Keep Pixel happy for 12 hours'],
-      desc: '12 hours, and you will pet Pixel in hour 4 and hour 8! Keep hunger at 45 or less and the other bars at 55 or more. Try to use 4 blocks or fewer for 3 stars!',
+      desc: '12 hours, and you will pet Pixel in hour 4 and hour 8! Keep the tummy full and the other meters healthy. Try to use 4 blocks or fewer for 3 stars!',
       hints: [
-        'Which bars need a rule? What happens when you pet Pixel?',
-        'One “If… otherwise…” can look after two bars at once.',
-        {say: 'Try: if hunger is high, feed. Otherwise, play.', glow: 'if'}
+        'Which meters need a rule? What happens when you pet Pixel?',
+        'One “If… otherwise…” can look after two meters at once.',
+        {say: 'Try: if the tummy is low, feed. Otherwise, play.', glow: 'if'}
       ],
       ticks: 12,
       par: 4,
@@ -298,7 +302,7 @@
       check: function(st, meta) {
         return st.hunger <= 45 && st.energy >= 55 && st.happy >= 55 && st.clean >= 55 && meta.eventHits >= 2;
       },
-      failMsg: 'Almost a Master Keeper! Keep hunger at 45 or less, the other bars at 55 or more, and dance when petted.',
+      failMsg: 'Almost a Master Keeper! Keep the tummy full, the other meters healthy, and dance when petted.',
       solution: [
         { type: 'if', stat: 'hunger', op: '>', value: 45, thenAction: 'feed', elseAction: 'play' },
         { type: 'if', stat: 'energy', op: '<', value: 55, thenAction: 'recharge', elseAction: 'none' },
@@ -430,7 +434,10 @@
     bubbles: [],
     sparkles: [],
     blinkTimer: 0,
-    wobble: 0
+    wobble: 0,
+    play: null,
+    viewStats: null,
+    meterFill: {}
   };
 
   function $(id) { return document.getElementById(id); }
@@ -550,23 +557,30 @@
       row.className = 'pp-block pp-block--' + cls;
       if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
 
+      var statOpts = STATS.map(function(s) { return { v: s, l: STAT_LABEL[s] }; });
       if (b.type === 'action') {
         row.appendChild(document.createTextNode(ACTION_LABELS[b.action] || b.action));
       } else if (b.type === 'set') {
         row.appendChild(document.createTextNode('Set'));
-        row.appendChild(makeSelect(STATS, b.stat, function(v) { b.stat = v; }));
+        row.appendChild(makeSelect(statOpts, b.stat, function(v) { b.stat = v; renderWorkspace(); }));
         row.appendChild(document.createTextNode('to'));
-        row.appendChild(makeNum(b.value, 0, 100, function(v) { b.value = v; }));
+        var setShown = b.stat === 'hunger' ? tummyOf(b.value) : b.value;
+        row.appendChild(makeNum(setShown, 0, 100, function(v) { b.value = b.stat === 'hunger' ? tummyOf(v) : v; }));
       } else if (b.type === 'change') {
         row.appendChild(document.createTextNode('Change'));
-        row.appendChild(makeSelect(STATS, b.stat, function(v) { b.stat = v; }));
+        row.appendChild(makeSelect(statOpts, b.stat, function(v) { b.stat = v; renderWorkspace(); }));
         row.appendChild(document.createTextNode('by'));
-        row.appendChild(makeNum(b.delta, -50, 50, function(v) { b.delta = v; }));
+        var dShown = b.stat === 'hunger' ? -(Number(b.delta) || 0) : b.delta;
+        row.appendChild(makeNum(dShown, -50, 50, function(v) { b.delta = b.stat === 'hunger' ? -v : v; }));
       } else if (b.type === 'if') {
         row.appendChild(document.createTextNode('If'));
-        row.appendChild(makeSelect(STATS, b.stat, function(v) { b.stat = v; }));
-        row.appendChild(makeSelect([{ v: '>', l: 'is more than' }, { v: '<', l: 'is less than' }], b.op, function(v) { b.op = v; }));
-        row.appendChild(makeNum(b.value, 0, 100, function(v) { b.value = v; }));
+        row.appendChild(makeSelect(statOpts, b.stat, function(v) { b.stat = v; renderWorkspace(); }));
+        var ifOp = b.stat === 'hunger' ? (b.op === '>' ? '<' : '>') : b.op;
+        var ifVal = b.stat === 'hunger' ? tummyOf(b.value) : b.value;
+        row.appendChild(makeSelect([{ v: '>', l: 'is more than' }, { v: '<', l: 'is less than' }], ifOp, function(v) {
+          b.op = b.stat === 'hunger' ? (v === '>' ? '<' : '>') : v;
+        }));
+        row.appendChild(makeNum(ifVal, 0, 100, function(v) { b.value = b.stat === 'hunger' ? tummyOf(v) : v; }));
         row.appendChild(document.createTextNode('→'));
         row.appendChild(makeSelect(actionOpts(false), b.thenAction, function(v) { b.thenAction = v; }));
         row.appendChild(document.createTextNode('otherwise'));
@@ -578,7 +592,7 @@
         row.appendChild(makeSelect(actionOpts(false), b.action, function(v) { b.action = v; }));
       } else if (b.type === 'when') {
         row.appendChild(document.createTextNode('When'));
-        row.appendChild(makeSelect(EVENTS, b.event, function(v) { b.event = v; }));
+        row.appendChild(makeSelect(EVENTS.map(function(e) { return { v: e, l: EVENT_LABEL[e] }; }), b.event, function(v) { b.event = v; }));
         row.appendChild(document.createTextNode('→'));
         row.appendChild(makeSelect(actionOpts(false), b.action, function(v) { b.action = v; }));
       } else if (b.type === 'repeat') {
@@ -611,20 +625,20 @@
   var ACT = '#FF5A1F', RULE = '#8B6CF6', CTRL = '#FFC233';
   function chip(k) { return '#ppPalette [data-add="' + k + '"]'; }
   var MECHANICS = {
-    2: {badge: 'New rule!', icon: 'heart', title: 'Two bars to fix',
-        diagram: [{b: 'Feed pet', c: ACT}, '= hunger down', '+', {b: 'Give a bath', c: ACT}, '= clean up!'],
+    2: {badge: 'New rule!', icon: 'heart', title: 'Two meters to fix',
+        diagram: [{b: 'Feed pet', c: ACT}, '= tummy fills', '+', {b: 'Give a bath', c: ACT}, '= clean up!'],
         target: chip('wash'), tip: 'Pixel is muddy: tap “Give a bath”!'},
     3: {badge: 'New block!', icon: 'repeat', title: 'Repeat times',
         diagram: [{b: 'Repeat 2 times → Play with pet', c: CTRL}, '=', 'happy up twice!'],
         target: chip('repeat'), tip: 'Tap “Repeat times”!'},
     4: {badge: 'New block!', icon: 'check', title: 'If… checks every hour',
-        diagram: [{b: 'If hunger is more than 60 → Feed pet', c: RULE}, '=', 'hungry? feed!'],
+        diagram: [{b: 'If Tummy is less than 40 → Feed pet', c: RULE}, '=', 'hungry? feed!'],
         target: chip('if'), tip: 'Tap “If… otherwise…”!'},
     5: {badge: 'New rule!', icon: 'battery', title: 'Charge when energy is low',
         diagram: [{b: 'If energy is less than 35 → Charge', c: RULE}, '=', 'never reaches 0!'],
         target: chip('if'), tip: 'Use “If…” with “Charge battery”'},
     6: {badge: 'New rule!', icon: 'check', title: 'Otherwise: one rule, two jobs',
-        diagram: [{b: 'If hunger > 50 → Feed', c: RULE}, {b: 'otherwise → Play', c: RULE}, '= food first, then fun!'],
+        diagram: [{b: 'If Tummy is low → Feed', c: RULE}, {b: 'otherwise → Play', c: RULE}, '= food first, then fun!'],
         target: chip('if'), tip: 'Pick an action for “otherwise” too!'},
     7: {badge: 'New block!', icon: 'clock', title: 'Every few hours',
         diagram: [{b: 'Every 2 hours → Feed pet', c: CTRL}, '=', 'hour 2, 4, 6, 8', '→', 'a routine!'],
@@ -634,7 +648,7 @@
         target: '#ppWorkspace > .pp-block:first-child select:nth-of-type(2)', tip: 'Change this to “is less than”!'},
     9: {badge: 'New block!', icon: 'hand', title: 'When petted',
         diagram: [{b: 'When petted → Dance', c: RULE}, '=', 'you pet Pixel', '→', 'Pixel dances!'],
-        target: chip('when'), tip: 'Tap “When petted / hungry…”!'}
+        target: chip('when'), tip: 'Tap “When petted”!'}
   };
 
   // What each level needs from each bar (the same numbers as the level checks).
@@ -674,10 +688,12 @@
     if (!bad) {
       return {message: 'Nearly! Pixel needs the special rule for this level.', tip: tipOf(lv.failMsg), failAt: false};
     }
-    var word = bad.stat === 'happy' ? 'Happy' : bad.stat.charAt(0).toUpperCase() + bad.stat.slice(1);
+    var word = STAT_LABEL[bad.stat] || bad.stat;
+    var shown = bad.stat === 'hunger' ? tummyOf(st.hunger) : Math.round(st[bad.stat]);
+    var need = bad.stat === 'hunger' ? tummyOf(bad.limit) : bad.limit;
     return {
-      message: word + ' ended at ' + Math.round(st[bad.stat]) + ', but it needs to be ' +
-          (bad.max ? bad.limit + ' or less.' : bad.limit + ' or more.'),
+      message: word + ' ended at ' + shown + ', but it needs to be ' +
+          (bad.stat === 'hunger' || !bad.max ? need + ' or more.' : need + ' or less.'),
       tip: tipOf(lv.failMsg),
       failAt: at
     };
@@ -718,7 +734,7 @@
       active: function() { return state.mode === 'level' && state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return state.mode === 'level' ? LEVELS[state.levelIdx].id : null; },
-      goalPreview: {icon: 'pet', text: 'Goal: Feed Pixel so hunger drops to 45'},
+      goalPreview: {icon: 'pet', text: 'Goal: Feed Pixel so the tummy fills'},
       mechanics: MECHANICS,
       program: '#ppWorkspace',
       stage: '.pp-stage-wrap',
@@ -825,6 +841,9 @@
     if ($('ppLevelDesc')) $('ppLevelDesc').textContent = lv.desc;
     if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#ppPanel', desc: '#ppLevelDesc', id: 'pixelpet'});
     if ($('ppPar')) $('ppPar').textContent = 'Target: ' + lv.par + (lv.par === 1 ? ' block' : ' blocks');
+    if ($('ppStepBtn')) $('ppStepBtn').hidden = lv.id <= 3;
+    state.play = null;
+    state.viewStats = Object.assign({}, lv.init);
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
@@ -874,11 +893,13 @@
     if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.stats = Object.assign({}, res.finalStats);
     state.tick = lv.ticks;
-
-    var lastHist = res.history[res.history.length - 1];
-    if (lastHist && lastHist.acts && lastHist.acts.length) {
-      triggerFx(lastHist.acts[lastHist.acts.length - 1]);
-    }
+    state.play = {
+      history: res.history,
+      started: (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(),
+      tickMs: 780,
+      lastTick: -1
+    };
+    state.viewStats = Object.assign({}, res.history[0].stats);
 
     if (res.pass) {
       saveLevelDone(lv.id, res.bonusStar);
@@ -911,7 +932,7 @@
     var petNow = state.mode === 'level' && (lv.pettedTicks || []).indexOf(state.tick) !== -1;
     var acts = evalTick(state.blocks, state.stats, state.tick, petNow, { eventHits: 0 });
     if (acts.length) triggerFx(acts[acts.length - 1]);
-    setFeedback('Hour ' + state.tick + ': Hunger ' + state.stats.hunger + ', Energy ' + state.stats.energy + ', Happy ' + state.stats.happy + ', Clean ' + state.stats.clean + '.', '');
+    setFeedback('Hour ' + state.tick + ': Tummy ' + tummyOf(state.stats.hunger) + ', Battery ' + state.stats.energy + ', Happy ' + state.stats.happy + ', Clean ' + state.stats.clean + '.', '');
   }
 
   function petNow() {
@@ -975,18 +996,102 @@
     }
   }
 
-  function drawStatBar(g, x, y, w, h, label, val, col, invert) {
-    g.fillStyle(0xFFFFFF, 1);
-    g.fillRoundedRect(x, y, w, h, 10);
+  function metersForView() {
+    if (state.mode === 'sandbox') return STATS.slice();
+    var need = BARS[LEVELS[state.levelIdx].id] || {};
+    var keys = Object.keys(need);
+    return keys.length ? keys : ['hunger'];
+  }
+
+  function meterFillOf(stat, st) {
+    if (stat === 'hunger') return tummyOf(st.hunger);
+    return clamp(st[stat] || 0, 0, 100);
+  }
+
+  function meterGoalOf(stat) {
+    if (state.mode === 'sandbox') return null;
+    var need = (BARS[LEVELS[state.levelIdx].id] || {})[stat];
+    if (need == null) return null;
+    if (stat === 'hunger') return tummyOf(-need);
+    return need;
+  }
+
+  function drawMeterIcon(g, stat, x, y) {
     g.lineStyle(3, 0x241C35, 1);
-    g.strokeRoundedRect(x, y, w, h, 10);
-    var fillW = Math.max(6, Math.round(((w - 8) * clamp(val, 0, 100)) / 100));
-    g.fillStyle(col, 1);
-    g.fillRoundedRect(x + 4, y + 4, fillW, h - 8, 7);
-    // Healthy marker
-    var markX = x + Math.round(w * (invert ? 0.45 : 0.55));
-    g.lineStyle(2, 0x241C35, 0.55);
-    g.lineBetween(markX, y + 3, markX, y + h - 3);
+    if (stat === 'hunger') {
+      g.fillStyle(0xFF5A1F, 1);
+      g.fillCircle(x, y + 2, 16);
+      g.strokeCircle(x, y + 2, 16);
+      g.fillStyle(0x1FA463, 1);
+      g.fillEllipse(x + 8, y - 12, 12, 8);
+    } else if (stat === 'energy') {
+      g.fillStyle(0xFFC233, 1);
+      g.fillRoundedRect(x - 12, y - 16, 24, 32, 6);
+      g.strokeRoundedRect(x - 12, y - 16, 24, 32, 6);
+      g.fillStyle(0x241C35, 1);
+      g.fillRect(x - 5, y - 22, 10, 6);
+    } else if (stat === 'happy') {
+      g.fillStyle(0xFFC233, 1);
+      g.fillCircle(x, y, 16);
+      g.strokeCircle(x, y, 16);
+      g.fillStyle(0x241C35, 1);
+      g.fillCircle(x - 5, y - 3, 2.2);
+      g.fillCircle(x + 5, y - 3, 2.2);
+      g.lineStyle(2.5, 0x241C35, 1);
+      g.beginPath();
+      g.arc(x, y + 2, 7, 0.2, Math.PI - 0.2, false);
+      g.strokePath();
+    } else {
+      g.fillStyle(0x8BE5DC, 1);
+      g.fillCircle(x - 6, y + 2, 10);
+      g.fillCircle(x + 7, y - 2, 12);
+      g.strokeCircle(x - 6, y + 2, 10);
+      g.strokeCircle(x + 7, y - 2, 12);
+    }
+  }
+
+  function drawIconMeter(g, x, y, w, stat, fill, goal) {
+    var cols = { hunger: 0xFF5A1F, energy: 0xFFC233, happy: 0x1FA463, clean: 0x14B8A6 };
+    drawMeterIcon(g, stat, x + 22, y + 28);
+    g.fillStyle(0xFFFFFF, 1);
+    g.fillRoundedRect(x + 48, y + 14, w - 56, 28, 12);
+    g.lineStyle(3, 0x241C35, 1);
+    g.strokeRoundedRect(x + 48, y + 14, w - 56, 28, 12);
+    var inner = Math.max(8, Math.round((w - 64) * clamp(fill, 0, 100) / 100));
+    g.fillStyle(cols[stat] || 0x14B8A6, 1);
+    g.fillRoundedRect(x + 52, y + 18, inner, 20, 8);
+    if (goal != null) {
+      var gx = x + 52 + Math.round((w - 64) * clamp(goal, 0, 100) / 100);
+      g.fillStyle(0xFFC233, 1);
+      g.fillTriangle(gx, y + 8, gx - 8, y - 4, gx + 8, y - 4);
+      g.lineStyle(2, 0x241C35, 1);
+      g.strokeTriangle(gx, y + 8, gx - 8, y - 4, gx + 8, y - 4);
+    }
+  }
+
+  function playbackPet() {
+    if (!state.play) {
+      state.viewStats = state.viewStats || Object.assign({}, state.stats);
+      return { stats: state.viewStats, act: state.lastAction, u: 1 };
+    }
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var hist = state.play.history || [];
+    var elapsed = Math.max(0, now - state.play.started);
+    var idx = Math.min(hist.length - 1, Math.floor(elapsed / state.play.tickMs));
+    var u = hist.length <= 1 ? 1 : Math.min(1, (elapsed - idx * state.play.tickMs) / state.play.tickMs);
+    var frame = hist[idx] || hist[0];
+    var prev = hist[Math.max(0, idx - 1)] || frame;
+    var stats = {};
+    STATS.forEach(function(k) {
+      stats[k] = prev.stats[k] + (frame.stats[k] - prev.stats[k]) * u;
+    });
+    state.viewStats = stats;
+    if (frame.acts && frame.acts.length && state.play.lastTick !== idx) {
+      state.play.lastTick = idx;
+      triggerFx(frame.acts[frame.acts.length - 1]);
+    }
+    if (idx >= hist.length - 1 && u >= 1) state.viewStats = Object.assign({}, state.stats);
+    return { stats: state.viewStats, act: (frame.acts && frame.acts[frame.acts.length - 1]) || '', u: u };
   }
 
   function mountStage() {
@@ -1002,168 +1107,160 @@
         create: function() {
           this.g = this.add.graphics();
           this.t = 0;
-          this.titleTxt = this.add.text(36, 20, 'THINKA PIXEL PET LAB', {
+          this.meterLabels = {};
+          STATS.forEach(function(k) {
+            this.meterLabels[k] = this.add.text(0, 0, STAT_LABEL[k], {
+              fontFamily: '"Andika", system-ui, sans-serif',
+              fontSize: '20px', fontStyle: 'bold', color: '#241C35'
+            });
+          }, this);
+          this.moodTxt = this.add.text(683, 700, 'Pixel feels happy!', {
             fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
-            fontSize: '24px', fontStyle: 'bold', color: '#241C35'
-          });
-          this.tickTxt = this.add.text(1330, 22, 'Hour 0 of 1', {
+            fontSize: '26px', fontStyle: 'bold', color: '#241C35'
+          }).setOrigin(0.5, 0.5);
+          this.hourTxt = this.add.text(1288, 176, '', {
             fontFamily: '"Andika", system-ui, sans-serif',
             fontSize: '20px', fontStyle: 'bold', color: '#241C35'
           }).setOrigin(1, 0);
-          this.barLabels = {};
-          var defs = [
-            { k: 'hunger', x: 36, lbl: 'HUNGER (low = full tummy)' },
-            { k: 'energy', x: 366, lbl: 'ENERGY' },
-            { k: 'happy', x: 696, lbl: 'HAPPY' },
-            { k: 'clean', x: 1026, lbl: 'CLEAN' }
-          ];
-          for (var i = 0; i < defs.length; i++) {
-            var d = defs[i];
-            this.barLabels[d.k] = this.add.text(d.x + 6, 62, d.lbl, {
-              fontFamily: '"Andika", system-ui, sans-serif',
-              fontSize: '15px', fontStyle: 'bold', color: '#241C35'
-            });
-          }
-          this.moodTxt = this.add.text(683, 668, 'Pixel feels happy!', {
-            fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
-            fontSize: '22px', fontStyle: 'bold', color: '#241C35'
-          }).setOrigin(0.5, 0.5);
         },
         update: function() {
           this.t += 0.05;
           var g = this.g;
           g.clear();
+          var play = playbackPet();
+          var st = play.stats || state.stats;
 
-          // Warm Pet Lab room background
-          g.fillStyle(0xFBF6EC, 1);
+          g.fillStyle(0xF7E7C6, 1);
           g.fillRect(0, 0, 1366, 768);
+          g.fillStyle(0xF3D7A8, 1);
+          g.fillRect(0, 0, 1366, 150);
+          g.fillStyle(0xE8C48A, 1);
+          g.fillRect(0, 560, 1366, 208);
+          g.fillStyle(0xD7A86A, 1);
+          g.fillRect(0, 548, 1366, 16);
 
-          // Upper wall + lab baseboard
-          g.fillStyle(0xF3EBD8, 1);
-          g.fillRect(0, 130, 1366, 390);
-          g.fillStyle(0xE8D8B9, 1);
-          g.fillRect(0, 520, 1366, 248);
-          g.lineStyle(4, 0x241C35, 1);
-          g.lineBetween(0, 520, 1366, 520);
-
-          // Lab window with SA sunrise & jacaranda tree
-          g.fillStyle(0xD6F4F0, 1);
-          g.fillRoundedRect(460, 165, 446, 210, 18);
+          g.fillStyle(0x9FDBF5, 1);
+          g.fillRoundedRect(470, 200, 430, 210, 22);
           g.fillStyle(0xFFC233, 1);
-          g.fillCircle(815, 225, 34);
-          g.fillStyle(0x8B6CF6, 0.75);
-          g.fillCircle(535, 325, 42);
-          g.fillCircle(575, 338, 34);
-          g.fillStyle(0x1FA463, 0.85);
-          g.fillRect(460, 340, 446, 35);
-          g.lineStyle(4, 0x241C35, 1);
-          g.strokeRoundedRect(460, 165, 446, 210, 18);
-          g.lineBetween(683, 165, 683, 375);
+          g.fillCircle(820, 230, 36);
+          g.fillStyle(0xFFFFFF, 0.7);
+          g.fillCircle(560, 220, 18);
+          g.fillCircle(590, 214, 24);
+          g.fillStyle(0x1FA463, 1);
+          g.fillRect(470, 362, 430, 48);
+          g.fillStyle(0x8B6CF6, 0.85);
+          g.fillCircle(530, 340, 36);
+          g.fillCircle(568, 348, 28);
+          g.lineStyle(5, 0x241C35, 1);
+          g.strokeRoundedRect(470, 200, 430, 210, 22);
+          g.lineBetween(685, 200, 685, 410);
 
-          // Floor rug
-          g.fillStyle(0xE0F7F4, 1);
-          g.fillEllipse(683, 585, 560, 110);
+          g.fillStyle(0xFFE9A8, 1);
+          g.fillEllipse(683, 600, 620, 120);
           g.lineStyle(3, 0x241C35, 1);
-          g.strokeEllipse(683, 585, 560, 110);
+          g.strokeEllipse(683, 600, 620, 120);
 
-          // Station 1: Food bowl (bottom-left)
           g.fillStyle(0xFF5A1F, 1);
-          g.fillRoundedRect(130, 565, 150, 46, 14);
+          g.fillRoundedRect(118, 575, 168, 52, 16);
           g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(130, 565, 150, 46, 14);
+          g.strokeRoundedRect(118, 575, 168, 52, 16);
           g.fillStyle(0xFFC233, 1);
-          g.fillEllipse(205, 566, 120, 22);
-          g.strokeEllipse(205, 566, 120, 22);
+          g.fillEllipse(202, 576, 128, 24);
+          g.strokeEllipse(202, 576, 128, 24);
 
-          // Station 2: Solar Charger Pad (top-left)
           g.fillStyle(0x14B8A6, 1);
-          g.fillRoundedRect(115, 290, 190, 110, 16);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(115, 290, 190, 110, 16);
-          g.lineBetween(178, 290, 178, 400);
-          g.lineBetween(242, 290, 242, 400);
-          g.lineBetween(115, 345, 305, 345);
+          g.fillRoundedRect(108, 300, 200, 118, 18);
+          g.strokeRoundedRect(108, 300, 200, 118, 18);
+          g.lineBetween(174, 300, 174, 418);
+          g.lineBetween(242, 300, 242, 418);
           g.fillStyle(0xFFC233, 1);
-          g.fillTriangle(205, 308, 185, 352, 208, 352);
-          g.fillTriangle(205, 386, 226, 342, 202, 342);
+          g.fillTriangle(208, 318, 186, 364, 210, 364);
+          g.fillTriangle(208, 400, 230, 354, 206, 354);
 
-          // Station 3: Bubble Bath Tub (bottom-right)
           g.fillStyle(0xFFFFFF, 1);
-          g.fillRoundedRect(1040, 520, 210, 96, 26);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(1040, 520, 210, 96, 26);
+          g.fillRoundedRect(1060, 530, 230, 108, 28);
+          g.strokeRoundedRect(1060, 530, 230, 108, 28);
           g.fillStyle(0x8BE5DC, 1);
-          g.fillEllipse(1145, 524, 178, 28);
-          g.fillCircle(1095, 506, 14);
-          g.fillCircle(1135, 500, 18);
-          g.fillCircle(1180, 508, 13);
+          g.fillEllipse(1175, 536, 190, 30);
+          g.fillCircle(1120, 516, 16);
+          g.fillCircle(1164, 508, 20);
+          g.fillCircle(1210, 518, 14);
 
-          // Station 4: Bouncy Toy Ball (right)
-          var ballY = 445 + Math.abs(Math.sin(this.t * 2.2)) * -24;
+          var ballY = 455 + Math.abs(Math.sin(this.t * 2.2)) * -26;
           g.fillStyle(0xFFC233, 1);
-          g.fillCircle(1025, ballY, 30);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeCircle(1025, ballY, 30);
+          g.fillCircle(1040, ballY, 32);
+          g.strokeCircle(1040, ballY, 32);
           g.fillStyle(0xFF5A1F, 1);
-          g.fillCircle(1018, ballY - 6, 9);
+          g.fillCircle(1032, ballY - 6, 9);
 
-          // Live Stat Bars
-          var st = state.stats;
-          drawStatBar(g, 36, 86, 304, 28, 'HUNGER', st.hunger, st.hunger > 55 ? 0x8B6CF6 : 0xFF5A1F, true);
-          drawStatBar(g, 366, 86, 304, 28, 'ENERGY', st.energy, st.energy < 40 ? 0x8B6CF6 : 0xFFC233, false);
-          drawStatBar(g, 696, 86, 304, 28, 'HAPPY', st.happy, st.happy < 45 ? 0x8B6CF6 : 0x1FA463, false);
-          drawStatBar(g, 1026, 86, 304, 28, 'CLEAN', st.clean, st.clean < 45 ? 0x8B6CF6 : 0x14B8A6, false);
+          var meters = metersForView();
+          var gap = 16;
+          var mw = Math.floor((1288 - gap * (meters.length - 1)) / Math.max(1, meters.length));
+          meters.forEach(function(stat, i) {
+            var x = 36 + i * (mw + gap);
+            var fill = meterFillOf(stat, st);
+            drawIconMeter(g, x, 100, mw, stat, fill, meterGoalOf(stat));
+            this.meterLabels[stat].setVisible(true);
+            this.meterLabels[stat].setPosition(x + 52, 142);
+            this.meterLabels[stat].setText(STAT_LABEL[stat]);
+            state.meterFill[stat] = fill;
+          }, this);
+          STATS.forEach(function(stat) {
+            if (meters.indexOf(stat) === -1) this.meterLabels[stat].setVisible(false);
+          }, this);
 
-          this.barLabels.hunger.setText('HUNGER: ' + st.hunger + ' (low = full tummy)');
-          this.barLabels.energy.setText('ENERGY: ' + st.energy);
-          this.barLabels.happy.setText('HAPPY: ' + st.happy);
-          this.barLabels.clean.setText('CLEAN: ' + st.clean);
-          this.tickTxt.setText(state.mode === 'sandbox' ? ('Free Pet · Hour ' + state.tick) : ('Hour ' + state.tick + ' of ' + state.maxTicks));
+          if (state.mode === 'level' && state.maxTicks > 1) {
+            this.hourTxt.setVisible(true);
+            this.hourTxt.setText('Hour ' + Math.min(state.tick, state.maxTicks) + ' of ' + state.maxTicks);
+          } else {
+            this.hourTxt.setVisible(false);
+            this.hourTxt.setText('');
+          }
 
-          // Animated Thinka Pixel Pet
           if (state.wobble > 0) state.wobble--;
           if (state.actionTimer > 0) state.actionTimer--;
           var wobX = state.wobble > 0 ? Math.sin(state.wobble * 1.1) * 14 : 0;
           var hopY = state.actionTimer > 0 ? -Math.abs(Math.sin(this.t * 5)) * 28 : Math.sin(this.t * 1.6) * 7;
           var px = 683 + wobX;
-          var py = 465 + hopY;
+          var py = 455 + hopY;
           var bodyCol = COLOURS[state.petColour] || 0x14B8A6;
+          var hungry = st.hunger > 55;
+          var tired = st.energy < 40;
+          var dirty = st.clean < 45;
+          var joyful = st.happy >= 70 && !hungry && !tired;
 
-          // Shadow
           g.fillStyle(0x241C35, 0.16);
-          g.fillEllipse(px, 588, 170, 32);
+          g.fillEllipse(px, 598, 180, 34);
 
-          // Wagging tail
           var tailAng = Math.sin(this.t * 4.5) * 18;
-          g.lineStyle(9, 0x241C35, 1);
-          g.lineBetween(px + 86, py + 48, px + 132, py + 24 + tailAng);
+          g.lineStyle(10, 0x241C35, 1);
+          g.lineBetween(px + 90, py + 50, px + 138, py + 22 + tailAng);
           g.fillStyle(0xFFC233, 1);
-          g.fillCircle(px + 136, py + 22 + tailAng, 13);
+          g.fillCircle(px + 142, py + 20 + tailAng, 14);
           g.lineStyle(3, 0x241C35, 1);
-          g.strokeCircle(px + 136, py + 22 + tailAng, 13);
+          g.strokeCircle(px + 142, py + 20 + tailAng, 14);
 
-          // Ears / Antennas
           if (state.petEars === 'antenna') {
             g.lineStyle(5, 0x241C35, 1);
-            g.lineBetween(px - 44, py - 88, px - 68, py - 138);
-            g.lineBetween(px + 44, py - 88, px + 68, py - 138);
-            g.fillStyle(0xFFC233, 1); g.fillCircle(px - 70, py - 142, 13); g.strokeCircle(px - 70, py - 142, 13);
-            g.fillStyle(0xFF5A1F, 1); g.fillCircle(px + 70, py - 142, 13); g.strokeCircle(px + 70, py - 142, 13);
+            g.lineBetween(px - 46, py - 92, px - 72, py - 146);
+            g.lineBetween(px + 46, py - 92, px + 72, py - 146);
+            g.fillStyle(0xFFC233, 1); g.fillCircle(px - 74, py - 150, 14); g.strokeCircle(px - 74, py - 150, 14);
+            g.fillStyle(0xFF5A1F, 1); g.fillCircle(px + 74, py - 150, 14); g.strokeCircle(px + 74, py - 150, 14);
           } else if (state.petEars === 'bunny') {
             g.fillStyle(bodyCol, 1);
-            g.fillRoundedRect(px - 62, py - 170, 32, 90, 16);
-            g.fillRoundedRect(px + 30, py - 170, 32, 90, 16);
+            g.fillRoundedRect(px - 64, py - 178, 34, 96, 16);
+            g.fillRoundedRect(px + 30, py - 178, 34, 96, 16);
             g.lineStyle(4, 0x241C35, 1);
-            g.strokeRoundedRect(px - 62, py - 170, 32, 90, 16);
-            g.strokeRoundedRect(px + 30, py - 170, 32, 90, 16);
+            g.strokeRoundedRect(px - 64, py - 178, 34, 96, 16);
+            g.strokeRoundedRect(px + 30, py - 178, 34, 96, 16);
           } else if (state.petEars === 'cat') {
             g.fillStyle(bodyCol, 1);
-            g.fillTriangle(px - 74, py - 76, px - 46, py - 146, px - 14, py - 82);
-            g.fillTriangle(px + 74, py - 76, px + 46, py - 146, px + 14, py - 82);
+            g.fillTriangle(px - 78, py - 78, px - 48, py - 152, px - 14, py - 84);
+            g.fillTriangle(px + 78, py - 78, px + 48, py - 152, px + 14, py - 84);
             g.lineStyle(4, 0x241C35, 1);
-            g.strokeTriangle(px - 74, py - 76, px - 46, py - 146, px - 14, py - 82);
-            g.strokeTriangle(px + 74, py - 76, px + 46, py - 146, px + 14, py - 82);
-          } else if (state.petEars === 'crown') {
+            g.strokeTriangle(px - 78, py - 78, px - 48, py - 152, px - 14, py - 84);
+            g.strokeTriangle(px + 78, py - 78, px + 48, py - 152, px + 14, py - 84);
+          } else {
             g.fillStyle(0xFFC233, 1);
             g.fillTriangle(px - 56, py - 86, px - 46, py - 142, px - 16, py - 94);
             g.fillTriangle(px - 22, py - 86, px, py - 152, px + 22, py - 86);
@@ -1172,76 +1269,82 @@
             g.strokeRect(px - 56, py - 96, 112, 16);
           }
 
-          // Feet
           g.fillStyle(0xFF5A1F, 1);
-          g.fillRoundedRect(px - 62, py + 76, 44, 28, 12);
-          g.fillRoundedRect(px + 18, py + 76, 44, 28, 12);
+          g.fillRoundedRect(px - 66, py + 80, 46, 30, 12);
+          g.fillRoundedRect(px + 20, py + 80, 46, 30, 12);
           g.lineStyle(4, 0x241C35, 1);
-          g.strokeRoundedRect(px - 62, py + 76, 44, 28, 12);
-          g.strokeRoundedRect(px + 18, py + 76, 44, 28, 12);
+          g.strokeRoundedRect(px - 66, py + 80, 46, 30, 12);
+          g.strokeRoundedRect(px + 20, py + 80, 46, 30, 12);
 
-          // Main Pet Body
           g.fillStyle(bodyCol, 1);
-          g.fillRoundedRect(px - 96, py - 88, 192, 172, 46);
+          g.fillRoundedRect(px - 102, py - 92, 204, 180, 50);
           g.lineStyle(5, 0x241C35, 1);
-          g.strokeRoundedRect(px - 96, py - 88, 192, 172, 46);
+          g.strokeRoundedRect(px - 102, py - 92, 204, 180, 50);
 
-          // Face screen
-          g.fillStyle(0x241C35, 1);
-          g.fillRoundedRect(px - 68, py - 58, 136, 94, 24);
-
-          // Expressive eyes (blink periodically)
-          var blinking = (Math.floor(this.t * 10) % 45) === 0;
-          var isHappy = st.happy >= 55 && st.hunger <= 55 && st.energy >= 40;
-          if (blinking) {
-            g.lineStyle(5, 0xFFC233, 1);
-            g.lineBetween(px - 42, py - 18, px - 18, py - 18);
-            g.lineBetween(px + 18, py - 18, px + 42, py - 18);
-          } else {
-            g.fillStyle(isHappy ? 0xFFC233 : 0x8B6CF6, 1);
-            g.fillCircle(px - 30, py - 18, 14);
-            g.fillCircle(px + 30, py - 18, 14);
-            g.fillStyle(0xFFFFFF, 1);
-            g.fillCircle(px - 26, py - 23, 4.5);
-            g.fillCircle(px + 34, py - 23, 4.5);
+          if (dirty) {
+            g.fillStyle(0x8B5A2B, 0.8);
+            g.fillCircle(px - 58, py + 24, 20);
+            g.fillCircle(px + 50, py + 44, 18);
+            g.fillCircle(px - 6, py + 62, 15);
+            g.fillCircle(px + 22, py - 72, 12);
           }
 
-          // Mouth
+          g.fillStyle(0x241C35, 1);
+          g.fillRoundedRect(px - 72, py - 62, 144, 100, 26);
+
+          var blinking = tired || (Math.floor(this.t * 10) % 45) === 0;
+          if (blinking) {
+            g.lineStyle(5, 0xFFC233, 1);
+            g.lineBetween(px - 44, py - 18, px - 16, py - 18);
+            g.lineBetween(px + 16, py - 18, px + 44, py - 18);
+          } else {
+            g.fillStyle(joyful ? 0xFFC233 : (hungry ? 0xFF8A4C : 0x8BE5DC), 1);
+            g.fillCircle(px - 30, py - 18, 15);
+            g.fillCircle(px + 30, py - 18, 15);
+            g.fillStyle(0xFFFFFF, 1);
+            g.fillCircle(px - 26, py - 23, 5);
+            g.fillCircle(px + 34, py - 23, 5);
+          }
+
           g.lineStyle(4, 0xFBF6EC, 1);
-          if (isHappy) {
+          if (hungry) {
+            g.strokeCircle(px, py + 16, 10);
+          } else if (joyful || play.act === 'feed' || play.act === 'play') {
             g.beginPath();
-            g.arc(px, py + 4, 20, 0.2, Math.PI - 0.2, false);
+            g.arc(px, py + 4, 22, 0.15, Math.PI - 0.15, false);
             g.strokePath();
+          } else if (tired) {
+            g.lineBetween(px - 14, py + 16, px + 14, py + 12);
           } else {
             g.lineBetween(px - 16, py + 14, px + 16, py + 14);
           }
 
-          // Accessory
-          if (state.petAcc === 'bowtie') {
+          if (play.act === 'feed' && state.actionTimer > 0) {
             g.fillStyle(0xFF5A1F, 1);
-            g.fillTriangle(px, py + 62, px - 26, py + 48, px - 26, py + 76);
-            g.fillTriangle(px, py + 62, px + 26, py + 48, px + 26, py + 76);
-            g.fillCircle(px, py + 62, 8);
-          } else if (state.petAcc === 'shades') {
-            g.fillStyle(0x14B8A6, 0.85);
-            g.fillRoundedRect(px - 54, py - 34, 46, 26, 8);
-            g.fillRoundedRect(px + 8, py - 34, 46, 26, 8);
-            g.lineStyle(3, 0xFFC233, 1);
-            g.strokeRoundedRect(px - 54, py - 34, 46, 26, 8);
-            g.strokeRoundedRect(px + 8, py - 34, 46, 26, 8);
-            g.lineBetween(px - 8, py - 22, px + 8, py - 22);
-          } else if (state.petAcc === 'scarf') {
-            g.fillStyle(0x8B6CF6, 1);
-            g.fillRoundedRect(px - 78, py + 52, 156, 22, 10);
-            g.fillRoundedRect(px + 32, py + 66, 24, 34, 8);
-          } else if (state.petAcc === 'star') {
-            g.fillStyle(0xFFC233, 1);
-            g.fillCircle(px + 54, py + 56, 14);
-            g.lineStyle(2.5, 0x241C35, 1);
-            g.strokeCircle(px + 54, py + 56, 14);
+            g.fillCircle(px + 70 - state.actionTimer, py + 10, 12);
+          }
+          if (play.act === 'recharge' && state.actionTimer > 0) {
+            g.lineStyle(4, 0xFFC233, 0.8);
+            g.strokeCircle(px, py, 120 - state.actionTimer);
           }
 
-          // Bubbles & sparkles
+          if (state.petAcc === 'bowtie') {
+            g.fillStyle(0xFF5A1F, 1);
+            g.fillTriangle(px, py + 66, px - 28, py + 50, px - 28, py + 82);
+            g.fillTriangle(px, py + 66, px + 28, py + 50, px + 28, py + 82);
+            g.fillCircle(px, py + 66, 8);
+          } else if (state.petAcc === 'shades') {
+            g.fillStyle(0x14B8A6, 0.85);
+            g.fillRoundedRect(px - 56, py - 36, 48, 28, 8);
+            g.fillRoundedRect(px + 8, py - 36, 48, 28, 8);
+          } else if (state.petAcc === 'scarf') {
+            g.fillStyle(0x8B6CF6, 1);
+            g.fillRoundedRect(px - 82, py + 54, 164, 22, 10);
+          } else if (state.petAcc === 'star') {
+            g.fillStyle(0xFFC233, 1);
+            g.fillCircle(px + 56, py + 58, 14);
+          }
+
           for (var b = state.bubbles.length - 1; b >= 0; b--) {
             var bp = state.bubbles[b];
             bp.y += bp.vy;
@@ -1264,10 +1367,9 @@
             }
           }
 
-          // Mood label
-          var mood = st.hunger > 60 ? 'is feeling hungry!' :
-                     st.energy < 35 ? 'needs a battery charge!' :
-                     st.clean < 40 ? 'wants a bath!' :
+          var mood = hungry ? 'is feeling hungry!' :
+                     tired ? 'needs a battery charge!' :
+                     dirty ? 'wants a bath!' :
                      st.happy >= 75 ? 'is super happy!' : 'is ready to play!';
           this.moodTxt.setText((state.petName || 'Pixel') + ' ' + mood);
         }
@@ -1276,7 +1378,7 @@
       root.ThinkaPhaser.mount(container, {
         width: 1366,
         height: 768,
-        backgroundColor: '#FBF6EC',
+        backgroundColor: '#F7E7C6',
         scene: scene
       });
     });
@@ -1311,7 +1413,7 @@
       root.ThinkaTutorial.hintButton({button: '#ppHintBtn', glowFor: chip,
         level: function() { return state.mode === 'sandbox' ? 'sandbox' : LEVELS[state.levelIdx].id; },
         hints: function() { return state.mode === 'sandbox' ? [] : LEVELS[state.levelIdx].hints; },
-        fallback: 'Try “When petted → Dance” with an If rule for hunger!'});
+        fallback: 'Try “When petted → Dance” with an If rule for Tummy!'});
     }
     // "?" Show me how again (Cycle 6): the level's tutorial or New block! card again.
     if (root.ThinkaTutorial && root.ThinkaTutorial.helpButton) {
@@ -1321,7 +1423,7 @@
         howTo: {title: 'How to play Pixel Pet', steps: [
           {icon: '👆', text: 'Tap a block to add a care rule.'},
           {icon: '🔢', text: 'The rules run every hour, top to bottom.'},
-          {icon: '▶️', text: 'Press Run Rules and watch Pixel’s bars!'}
+          {icon: '▶️', text: 'Press Run Rules and watch Pixel’s meters!'}
         ]}});
     }
     if ($('ppPetName')) $('ppPetName').addEventListener('input', function(e) { state.petName = e.target.value || 'Pixel'; });
@@ -1346,7 +1448,9 @@
     petNow: petNow,
     saveToMyPets: saveToMyPets,
     saveToShowcase: saveToShowcase,
-    getState: function() { return state; }
+    getState: function() { return state; },
+    meterFill: function() { return Object.assign({}, state.meterFill); },
+    tummyOf: tummyOf
   };
 
   if (typeof document !== 'undefined') {

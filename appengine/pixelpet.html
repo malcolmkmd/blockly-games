@@ -30,9 +30,9 @@
       max-width: 100vw; max-height: 100vh; overflow: hidden;
     }
     .pp-header {
-      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
       background: #FFFFFF; border-bottom: 3px solid #241C35;
-      height: 54px; flex: 0 0 54px;
+      min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap;
     }
     .pp-back {
       display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
@@ -49,8 +49,7 @@
       background: #E0F7F4; border: 2px solid #241C35; color: #241C35; white-space: nowrap;
     }
     .pp-levels {
-      display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center;
-      overflow: hidden;
+      display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0;
     }
     .pp-dot {
       width: 26px; height: 26px; border-radius: 50%; border: 2px solid #241C35;
@@ -61,8 +60,8 @@
     .pp-dot.done { background: #1FA463; color: #FFFFFF; }
     .pp-tools { display: flex; align-items: center; gap: 6px; }
     .pp-btn {
-      padding: 6px 11px; border-radius: 10px; border: 2px solid #241C35;
-      background: #FFFFFF; color: #241C35; font-weight: 700; font-size: 13px;
+      padding: 6px 12px; border-radius: 10px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-weight: 700; font-size: 14px;
       cursor: pointer; box-shadow: 0 2px 0 #241C35; white-space: nowrap;
     }
     .pp-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #241C35; }
@@ -72,69 +71,76 @@
     .pp-btn--teal { background: #14B8A6; color: #FFFFFF; }
     .pp-btn.is-on { background: #241C35; color: #FFC233; }
     .pp-main {
-      display: grid; grid-template-columns: 440px 1fr; gap: 12px;
-      padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
+      display: grid; grid-template-columns: 400px 1fr; gap: 10px;
+      padding: 8px 12px; flex: 1; min-height: 0; overflow: hidden;
     }
     .pp-panel {
-      display: flex; flex-direction: column; gap: 8px; background: #FFFFFF;
-      border: 3px solid #241C35; border-radius: 16px; padding: 10px;
+      display: flex; flex-direction: column; gap: 6px; background: #FFFFFF;
+      border: 3px solid #241C35; border-radius: 16px; padding: 8px 10px;
       box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden;
     }
     .pp-goal {
       background: #FFF9E6; border: 2px solid #241C35; border-radius: 12px;
-      padding: 8px 10px; font-size: 14px; line-height: 1.35; flex: 0 0 auto;
+      padding: 6px 10px; font-size: 14px; line-height: 1.35; flex: 0 0 auto;
     }
     .pp-goal-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
     .pp-goal strong { font-size: 14px; }
     .pp-par { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #FFC233; border: 1.5px solid #241C35; }
+    .tt-step-label { display: none !important; }
     .pp-palette {
-      display: flex; flex-wrap: wrap; gap: 5px; flex: 0 0 auto;
+      display: flex; flex-wrap: wrap; gap: 6px; flex: 0 1 auto;
+      max-height: none; overflow-y: auto; flex: 0 0 auto;
       padding: 6px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 12px;
     }
     .pp-chip {
-      padding: 5px 8px; border-radius: 8px; border: 2px solid #241C35;
-      background: #FFFFFF; color: #241C35; font-size: 12px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 42px; padding: 5px 9px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-size: 15px; font-weight: 800;
+      cursor: pointer; white-space: normal; line-height: 1.15; text-align: left;
+      box-shadow: 0 3px 0 #241C35;
     }
+    .pp-chip .pp-ico { font-size: 18px; line-height: 1; }
     .pp-chip--act { background: #E0F7F4; }
     .pp-chip--var { background: #FFF3CC; }
     .pp-chip--rule { background: #EFE9FF; }
     .pp-workspace {
-      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
       padding: 6px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 12px;
     }
     .pp-empty {
-      color: #6B617A; font-size: 13px; text-align: center; padding: 18px 8px; font-weight: 700;
+      color: #6B617A; font-size: 15px; text-align: center; padding: 14px 8px; font-weight: 700;
     }
     .pp-block {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
-      padding: 6px 8px; border-radius: 10px; border: 2px solid #241C35;
-      background: #FFFFFF; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+      min-height: 44px; padding: 6px 8px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; font-size: 15px; font-weight: 800;
     }
     .pp-block--act { background: #E6F8F5; }
     .pp-block--var { background: #FFF6D6; }
     .pp-block--rule { background: #F2ECFF; }
     .pp-block select, .pp-block input[type="number"] {
-      border: 1.5px solid #241C35; border-radius: 6px; padding: 2px 4px;
-      font-size: 12px; font-weight: 700; background: #FFFFFF; color: #241C35;
+      border: 1.5px solid #241C35; border-radius: 8px; padding: 3px 6px;
+      font-size: 14px; font-weight: 700; background: #FFFFFF; color: #241C35; min-height: 32px;
     }
-    .pp-block input[type="number"] { width: 52px; }
+    .pp-block input[type="number"] { width: 56px; }
     .pp-rm {
-      margin-left: auto; width: 22px; height: 22px; border-radius: 6px;
+      margin-left: auto; width: 28px; height: 28px; border-radius: 8px;
       border: 1.5px solid #241C35; background: #FBF6EC; color: #241C35;
-      font-weight: 900; cursor: pointer; line-height: 1; padding: 0;
+      font-weight: 900; cursor: pointer; line-height: 1; padding: 0; font-size: 16px;
     }
     .pp-sandbox {
       display: flex; flex-direction: column; gap: 6px; padding: 8px;
       background: #F4FBF9; border: 2px solid #241C35; border-radius: 12px; flex: 0 0 auto;
     }
-    .pp-sandbox-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; }
+    .pp-sandbox-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; }
     .pp-sandbox-row input[type="text"], .pp-sandbox-row select {
-      border: 2px solid #241C35; border-radius: 8px; padding: 4px 6px; font-size: 12px; font-weight: 700; background: #FFFFFF;
+      border: 2px solid #241C35; border-radius: 8px; padding: 4px 6px; font-size: 13px; font-weight: 700; background: #FFFFFF;
     }
     .pp-actions {
-      display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto;
+      display: flex; flex-wrap: nowrap; gap: 6px; flex: 0 0 auto; align-items: center;
     }
+    .pp-actions .pp-btn { min-height: 44px; }
+    .pp-actions .pp-btn--go { flex: 1 1 auto; font-size: 16px; min-width: 140px; }
     .pp-feedback {
       padding: 8px 10px; border-radius: 10px; border: 2px solid #241C35;
       font-size: 13px; font-weight: 800; line-height: 1.3; flex: 0 0 auto;
@@ -143,27 +149,19 @@
     .pp-feedback.pass { background: #DAF5E6; border-color: #1FA463; color: #164E32; }
     .pp-feedback.retry { background: #EFE9FF; border-color: #8B6CF6; color: #3D2870; }
     .pp-stage-wrap {
-      position: relative; background: #241C35; border: 3px solid #241C35;
+      position: relative; background: #FBF6EC; border: 3px solid #241C35;
       border-radius: 16px; overflow: hidden; box-shadow: 0 4px 0 #241C35;
-      display: flex; align-items: center; justify-content: center; min-height: 0;
+      display: flex; align-items: stretch; justify-content: stretch; min-height: 0;
     }
     #ppStage { width: 100%; height: 100%; }
-    #ppStage canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
-    .pp-fallback { color: #FBF6EC; font-weight: 700; padding: 24px; text-align: center; }
-  
-    .pp-header { min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
-    .pp-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
-    .pp-lvl-btn, .pp-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
-    @media (max-width: 1120px) { .pp-badge { display: none; } }
-    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
-    .pp-panel { gap: 6px; }
-    .pp-palette { --tt-chip-min: 124px; gap: 6px; padding: 6px; }
+    #ppStage canvas { display: block; width: 100% !important; height: 100% !important; object-fit: fill; }
+    .pp-fallback { color: #241C35; font-weight: 700; padding: 24px; text-align: center; }
+    body.tt-direct .pp-palette > button { min-height: 38px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+    .pp-palette { gap: 4px; padding: 4px; }
     .pp-chip--act, .pp-block--act { --tt-accent: #14B8A6; }
     .pp-chip--var, .pp-block--var { --tt-accent: #FFC233; }
     .pp-chip--rule, .pp-block--rule { --tt-accent: #8B6CF6; }
-    .pp-workspace { gap: 6px; }
-    .pp-block { font-size: 14px; }
-    .pp-actions .pp-btn { min-height: 40px; }
+    @media (max-width: 1120px) { .pp-badge { display: none; } }
   </style>
   <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
   <link rel="stylesheet" href="common/thinka-blocks.css?v=unified1">
@@ -196,11 +194,11 @@
           <label>Name <input type="text" id="ppPetName" value="Pixel" maxlength="16" style="width:92px"></label>
           <label>Colour
             <select id="ppPetColour">
-              <option value="tidepool">Tidepool</option>
-              <option value="ember">Ember</option>
-              <option value="sun">Sun</option>
-              <option value="jacaranda">Jacaranda</option>
-              <option value="fynbos">Fynbos</option>
+              <option value="tidepool">Blue</option>
+              <option value="ember">Orange</option>
+              <option value="sun">Yellow</option>
+              <option value="jacaranda">Purple</option>
+              <option value="fynbos">Green</option>
             </select>
           </label>
           <label>Ears
@@ -227,23 +225,23 @@
         </div>
       </div>
 
-      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks</div>
 
       <div class="pp-palette tt-palette" id="ppPalette" aria-label="Block palette">
-        <button type="button" class="pp-chip pp-chip--act" data-add="feed">Feed pet</button>
-        <button type="button" class="pp-chip pp-chip--act" data-add="recharge">Charge battery</button>
-        <button type="button" class="pp-chip pp-chip--act" data-add="play">Play with pet</button>
-        <button type="button" class="pp-chip pp-chip--act" data-add="wash">Give a bath</button>
-        <button type="button" class="pp-chip pp-chip--act" data-add="dance">Dance</button>
-        <button type="button" class="pp-chip pp-chip--var" data-add="set">Set a bar to…</button>
-        <button type="button" class="pp-chip pp-chip--var" data-add="change">Change a bar by…</button>
-        <button type="button" class="pp-chip pp-chip--rule" data-add="if">If… otherwise…</button>
-        <button type="button" class="pp-chip pp-chip--rule" data-add="every">Every few hours…</button>
-        <button type="button" class="pp-chip pp-chip--rule" data-add="when">When petted / hungry…</button>
-        <button type="button" class="pp-chip pp-chip--rule" data-add="repeat">Repeat times</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="feed"><span class="pp-ico" aria-hidden="true">🍎</span>Feed pet</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="recharge"><span class="pp-ico" aria-hidden="true">🔋</span>Charge battery</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="play"><span class="pp-ico" aria-hidden="true">🎾</span>Play with pet</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="wash"><span class="pp-ico" aria-hidden="true">🛁</span>Give a bath</button>
+        <button type="button" class="pp-chip pp-chip--act" data-add="dance"><span class="pp-ico" aria-hidden="true">💃</span>Dance</button>
+        <button type="button" class="pp-chip pp-chip--var" data-add="set"><span class="pp-ico" aria-hidden="true">📊</span>Set a meter</button>
+        <button type="button" class="pp-chip pp-chip--var" data-add="change"><span class="pp-ico" aria-hidden="true">➕</span>Change a meter</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="if"><span class="pp-ico" aria-hidden="true">❓</span>If otherwise</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="every"><span class="pp-ico" aria-hidden="true">⏰</span>Every few hours</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="when"><span class="pp-ico" aria-hidden="true">✋</span>When petted</button>
+        <button type="button" class="pp-chip pp-chip--rule" data-add="repeat"><span class="pp-ico" aria-hidden="true">🔁</span>Repeat times</button>
       </div>
 
-      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">Pixel follows these rules</span></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program</div>
 
       <div class="pp-workspace tt-program" id="ppWorkspace" aria-label="Program blocks"></div>
 
@@ -265,6 +263,6 @@
     </section>
   </main>
 </div>
-<script src="pixelpet-phaser.js?v=wave4"></script>
+<script src="pixelpet-phaser.js?v=cycle27"></script>
 </body>
 </html>

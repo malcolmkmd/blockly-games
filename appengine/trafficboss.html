@@ -30,9 +30,9 @@
       max-width: 100vw; max-height: 100vh; overflow: hidden;
     }
     .tb-header {
-      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
       background: #FFFFFF; border-bottom: 3px solid #241C35;
-      height: 54px; flex: 0 0 54px;
+      min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap;
     }
     .tb-back {
       display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
@@ -49,11 +49,11 @@
       border: 2px solid #241C35; background: #FFC233; color: #241C35; white-space: nowrap;
     }
     .tb-levels {
-      display: flex; gap: 4px; align-items: center; margin-left: auto;
+      display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0;
     }
     .tb-lvl-btn {
-      width: 28px; height: 28px; border-radius: 8px; border: 2px solid #241C35;
-      background: #FBF6EC; color: #241C35; font-weight: 800; font-size: 12px;
+      width: 26px; height: 26px; min-width: 26px; border-radius: 8px; border: 2px solid #241C35;
+      background: #FBF6EC; color: #241C35; font-weight: 800; font-size: 12px; padding: 0;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
     .tb-lvl-btn.active { background: #FF5A1F; color: #FFFFFF; }
@@ -68,51 +68,65 @@
     .tb-btn--ember { background: #FF5A1F; color: #FFFFFF; }
     .tb-btn--sun { background: #FFC233; color: #241C35; }
     .tb-main {
-      display: grid; grid-template-columns: 500px 1fr; gap: 12px;
-      padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
+      display: grid; grid-template-columns: 430px 1fr; gap: 10px;
+      padding: 8px 12px; flex: 1; min-height: 0; overflow: hidden;
     }
     .tb-panel {
-      display: flex; flex-direction: column; gap: 7px; background: #FFFFFF;
-      border: 3px solid #241C35; border-radius: 16px; padding: 10px;
+      display: flex; flex-direction: column; gap: 6px; background: #FFFFFF;
+      border: 3px solid #241C35; border-radius: 16px; padding: 8px 10px;
       box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden;
     }
     .tb-goal {
       background: #FFF9E6; border: 2px solid #241C35; border-radius: 12px;
-      padding: 8px 10px; font-size: 14px; line-height: 1.35; flex: 0 0 auto;
+      padding: 6px 10px; font-size: 14px; line-height: 1.35; flex: 0 0 auto;
     }
     .tb-goal-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
     .tb-goal strong { font-size: 14px; }
     .tb-par { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #FFC233; border: 1.5px solid #241C35; }
+    .tt-step-label { display: none !important; }
     .tb-palette {
-      display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto;
+      display: flex; flex-wrap: wrap; gap: 6px; flex: 0 1 auto;
+      max-height: 42%; overflow-y: auto;
       padding: 6px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 12px;
     }
     .tb-chip {
-      padding: 3px 7px; border-radius: 8px; border: 2px solid #241C35;
-      background: #FFFFFF; color: #241C35; font-size: 11.5px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 46px; padding: 6px 10px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-size: 15px; font-weight: 800;
+      cursor: pointer; white-space: normal; line-height: 1.15; text-align: left;
+      box-shadow: 0 3px 0 #241C35;
     }
+    .tb-chip .tb-ico { font-size: 18px; line-height: 1; }
+    .tb-swatch {
+      width: 16px; height: 16px; border-radius: 50%; border: 2px solid #241C35; flex: 0 0 auto;
+    }
+    .tb-swatch--orange { background: #FF5A1F; }
+    .tb-swatch--blue { background: #3FA9F5; }
     .tb-chip--sig { background: #DAF5E6; }
     .tb-chip--safe { background: #E0F7F4; }
     .tb-chip--ctrl { background: #FFF3CC; }
     .tb-chip--fn { background: #EFE9FF; }
+    .tb-chip--orange { background: #FFE3D6; }
+    .tb-chip--blue { background: #DDF0FE; }
     .tb-workspace {
-      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
       padding: 6px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 12px;
     }
-    .tb-empty { color: #6B617A; font-size: 13px; text-align: center; padding: 18px 8px; }
+    .tb-empty { color: #6B617A; font-size: 15px; text-align: center; padding: 14px 8px; font-weight: 700; }
     .tb-block {
-      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
-      padding: 5px 8px; border-radius: 10px; border: 2px solid #241C35;
-      background: #FFFFFF; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      min-height: 44px; padding: 6px 8px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; font-size: 15px; font-weight: 800;
     }
     .tb-block--sig { background: #DAF5E6; }
     .tb-block--safe { background: #E0F7F4; }
     .tb-block--ctrl { background: #FFF3CC; }
     .tb-block--fn { background: #EFE9FF; }
+    .tb-block--orange { background: #FFE3D6; }
+    .tb-block--blue { background: #DDF0FE; }
     .tb-block select, .tb-block input {
-      font: inherit; font-weight: 800; border: 2px solid #241C35; border-radius: 6px;
-      padding: 1px 4px; background: #FFFFFF; color: #241C35;
+      font: inherit; font-weight: 800; border: 2px solid #241C35; border-radius: 8px;
+      padding: 2px 6px; background: #FFFFFF; color: #241C35; min-height: 32px;
     }
     .tb-block-body {
       width: 100%; margin-top: 4px; padding: 5px 6px 5px 12px;
@@ -122,48 +136,39 @@
     .tb-block-body.selected { outline: 2.5px solid #FF5A1F; background: #FFF5EE; }
     .tb-del {
       margin-left: auto; border: 1.5px solid #241C35; background: #FBF6EC;
-      border-radius: 6px; font-weight: 800; cursor: pointer; padding: 1px 6px; font-size: 11px;
+      border-radius: 8px; font-weight: 800; cursor: pointer; padding: 3px 9px; font-size: 16px;
     }
     .tb-actions {
-      display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 0 0 auto;
+      display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; flex: 0 0 auto;
     }
+    .tb-actions .tb-btn { min-height: 44px; }
+    .tb-actions .tb-btn--go { flex: 1 1 auto; font-size: 16px; }
     .tb-feedback {
       flex: 0 0 auto; padding: 8px 10px; border-radius: 12px; border: 2px solid #241C35;
-      background: #FBF6EC; font-size: 12.5px; font-weight: 700; line-height: 1.3;
+      background: #FBF6EC; font-size: 13px; font-weight: 700; line-height: 1.3;
       min-height: 40px;
     }
     .tb-feedback.pass { background: #DAF5E6; border-color: #1FA463; }
     .tb-feedback.retry { background: #EFE9FF; border-color: #8B6CF6; color: #241C35; }
     .tb-stage-wrap {
-      display: flex; align-items: center; justify-content: center;
+      display: flex; align-items: stretch; justify-content: stretch;
       background: #FBF6EC; border: 3px solid #241C35; border-radius: 16px;
       box-shadow: 0 4px 0 #241C35; overflow: hidden; min-height: 0; position: relative;
     }
-    #tbStage { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    #tbStage canvas { max-width: 100%; max-height: 100%; display: block; }
-  
-    .tb-header { min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
-    .tb-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
-    .tb-lvl-btn, .tb-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
-    @media (max-width: 1120px) { .tb-badge { display: none; } }
-
-    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
-    .tb-panel { gap: 6px; padding: 9px 10px; }
-    .tb-goal { padding: 6px 10px; font-size: 14px; }
-    .tb-palette { --tt-chip-min: 132px; gap: 6px; padding: 6px; }
+    #tbStage { width: 100%; height: 100%; display: flex; align-items: stretch; justify-content: stretch; }
+    #tbStage canvas { width: 100% !important; height: 100% !important; display: block; object-fit: fill; }
+    body.tt-direct .tb-palette > button { min-height: 40px !important; }
+    .tb-palette { max-height: 52%; }
     .tb-chip--sig { --tt-accent: #1FA463; }
     .tb-chip--safe { --tt-accent: #14B8A6; }
     .tb-chip--ctrl { --tt-accent: #FFC233; }
     .tb-chip--fn { --tt-accent: #8B6CF6; }
-    .tb-workspace { gap: 6px; }
-    .tb-block { padding: 6px 8px; gap: 6px; font-size: 14px; }
     .tb-block--sig { --tt-accent: #1FA463; }
     .tb-block--safe { --tt-accent: #14B8A6; }
     .tb-block--ctrl { --tt-accent: #FFC233; }
     .tb-block--fn { --tt-accent: #8B6CF6; }
-    .tb-block-body .tb-block { min-height: 40px; border-left: 8px solid var(--tt-accent, #241C35); }
-    .tb-del { font-size: 14px; padding: 3px 9px; }
-    .tb-actions .tb-btn { min-height: 40px; }
+    .tb-block-body .tb-block { min-height: 42px; border-left: 8px solid var(--tt-accent, #241C35); }
+    @media (max-width: 1120px) { .tb-badge { display: none; } }
   </style>
   <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
   <link rel="stylesheet" href="common/thinka-blocks.css?v=unified1">
@@ -188,28 +193,28 @@
         <div id="tbGoalText">Get every car and learner across safely, with no bumps.</div>
       </div>
 
-      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks</div>
       <div class="tb-palette tt-palette" id="tbPalette" aria-label="Coding blocks">
-        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ns">Up-Down road light</button>
-        <button type="button" class="tb-chip tb-chip--sig" data-add="set_ew">Left-Right road light</button>
-        <button type="button" class="tb-chip tb-chip--safe" data-add="crosswalk">let learners cross</button>
-        <button type="button" class="tb-chip tb-chip--safe" data-add="solar">turn on solar power</button>
-        <button type="button" class="tb-chip tb-chip--safe" data-add="wait">wait seconds</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="repeat">repeat times</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ns_q">if cars wait on Up-Down</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ew_q">if cars wait on Left-Right</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ns">if ambulance on Up-Down</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ew">if ambulance on Left-Right</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ped">if a learner is waiting</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_power">if the power is off</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_and">if both true (and)</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_or">if either true (or)</button>
-        <button type="button" class="tb-chip tb-chip--ctrl" data-add="else">otherwise (else)</button>
-        <button type="button" class="tb-chip tb-chip--fn" data-add="define_priorityRule">make my Traffic Plan</button>
-        <button type="button" class="tb-chip tb-chip--fn" data-add="call_priorityRule">do my Traffic Plan</button>
+        <button type="button" class="tb-chip tb-chip--orange" data-add="set_ns"><span class="tb-swatch tb-swatch--orange" aria-hidden="true"></span>Orange road light</button>
+        <button type="button" class="tb-chip tb-chip--blue" data-add="set_ew"><span class="tb-swatch tb-swatch--blue" aria-hidden="true"></span>Blue road light</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="crosswalk"><span class="tb-ico" aria-hidden="true">🚸</span>Let learners cross</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="solar"><span class="tb-ico" aria-hidden="true">☀️</span>Turn on solar power</button>
+        <button type="button" class="tb-chip tb-chip--safe" data-add="wait"><span class="tb-ico" aria-hidden="true">⏱️</span>Wait seconds</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="repeat"><span class="tb-ico" aria-hidden="true">🔁</span>Repeat times</button>
+        <button type="button" class="tb-chip tb-chip--orange" data-add="if_ns_q"><span class="tb-swatch tb-swatch--orange" aria-hidden="true"></span>If cars wait on orange</button>
+        <button type="button" class="tb-chip tb-chip--blue" data-add="if_ew_q"><span class="tb-swatch tb-swatch--blue" aria-hidden="true"></span>If cars wait on blue</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ns"><span class="tb-ico" aria-hidden="true">🚑</span>If ambulance on orange</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_amb_ew"><span class="tb-ico" aria-hidden="true">🚑</span>If ambulance on blue</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_ped"><span class="tb-ico" aria-hidden="true">🚸</span>If a learner is waiting</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_power"><span class="tb-ico" aria-hidden="true">🔌</span>If the power is off</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_and"><span class="tb-ico" aria-hidden="true">✅</span>If both true (and)</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="if_or"><span class="tb-ico" aria-hidden="true">✅</span>If either true (or)</button>
+        <button type="button" class="tb-chip tb-chip--ctrl" data-add="else"><span class="tb-ico" aria-hidden="true">↪️</span>Otherwise</button>
+        <button type="button" class="tb-chip tb-chip--fn" data-add="define_priorityRule"><span class="tb-ico" aria-hidden="true">🧩</span>Make my Traffic Plan</button>
+        <button type="button" class="tb-chip tb-chip--fn" data-add="call_priorityRule"><span class="tb-ico" aria-hidden="true">▶️</span>Do my Traffic Plan</button>
       </div>
 
-      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">runs from the top down</span></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program</div>
       <div class="tb-workspace tt-program" id="tbWorkspace" aria-label="Program blocks"></div>
 
       <div class="tb-actions">
@@ -229,6 +234,6 @@
     </section>
   </main>
 </div>
-<script src="trafficboss-phaser.js?v=wave4s2"></script>
+<script src="trafficboss-phaser.js?v=cycle27"></script>
 </body>
 </html>

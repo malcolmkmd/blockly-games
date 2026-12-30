@@ -11,18 +11,18 @@
   var COND_LABELS = {
     ped_waiting: 'a learner is waiting',
     no_amb: 'no ambulance',
-    amb_ns: 'ambulance on Up-Down road',
-    amb_ew: 'ambulance on Left-Right road',
+    amb_ns: 'ambulance on the orange road',
+    amb_ew: 'ambulance on the blue road',
     power_off: 'the power is off',
-    ns_q_1: '1 or more cars on Up-Down',
-    ns_q_2: '2 or more cars on Up-Down',
-    ew_q_1: '1 or more cars on Left-Right',
-    ew_q_2: '2 or more cars on Left-Right'
+    ns_q_1: '1 or more cars on the orange road',
+    ns_q_2: '2 or more cars on the orange road',
+    ew_q_1: '1 or more cars on the blue road',
+    ew_q_2: '2 or more cars on the blue road'
   };
 
-  // Child-facing road names. Internally the roads stay NS (drawn up-down)
-  // and EW (drawn left-right).
-  var ROAD_NAME = { NS: 'Up-Down road', EW: 'Left-Right road' };
+  // Child-facing road names. Internally the roads stay NS (drawn up-down,
+  // painted orange) and EW (drawn left-right, painted blue).
+  var ROAD_NAME = { NS: 'orange road', EW: 'blue road' };
   // Light values stay GO / STOP in programs; children see the colour.
   var LIGHT_WORD = { GO: 'Green', STOP: 'Red' };
 
@@ -57,12 +57,12 @@
     {
       id: 1,
       title: 'L1 · Green Light, Go!',
-      mission: ['🚦', 'Turn Up-Down green for 4 seconds'],
-      goal: '4 cars are waiting on the Up-Down road. Turn the Up-Down light green, then wait 4 seconds. One car drives across each second.',
+      mission: ['🚦', 'Turn the orange light green'],
+      goal: '4 cars are waiting on the orange road. Turn the orange light green, then wait 4 seconds. One car drives across each second.',
       hints: [
         'Which road has cars waiting? Which colour lets them go?',
         'Cars drive while the light is green. A “wait” block gives them time.',
-        {say: 'Start with the Up-Down road light. Make it green.', glow: 'set_ns'}
+        {say: 'Start with the orange road light. Make it green.', glow: 'set_ns'}
       ],
       par: 2,
       maxTicks: 10,
@@ -79,11 +79,11 @@
       id: 2,
       title: 'L2 · Take Turns',
       mission: ['🔁', 'Let each road take a turn'],
-      goal: '3 cars wait on the Up-Down road and 3 on the Left-Right road. Let Up-Down go first, turn it red, then let Left-Right go. No bumps!',
+      goal: '3 cars wait on the orange road and 3 on the blue road. Let orange go first, turn it red, then let blue go. No bumps!',
       hints: [
         'Both roads have 3 cars. How can they take turns without bumping?',
         'One road must turn red before the other road turns green.',
-        {say: 'Start like Level 1: Up-Down green, then wait for its 3 cars.', glow: 'wait'}
+        {say: 'Start like Level 1: orange green, then wait for its 3 cars.', glow: 'wait'}
       ],
       par: 5,
       maxTicks: 12,
@@ -106,7 +106,7 @@
       id: 3,
       title: 'L3 · Learners Crossing',
       mission: ['🚸', 'Let cars go, then learners cross'],
-      goal: 'Let 2 Up-Down cars across, then let the 2 school learners cross the road, then let the last 2 Up-Down cars across.',
+      goal: 'Let 2 orange-road cars across, then let the 2 school learners cross the road, then let the last 2 orange-road cars across.',
       hints: [
         'When is it safe for the learners to cross?',
         '“let learners cross” stops all the cars for a moment.',
@@ -133,7 +133,7 @@
       id: 4,
       title: 'L4 · Count the Cars',
       mission: ['🚗', 'Give green to the busier road'],
-      goal: 'A road sensor counts the waiting cars. Repeat 6 times: if 3 or more cars wait on Left-Right, give Left-Right the green light. Otherwise give Up-Down green, or finish Left-Right when Up-Down is empty.',
+      goal: 'A road sensor counts the waiting cars. Repeat 6 times: if 3 or more cars wait on the blue road, give blue the green light. Otherwise give orange green, or finish blue when orange is empty.',
       hints: [
         'Which road has more cars waiting? Does that change over time?',
         'An if block can check the cars. Its otherwise part covers the rest.',
@@ -182,10 +182,10 @@
       id: 5,
       title: 'L5 · Ambulance First!',
       mission: ['🚑', 'Let the ambulance through first'],
-      goal: 'An ambulance comes on the Left-Right road after 2 seconds! Whenever it is waiting, give Left-Right the green light straight away.',
+      goal: 'An ambulance comes on the blue road after 2 seconds! Whenever it is waiting, give the blue road the green light straight away.',
       hints: [
         'Where does the ambulance come from? What does it need?',
-        'An “if ambulance on Left-Right” block can spot it.',
+        'An “if ambulance on blue” block can spot it.',
         {say: 'Inside the repeat, check for the ambulance first.', glow: 'if_amb_ew'}
       ],
       par: 8,
@@ -256,7 +256,7 @@
       hints: [
         'Which road is busier right now? Keep watching both roads.',
         'Inside a repeat, an if and an otherwise can pick the busy road.',
-        {say: 'Check the Up-Down cars first. Give the busy road its turn.', glow: 'if_ns_q'}
+        {say: 'Check the orange-road cars first. Give the busy road its turn.', glow: 'if_ns_q'}
       ],
       par: 12,
       maxTicks: 14,
@@ -396,7 +396,7 @@
       id: 10,
       title: 'L10 · Either One Is True (OR)',
       mission: ['🚑', 'Send any ambulance through first'],
-      goal: 'Ambulances come on BOTH roads! OR means at least one of the two things is true. If there is an ambulance on Up-Down OR on Left-Right, give that road green first.',
+      goal: 'Ambulances come on BOTH roads! OR means at least one of the two things is true. If there is an ambulance on orange OR on blue, give that road green first.',
       hints: [
         'Ambulances can come on either road. What must happen first?',
         'An “or” block is true when at least one part is true.',
@@ -655,7 +655,38 @@
       history: []
     };
     spawnArrivals(sim);
+    sim.frames = [snapSim(sim)];
     return sim;
+  }
+
+  function snapSim(sim) {
+    function pack(q) {
+      return (q || []).map(function(v) {
+        return { id: v.id, kind: v.kind || 'car', lane: v.lane };
+      });
+    }
+    return {
+      tick: sim.tick,
+      nsLight: sim.nsLight,
+      ewLight: sim.ewLight,
+      crosswalkOpen: sim.crosswalkOpen,
+      gridPowerOff: sim.gridPowerOff,
+      solarBackup: sim.solarBackup,
+      collisions: sim.collisions,
+      nsQueue: pack(sim.nsQueue),
+      ewQueue: pack(sim.ewQueue),
+      pedQueue: (sim.pedQueue || []).map(function(p) { return { id: p.id }; }),
+      pendingVehicles: pack(sim.pendingVehicles),
+      clearedVehicles: sim.clearedVehicles,
+      clearedPeds: sim.clearedPeds,
+      totalVehicles: sim.totalVehicles,
+      totalPeds: sim.totalPeds
+    };
+  }
+
+  function pushFrame(sim) {
+    if (!sim.frames) sim.frames = [];
+    sim.frames.push(snapSim(sim));
   }
 
   function spawnArrivals(sim) {
@@ -766,6 +797,7 @@
       clearedPeds: sim.clearedPeds,
       collisions: sim.collisions
     });
+    pushFrame(sim);
   }
 
   function simulate(level, blocks) {
@@ -784,6 +816,7 @@
         var b = list[i];
         if (b.type !== 'define_priorityRule') ran.push(b);
         runBlock(b);
+        pushFrame(sim);
         if (!failAt && (sim.collisions > 0 || sim.ambDelayed)) failAt = b;
       }
 
@@ -915,7 +948,10 @@
     sim: createSim(LEVELS[0]),
     wobble: 0,
     confetti: [],
-    pulse: 0
+    pulse: 0,
+    play: null,
+    poses: [],
+    view: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -1009,6 +1045,9 @@
     state.blocks = deepClone(lv.starter || []);
     state.targetContainer = null;
     state.sim = createSim(lv);
+    state.view = snapSim(state.sim);
+    state.play = null;
+    state.poses = [];
     state.wobble = 0;
     state.confetti = [];
     if ($('tbGoalTitle')) $('tbGoalTitle').textContent = lv.title;
@@ -1046,10 +1085,18 @@
   }
 
   function blockKindClass(type) {
-    if (type === 'set_ns' || type === 'set_ew') return 'tb-block--sig';
+    if (type === 'set_ns' || type === 'if_ns_q' || type === 'if_amb_ns') return 'tb-block--orange';
+    if (type === 'set_ew' || type === 'if_ew_q' || type === 'if_amb_ew') return 'tb-block--blue';
     if (type === 'crosswalk' || type === 'solar' || type === 'wait') return 'tb-block--safe';
     if (type === 'define_priorityRule' || type === 'call_priorityRule') return 'tb-block--fn';
     return 'tb-block--ctrl';
+  }
+
+  function addSwatch(row, colour) {
+    var sw = document.createElement('span');
+    sw.className = 'tb-swatch tb-swatch--' + colour;
+    sw.setAttribute('aria-hidden', 'true');
+    row.appendChild(sw);
   }
 
   function makeCondSelect(val, onChange) {
@@ -1075,7 +1122,8 @@
         if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
 
         if (b.type === 'set_ns' || b.type === 'set_ew') {
-          row.appendChild(document.createTextNode(b.type === 'set_ns' ? 'Up-Down road light: ' : 'Left-Right road light: '));
+          addSwatch(row, b.type === 'set_ns' ? 'orange' : 'blue');
+          row.appendChild(document.createTextNode(b.type === 'set_ns' ? 'Orange road light: ' : 'Blue road light: '));
           var sel = document.createElement('select');
           ['GO', 'STOP'].forEach(function(optVal) {
             var o = document.createElement('option');
@@ -1086,42 +1134,45 @@
           sel.addEventListener('change', function() { b.val = sel.value; });
           row.appendChild(sel);
         } else if (b.type === 'crosswalk') {
-          row.appendChild(document.createTextNode('let learners cross (both lights red, 1 second)'));
+          row.appendChild(document.createTextNode('Let learners cross'));
         } else if (b.type === 'solar') {
-          row.appendChild(document.createTextNode('turn on solar power'));
+          row.appendChild(document.createTextNode('Turn on solar power'));
         } else if (b.type === 'wait' || b.type === 'repeat' || b.type === 'if_ns_q' || b.type === 'if_ew_q') {
-          var lbl = b.type === 'wait' ? 'wait ' : (b.type === 'repeat' ? 'repeat ' : 'if at least ');
+          if (b.type === 'if_ns_q') addSwatch(row, 'orange');
+          if (b.type === 'if_ew_q') addSwatch(row, 'blue');
+          var lbl = b.type === 'wait' ? 'Wait ' : (b.type === 'repeat' ? 'Repeat ' : 'If at least ');
           row.appendChild(document.createTextNode(lbl));
           var inp = document.createElement('input');
-          inp.type = 'number'; inp.min = '1'; inp.max = '20'; inp.style.width = '46px';
+          inp.type = 'number'; inp.min = '1'; inp.max = '20'; inp.style.width = '52px';
           inp.value = String(b.n || 1);
           inp.addEventListener('change', function() { b.n = parseInt(inp.value, 10) || 1; });
           inp.addEventListener('input', function() { if (parseInt(inp.value, 10) > 0) b.n = parseInt(inp.value, 10); });
           row.appendChild(inp);
-          if (b.type === 'wait') row.appendChild(document.createTextNode(' seconds (1 car each second)'));
+          if (b.type === 'wait') row.appendChild(document.createTextNode(' seconds'));
           if (b.type === 'repeat') row.appendChild(document.createTextNode(' times'));
-          if (b.type === 'if_ns_q') row.appendChild(document.createTextNode(' cars wait on Up-Down road'));
-          if (b.type === 'if_ew_q') row.appendChild(document.createTextNode(' cars wait on Left-Right road'));
+          if (b.type === 'if_ns_q') row.appendChild(document.createTextNode(' cars wait on orange'));
+          if (b.type === 'if_ew_q') row.appendChild(document.createTextNode(' cars wait on blue'));
         } else if (b.type === 'if_amb_ns') {
-          row.appendChild(document.createTextNode('if ambulance on Up-Down road'));
+          addSwatch(row, 'orange');
+          row.appendChild(document.createTextNode('If ambulance on orange'));
         } else if (b.type === 'if_amb_ew') {
-          row.appendChild(document.createTextNode('if ambulance on Left-Right road'));
+          addSwatch(row, 'blue');
+          row.appendChild(document.createTextNode('If ambulance on blue'));
         } else if (b.type === 'if_ped') {
-          row.appendChild(document.createTextNode('if a learner is waiting to cross'));
+          row.appendChild(document.createTextNode('If a learner is waiting'));
         } else if (b.type === 'if_power') {
-          row.appendChild(document.createTextNode('if the power is off (load-shedding)'));
+          row.appendChild(document.createTextNode('If the power is off'));
         } else if (b.type === 'if_and' || b.type === 'if_or') {
-          row.appendChild(document.createTextNode('if '));
+          row.appendChild(document.createTextNode('If '));
           row.appendChild(makeCondSelect(b.a || 'ped_waiting', function(v) { b.a = v; }));
           row.appendChild(document.createTextNode(b.type === 'if_and' ? ' and ' : ' or '));
           row.appendChild(makeCondSelect(b.b || 'no_amb', function(v) { b.b = v; }));
-          row.appendChild(document.createTextNode(b.type === 'if_and' ? ' (both true)' : ' (either one true)'));
         } else if (b.type === 'else') {
-          row.appendChild(document.createTextNode('otherwise (else)'));
+          row.appendChild(document.createTextNode('Otherwise'));
         } else if (b.type === 'define_priorityRule') {
-          row.appendChild(document.createTextNode('my Traffic Plan is:'));
+          row.appendChild(document.createTextNode('My Traffic Plan is:'));
         } else if (b.type === 'call_priorityRule') {
-          row.appendChild(document.createTextNode('do my Traffic Plan'));
+          row.appendChild(document.createTextNode('Do my Traffic Plan'));
         }
 
         var del = document.createElement('button');
@@ -1183,20 +1234,20 @@
   var SIG = '#1FA463', SAFE = '#14B8A6', CTRL = '#FFC233', FN = '#8B6CF6';
   function chip(k) { return '#tbPalette [data-add="' + k + '"]'; }
   var MECHANICS = {
-    2: {badge: 'New block!', icon: 'light', title: 'Left-Right road light',
-        diagram: [{b: 'Up-Down: Red', c: SIG}, '→', {b: 'Left-Right: Green', c: SIG}, '= the roads take turns!'],
+    2: {badge: 'New block!', icon: 'light', title: 'Blue road light',
+        diagram: [{b: 'Orange: Red', c: SIG}, '→', {b: 'Blue: Green', c: SIG}, '= the roads take turns!'],
         target: chip('set_ew'), tip: 'Tap the new light block!'},
     3: {badge: 'New block!', icon: 'walker', title: 'Let learners cross',
-        diagram: [{b: 'let learners cross', c: SAFE}, '=', {i: 'light'}, 'both lights red', '→', {i: 'walker'}, 'learners walk over'],
-        target: chip('crosswalk'), tip: 'Tap “let learners cross”!'},
+        diagram: [{b: 'Let learners cross', c: SAFE}, '=', {i: 'light'}, 'both lights red', '→', {i: 'walker'}, 'learners walk over'],
+        target: chip('crosswalk'), tip: 'Tap “Let learners cross”!'},
     4: {badge: 'New block!', icon: 'repeat', title: 'Repeat + If cars wait',
-        diagram: [{b: 'repeat 6 times', c: CTRL}, {b: 'if 3 cars wait', c: CTRL}, '→', {b: 'Green', c: SIG}, '= busy road goes!'],
-        target: chip('repeat') + ', ' + chip('if_ew_q'), tip: 'Start with “repeat times”!'},
+        diagram: [{b: 'Repeat 6 times', c: CTRL}, {b: 'If 3 cars wait', c: CTRL}, '→', {b: 'Green', c: SIG}, '= busy road goes!'],
+        target: chip('repeat') + ', ' + chip('if_ew_q'), tip: 'Start with “Repeat times”!'},
     5: {badge: 'New block!', icon: 'ambulance', title: 'If ambulance',
-        diagram: [{b: 'if ambulance on Left-Right', c: CTRL}, '→', {b: 'Left-Right: Green', c: SIG}, '= it goes first!'],
-        target: chip('if_amb_ew'), tip: 'Tap “if ambulance on Left-Right”!'},
+        diagram: [{b: 'If ambulance on blue', c: CTRL}, '→', {b: 'Blue: Green', c: SIG}, '= it goes first!'],
+        target: chip('if_amb_ew'), tip: 'Tap “If ambulance on blue”!'},
     6: {badge: 'New rule!', icon: 'car', title: 'Fix-It: find the bug block',
-        diagram: [{b: 'Up-Down: Green', c: SIG}, '+', {b: 'Left-Right: Green', c: SIG}, '=', 'bump!', '→', 'make one Red'],
+        diagram: [{b: 'Orange: Green', c: SIG}, '+', {b: 'Blue: Green', c: SIG}, '=', 'bump!', '→', 'make one Red'],
         target: '#tbWorkspace > .tb-block:nth-child(2) select', tip: 'Change this light to Red!'},
     7: {badge: 'New rule!', icon: 'car', title: 'Taxis keep coming',
         diagram: [{b: 'repeat', c: CTRL}, {b: 'if cars wait', c: CTRL}, {b: 'otherwise', c: CTRL}, '= share the green light!'],
@@ -1208,7 +1259,7 @@
         diagram: [{b: 'learner waiting', c: CTRL}, 'and', {b: 'no ambulance', c: CTRL}, '= both must be true'],
         target: chip('if_and'), tip: 'Tap “if both true (and)”!'},
     10: {badge: 'New block!', icon: 'check', title: 'If either true (or)',
-        diagram: [{b: 'ambulance on Up-Down', c: CTRL}, 'or', {b: 'on Left-Right', c: CTRL}, '= one is enough!'],
+        diagram: [{b: 'ambulance on orange', c: CTRL}, 'or', {b: 'on blue', c: CTRL}, '= one is enough!'],
         target: chip('if_or'), tip: 'Tap “if either true (or)”!'},
     11: {badge: 'New block!', icon: 'fn', title: 'My Traffic Plan',
         diagram: [{b: 'make my Traffic Plan', c: FN}, '→', {b: 'do my Traffic Plan', c: FN}, '× 20', '= less work!'],
@@ -1251,13 +1302,13 @@
     // A road with cars but no green light needs its turn.
     if (ew > 0 && s.ewLight !== 'GO') {
       return {message: msg, tip: s.nsLight === 'GO' ?
-        'Give Left-Right a turn: Up-Down Red, then Left-Right Green, then wait.' :
-        'Turn the Left-Right light Green, then wait for the cars.'};
+        'Give the blue road a turn: orange Red, then blue Green, then wait.' :
+        'Turn the blue light Green, then wait for the cars.'};
     }
     if (ns > 0 && s.nsLight !== 'GO') {
       return {message: msg, tip: s.ewLight === 'GO' ?
-        'Give Up-Down a turn: Left-Right Red, then Up-Down Green, then wait.' :
-        'Turn the Up-Down light Green, then wait for the cars.'};
+        'Give the orange road a turn: blue Red, then orange Green, then wait.' :
+        'Turn the orange light Green, then wait for the cars.'};
     }
     return {message: msg,
             tip: 'Wait ' + left + ' more second' + (left === 1 ? '' : 's') + ': one car crosses each second.'};
@@ -1287,7 +1338,7 @@
     });
   }
 
-  // Level 1 guided tutorial: Up-Down light Green, wait 4 seconds, Run.
+  // Level 1 guided tutorial: orange light Green, wait 4 seconds, Run.
   function mountTutorial() {
     var T = root.ThinkaTutorial;
     if (!T) return;
@@ -1302,7 +1353,7 @@
       active: function() { return state.levelIdx === 0; },
       signature: function() { return JSON.stringify(state.blocks); },
       level: function() { return LEVELS[state.levelIdx].id; },
-      goalPreview: {icon: 'light', text: 'Goal: Turn Up-Down green so 4 cars cross'},
+      goalPreview: {icon: 'light', text: 'Goal: Turn the orange light green so 4 cars cross'},
       mechanics: MECHANICS,
       program: '#tbWorkspace',
       stage: '.tb-stage-wrap',
@@ -1310,10 +1361,10 @@
       resetButtons: '#tbResetBtn, #tbClearBtn',
       runButton: '#tbRunBtn',
       steps: [
-        {say: 'Tap “Up-Down road light” below. It turns that light green.', cue: 'Turn this light green',
+        {say: 'Tap “Orange road light” below. It turns that light green.', cue: 'Turn this light green',
          target: '#tbPalette [data-add="set_ns"]',
          done: function() { return at(0, 'set_ns'); }},
-        {say: 'Now tap “wait seconds”, so the cars have time to drive.', cue: 'Give the cars time to drive',
+        {say: 'Now tap “Wait seconds”, so the cars have time to drive.', cue: 'Give the cars time to drive',
          target: '#tbPalette [data-add="wait"]',
          done: function() { return at(1, 'wait'); }},
         {say: 'One car crosses each second. Change the 2 to a 4 for all 4 cars.', cue: '4 cars need 4 seconds',
@@ -1365,6 +1416,7 @@
     var res = simulate(lv, state.blocks);
     if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.sim = res.sim;
+    startPlayback(res.sim.frames || [snapSim(res.sim)]);
     if (res.pass) {
       state.wobble = 0;
       saveProgress(lv.id, res.bonus);
@@ -1384,37 +1436,181 @@
     afterRun(lv, res);
   }
 
-  function drawVehicle(g, x, y, horizontal, kind, pulse) {
-    var w = horizontal ? 62 : 36;
-    var h = horizontal ? 38 : 52;
-    var bodyCol = kind === 'ambulance' ? 0xFFFFFF : (kind === 'taxi' ? 0xFFFDF7 : 0xFF5A1F);
-    g.fillStyle(bodyCol, 1);
-    g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 9);
-    g.lineStyle(3, 0x241C35, 1);
-    g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+  var TICK_MS = 720;
 
-    if (kind === 'taxi') {
-      // Iconic SA minibus taxi gold & teal stripe
-      g.fillStyle(0xFFC233, 1);
-      if (horizontal) g.fillRect(x - w / 2 + 4, y - 4, w - 8, 8);
-      else g.fillRect(x - 4, y - h / 2 + 4, 8, h - 8);
-      g.fillStyle(0x14B8A6, 1);
-      if (horizontal) g.fillRect(x - 10, y - 10, 20, 20);
-      else g.fillRect(x - 10, y - 10, 20, 20);
-    } else if (kind === 'ambulance') {
-      // Flashing tidepool beacon
-      var glow = 0.55 + 0.45 * Math.sin(pulse * 10);
-      g.fillStyle(0x14B8A6, glow);
-      g.fillCircle(x, y, 16);
-      g.fillStyle(0x14B8A6, 1);
-      g.fillRect(x - 3, y - 9, 6, 18);
-      g.fillRect(x - 9, y - 3, 18, 6);
-    } else {
-      // Car windshield
-      g.fillStyle(0x14B8A6, 1);
-      if (horizontal) g.fillRoundedRect(x + 4, y - 11, 14, 22, 4);
-      else g.fillRoundedRect(x - 11, y + 4, 22, 14, 4);
+  function startPlayback(frames) {
+    state.play = {
+      frames: frames && frames.length ? frames : [snapSim(state.sim)],
+      started: (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(),
+      tickMs: TICK_MS
+    };
+    state.view = state.play.frames[0];
+  }
+
+  function easeInOut(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function playbackNow() {
+    if (!state.play) return { frame: state.view || snapSim(state.sim), next: null, u: 1, done: true };
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var frames = state.play.frames;
+    var elapsed = Math.max(0, now - state.play.started);
+    var idx = Math.min(frames.length - 1, Math.floor(elapsed / state.play.tickMs));
+    var u = frames.length <= 1 ? 1 : Math.min(1, (elapsed - idx * state.play.tickMs) / state.play.tickMs);
+    if (idx >= frames.length - 1) {
+      state.view = frames[frames.length - 1];
+      return { frame: state.view, next: null, u: 1, done: true };
     }
+    state.view = frames[idx];
+    return { frame: frames[idx], next: frames[idx + 1], u: u, done: false };
+  }
+
+  function drawTree(g, x, y, sway) {
+    var lean = Math.sin(sway) * 3;
+    g.fillStyle(0x8B5A2B, 1);
+    g.fillRoundedRect(x - 5, y + 8, 10, 28, 3);
+    g.lineStyle(2, 0x241C35, 1);
+    g.strokeRoundedRect(x - 5, y + 8, 10, 28, 3);
+    g.fillStyle(0x1FA463, 1);
+    g.fillCircle(x + lean, y - 6, 26);
+    g.fillStyle(0x3DDC84, 1);
+    g.fillCircle(x - 12 + lean, y + 2, 16);
+    g.fillCircle(x + 12 + lean, y, 15);
+    g.lineStyle(2.5, 0x241C35, 1);
+    g.strokeCircle(x + lean, y - 6, 26);
+  }
+
+  function drawHouse(g, x, y, wall) {
+    g.fillStyle(wall, 1);
+    g.fillRoundedRect(x, y, 78, 52, 8);
+    g.lineStyle(2.5, 0x241C35, 1);
+    g.strokeRoundedRect(x, y, 78, 52, 8);
+    g.fillStyle(0xFF5A1F, 1);
+    g.fillTriangle(x - 6, y + 4, x + 39, y - 28, x + 84, y + 4);
+    g.lineStyle(2.5, 0x241C35, 1);
+    g.strokeTriangle(x - 6, y + 4, x + 39, y - 28, x + 84, y + 4);
+    g.fillStyle(0xDDF0FE, 1);
+    g.fillRoundedRect(x + 12, y + 16, 18, 16, 3);
+    g.fillRoundedRect(x + 48, y + 16, 18, 16, 3);
+    g.fillStyle(0x8B5A2B, 1);
+    g.fillRoundedRect(x + 32, y + 28, 14, 24, 3);
+  }
+
+  function drawVehicle(g, x, y, horizontal, kind, pulse, road) {
+    var w = horizontal ? 78 : 46;
+    var h = horizontal ? 46 : 72;
+    var bodyCol = kind === 'ambulance' ? 0xFFFFFF : (kind === 'taxi' ? 0xFFF6D0 : (road === 'blue' ? 0x3FA9F5 : 0xFF5A1F));
+    g.fillStyle(0x241C35, 0.18);
+    g.fillEllipse(x + 3, y + h / 2 - 2, w * 0.72, 10);
+    g.fillStyle(bodyCol, 1);
+    g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 12);
+    g.lineStyle(3, 0x241C35, 1);
+    g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 12);
+    g.fillStyle(0x241C35, 1);
+    if (horizontal) {
+      g.fillCircle(x - w / 2 + 16, y + h / 2 - 2, 8);
+      g.fillCircle(x + w / 2 - 16, y + h / 2 - 2, 8);
+      g.fillStyle(0xDDF0FE, 1);
+      g.fillRoundedRect(x + 8, y - 12, 22, 24, 5);
+      g.fillStyle(0xFFF3CC, 1);
+      g.fillCircle(x + w / 2 - 8, y - 8, 4);
+      g.fillCircle(x + w / 2 - 8, y + 8, 4);
+    } else {
+      g.fillCircle(x - w / 2 + 2, y - h / 2 + 16, 8);
+      g.fillCircle(x - w / 2 + 2, y + h / 2 - 16, 8);
+      g.fillCircle(x + w / 2 - 2, y - h / 2 + 16, 8);
+      g.fillCircle(x + w / 2 - 2, y + h / 2 - 16, 8);
+      g.fillStyle(0xDDF0FE, 1);
+      g.fillRoundedRect(x - 12, y + 8, 24, 20, 5);
+      g.fillStyle(0xFFF3CC, 1);
+      g.fillCircle(x - 8, y + h / 2 - 8, 4);
+      g.fillCircle(x + 8, y + h / 2 - 8, 4);
+    }
+    if (kind === 'taxi') {
+      g.fillStyle(0xFFC233, 1);
+      if (horizontal) g.fillRect(x - w / 2 + 6, y - 5, w - 12, 10);
+      else g.fillRect(x - 5, y - h / 2 + 6, 10, h - 12);
+    } else if (kind === 'ambulance') {
+      var glow = 0.55 + 0.45 * Math.sin(pulse * 10);
+      g.fillStyle(0xFF5A1F, glow);
+      g.fillCircle(x, y - (horizontal ? 0 : 8), 9);
+      g.fillStyle(0xFF5A1F, 1);
+      g.fillRect(x - 3, y - 10, 6, 16);
+      g.fillRect(x - 9, y - 3, 18, 6);
+    }
+  }
+
+  function drawLearner(g, x, y, step) {
+    var bob = Math.sin(step) * 3;
+    g.fillStyle(0x241C35, 0.16);
+    g.fillEllipse(x, y + 22, 16, 6);
+    g.fillStyle(0xFFC233, 1);
+    g.fillCircle(x, y - 16 + bob, 11);
+    g.lineStyle(2.5, 0x241C35, 1);
+    g.strokeCircle(x, y - 16 + bob, 11);
+    g.fillStyle(0x241C35, 1);
+    g.fillCircle(x - 3, y - 17 + bob, 1.6);
+    g.fillCircle(x + 3, y - 17 + bob, 1.6);
+    g.fillStyle(0x3FA9F5, 1);
+    g.fillRoundedRect(x - 9, y - 4 + bob, 18, 20, 6);
+    g.strokeRoundedRect(x - 9, y - 4 + bob, 18, 20, 6);
+    g.lineStyle(3, 0x241C35, 1);
+    g.lineBetween(x - 4, y + 16 + bob, x - 6, y + 26 + Math.sin(step) * 3);
+    g.lineBetween(x + 4, y + 16 + bob, x + 6, y + 26 - Math.sin(step) * 3);
+  }
+
+  function drawSignal(g, px, py, lightState, powered, pulse, facing) {
+    g.fillStyle(0x5B8C3E, 1);
+    g.fillRoundedRect(px - 4, py + 28, 8, 36, 3);
+    g.fillStyle(0x241C35, 1);
+    g.fillRoundedRect(px - 22, py - 48, 44, 84, 12);
+    var stopOn = powered && lightState === 'STOP';
+    var goOn = powered && lightState === 'GO';
+    var stopCol = !powered ? 0x8B6CF6 : (stopOn ? 0xFF5A1F : 0x4A4260);
+    var goCol = !powered ? 0x4A4260 : (goOn ? 0x1FA463 : 0x4A4260);
+    if (stopOn) {
+      g.fillStyle(0xFF5A1F, 0.28 + 0.18 * Math.sin(pulse * 6));
+      g.fillCircle(px, py - 22, 20);
+    }
+    if (goOn) {
+      g.fillStyle(0x1FA463, 0.28 + 0.18 * Math.sin(pulse * 6));
+      g.fillCircle(px, py + 16, 20);
+    }
+    g.fillStyle(stopCol, 1);
+    g.fillCircle(px, py - 22, 13);
+    g.fillStyle(goCol, 1);
+    g.fillCircle(px, py + 16, 13);
+    g.lineStyle(2, 0xFBF6EC, 0.7);
+    g.strokeCircle(px, py - 22, 13);
+    g.strokeCircle(px, py + 16, 13);
+    if (facing === 'down') {
+      g.fillStyle(0xFBF6EC, 1);
+      g.fillTriangle(px - 8, py + 40, px + 8, py + 40, px, py + 52);
+    } else {
+      g.fillStyle(0xFBF6EC, 1);
+      g.fillTriangle(px + 26, py - 8, px + 26, py + 8, px + 38, py);
+    }
+  }
+
+  function idsOf(list) {
+    var out = {};
+    for (var i = 0; i < (list || []).length; i++) out[list[i].id] = list[i];
+    return out;
+  }
+
+  function queuePose(road, index, cx, cy) {
+    if (road === 'orange') return { x: cx - 52, y: cy - 156 - index * 62, horizontal: false };
+    return { x: cx - 188 - index * 84, y: cy + 46, horizontal: true };
+  }
+
+  function exitPose(road, cx, cy, u) {
+    var t = easeInOut(u);
+    if (road === 'orange') return { x: cx - 52, y: lerp(cy - 156, cy + 280, t), horizontal: false };
+    return { x: lerp(cx - 188, cx + 280, t), y: cy + 46, horizontal: true };
   }
 
   function mountStage() {
@@ -1427,23 +1623,10 @@
         key: 'TrafficBossScene',
         create: function() {
           this.g = this.add.graphics();
-          var style = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#241C35' };
-          hudTexts.tick = this.add.text(32, 24, '', style);
-          hudTexts.cleared = this.add.text(300, 24, '', style);
-          hudTexts.safety = this.add.text(700, 24, '', style);
-          hudTexts.power = this.add.text(990, 24, '', style);
-          var padStyle = { fontFamily: 'Andika, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#241C35' };
-          hudTexts.nsSensor = this.add.text(780, 128, '', padStyle);
-          hudTexts.ewSensor = this.add.text(165, 488, '', padStyle);
-          hudTexts.pedSensor = this.add.text(780, 578, '', padStyle);
-          // Road signs painted on the asphalt: the same words as the blocks.
-          var signStyle = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '24px', fontStyle: 'bold', color: '#241C35', align: 'center' };
-          hudTexts.nsRoad = this.add.text(683, 640, '↑ UP-DOWN ROAD ↓', signStyle).setOrigin(0.5);
-          hudTexts.ewRoad = this.add.text(1080, 360, '← LEFT-RIGHT ROAD →', signStyle).setOrigin(0.5);
-          var poleStyle = { fontFamily: 'Andika, sans-serif', fontSize: '17px', fontStyle: 'bold', color: '#241C35', align: 'left' };
-          hudTexts.nsPole = this.add.text(860, 250, 'Up-Down\nlight', poleStyle).setOrigin(0, 0.5);
-          hudTexts.ewPole = this.add.text(505, 572, 'Left-Right\nlight', Object.assign({}, poleStyle, { align: 'right' })).setOrigin(1, 0.5);
-          // The level's goal is the mission line above the blocks (Cycle 6), not a second copy here.
+          var signStyle = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#241C35', align: 'center' };
+          hudTexts.nsRoad = this.add.text(683, 700, 'Orange road', signStyle).setOrigin(0.5).setDepth(2);
+          hudTexts.ewRoad = this.add.text(1120, 318, 'Blue road', signStyle).setOrigin(0.5).setDepth(2);
+          hudTexts.power = this.add.text(1248, 36, '', { fontFamily: 'Andika, sans-serif', fontSize: '28px', fontStyle: 'bold', color: '#241C35' }).setOrigin(0.5);
           state.hud = hudTexts;
         },
         update: function(time, delta) {
@@ -1452,158 +1635,157 @@
           state.pulse += (delta || 16) / 1000;
           if (state.wobble > 0) state.wobble = Math.max(0, state.wobble - 0.025);
           var wob = Math.sin(state.wobble * 28) * state.wobble * 8;
-
+          var play = playbackNow();
+          var view = play.frame;
+          var next = play.next;
           var sim = state.sim;
           var cx = 683 + wob;
-          var cy = 415;
+          var cy = 418;
+          var poses = [];
 
-          // Paper background
-          g.fillStyle(0xFBF6EC, 1);
+          g.fillStyle(0xB7E08A, 1);
           g.fillRect(0, 0, 1366, 768);
+          g.fillStyle(0xC9E89A, 1);
+          g.fillCircle(180, 90, 70);
+          g.fillCircle(1180, 80, 80);
 
-          // Top HUD bar
-          g.fillStyle(0xFFFFFF, 1);
-          g.fillRoundedRect(18, 12, 1330, 52, 14);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(18, 12, 1330, 52, 14);
+          drawHouse(g, 70, 70, 0xFFF6D8);
+          drawHouse(g, 1120, 78, 0xFFE3D6);
+          drawHouse(g, 78, 620, 0xDDF0FE);
+          drawHouse(g, 1140, 630, 0xFFF3CC);
+          drawTree(g, 250, 120, state.pulse);
+          drawTree(g, 1040, 130, state.pulse + 1.2);
+          drawTree(g, 230, 640, state.pulse + 0.6);
+          drawTree(g, 1080, 650, state.pulse + 1.8);
+          drawTree(g, 360, 90, state.pulse + 0.3);
+          drawTree(g, 980, 700, state.pulse + 2.1);
 
-          var powered = !sim.gridPowerOff || sim.solarBackup;
-          hudTexts.tick.setText('Time: ' + sim.tick + ' of ' + sim.level.maxTicks + ' seconds');
-          hudTexts.cleared.setText('Across: ' + sim.clearedVehicles + '/' + sim.totalVehicles + ' cars · ' + sim.clearedPeds + '/' + sim.totalPeds + ' learners');
-          hudTexts.safety.setText(sim.collisions === 0 ? 'No bumps ✓' : 'Bump! Try again');
-          hudTexts.safety.setColor(sim.collisions === 0 ? '#1FA463' : '#8B6CF6');
-          hudTexts.power.setText(sim.solarBackup ? 'Power: solar ON ☀' : (sim.gridPowerOff ? 'Power: OFF (load-shedding)' : 'Power: ON'));
-          hudTexts.power.setColor(sim.solarBackup ? '#1FA463' : (sim.gridPowerOff ? '#8B6CF6' : '#241C35'));
+          g.fillStyle(0x3A334C, 1);
+          g.fillRect(cx - 128, 0, 256, 768);
+          g.fillRect(0, cy - 118, 1366, 236);
+          g.fillStyle(0xFF5A1F, 0.28);
+          g.fillRect(cx - 128, 0, 10, 768);
+          g.fillRect(cx + 118, 0, 10, 768);
+          g.fillStyle(0x3FA9F5, 0.32);
+          g.fillRect(0, cy - 118, 1366, 10);
+          g.fillRect(0, cy + 108, 1366, 10);
+          g.fillStyle(0x433B58, 1);
+          g.fillRect(cx - 126, cy - 116, 252, 232);
 
-          // 4 city park blocks with Jacaranda trees
-          var blocks = [
-            { x: 40, y: 86, w: 515, h: 215 },
-            { x: 810, y: 86, w: 515, h: 215 },
-            { x: 40, y: 530, w: 515, h: 175 },
-            { x: 810, y: 530, w: 515, h: 175 }
-          ];
-          for (var b = 0; b < blocks.length; b++) {
-            var bk = blocks[b];
-            g.fillStyle(0xE8F3E6, 1);
-            g.fillRoundedRect(bk.x, bk.y, bk.w, bk.h, 18);
+          g.fillStyle(0xFBF6EC, 0.9);
+          for (var dy = 18; dy < 250; dy += 36) g.fillRect(cx - 3, dy, 6, 18);
+          for (var dy2 = 560; dy2 < 750; dy2 += 36) g.fillRect(cx - 3, dy2, 6, 18);
+          for (var dx = 24; dx < 500; dx += 40) g.fillRect(dx, cy - 3, 22, 6);
+          for (var dx2 = 860; dx2 < 1340; dx2 += 40) g.fillRect(dx2, cy - 3, 22, 6);
+
+          var crossing = !!(next ? (view.crosswalkOpen || next.crosswalkOpen) : view.crosswalkOpen);
+          g.fillStyle(crossing ? 0x14B8A6 : 0xFBF6EC, 1);
+          for (var s = -96; s <= 80; s += 28) {
+            g.fillRect(cx + s, cy - 140, 16, 22);
+            g.fillRect(cx + s, cy + 118, 16, 22);
+          }
+
+          g.fillStyle(0xFBF6EC, 1);
+          g.fillRect(cx - 118, cy - 148, 236, 8);
+          g.fillRect(cx - 168, cy - 108, 8, 216);
+
+          var powered = !(view.gridPowerOff && !view.solarBackup);
+          var lightU = next ? play.u : 1;
+          var nsLight = (next && lightU > 0.35) ? next.nsLight : view.nsLight;
+          var ewLight = (next && lightU > 0.35) ? next.ewLight : view.ewLight;
+          drawSignal(g, cx + 168, cy - 168, nsLight, powered, state.pulse, 'down');
+          drawSignal(g, cx - 188, cy + 168, ewLight, powered, state.pulse, 'right');
+
+          var nsNow = idsOf(view.nsQueue);
+          var ewNow = idsOf(view.ewQueue);
+          var nsNext = next ? idsOf(next.nsQueue) : nsNow;
+          var ewNext = next ? idsOf(next.ewQueue) : ewNow;
+
+          function drawQueue(road, nowMap, nextMap, queue) {
+            var shown = 0;
+            for (var i = 0; i < queue.length && shown < 5; i++) {
+              var car = queue[i];
+              var pose;
+              if (next && !nextMap[car.id]) {
+                pose = exitPose(road, cx, cy, play.u);
+              } else {
+                var from = queuePose(road, i, cx, cy);
+                var destIndex = i;
+                if (next) {
+                  var nq = road === 'orange' ? next.nsQueue : next.ewQueue;
+                  for (var k = 0; k < nq.length; k++) if (nq[k].id === car.id) destIndex = k;
+                }
+                var to = queuePose(road, destIndex, cx, cy);
+                var bounce = (!next || play.u < 0.08) ? Math.sin(state.pulse * 3 + i) * 3 : 0;
+                pose = {
+                  x: lerp(from.x, to.x, next ? easeInOut(play.u) : 1),
+                  y: lerp(from.y, to.y, next ? easeInOut(play.u) : 1) + (road === 'orange' ? bounce : 0),
+                  horizontal: from.horizontal
+                };
+                if (road === 'blue') pose.y += bounce;
+              }
+              drawVehicle(g, pose.x, pose.y, pose.horizontal, car.kind, state.pulse, road);
+              poses.push({ id: car.id, x: pose.x, y: pose.y, road: road });
+              shown++;
+            }
+          }
+          drawQueue('orange', nsNow, nsNext, view.nsQueue);
+          drawQueue('blue', ewNow, ewNext, view.ewQueue);
+
+          var peds = view.pedQueue || [];
+          var pedNext = next ? (next.pedQueue || []) : peds;
+          var walking = next && pedNext.length < peds.length;
+          for (var pi = 0; pi < Math.min(4, peds.length); pi++) {
+            var lx = cx + 156 + pi * 28;
+            var ly = cy + 156;
+            if (walking) {
+              lx = lerp(cx - 150, cx + 170, easeInOut(play.u));
+              ly = cy + 132 + pi * 8;
+            }
+            drawLearner(g, lx, ly, state.pulse * 6 + pi);
+          }
+
+          var leftCars = (next && play.u > 0.85 ? next.clearedVehicles : view.clearedVehicles) || 0;
+          var totalCars = view.totalVehicles || sim.totalVehicles;
+          for (var ci = 0; ci < totalCars && ci < 8; ci++) {
+            g.fillStyle(ci < (totalCars - leftCars) ? 0xFF5A1F : 0x1FA463, 1);
+            g.fillRoundedRect(28 + ci * 28, 22, 22, 14, 4);
+            g.lineStyle(2, 0x241C35, 1);
+            g.strokeRoundedRect(28 + ci * 28, 22, 22, 14, 4);
+          }
+          if ((view.totalPeds || 0) > 0) {
+            var leftPeds = (next && play.u > 0.85 ? next.clearedPeds : view.clearedPeds) || 0;
+            for (var li = 0; li < view.totalPeds && li < 6; li++) {
+              g.fillStyle(li < (view.totalPeds - leftPeds) ? 0xFFC233 : 0x1FA463, 1);
+              g.fillCircle(28 + li * 26, 58, 9);
+              g.lineStyle(2, 0x241C35, 1);
+              g.strokeCircle(28 + li * 26, 58, 9);
+            }
+          }
+
+          [hudTexts.nsRoad, hudTexts.ewRoad].forEach(function(label) {
+            var sb = label.getBounds();
+            g.fillStyle(0xFBF6EC, 0.94);
+            g.fillRoundedRect(sb.x - 12, sb.y - 4, sb.width + 24, sb.height + 8, 10);
             g.lineStyle(3, 0x241C35, 1);
-            g.strokeRoundedRect(bk.x, bk.y, bk.w, bk.h, 18);
+            g.strokeRoundedRect(sb.x - 12, sb.y - 4, sb.width + 24, sb.height + 8, 10);
+          });
+          hudTexts.nsRoad.setDepth(2);
+          hudTexts.ewRoad.setDepth(2);
+
+          if (sim.level.powerOutAt !== null) {
+            hudTexts.power.setVisible(true);
+            hudTexts.power.setText(view.solarBackup ? '☀️' : (view.gridPowerOff ? '🌑' : '💡'));
+          } else {
+            hudTexts.power.setVisible(false);
+            hudTexts.power.setText('');
           }
 
-          // Jacaranda trees in corners
-          var trees = [[110, 150], [210, 190], [1220, 150], [1130, 210], [120, 620], [1220, 620]];
-          for (var t = 0; t < trees.length; t++) {
-            g.fillStyle(0x8B6CF6, 0.85);
-            g.fillCircle(trees[t][0], trees[t][1], 28);
-            g.lineStyle(2.5, 0x241C35, 1);
-            g.strokeCircle(trees[t][0], trees[t][1], 28);
-            g.fillStyle(0xA78BFA, 0.7);
-            g.fillCircle(trees[t][0] - 9, trees[t][1] - 8, 12);
-          }
-
-          // Asphalt roads
-          g.fillStyle(0x362F4A, 1);
-          g.fillRect(cx - 115, 76, 230, 635);
-          g.fillRect(30, cy - 100, 1306, 200);
-          g.lineStyle(4, 0x241C35, 1);
-          g.strokeRect(cx - 115, 76, 230, 635);
-          g.strokeRect(30, cy - 100, 1306, 200);
-
-          // Center road box
-          g.fillStyle(0x3D3554, 1);
-          g.fillRect(cx - 113, cy - 98, 226, 196);
-
-          // Dashed lane dividers
-          g.fillStyle(0xFBF6EC, 0.85);
-          for (var dy = 96; dy < 290; dy += 34) g.fillRect(cx - 3, dy, 6, 18);
-          for (var dy2 = 540; dy2 < 695; dy2 += 34) g.fillRect(cx - 3, dy2, 6, 18);
-          for (var dx = 60; dx < 540; dx += 38) g.fillRect(dx, cy - 3, 20, 6);
-          for (var dx2 = 825; dx2 < 1310; dx2 += 38) g.fillRect(dx2, cy - 3, 20, 6);
-
-          // Zebra crosswalk stripes (N, S, E, W)
-          var cwCol = sim.crosswalkOpen ? 0x14B8A6 : 0xFBF6EC;
-          g.fillStyle(cwCol, 1);
-          for (var s = -92; s <= 76; s += 28) {
-            g.fillRect(cx + s, cy - 122, 16, 22);
-            g.fillRect(cx + s, cy + 100, 16, 22);
-          }
-
-          // Smart Solar Traffic Light Poles (N-S & E-W)
-          function drawSignal(px, py, lightState, label) {
-            // Solar panel cap
-            g.fillStyle(sim.solarBackup ? 0xFFC233 : 0x14B8A6, 1);
-            g.fillRoundedRect(px - 22, py - 58, 44, 14, 4);
-            g.lineStyle(2.5, 0x241C35, 1);
-            g.strokeRoundedRect(px - 22, py - 58, 44, 14, 4);
-            // Pole housing
-            g.fillStyle(0x241C35, 1);
-            g.fillRoundedRect(px - 18, py - 42, 36, 74, 10);
-            var stopCol = !powered ? 0x8B6CF6 : (lightState === 'STOP' ? 0xFF5A1F : 0x4A4260);
-            var goCol = !powered ? 0x4A4260 : (lightState === 'GO' ? 0x1FA463 : 0x4A4260);
-            g.fillStyle(stopCol, 1);
-            g.fillCircle(px, py - 22, 11);
-            g.fillStyle(goCol, 1);
-            g.fillCircle(px, py + 12, 11);
-          }
-          drawSignal(cx + 148, cy - 140, sim.nsLight, 'Up-Down');
-          drawSignal(cx - 148, cy + 140, sim.ewLight, 'Left-Right');
-
-          // Road signs (cream, like painted road signs) and light-pole tags
-          var focusNs = sim.level.id === 1;
-          var signs = [
-            { t: hudTexts.nsRoad, focus: focusNs },
-            { t: hudTexts.ewRoad, focus: false }
-          ];
-          for (var si = 0; si < signs.length; si++) {
-            var sb = signs[si].t.getBounds();
-            g.fillStyle(0xFBF6EC, 1);
-            g.fillRoundedRect(sb.x - 12, sb.y - 6, sb.width + 24, sb.height + 12, 10);
-            g.lineStyle(signs[si].focus ? 5 : 3, signs[si].focus ? 0xFF5A1F : 0x241C35, 1);
-            g.strokeRoundedRect(sb.x - 12, sb.y - 6, sb.width + 24, sb.height + 12, 10);
-          }
-
-          // Car counters (road sensors)
-          g.fillStyle(0xFFFFFF, 0.94);
-          g.fillRoundedRect(768, 116, 300, 44, 10);
-          g.fillRoundedRect(152, 476, 300, 44, 10);
-          g.fillRoundedRect(768, 566, 300, 44, 10);
-          g.lineStyle(2.5, 0x241C35, 1);
-          g.strokeRoundedRect(768, 116, 300, 44, 10);
-          g.strokeRoundedRect(152, 476, 300, 44, 10);
-          g.strokeRoundedRect(768, 566, 300, 44, 10);
-
-          hudTexts.nsSensor.setText('Up-Down: ' + sim.nsQueue.length + ' cars waiting' + (hasAmb(sim.nsQueue) ? ' 🚑' : ''));
-          hudTexts.ewSensor.setText('Left-Right: ' + sim.ewQueue.length + ' cars waiting' + (hasAmb(sim.ewQueue) ? ' 🚑' : ''));
-          hudTexts.pedSensor.setText('Crossing: ' + sim.pedQueue.length + ' learners waiting');
-
-          // Render queued N-S vehicles
-          for (var ni = 0; ni < Math.min(4, sim.nsQueue.length); ni++) {
-            drawVehicle(g, cx - 50, cy - 155 - ni * 56, false, sim.nsQueue[ni].kind, state.pulse);
-          }
-          // Render queued E-W vehicles
-          for (var ei = 0; ei < Math.min(5, sim.ewQueue.length); ei++) {
-            drawVehicle(g, cx - 175 - ei * 78, cy + 44, true, sim.ewQueue[ei].kind, state.pulse);
-          }
-          // Render waiting learners at crosswalk
-          for (var pi = 0; pi < Math.min(4, sim.pedQueue.length); pi++) {
-            var lx = cx + 148 + pi * 26;
-            var ly = cy + 112;
-            g.fillStyle(0xFFC233, 1);
-            g.fillCircle(lx, ly - 10, 10);
-            g.lineStyle(2.5, 0x241C35, 1);
-            g.strokeCircle(lx, ly - 10, 10);
-            g.fillStyle(0x14B8A6, 1);
-            g.fillRoundedRect(lx - 8, ly, 16, 18, 5);
-            g.strokeRoundedRect(lx - 8, ly, 16, 18, 5);
-          }
-
-          // Jacaranda wobble ring if collision/jam
-          if (sim.collisions > 0 || state.wobble > 0.05) {
+          if (view.collisions > 0 || state.wobble > 0.05) {
             g.lineStyle(6, 0x8B6CF6, 0.85);
-            g.strokeCircle(cx, cy, 88 + Math.sin(state.pulse * 12) * 8);
+            g.strokeCircle(cx, cy, 96 + Math.sin(state.pulse * 12) * 8);
           }
 
-          // Confetti
           for (var c = state.confetti.length - 1; c >= 0; c--) {
             var p = state.confetti[c];
             p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life -= 0.016;
@@ -1613,13 +1795,14 @@
               g.fillRect(p.x, p.y, 10, 10);
             }
           }
+          state.poses = poses;
         }
       };
 
       root.ThinkaPhaser.mount(container, {
         width: 1366,
         height: 768,
-        backgroundColor: '#FBF6EC',
+        backgroundColor: '#B7E08A',
         scene: scene
       });
     });
@@ -1670,6 +1853,8 @@
     },
     runProgram: runProgram,
     getState: function() { return state; },
+    carPoses: function() { return state.poses || []; },
+    playbackDone: function() { return !state.play || playbackNow().done; },
     // Every word drawn on the canvas, for the jargon check in build/test_phaser.js.
     canvasText: function() {
       var h = state.hud || {};

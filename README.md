@@ -10,7 +10,7 @@ The shared teacher code (built-in default `thinka`) unlocks sequential level loc
 
 The hub **Start Today's Lesson** opens `appengine/lesson-play.html`. Term 1 has eight weeks. Week 1 is Knowing Your Computer in The Workshop, with a different track for Foundation, Intermediate and Senior. Week 5 keeps the Sequencing explainer and Maze. Lesson ids are `t1w1` … `t1w8`. Old `w1` keys migrate to `t1w5`. Fast finishers can tap **Keep going** for a bonus track that does not change mastery stars.
 
-The UI uses the **Signal & Paper** design language: warm paper pages, ink outlines, and Ember as the moving signal. Tokens live in `appengine/common/thinka-tokens.css`. Bricolage Grotesque, Andika and JetBrains Mono are bundled under `appengine/common/fonts/` (no CDN). The hub is **static HTML** (`appengine/index.html` + `index/hub.js`) so it looks right without `make games`. Rebuild with `make games` after changing a **game** template (`appengine/{maze,bird,...}/src/*.js`).
+The UI uses the **Signal & Paper** design language: warm paper pages, ink outlines, and Ember as the moving signal. Tokens live in `appengine/common/thinka-tokens.css`. Bricolage Grotesque, Andika and JetBrains Mono are bundled under `appengine/common/fonts/` (no CDN). The hub is **static HTML** (`appengine/index.html` + `index/hub.js`) so it looks right without `make games`. Rebuild with `make games` after changing a **game** template (`appengine/{bird,turtle,...}/src/*.js`).
 
 Serve the hub at `http://127.0.0.1:8088/` (same page as `http://[::]:8088/`):
 

@@ -86,7 +86,7 @@ test('hub markup is a static game menu with featured play path', () => {
   assert.match(html, /Games\.keys/);
   assert.match(html, /thinka-featured/);
   assert.match(html, /thinkaPlayNow/);
-  assert.match(html, /index\/art\/maze\.svg/);
+  assert.match(html, /index\/art\/arcade\.svg/);
   assert.match(html, /thinka-stars/);
   assert.doesNotMatch(html, /title\.svg/);
   const index = read('appengine/index.html');
@@ -94,7 +94,7 @@ test('hub markup is a static game menu with featured play path', () => {
   const games = read('appengine/games.html');
   assert.match(index, /Thinka Games/);
   assert.match(games, /thinka-card--keys/);
-  assert.match(games, /thinka-card--maze/);
+  assert.doesNotMatch(games, /thinka-card--maze|maze\.html/);  // 2D maze retired (Cycle 17)
   assert.match(index, /id="homeGames" href="games\.html"/);
   assert.match(index, /thinkaFeatured|thinkaToday|Start Today/);
   assert.match(index, /index\/hub\.js/);
@@ -116,7 +116,7 @@ test('hub HTML is standalone and never loads compressed.js', () => {
 
 test('hub ships local illustrated art for every game', () => {
   const dir = path.join(ROOT, 'appengine', 'index', 'art');
-  for (const name of ['arcade.svg', 'keys.svg', 'puzzle.svg', 'maze.svg',
+  for (const name of ['arcade.svg', 'keys.svg', 'puzzle.svg',
                      'bird.svg', 'turtle.svg', 'movie.svg', 'music.svg',
                      'pond-tutor.svg', 'pond-duck.svg']) {
     const full = path.join(dir, name);

@@ -14,7 +14,7 @@
  *     in the six Wave 3-4 games spells out a block-by-block solution (each
  *     level now has 3 hints, Cycle 5: build/test_cycle5_hints.js).
  *
- * Browser checks at 1366x768 (Farm Bot, Puzzle Warm-Up, Maze Worlds):
+ * Browser checks at 1366x768 (Farm Bot, Puzzle Warm-Up; Maze Worlds until Cycle 17):
  *   - the coach strip shows the real Thinka Bot SVG pointing (tb--point),
  *     not the emoji, and falls back to the emoji when thinka-bot.js is missing;
  *   - a missed run (Farm Bot) and a mismatched piece (Puzzle: "Not quite!")
@@ -104,7 +104,7 @@ function sourceChecks() {
     }
   }
   assert.deepStrictEqual(hits, [], 'harsh words in student game copy');
-  const gamePages = ['maze', 'turtle', 'bird', 'puzzle', 'pond-tutor', 'trafficboss', 'codebreaker', 'farmbot',
+  const gamePages = ['maze3d', 'quest', 'quest-maker', 'turtle', 'bird', 'puzzle', 'pond-tutor', 'trafficboss', 'codebreaker', 'farmbot',
     'botfactory', 'laservault', 'pixelpet', 'rhythmrunner', 'robosoccer', 'beatlab', 'movie2', 'arcade'];
   for (const n of gamePages) {
     const text = read('appengine/' + n + '.html').replace(/<style[\s\S]*?<\/style>/g, '')
@@ -318,22 +318,8 @@ async function browserChecks(cdp, base) {
   assert.ok(!fb.tb && !fb.svg && fb.text === '\uD83E\uDD16', 'without thinka-bot.js the coach keeps the emoji ' + JSON.stringify(fb));
   ok('without thinka-bot.js the coach falls back to the 🤖 emoji');
 
-  // Readable labels on a Blockly-side game (Maze Worlds header + status card).
-  await chrome.go(cdp, base + '/maze.html');
-  await chrome.waitFor(cdp, '!!window.ThinkaTutorial && !!document.querySelector("#mwLevelBar button")', 20000);
-  await chrome.sleep(1500);
-  const lab = await chrome.evaluate(cdp, `(function(){
-    function fs(sel){var e=document.querySelector(sel);return e?parseFloat(getComputedStyle(e).fontSize):0;}
-    var de=document.documentElement, hdr=document.querySelector('#mazeWorldsShell header');
-    var over=[].slice.call(hdr.querySelectorAll('button,a,strong')).filter(function(e){return e.scrollWidth>e.clientWidth+1;}).length;
-    var bot=document.querySelector('.tt-coach-bot svg.tb');
-    return {pill:fs('#mwLevelBar button'),world:fs('#mwWorldBar button'),chips:fs('#mwGoalChips'),prompt:fs('#mwPrompt'),
-      kicker:fs('.tt-coach-kicker'),over:over,hdrH:Math.round(hdr.getBoundingClientRect().height),bot:!!bot,sw:de.scrollWidth,sh:de.scrollHeight};})()`);
-  assert.ok(lab.pill >= 14 && lab.world >= 14 && lab.chips >= 14 && lab.prompt >= 14 && lab.kicker >= 14, 'Maze labels 14px+ ' + JSON.stringify(lab));
-  assert.ok(lab.over === 0 && lab.hdrH <= 56 && lab.sw <= W && lab.sh <= H, 'Maze header fits, zero scroll ' + JSON.stringify(lab));
-  assert.ok(lab.bot, 'Maze coach shows the real Thinka Bot');
-  await shot(cdp, 'cycle1-labels.png');
-  ok('Maze Worlds labels 14px+ (levels, worlds, goal chips, prompt, coach) in a ' + lab.hdrH + 'px header, zero scroll');
+  // (Maze Worlds' header labels were checked here until Cycle 17 retired the
+  // 2D maze; Thinka Quest's text sizes are checked by test_cycle11/13/16.)
 
   const errs = await chrome.evaluate(cdp, 'window.__errs || []');
   assert.deepStrictEqual(errs, [], 'page errors: ' + errs.join(' | '));

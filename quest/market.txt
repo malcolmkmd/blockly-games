@@ -7,7 +7,7 @@
 level 93 market-key-and-door
   title: Key and door
   concept: New thing: key and door
-  grades: 1-9
+  grades: 3-9
   lessons: t1w6
   concepts: sequencing keys
   ports: worlds:11
@@ -30,7 +30,7 @@ level 93 market-key-and-door
 level 94 market-warp-pads
   title: Warp pads
   concept: New thing: warp pads
-  grades: 1-9
+  grades: 3-9
   lessons: t1w6
   concepts: sequencing warps
   ports: worlds:12
@@ -53,7 +53,7 @@ level 94 market-warp-pads
 level 95 market-key-relay
   title: Key relay
   concept: Keys and warp pads together
-  grades: 2-9
+  grades: 4-9
   lessons: t1w6
   concepts: sequencing keys warps
   ports: worlds:13

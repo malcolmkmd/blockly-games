@@ -119,9 +119,9 @@
         grades: 'Gr 1–3',
         exerciseHref: 'lesson-play.html?week=5&part=exercise',
         exerciseLabel: 'Karoo trail',
-        exerciseNote: 'Then Maze',
-        earlyHref: 'maze.html?stage=1&unit=sequence&level=2&lesson=5',
-        earlyLabel: 'Next mazes',
+        exerciseNote: 'Then Thinka Quest',
+        earlyHref: 'maze3d.html?id=karoo-two-steps&lesson=5',
+        earlyLabel: 'More Quest levels',
         levels: 1
       },
       intermediate: {
@@ -129,8 +129,8 @@
         grades: 'Gr 4–6',
         exerciseHref: 'lesson-play.html?week=5&part=exercise',
         exerciseLabel: 'Karoo trail',
-        earlyHref: 'maze.html?stage=1&unit=sequence&level=3&lesson=5',
-        earlyLabel: 'Next mazes',
+        earlyHref: 'maze3d.html?id=karoo-long-walk&lesson=5',
+        earlyLabel: 'More Quest levels',
         levels: 2
       },
       senior: {
@@ -138,8 +138,8 @@
         grades: 'Gr 7–9',
         exerciseHref: 'lesson-play.html?week=5&part=exercise',
         exerciseLabel: 'Karoo trail',
-        earlyHref: 'maze.html?stage=1&unit=sequence&level=4&lesson=5',
-        earlyLabel: 'Next mazes',
+        earlyHref: 'maze3d.html?id=karoo-this-way&lesson=5',
+        earlyLabel: 'More Quest levels',
         levels: 3,
         terms: [
           {word: 'sequence', meaning: 'Steps done in order, one after another'},
@@ -334,8 +334,8 @@
       ),
       teacherNotes: [
         'Hook (2 min): Ask how to tell a friend the way, one step at a time.',
-        'Explainer (5 min): Play the five scenes. The last scene opens the maze on its own.',
-        'Exercise (10 min): Foundation pairs play Maze level 1. Intermediate plays levels 1–2. Senior plays levels 1–3.',
+        'Explainer (5 min): Play the five scenes. The last scene opens Thinka Quest on its own.',
+        'Exercise (10 min): Foundation pairs play one Thinka Quest level. Intermediate plays two. Senior plays three.',
         'Share (3 min): What happens if the order changes?',
         'Grades 4–6 (Arcade Crew, Karoo Trails): fill a missing block and fix a swapped order, three Studio Blocks trails with par and a block cap (Gr 4 move/turn on 8×6, Gr 5 + move n and a drop on 10×7, Gr 6 + say and drops in order on 12×8 with Peek at the code), then paint Level 1 (solver-checked) and its intro. Cart v0.1.',
         'Grades 7–9 (Studio Crew, Signal Relays): a Parsons problem and a relay trace, three relay puzzles with size and speed par, then Level 1 in the console map editor. Gr 8–9 add the CAT Network Lab (ping the hub, LAN vs WAN, IP addressing, fix a broken route; Gr 9 takes a URL apart).',
@@ -374,7 +374,7 @@
       teacherNotes: [
         'Hook (2 min): Sandwich steps. Is there more than one way?',
         'Explainer (5 min): Recipe order, trace the path, pick the shorter plan.',
-        'Exercise (10 min): Plan then run, then the garden maze.',
+        'Exercise (10 min): Plan then run, then a Thinka Quest level.',
         'Share (3 min): Are both plans algorithms?',
         'Grades 4–6 (Arcade Crew, Fynbos Garden): be the comparators of a sorting network, pick the one rule that works in two gardens, then three garden-bot puzzles where one plan must pass every test garden (Gr 4 one if on 8×6, Gr 5 if/else and move n on 10×7, Gr 6 else if and and on 12×8 with Peek at the code). Then choose the game rules (win, rival, power-up, scoring) with a live preview of their own Level 1. Cart v0.2.',
         'Grades 7–9 (Studio Crew): linear then binary search on the Seed Bank. Gr 7: three Signal Relays with jumps (filter zeros, max of two, countdown) then write the rival as chase(e, hero). Gr 8–9: the CAT Desk Seed Bank, three customer requests answered with queries (Gr 8 AND, field types and a sort; Gr 9 OR, ranges, contains and Count), a design round (data types and the primary key), then score() in the Signal Console (Gr 8 points per item, Gr 9 a multiplier and the power-up). The preview plays their own Level 1 with their code. Cart v0.2.',
@@ -414,7 +414,7 @@
       teacherNotes: [
         'Hook (2 min): Clap six times, then repeat six times.',
         'Explainer (5 min): Wave pattern, fold a repeat, set the lighthouse count.',
-        'Exercise (10 min): Pick the shorter loop, then the tide maze.',
+        'Exercise (10 min): Pick the shorter loop, then a Thinka Quest level.',
         'Share (3 min): Why might two blocks beat eight?',
         'Grades 4–6 (Arcade Crew, Tidepool Coast): spot where the pattern starts again and fold twelve blocks into repeat 3, match the lighthouse jobs to repeat, forever and every 2 s, then three loop puzzles where the block cap can only be met with a loop (Gr 4 repeat n on 8×6, Gr 5 move n, crab waves and forever on 10×7, Gr 6 nested loops and a two-frame walk on 12×8 with Peek at the code). Then choose the spawn rhythm, frame 2 of the walk and a bonus twist (speed ramp, wave pattern or collectible combo) with a live preview of their own Level 1. Cart v0.3.',
         'Grades 7–9 (Studio Crew, Signal Console): TIC() made visible at 30 frames a second, then a for loop over an array of crabs. Gr 7: draw every crab, move every crab, the collision loop. Gr 8: timed spawns capped by the W1 machine, a collect loop, then the CAT Desk Survey Loop (fair and leading questions, answer types, cleaning, COUNTIF and AVERAGE, a bar chart, a decision). Gr 9: a spawn wave, removing safely while looping, and the Survey Loop with sampling bias and a misleading axis. Then the spawn rhythm and twist in code (Gr 9 writes twist()). Cart v0.3.',

@@ -314,8 +314,7 @@ test('every password prompt uses the shared helpers', () => {
     assert.match(src, /ThinkaConfig\.checkTeacherPassword\(/, rel);
     assert.doesNotMatch(src, /ThinkaConfig\.checkPassword\(/, rel);
   }
-  const maze = read('appengine/maze/src/select.js');
-  assert.match(maze, /ThinkaConfig\.isTeacherPasswordOn\(\)/);
+  // (The 2D maze's stage picker used it too, until Cycle 17 retired the 2D maze.)
   const arcade = read('appengine/arcade/src/main.js');
   const arcadeHtml = read('appengine/arcade/src/html.js');
   const arcadeLevels = read('appengine/arcade/src/levels.js');

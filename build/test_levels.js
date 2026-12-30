@@ -4,8 +4,8 @@
  * winnable by a machine, and no two levels in a row feel the same.
  * docs/plans/gr4-9-term1-plan.md §4.12.
  *
- * Sources come from build/level_sources.js (Blockly Maze, the Grades 1–3
- * lessons and their Maze links, Week 5 Karoo Trails and Signal Relays, the
+ * Sources come from build/level_sources.js (the Grades 1–3 lessons and
+ * their Thinka Quest links, Week 5 Karoo Trails and Signal Relays, the
  * Level 1 starter maps, Week 6 Fynbos Garden bot puzzles and Grade 7 jump
  * relays, Week 7 Tidepool Coast loop puzzles (which must need their loop)
  * and Signal Console loop exercises, the Fix-it Depot grid jobs). For
@@ -14,14 +14,14 @@
  *      route from the start through every required collectible, switch
  *      and gate to the goal, avoiding walls and hazards.
  *   2. Caps: the route fits the level's block / step cap, and each
- *      source's own checks (the Maze program search inside maxBlocks,
- *      the per-grade slack and route limits, relay reference solutions
+ *      source's own checks (the per-grade slack and route limits, relay reference solutions
  *      on 50 random inboxes at the published size and speed pars).
  *   3. No near-repeats between consecutive levels in a track: layout
  *      ≥ 85% the same (start-aligned, mirrored and rotated), the same
  *      route shape with nothing new, or the same declared twist with
  *      nothing growing. Deliberate repeats carry a written reason.
- * The existing build/test_maze_levels.js checks run too.
+ * The 2D Blockly maze and its own test are retired (Cycle 17); its levels
+ * are Thinka Quest levels, proven by build/quest_check.js.
  *
  * Run: node build/test_levels.js   (THINKA_LEVEL_SEEDS=50 for a quick run)
  */
@@ -269,14 +269,6 @@ for (const r of cbResults) {
 }
 summary.push(cbRow);
 
-// The Blockly Maze's own structural, toolbox and solution checks.
-const maze = spawnSync(process.execPath, [path.join(__dirname, 'test_maze_levels.js')], {encoding: 'utf8'});
-const mazeLine = ((maze.stdout || '').trim().split('\n').pop() || '').trim();
-if (maze.status !== 0) {
-  failures.push({source: 'maze', track: 'test_maze_levels.js', level: '', kind: 'maze',
-    reason: (maze.stdout || '') + (maze.stderr || '')});
-}
-
 // ---------------------------------------------------------------------------
 // Plain-English report.
 
@@ -298,7 +290,6 @@ for (const r of summary) {
   console.log(pad(r.label, 64) + pad(r.tracks, 8) + pad(r.levels, 8) + pad(r.unsolvable, 12) + pad(r.capped, 10) +
     pad(r.repeats, 12) + r.allowed);
 }
-console.log('\nBlockly Maze checks (build/test_maze_levels.js): ' + mazeLine);
 console.log('Registered grid sources: ' + Array.from(registered).sort().join(', '));
 if (allowed.length) {
   console.log('\nDeliberate repeats (allowlist, with reasons):');

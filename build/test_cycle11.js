@@ -518,11 +518,12 @@ async function maze3dText(cdp, base) {
 function directStatic() {
   const js = fs.readFileSync(path.join(ROOT, 'common/thinka-tutorial.js'), 'utf8');
   assert.ok(/this\.direct = this\.opts\.direct !== false/.test(js), 'direct mode is the default for the coach');
-  assert.ok(/direct: false/.test(fs.readFileSync(path.join(ROOT, 'maze-phaser.js'), 'utf8')), 'the 2D Maze keeps its own strip (it is being replaced)');
+  // (The 2D Maze kept its own strip until Cycle 17 retired it.)
+  assert.ok(!fs.existsSync(path.join(ROOT, 'maze-phaser.js')), 'the 2D Maze is retired (Cycle 17)');
   // Cycle 13: Thinka Quest (the 3D world) runs its tutorial on the game screen too.
   assert.ok(!/direct: false/.test(fs.readFileSync(path.join(ROOT, 'maze3d/game.js'), 'utf8')), 'Thinka Quest uses direct mode');
   assert.ok(!/TEAL|'Make the beam teal'|beam gold/.test(fs.readFileSync(path.join(ROOT, 'laservault-phaser.js'), 'utf8')), 'Laser Vault uses basic colour words');
-  ok('static: direct mode is the default (Thinka Quest too); the 2D Maze keeps its strip; Laser Vault says green/yellow, not teal/gold');
+  ok('static: direct mode is the default (Thinka Quest too); the 2D Maze is retired; Laser Vault says green/yellow, not teal/gold');
 }
 
 async function directChecks(cdp, base) {

@@ -63,67 +63,9 @@ function plain(x) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Blockly Maze (Grades 1–9 authored curriculum).
-
-const maze = {
-  id: 'maze',
-  label: 'Blockly Maze (appengine/maze/src/levels.js)',
-  files: ['appengine/maze/src/levels.js'],
-  load() {
-    const M = require('./test_maze_levels.js');
-    const tracks = [];
-    for (const {stage, unit} of M.Levels.allUnits()) {
-      if (!unit.levels.length) continue;
-      const levels = [];
-      unit.levels.forEach((data, i) => {
-        const id = stage + '/' + unit.id + '/' + (i + 1);
-        const level = Solver.fromMaze(data, {id: id});
-        const recorded = M.SOLUTIONS[id];
-        const entry = {
-          id: id,
-          level: level,
-          blocks: [],
-          // The maze's own program search: a program from this toolbox, inside
-          // maxBlocks, that reaches the flag (and every gem) without crashing.
-          checks: [(e) => {
-            const program = (recorded && M.passes(data, recorded)) ? recorded : M.findPass(data);
-            if (!program) {
-              return 'no program from this toolbox fits the cap of ' + data.maxBlocks + ' blocks';
-            }
-            e.blocks = Array.from(new Set(flat(program).map((s) => s.op))).sort();
-            e.program = program;
-            return '';
-          }, () => {
-            for (const extra of data.validateMaps || []) {
-              const lv = Solver.fromMaze(Object.assign({}, data, {map: extra}), {id: id + ' (validate map)'});
-              if (!Solver.solve(lv).ok) return 'a validate map has no route';
-            }
-            return '';
-          }],
-        };
-        // §4.12.3: a loop level must not fit its cap without the loop block.
-        if (/repeat|loop/.test(unit.id) && !data.startXml) {
-          entry.checks.push(() => {
-            const tb = data.toolbox.filter((t) => !/repeat|forever/.test(t));
-            return M.findPass(Object.assign({}, data, {toolbox: tb})) ?
-                'fits its cap of ' + data.maxBlocks + ' without a loop, so it does not teach the loop' : '';
-          });
-        }
-        entry.introduces = data.introduces;
-        if (data.practice) {
-          entry.allowRepeat = data.practice;
-        }
-        if (data.startXml) {
-          entry.allowRepeat = 'debugging levels hand over broken code; the twist is the bug, not the map';
-          entry.introduces = 'debug';
-        }
-        levels.push(entry);
-      });
-      tracks.push({id: 'maze ' + stage + '/' + unit.id, label: 'Stage ' + stage + ' · ' + unit.name, levels: levels});
-    }
-    return tracks;
-  },
-};
+// 1. The 2D Blockly maze and Maze Worlds were retired in Cycle 17: every one
+// of their levels is a Thinka Quest level (the maze3d source below compares
+// each port with its frozen 2D original in build/maze2d/).
 
 function flat(program) {
   const out = [];
@@ -210,30 +152,26 @@ const lessons13 = {
     tracks.push({id: 'garden path', label: 'Fynbos Garden plan', levels: [
       {id: 'algorithm garden1', level: Solver.fromRows(['S.G'], {moves: 'abs', id: 'garden1'}), introduces: 'plan', blocks: ['tap']},
     ]});
-    // Lesson links into the Maze must name a real, solvable level.
-    const M = require('./test_maze_levels.js');
-    const links = [];
-    for (const rel of ['appengine/lessons/sequence.js', 'appengine/lessons/algorithm.js', 'appengine/lessons/loops.js',
-      'appengine/lessons/outline.js']) {
-      for (const m of read(rel).matchAll(/maze\.html\?stage=(\d+)&unit=([a-z-]+)&level=(\d+)/g)) {
-        links.push({rel: rel, stage: Number(m[1]), unit: m[2], n: Number(m[3])});
-      }
-    }
+    // Lesson links into Thinka Quest must name a real level (Cycle 17: they
+    // were 2D maze links); the Quest checker proves the level itself.
+    const Q = require(path.join(ROOT, 'appengine', 'maze3d', 'levels.js'));
     const seen = new Set();
     const linkLevels = [];
-    for (const l of links) {
-      const key = l.stage + '/' + l.unit + '/' + l.n;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const data = M.Levels.resolve(l.stage, l.unit, l.n);
-      linkLevels.push({
-        id: 'link ' + key + ' (' + path.basename(l.rel) + ')',
-        level: data ? Solver.fromMaze(data, {id: key}) : null,
-        allowRepeat: 'lesson links are not a sequence',
-        missing: !data,
-      });
+    for (const rel of ['appengine/lessons/sequence.js', 'appengine/lessons/algorithm.js', 'appengine/lessons/loops.js',
+      'appengine/lessons/outline.js']) {
+      for (const m of read(rel).matchAll(/maze3d\.html\?id=([a-z0-9-]+)/g)) {
+        if (seen.has(m[1])) continue;
+        seen.add(m[1]);
+        const lv = Q.byKey(m[1]);
+        linkLevels.push({
+          id: 'link ' + m[1] + ' (' + path.basename(rel) + ')',
+          level: null,
+          checks: [() => lv ? (Q.simulate(lv, Q.clone(lv.solution)).pass ? '' : 'its stored solution does not win') : 'no Quest level is called ' + m[1]],
+          allowRepeat: 'lesson links are not a sequence',
+        });
+      }
     }
-    tracks.push({id: 'lesson maze links', label: 'Lesson links into Maze', levels: linkLevels, noRepeatCheck: true});
+    tracks.push({id: 'lesson quest links', label: 'Lesson links into Thinka Quest', levels: linkLevels, noRepeatCheck: true});
     return tracks;
   },
 };
@@ -758,63 +696,6 @@ const w56Phaser = {
   },
 };
 
-const mazeWorlds = {
-  id: 'maze-worlds',
-  label: 'Maze Worlds + Bonus Levels 11–15 (appengine/maze-phaser.js)',
-  files: ['appengine/maze-phaser.js'],
-  load() {
-    const box = sandbox(['appengine/maze-phaser.js']);
-    const M = box.ThinkaMazePhaser;
-    function pathSolution(res) {
-      const dirs = res.path.slice(1).map((p) => p.dir || 'R');
-      let turns = 0;
-      for (let i = 1; i < dirs.length; i++) {
-        if (dirs[i] !== dirs[i - 1]) turns++;
-      }
-      return {moves: dirs.join(''), steps: res.steps, turns: turns};
-    }
-    const bonusTrack = {
-      id: 'maze-worlds-bonus',
-      label: 'Maze Worlds Bonus Levels 11–15 (Keys/Doors & Teleporters)',
-      levels: M.BONUS_LEVELS.map((lv) => {
-        const res = M.solveMaze(lv.grid);
-        return {
-          id: lv.id,
-          level: null,
-          introduces: lv.id,
-          blocks: ['move', 'turn'],
-          solution: pathSolution(res),
-          checks: [
-            () => res.solvable ? '' : 'bonus level is unsolvable: ' + res.reason,
-            () => res.steps >= 4 ? '' : 'too short: ' + res.steps + ' steps',
-            () => res.starsCount >= 2 ? '' : 'needs at least 2 collectible stars',
-            () => (res.hasKeyDoor || res.hasTeleporter) ? '' : 'bonus level must use key/door or teleporter',
-          ],
-        };
-      }),
-    };
-    const classicTrack = {
-      id: 'maze-worlds-classic',
-      label: 'Maze Worlds Levels 1–10',
-      levels: M.CLASSIC_WORLDS_LEVELS.map((lv) => {
-        const res = M.solveMaze(lv.grid);
-        return {
-          id: 'world-lv-' + lv.level,
-          level: null,
-          introduces: 'world-lv-' + lv.level,
-          blocks: ['move', 'turn'],
-          solution: pathSolution(res),
-          checks: [
-            () => res.solvable ? '' : 'level is unsolvable: ' + res.reason,
-            () => res.starsCount >= 1 ? '' : 'needs at least 1 collectible star',
-          ],
-        };
-      }),
-    };
-    return [classicTrack, bonusTrack];
-  },
-};
-
 // Thinka Quest (the 3D world, Cycle 9; was "Thinka Bot's 3D Maze"): its own
 // rules (heights, jump, pick up, press button). Here each level's stored
 // solution runs through the game's simulator and the no-repeat check runs;
@@ -835,10 +716,10 @@ const maze3d = {
   files: ['appengine/maze3d/levels.js'],
   load() {
     const M = require(path.join(ROOT, 'appengine', 'maze3d', 'levels.js'));
-    const Mz = require('./test_maze_levels.js');
+    const Mz = require('./maze2d/load.js').levels();
     function original(ref) {
       const m = /^2d:(\d+)\/([a-z-]+)\/(\d+)$/.exec(ref || '');
-      return m ? Mz.Levels.resolve(Number(m[1]), m[2], Number(m[3])) : null;
+      return m ? Mz.resolve(Number(m[1]), m[2], Number(m[3])) : null;
     }
     return M.SECTIONS.filter((sec) => sec.levels.length).map((sec) => ({
       id: 'maze3d ' + sec.id,
@@ -874,7 +755,24 @@ const maze3d = {
   },
 };
 
-const SOURCES = [maze, lessons13, route, planner, tides, launch, reboot, w56Phaser, mazeWorlds, maze3d];
+// Thinka Quest Maze Maker (Cycle 17): the board a child starts from must
+// pass the same checker rules as every Quest level (maze3d/maker.js check(),
+// which uses maze3d/check-core.js like build/quest_check.js).
+const questMaker = {
+  id: 'quest-maker',
+  label: 'Thinka Quest Maze Maker starting board (appengine/maze3d/maker.js)',
+  files: ['appengine/maze3d/maker.js'],
+  load() {
+    const K = require(path.join(ROOT, 'appengine', 'maze3d', 'maker.js'));
+    const res = K.check(K.blank());
+    return [{id: 'quest-maker', label: 'Maze Maker starting board', noRepeatCheck: true, levels: [{
+      id: 'maker-start', level: null, introduces: 'made', blocks: ['forward', 'left', 'right', 'repeat'],
+      checks: [() => res.ok ? '' : 'the starting board does not pass the checker: ' + res.why],
+    }]}];
+  },
+};
+
+const SOURCES = [lessons13, route, planner, tides, launch, reboot, w56Phaser, maze3d, questMaker];
 
 /** Weeks 6–8: register({id, label, files, load}) before running test_levels. */
 function register(source) {

@@ -10,7 +10,7 @@
  *       * support active-step glow (.is-running-step) and jacaranda (#8B6CF6,
  *         never red) failure highlight (.is-failed-step)
  *       * fit 1366x768 with zero scroll and zero console/page errors
- *   - Classic Blockly games (maze, bird, turtle, pond-tutor):
+ *   - Classic Blockly games (bird, turtle, pond-tutor):
  *       * paint Signal & Paper category colors on .blocklyPath with #241C35 ink stroke
  *       * zero console/page errors and zero page scroll at 1366x768
  *   - Week 5-8 block-instruction lessons (route, planner, tides, launch):
@@ -55,7 +55,7 @@ const WAVE_GAMES = [
 ];
 
 const CLASSIC_GAMES = [
-  { name: 'maze',       url: '/maze.html?lang=en&level=2' },
+  // (Maze Worlds was here until Cycle 17 retired the 2D maze.)
   { name: 'bird',       url: '/bird.html?lang=en&level=2' },
   { name: 'turtle',     url: '/turtle.html?lang=en&level=2' },
   { name: 'pond-tutor', url: '/pond-tutor.html?lang=en&level=3' },

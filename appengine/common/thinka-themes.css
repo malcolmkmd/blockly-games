@@ -447,101 +447,12 @@ html[data-theme] button.primary {
 }
 
 /* ===================================================================
- * Cycle 3 finish: Maze Worlds and Puzzle Warm-Up build their top bar
+ * Cycle 3 finish: Puzzle Warm-Up builds its top bar (Maze Worlds did too
+ * until the 2D maze was retired in Cycle 17)
  * from inline styles and a late injected stylesheet (Signal & Paper
  * navy bar). These rules outrank those (higher specificity + !important)
  * and read theme tokens only, so another theme can restyle them too.
  * =================================================================== */
-html[data-theme] body:has(#mazeWorldsShell) {
-  background: var(--canvas) !important;
-  font-family: var(--f-text) !important;
-}
-html[data-theme] #mazeWorldsShell > header,
-html[data-theme] body > header:has(#puzzleRoundNav) {
-  margin: 8px 12px 0;
-  border: 0 !important;
-  border-radius: 22px;
-  background: var(--card) !important;
-  color: var(--ink) !important;
-  box-shadow: var(--shadow-btn);
-  font-family: var(--f-text);
-}
-html[data-theme] #mazeWorldsShell > header strong,
-html[data-theme] body > header:has(#puzzleRoundNav) strong {
-  color: var(--ink) !important;
-  font-family: var(--f-display) !important;
-  font-weight: 900 !important;
-}
-html[data-theme] #mazeWorldsShell > header a[href="games.html"],
-html[data-theme] body > header:has(#puzzleRoundNav) a[href="games.html"] {
-  border-radius: 999px !important;
-  padding: 7px 14px !important;
-  background: var(--paper-2) !important;
-  color: var(--ink) !important;
-  box-shadow: 0 3px 0 var(--lip) !important;
-  font-weight: 800 !important;
-}
-html[data-theme] #mazeWorldsShell header button,
-html[data-theme] #puzzleRoundNav button {
-  border: 0 !important;
-  border-radius: 999px !important;
-  background: var(--paper-2) !important;
-  color: var(--ink-2) !important;
-  box-shadow: 0 3px 0 var(--lip) !important;
-  font-family: var(--f-text) !important;
-}
-html[data-theme] #mazeWorldsShell header button.mw-on,
-html[data-theme] #mazeWorldsShell header button.mw-lv-on,
-html[data-theme] #puzzleRoundNav button[aria-current],
-html[data-theme] #puzzleRoundNav button.pz-on {
-  background: var(--chip-on) !important;
-  color: var(--on-chip-on) !important;
-  border-color: transparent !important;
-  box-shadow: var(--shadow-chip-on) !important;
-}
-html[data-theme] #mazeWorldsShell header button.mw-lv-done {
-  background: var(--tide-tint) !important;
-  color: var(--tide-deep) !important;
-  box-shadow: 0 3px 0 #A6E3DA !important;
-}
-html[data-theme] #mazeWorldsShell header button.mw-lv-bonus {
-  color: var(--hint-ink) !important;
-  background: var(--hint-bg) !important;
-}
-html[data-theme] #mazeWorldsShell #mwMakerToggle {
-  background: var(--go-fill) !important;
-  color: var(--on-go) !important;
-  border: 0 !important;
-  border-radius: 999px !important;
-  box-shadow: var(--shadow-go) !important;
-}
-html[data-theme] #mazeWorldsShell #mwDemoBtn,
-html[data-theme] #mazeWorldsShell #mwTestMyMaze {
-  background: var(--sun-fill) !important;
-  color: var(--ink) !important;
-  border: 0 !important;
-  box-shadow: var(--shadow-sun) !important;
-}
-html[data-theme] #mazeWorldsShell #mwResetBtn {
-  background: var(--card) !important;
-  color: var(--ink) !important;
-  border: 0 !important;
-  box-shadow: var(--shadow-btn) !important;
-}
-html[data-theme] #mazeWorldsShell #mwPhaserHost {
-  border-color: var(--line) !important;
-  border-radius: 26px !important;
-  box-shadow: var(--shadow-card) !important;
-}
-html[data-theme] #mazeWorldsShell #mwStatusCard {
-  border-color: var(--line) !important;
-  background: var(--card) !important;
-  box-shadow: var(--shadow-card) !important;
-}
-html[data-theme] #mazeWorldsShell [data-brush].mw-brush-on {
-  border-color: var(--toy-coral, var(--ember)) !important;
-}
-
 /* Puzzle round pills are recoloured inline by script; match the inline colour it sets. */
 html[data-theme] #puzzleRoundNav button[style*="255, 90, 31"],
 html[data-theme] #puzzleRoundNav button[style*="FF5A1F"],

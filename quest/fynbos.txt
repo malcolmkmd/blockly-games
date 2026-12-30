@@ -26,7 +26,7 @@ level 3 fynbos-hop-the-gap
 
 level 39 fynbos-long-hedge
   title: Long hedge
-  grades: 1-3
+  grades: 2-3
   lessons: t1w6
   concepts: algorithms sequencing
   ports: 2d:2/sequence-long/1
@@ -66,7 +66,7 @@ level 4 fynbos-rock-and-steps
 
 level 40 fynbos-protea-corner
   title: Protea corner
-  grades: 1-9
+  grades: 2-9
   lessons: t1w6
   concepts: algorithms turns
   ports: 2d:2/sequence-long/2
@@ -89,7 +89,7 @@ level 40 fynbos-protea-corner
 
 level 43 fynbos-five-flowers
   title: Five flowers
-  grades: 1-3
+  grades: 2-3
   lessons: t1w6
   concepts: algorithms sequencing
   ports: 2d:2/sequence-long/5
@@ -109,7 +109,7 @@ level 43 fynbos-five-flowers
 
 level 41 fynbos-zigzag-steps
   title: Zigzag steps
-  grades: 1-3
+  grades: 2-3
   lessons: t1w6
   concepts: algorithms turns
   ports: 2d:2/sequence-long/3
@@ -132,7 +132,7 @@ level 41 fynbos-zigzag-steps
 
 level 42 fynbos-round-the-bed
   title: Round the flower bed
-  grades: 1-9
+  grades: 2-9
   lessons: t1w6
   concepts: algorithms turns
   ports: 2d:2/sequence-long/4
@@ -156,7 +156,7 @@ level 42 fynbos-round-the-bed
 
 level 44 fynbos-garden-walk
   title: Garden walk
-  grades: 1-3
+  grades: 2-3
   lessons: t1w6
   concepts: algorithms sequencing
   ports: 2d:2/sequence-long/6
@@ -217,7 +217,7 @@ level 49 fynbos-one-star
 
 level 45 fynbos-up-the-path
   title: Up the path
-  grades: 1-3
+  grades: 2-3
   lessons: t1w6
   concepts: algorithms turns
   ports: 2d:2/sequence-long/7
@@ -263,7 +263,7 @@ level 50 fynbos-star-corner
 
 level 46 fynbos-there-and-back
   title: There and back
-  grades: 1-3
+  grades: 2-3
   lessons: t1w6
   concepts: algorithms turns
   ports: 2d:2/sequence-long/8
@@ -286,7 +286,7 @@ level 46 fynbos-there-and-back
 
 level 47 fynbos-down-the-steps
   title: Zigzag back
-  grades: 1-9
+  grades: 2-9
   lessons: t1w6
   concepts: algorithms turns
   ports: 2d:2/sequence-long/9
@@ -309,7 +309,7 @@ level 47 fynbos-down-the-steps
 
 level 48 fynbos-garden-lap
   title: Garden lap
-  grades: 1-9
+  grades: 2-9
   lessons: t1w6
   concepts: algorithms turns
   ports: 2d:2/sequence-long/10

@@ -15,20 +15,19 @@ goog.provide('Index');
 goog.require('BlocklyGames');
 goog.require('Index.html');
 goog.require('Keys.Levels');
-goog.require('Maze.Levels');
 goog.require('ThinkaConfig');
 
 /**
  * Array of application names.
  */
-const APPS = ['keys', 'puzzle', 'maze', 'bird', 'turtle', 'movie', 'music',
+const APPS = ['keys', 'puzzle', 'bird', 'turtle', 'movie', 'music',
               'pond-tutor', 'pond-duck'];
 
 /**
  * Play order for the featured "Start playing" path.
- * Maze is the club favourite; other games follow after it is complete.
+ * (The 2D maze is retired; Thinka Quest has its own Home tile.)
  */
-const START_ORDER = ['maze', 'keys', 'puzzle', 'bird', 'turtle', 'movie', 'music',
+const START_ORDER = ['keys', 'puzzle', 'bird', 'turtle', 'movie', 'music',
                      'pond-tutor', 'pond-duck'];
 
 /**
@@ -36,26 +35,13 @@ const START_ORDER = ['maze', 'keys', 'puzzle', 'bird', 'turtle', 'movie', 'music
  * levels that name holds.
  *
  * Most apps store progress as `<app><level>` for levels 1..MAX_LEVEL.  Puzzle
- * is a single level, and Maze splits its curriculum across one name per
- * concept unit (`maze_g2_repeat1`), so it contributes many names.
+ * is a single level.
  * @param {string} app Name of application.
  * @returns {!Array<!Object>} Records of {name, levels}.
  */
 function storageNames(app) {
   if (app === 'puzzle') {
     return [{name: app, levels: 1}];
-  }
-  if (app === 'maze') {
-    const names = [];
-    for (const {stage, unit} of Maze.Levels.allUnits()) {
-      if (unit.levels.length) {
-        names.push({
-          name: Maze.Levels.storageName(stage, unit.id),
-          levels: unit.levels.length,
-        });
-      }
-    }
-    return names;
   }
   if (app === 'keys') {
     return Keys.Levels.storageNames();
@@ -131,7 +117,7 @@ function init() {
 }
 
 /**
- * First incomplete game in START_ORDER, or Maze if everything is done.
+ * First incomplete game in START_ORDER, or Keys if everything is done.
  * @param {!Array<number>} levelsDone Completed-level counts, APPS order.
  * @param {!Array<number>} levelsTotal Total-level counts, APPS order.
  * @returns {string} Application id.
@@ -144,7 +130,7 @@ function pickStartApp(levelsDone, levelsTotal) {
       return app;
     }
   }
-  return 'maze';
+  return 'keys';
 }
 
 /**

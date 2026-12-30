@@ -75,7 +75,8 @@
         {"id": "explainer", "label": "Explainer", "key": "thinkaLesson_t1w5_explainer"},
         {"id": "exercise", "label": "Exercise", "key": "thinkaLesson_t1w5_exercise"}
       ],
-      "exerciseTrack": "maze_g1_sequence",
+      "exerciseTrack": "maze3d",
+      "exerciseIds": [10, 11, 12],
       "exerciseLevels": {"foundation": 1, "intermediate": 2, "senior": 3}
     },
     {
@@ -123,21 +124,7 @@
   ],
   "games": [
     {"id": "puzzle", "label": "Puzzle", "tracks": [{"name": "puzzle", "levels": 1}]},
-    {"id": "maze", "label": "Maze", "tracks": [
-      {"name": "maze_g1_sequence", "levels": 10},
-      {"name": "maze_g1_turns", "levels": 10},
-      {"name": "maze_g1_debug", "levels": 9},
-      {"name": "maze_g2_sequence-long", "levels": 10},
-      {"name": "maze_g2_repeat", "levels": 10},
-      {"name": "maze_g2_debug-loops", "levels": 4},
-      {"name": "maze_g3_repeat-collect", "levels": 5},
-      {"name": "maze_g3_nested-loops", "levels": 4},
-      {"name": "maze_g3_optimise", "levels": 4},
-      {"name": "maze_g4_until", "levels": 3},
-      {"name": "maze_g4_if-path", "levels": 3},
-      {"name": "maze_g5_if-else", "levels": 1},
-      {"name": "maze_g8_wall-follow", "levels": 1}
-    ]},
+    {"id": "quest", "label": "Thinka Quest", "tracks": [{"name": "maze3d", "levels": 98}]},
     {"id": "bird", "label": "Bird", "tracks": [{"name": "bird", "levels": 10}]},
     {"id": "turtle", "label": "Turtle", "tracks": [{"name": "turtle", "levels": 10}]},
     {"id": "movie", "label": "Movie", "tracks": [{"name": "movie", "levels": 10}]},

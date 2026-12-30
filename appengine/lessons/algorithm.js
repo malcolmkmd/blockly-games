@@ -163,11 +163,12 @@
 
   function mazeHref(band, grade) {
     var g = Number(grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2));
-    if (g >= 6) return 'maze.html?stage=1&unit=sequence&level=1&lesson=6';
-    if (g >= 4) return 'maze.html?stage=4&unit=if-path&level=1&lesson=6';
+    // Thinka Quest levels (Cycle 17: the 2D maze levels' ports); Grade 3 draws in Turtle.
+    if (g >= 6) return 'maze3d.html?id=karoo-one-step&lesson=6';
+    if (g >= 4) return 'maze3d.html?id=firefly-left-spiral&lesson=6';
     if (g === 3) return 'turtle.html?level=1&lesson=6';
-    if (g === 2) return 'maze.html?stage=2&unit=sequence-long&level=6&lesson=6';
-    return 'maze.html?stage=1&unit=turns&level=1&lesson=6';
+    if (g === 2) return 'maze3d.html?id=fynbos-garden-walk&lesson=6';
+    return 'maze3d.html?id=karoo-one-bend&lesson=6';
   }
 
   function exercise(band, grade) {
@@ -211,7 +212,7 @@
       },
       {
         id: 'gardenplay',
-        caption: cap(band, 'Garden trail', 'Open the garden maze', 'Now try the maze.'),
+        caption: cap(band, 'Garden trail', 'Open Thinka Quest', 'Now try Thinka Quest.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(), 'The garden trail is ready.',
             gardenArt() + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play</a>');
@@ -298,7 +299,7 @@
   var origAlgScenes = scenes;
   scenes = function(band) { return enhanceListW6(origAlgScenes(band), band, false); };
   var origAlgEx = exercise;
-  exercise = function(band) { return enhanceListW6(origAlgEx(band), band, true); };
+  exercise = function(band, grade) { return enhanceListW6(origAlgEx(band, grade), band, true); };
 
   root.ThinkaModules = root.ThinkaModules || {};
   root.ThinkaModules.algorithm = {id: 'algorithm', scenes: scenes, exercise: exercise};

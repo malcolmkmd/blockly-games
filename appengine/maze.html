@@ -1,30 +1,38 @@
 <!DOCTYPE html>
-<html data-theme="toybox">
+<html lang="en" data-theme="toybox">
 <head>
   <meta charset="utf-8">
   <meta name="google" value="notranslate">
-  <meta name="viewport" content="target-densitydpi=device-dpi, width=device-width, initial-scale=1.0, user-scalable=no">
-  <meta name="description" content="Maze Worlds is a Phaser 3 introduction to loops, conditionals, keys, teleporters, and Maze Maker.">
-  <title>Thinka Games : Maze Worlds</title>
-  <link rel="stylesheet" href="common/common.css">
-  <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
-  <link rel="stylesheet" href="maze/style.css">
-  <link rel="stylesheet" href="maze/thinka-skin.css">
-  <link rel="stylesheet" href="common/thinka-blockly.css">
-  <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
-  <script src="maze/thinka-skin.js"></script>
-  <script src="common/thinka-blockly.js"></script>
-  <script src="common/class_sync_core.js"></script>
-  <script src="common/class_sync.js"></script>
-  <script src="common/thinka_metrics.js"></script>
-  <script src="common/thinka-sfx.js"></script>
-  <script src="common/thinka-phaser.js"></script>
-  <script src="common/thinka-bot.js?v=signal-paper"></script>
-  <script src="common/thinka-tutorial.js?v=cycle12"></script>
-  <script src="maze-phaser.js?v=guided1"></script>
-  <script src="common/boot.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- The 2D maze is retired (Cycle 17): every level is in Thinka Quest now.
+       This page only sends old links and bookmarks to the matching Quest
+       level (common/quest_legacy.js), keeping ?lesson= so lessons still work. -->
+  <title>Thinka Games : Thinka Quest</title>
+  <noscript><meta http-equiv="refresh" content="0;url=quest.html"></noscript>
+  <style>
+    html, body { margin: 0; height: 100%; background: #FFF6E6; font-family: "Andika", "Bricolage Grotesque", system-ui, sans-serif; color: #3E2549; }
+    .mz-moved { height: 100%; display: flex; align-items: center; justify-content: center; }
+    .mz-moved a { font-size: 28px; font-weight: 800; color: #FFFFFF; background: #FF6F5C; border: 3px solid #3E2549; border-radius: 18px; padding: 18px 30px; text-decoration: none; }
+  </style>
+  <script src="maze3d/quest-data.js?v=cycle17"></script>
+  <script src="maze3d/levels.js?v=cycle17"></script>
+  <script src="common/quest_legacy.js?v=cycle17"></script>
+  <script>
+    (function() {
+      var to = 'quest.html';
+      try { to = window.ThinkaQuestLegacy.target(location.search); } catch (e) {}
+      document.documentElement.setAttribute('data-redirect', to);
+      location.replace(to);
+    })();
+  </script>
 </head>
 <body>
-  <noscript>Thinka Games requires JavaScript.</noscript>
+  <main class="mz-moved"><a href="quest.html" id="mzGo">Thinka Quest →</a></main>
+  <script>
+    (function() {
+      var to = document.documentElement.getAttribute('data-redirect');
+      if (to) document.getElementById('mzGo').setAttribute('href', to);
+    })();
+  </script>
 </body>
 </html>

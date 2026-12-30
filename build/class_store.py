@@ -58,7 +58,7 @@ def default_data_file():
 
 
 def empty_data():
-  return {'version': 2, 'classes': {}, 'students': {}, 'tokens': {}, 'patterns': {}, 'bots': {}}
+  return {'version': 2, 'classes': {}, 'students': {}, 'tokens': {}, 'patterns': {}, 'bots': {}, 'mazes': {}}
 
 
 def required_kind(record):
@@ -191,6 +191,46 @@ def clean_quest_sections(value):
 def quest_sections_of(record):
   value = (record or {}).get('questSections')
   return clean_quest_sections(value) if value is not None else None
+
+
+_MAZE_TILES = re.compile(r'^[#.0]+$')
+
+
+def clean_maze(maze):
+  """A shared Maze Maker maze: plain rows of # . 0, Thinka Bot, the flag, stars."""
+  if not isinstance(maze, dict):
+    return None, 'A maze needs a board.'
+  rows = maze.get('rows')
+  if (not isinstance(rows, list) or not 2 <= len(rows) <= 10 or
+      not all(isinstance(r, str) and _MAZE_TILES.match(r) for r in rows)):
+    return None, 'A maze needs rows of path, bush and water.'
+  width = len(rows[0])
+  if not 2 <= width <= 10 or any(len(r) != width for r in rows):
+    return None, 'Every row needs the same width.'
+
+  def cell(value, size):
+    if not isinstance(value, list) or len(value) != size:
+      return None
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in value):
+      return None
+    if not (0 <= value[0] < width and 0 <= value[1] < len(rows)):
+      return None
+    if size == 3 and value[2] not in (0, 1, 2, 3):
+      return None
+    return [int(v) for v in value]
+
+  start = cell(maze.get('start'), 3)
+  goal = cell(maze.get('goal'), 2)
+  if not start or not goal:
+    return None, 'A maze needs Thinka Bot and a flag.'
+  stars = []
+  for item in maze.get('stars') or []:
+    got = cell(item, 2)
+    if got and got not in stars:
+      stars.append(got)
+  title = re.sub(r'[<>"&]', '', _clean_text(maze.get('title'), 24)).strip()
+  return {'title': title or 'My maze', 'rows': list(rows),
+          'start': start, 'goal': goal, 'stars': stars[:12]}, None
 
 
 def clean_day(value):
@@ -398,10 +438,115 @@ def resume_of(progress, week):
           'total': total, 'label': str(rec.get('label') or '')[:60]}
 
 
-def game_done(progress, game):
+# Thinka Quest progress (Cycle 17): which level numbers each section holds
+# and the retired 2D maze keys each ported level replaces. Packed from
+# quest/*.txt by build/pack_quest.js into appengine/common/quest_progress.json.
+_QUEST = {'data': None}
+
+
+def quest_progress_path():
+  here = os.path.dirname(os.path.abspath(__file__))
+  parent = os.path.dirname(here)
+  for path in (os.path.join(parent, 'appengine', 'common', 'quest_progress.json'),
+               os.path.join(parent, 'game-files', 'common', 'quest_progress.json')):
+    if os.path.isfile(path):
+      return path
+  return ''
+
+
+def quest_progress():
+  """{'levels': N, 'sections': [{id, name, levels: [numbers]}], 'legacy': {n: [keys]}}."""
+  if _QUEST['data'] is None:
+    data = {'levels': 0, 'sections': [], 'legacy': {}}
+    path = quest_progress_path()
+    if path:
+      try:
+        with open(path, 'r', encoding='utf-8') as handle:
+          data = json.load(handle)
+      except (OSError, ValueError):
+        pass
+    _QUEST['data'] = data
+  return _QUEST['data']
+
+
+def _worlds_stars(progress):
+  raw = parse_metric((progress or {}).get('thinka_maze_worlds_stars'))
+  return raw if isinstance(raw, dict) else {}
+
+
+def quest_level_done(progress, number, worlds=None):
+  """A Quest level is done when maze3d<n> is set, or its 2D original was won."""
+  progress = progress or {}
+  if str(progress.get('maze3d%d' % int(number)) or '') == '1':
+    return True
+  for key in quest_progress().get('legacy', {}).get(str(int(number))) or []:
+    if key.startswith('worlds:'):
+      if worlds is None:
+        worlds = _worlds_stars(progress)
+      try:
+        if int(worlds.get(key[7:]) or 0) > 0:
+          return True
+      except (TypeError, ValueError):
+        pass
+    elif progress.get(key):
+      return True
+  return False
+
+
+def _int(value):
+  try:
+    return int(value or 0)
+  except (TypeError, ValueError):
+    return 0
+
+
+def quest_level_stars(progress, number, best, worlds):
+  """Best stars on a done level (1-3): Quest's own, or its 2D original's, never lower."""
+  got = _int(best.get(str(int(number))))
+  for key in quest_progress().get('legacy', {}).get(str(int(number))) or []:
+    if key.startswith('worlds:'):
+      got = max(got, _int(worlds.get(key[7:])))
+    else:
+      got = max(got, _int((progress or {}).get(key + '_stars')))
+  return max(1, min(3, got))
+
+
+def quest_summary(progress):
+  """Thinka Quest for one child: levels done, stars, and each section's count."""
+  progress = progress or {}
+  info = quest_progress()
+  worlds = _worlds_stars(progress)
+  best = parse_metric(progress.get('thinkaBestStars_maze3d'))
+  best = best if isinstance(best, dict) else {}
+  sections = []
+  done_all = 0
+  stars = 0
+  for sec in info.get('sections') or []:
+    done = 0
+    for number in sec.get('levels') or []:
+      if quest_level_done(progress, number, worlds):
+        done += 1
+        stars += quest_level_stars(progress, number, best, worlds)
+    done_all += done
+    sections.append({'id': sec.get('id'), 'name': sec.get('name'), 'done': done,
+                     'total': len(sec.get('levels') or [])})
+  return {'done': done_all, 'total': int(info.get('levels') or 0), 'stars': stars, 'sections': sections}
+
+
+def game_done(progress, game, legacy=True):
   done = 0
   total = 0
   progress = progress or {}
+  if game.get('id') == 'quest' and legacy:
+    # Thinka Quest: a level counts when it is done, or its 2D original was.
+    worlds = _worlds_stars(progress)
+    for track in game.get('tracks') or []:
+      levels = int(track.get('levels') or 0)
+      total += levels
+      for level in range(1, levels + 1):
+        if quest_level_done(progress, level, worlds):
+          done += 1
+    return done, total
   for track in game.get('tracks') or []:
     levels = int(track.get('levels') or 0)
     name = track.get('name') or ''
@@ -428,7 +573,12 @@ def lesson_flags(progress, lesson, grade):
     band = band_for_grade(grade)
     need = int((lesson.get('exerciseLevels') or {}).get(band) or 0)
     track = lesson.get('exerciseTrack') or ''
-    if need and track:
+    ids = lesson.get('exerciseIds') or []
+    if need and track == 'maze3d' and ids:
+      # Thinka Quest levels by number (their 2D originals count too).
+      if all(quest_level_done(progress, number) for number in ids[:need]):
+        parts['exercise'] = True
+    elif need and track:
       finished = True
       for level in range(1, need + 1):
         if not progress.get(track + str(level)):
@@ -663,7 +813,7 @@ def reward_summary(progress):
 # keeps offline boards with the same maths). Tracks for the Blockly games
 # come from progress_catalog.json; Race and Bonus count their own records.
 EXTRA_GAMES = (
-    ('maze', 'Maze', ('maze',)),
+    ('quest', 'Thinka Quest', ('quest',)),
     ('bird', 'Bird', ('bird',)),
     ('turtle', 'Turtle', ('turtle',)),
     ('movie', 'Movie', ('movie',)),
@@ -713,7 +863,9 @@ def extra_games(progress, catalog):
       total = BONUS_GOAL
     else:
       for source in sources:
-        got, size = game_done(progress, tracks.get(source) or {})
+        # Points use the Quest levels' own keys, like the browser's
+        # ThinkaRewards; the Quest pages copy old 2D progress onto them.
+        got, size = game_done(progress, tracks.get(source) or {}, legacy=False)
         done += got
         total += size
     stars = game_tier(done, total)
@@ -957,6 +1109,7 @@ class ClassStore(object):
     data.setdefault('tokens', {})
     data.setdefault('patterns', {})
     data.setdefault('bots', {})
+    data.setdefault('mazes', {})
     if self._upgrade(data):
       self._write(data)
     return data
@@ -1504,6 +1657,56 @@ class ClassStore(object):
       return row, None
     return self._mutate(write)
 
+  # Thinka Quest Maze Maker (Cycle 17): each child's latest shared maze, one
+  # per child, visible to classmates in the same class only. The browser
+  # shares a maze only after it passes the level checker's rules
+  # (appengine/maze3d/maker.js) and checks it again before anyone plays it;
+  # here the shape is kept small and plain.
+  def _maze_rows(self, data, class_id):
+    rows = list((data.get('mazes') or {}).get(class_id) or [])
+    rows.sort(key=lambda row: int(row.get('at') or 0), reverse=True)
+    return rows
+
+  def list_mazes(self, class_id):
+    def read(data):
+      if class_id not in data['classes']:
+        return None
+      return self._maze_rows(data, class_id)
+    return self._view(read)
+
+  def list_mazes_for_token(self, token):
+    def read(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None
+      return self._maze_rows(data, student.get('classId'))
+    return self._view(read)
+
+  def add_maze(self, token, maze):
+    clean, err = clean_maze(maze)
+    if err:
+      return None, err
+
+    def write(data):
+      student = self._student_for_token(data, token)
+      if not student:
+        return None, 'sign-in'
+      class_id = student.get('classId')
+      if class_id not in data['classes']:
+        return None, 'That class is not on this laptop.'
+      board = data.setdefault('mazes', {}).setdefault(class_id, [])
+      row = dict(clean)
+      row['id'] = 'mz_' + student['id']
+      row['studentId'] = student['id']
+      row['author'] = display_name(student)[:24]
+      row['at'] = int(time.time() * 1000)
+      board[:] = [item for item in board if item.get('studentId') != student['id']]
+      board.append(row)
+      if len(board) > 60:
+        del board[0:len(board) - 60]
+      return row, None
+    return self._mutate(write)
+
   def _touch(self, data, token):
     info = data['tokens'].get(token or '')
     if info:
@@ -1542,6 +1745,7 @@ class ClassStore(object):
           for key in ('plays', 'minis', 'players', 'reports'):
             arcade.pop(key, None)
       data['patterns'] = {}
+      data['mazes'] = {}
       # Milliseconds, always increasing, so the marker stays newer than any
       # marker a laptop saw even if the roster is restored from a backup.
       now_ms = int(time.time() * 1000)
@@ -1808,6 +2012,7 @@ class ClassStore(object):
             'towerLamps': sum(1 for lamp in (tower.get('lamps') or []) if lamp),
             'extraGames': extras,
             'gamePoints': sum(row['points'] for row in extras),
+            'quest': quest_summary(progress),
             'hubOpen': hub_open_reason(progress, record, student, week_now),
             'hubPass': hub_pass_on(record, student, week_now),
             'arcade': {
@@ -2013,6 +2218,11 @@ class ClassStore(object):
       header = ['class', 'grade', 'firstName', 'surnameInitial']
       for game in games:
         header.append(game['id'])
+      # Thinka Quest (Cycle 17): stars and each section's levels done.
+      quest_sections = quest_progress().get('sections') or []
+      header.append('quest_stars')
+      for sec in quest_sections:
+        header.append('quest_' + str(sec.get('id')))
       for lesson in lessons:
         for part in lesson.get('parts') or []:
           header.append(lesson['id'] + '_' + part['id'])
@@ -2050,6 +2260,12 @@ class ClassStore(object):
           for game in games:
             done, total = game_done(progress, game)
             cells.append('%d/%d' % (done, total))
+          quest = quest_summary(progress)
+          cells.append(quest['stars'] if quest['stars'] else '')
+          by_section = {row['id']: row for row in quest['sections']}
+          for sec in quest_sections:
+            row = by_section.get(sec.get('id')) or {'done': 0, 'total': len(sec.get('levels') or [])}
+            cells.append('%d/%d' % (row['done'], row['total']))
           flags = {}
           for lesson in lessons:
             got = lesson_flags(progress, lesson, record['grade'])
@@ -2082,7 +2298,7 @@ class ClassStore(object):
           legacy = {'id': 't1w5', 'parts': [
               {'id': 'explainer', 'key': 'thinkaLesson_t1w5_explainer'},
               {'id': 'exercise', 'key': 'thinkaLesson_t1w5_exercise'},
-          ], 'exerciseTrack': 'maze_g1_sequence',
+          ], 'exerciseTrack': 'maze3d', 'exerciseIds': [10, 11, 12],
               'exerciseLevels': {'foundation': 1, 'intermediate': 2, 'senior': 3}}
           flags = lesson_flags(progress, legacy, record['grade'])
           metric = lesson_metrics(progress, legacy)

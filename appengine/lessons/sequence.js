@@ -324,12 +324,15 @@
     });
   }
 
+  // The exercise's last scene opens a Thinka Quest level (Cycle 17: these
+  // were 2D maze levels; each opens its one-for-one Quest port, and
+  // &lesson=5 gives the Quest page its "← Lesson" way back).
   function mazeHref(band, grade) {
     var g = Number(grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2));
-    if (g >= 6) return 'maze.html?stage=1&unit=sequence&level=1&lesson=5';
-    if (g === 3) return 'maze.html?stage=3&unit=repeat-collect&level=1&lesson=5';
-    if (g === 2) return 'maze.html?stage=2&unit=sequence-long&level=1&lesson=5';
-    return 'maze.html?stage=1&unit=sequence&level=1&lesson=5';
+    if (g >= 6) return 'maze3d.html?id=karoo-one-step&lesson=5';
+    if (g === 3) return 'maze3d.html?id=tidepool-two-stars&lesson=5';
+    if (g === 2) return 'maze3d.html?id=fynbos-long-hedge&lesson=5';
+    return 'maze3d.html?id=karoo-one-step&lesson=5';
   }
 
   function exercise(band, grade) {
@@ -404,10 +407,10 @@
       },
       {
         id: 'trailplay',
-        caption: cap(band, 'Trail', 'Open the Karoo maze', 'Now try the maze.'),
+        caption: cap(band, 'Trail', 'Open Thinka Quest', 'Now try Thinka Quest.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(), 'The Karoo trail is ready.',
-            karooArt() + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play the maze</a>');
+            karooArt() + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play</a>');
           ctx.root.querySelector('#trPlay').onclick = function() {
             try { root.localStorage.setItem('thinkaLesson_t1w5_exercise', '1'); } catch (err) {}
           };
@@ -491,7 +494,7 @@
   var origSeqScenes = scenes;
   scenes = function(band) { return enhanceListW5(origSeqScenes(band), band, false); };
   var origSeqEx = exercise;
-  exercise = function(band) { return enhanceListW5(origSeqEx(band), band, true); };
+  exercise = function(band, grade) { return enhanceListW5(origSeqEx(band, grade), band, true); };
 
   root.ThinkaModules = root.ThinkaModules || {};
   root.ThinkaModules.sequence = {id: 'sequence', scenes: scenes, exercise: exercise};

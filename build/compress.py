@@ -131,12 +131,10 @@ def language(gameName, lang):
 
 # Sources one game needs from another game's directory.
 #
-# Most games store progress as "<name><level>" for levels 1 to MAX_LEVEL, so
-# the index page can size its progress gauges on its own.  Maze instead splits
-# its curriculum into one storage name per concept unit, and only Maze.Levels
-# knows the shape, so the index's build has to reach into the maze sources.
+# (The index used to reach into the 2D maze's sources for its storage names;
+# the 2D maze is retired since Cycle 17.)
 EXTRA_GAME_SOURCES = {
-  'index': ['maze', 'keys'],
+  'index': ['keys'],
 }
 
 

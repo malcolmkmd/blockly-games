@@ -4,8 +4,7 @@
 Writes appengine/games/art/<app>.svg: one 420x170 storybook banner per game
 card (games.html). Every banner is a category scene (sky, ground, clouds)
 plus a toy prop for the game, drawn with flat fills and soft "lip" shading.
-Three flagship banners follow the Direction 1 mockup closely: the floating
-maze island (Maze Worlds), the farm field with the rover (Farm Bot) and the
+Flagship banners follow the Direction 1 mockup closely: the farm field with the rover (Farm Bot) and the
 music pad deck (Beat Lab).
 
 All art is original, local and offline (no fonts, no external URLs).
@@ -560,7 +559,6 @@ GAMES = {
     'puzzle': ('clicks', prop_puzzle),
     'reboot': ('clicks', prop_reboot),
     'race': ('clicks', prop_race),
-    'maze': ('logic', None),
     'laservault': ('logic', prop_laservault),
     'codebreaker': ('logic', prop_codebreaker),
     'trafficboss': ('logic', prop_traffic),
@@ -577,7 +575,8 @@ GAMES = {
     'rhythmrunner': ('create', prop_rhythm),
 }
 
-SPECIAL = {'maze': prop_maze_island, 'farmbot': prop_farm, 'beatlab': prop_beatlab}
+# (The maze island banner was Maze Worlds'; the 2D maze is retired since Cycle 17.)
+SPECIAL = {'farmbot': prop_farm, 'beatlab': prop_beatlab}
 
 # Logic props stand on the small island; others stand on their own ground.
 ON_ISLAND = {'codebreaker', 'trafficboss', 'pixelpet'}

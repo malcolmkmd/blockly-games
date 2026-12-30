@@ -21,7 +21,7 @@
  *     running again on the same visit drops the badge; reopening the level
  *     brings it back; a 1-star win shows "Use 2 fewer blocks for 2 stars!";
  *   - the final level shows one button, "What's next →", that opens
- *     games.html and keeps ?lang=; Maze Level 10 sends the child to the gold
+ *     games.html and keeps ?lang=; (until Cycle 17) Maze Level 10 sent the child to the gold
  *     bonus levels; Puzzle counts tries;
  *   - Sky Drone, Art Bot and Bot Arena Tutor (no par in the classic games):
  *     a worked solution with exactly the target number of blocks / lines wins
@@ -51,7 +51,7 @@ const MIME = {
   '.jpg': 'image/jpeg', '.gif': 'image/gif', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain'
 };
 const CALLERS = ['rhythmrunner', 'movie2', 'farmbot', 'artbot', 'botarena', 'codebreaker', 'pixelpet',
-  'botfactory', 'puzzle', 'robosoccer', 'trafficboss', 'drone', 'beatlab', 'maze', 'laservault'];
+  'botfactory', 'puzzle', 'robosoccer', 'trafficboss', 'drone', 'beatlab', 'laservault'];  // maze: retired (Cycle 17)
 
 let passed = 0;
 function ok(msg) { passed++; console.log('ok  ' + msg); }
@@ -285,27 +285,8 @@ async function farmChecks(cdp, base) {
 }
 
 async function otherGameChecks(cdp, base) {
-  // Maze Level 10: the last main level opens the gold bonus levels.
-  const MAZE_READY = 'window.ThinkaMazePhaser && ThinkaMazePhaser.current && ThinkaMazePhaser.current.getState().ready && !!document.querySelector(".blocklySvg .blocklyMainBackground")';
-  const L10 = '<xml><block type="maze_forever" x="40" y="40"><statement name="DO"><block type="maze_ifElse"><field name="DIR">isPathForward</field>' +
-    '<statement name="DO"><block type="maze_moveForward"></block></statement><statement name="ELSE"><block type="maze_turn"><field name="DIR">turnRight</field></block></statement></block></statement></block></xml>';
-  await chrome.go(cdp, base + '/maze.html?level=10');
-  await chrome.waitFor(cdp, '!!window.ThinkaTutorial && !!(' + MAZE_READY + ')', 20000);
-  await chrome.sleep(900);
-  await chrome.evaluate(cdp, 'ThinkaBlocklyBridge.setCode(' + JSON.stringify(L10) + ')');
-  await chrome.sleep(300);
-  await chrome.evaluate(cdp, "document.getElementById('mwRunBtn').click(); 1");
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 15000);
-  await chrome.sleep(600);
-  let c = await chrome.evaluate(cdp, CARD_JS);
-  assert.ok(c.isFinal && c.starsOn === 3 && c.tip === 'You used the fewest blocks. 3 stars!', 'Maze L10: 3 stars by blocks ' + JSON.stringify(c));
-  assert.ok(c.badge, 'Maze L10: first run wins, First try!');
-  assert.deepStrictEqual(c.buttons, ['Bonus levels →'], 'Maze L10: the one button opens the bonus levels');
-  assertLayout(c, 'Maze L10');
-  await chrome.evaluate(cdp, "document.querySelector('.tt-win [data-tt-action=\"next\"]').click(); 1");
-  await chrome.waitFor(cdp, 'ThinkaMazePhaser.current.getState().level === 11', 5000);
-  ok('Maze Level 10: stars from blocks only, First try!, one "Bonus levels →" button that opens gold Level 11');
-
+  // (Maze Worlds Level 10's bonus button was checked here until Cycle 17 retired the 2D maze.)
+  let c;
   // Puzzle: tries. Three wrong drops on round 1 = 1 star.
   await chrome.go(cdp, base + '/puzzle.html?autoadvance=0');
   await chrome.waitFor(cdp, 'window.ThinkaTutorial && window.ThinkaPuzzlePhaser && ThinkaPuzzlePhaser.current && ThinkaPuzzlePhaser.current.getState().ready', 20000);

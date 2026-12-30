@@ -24,9 +24,6 @@ serve:
 puzzle: common
 	python3 build/compress.py puzzle
 
-maze: common
-	python3 build/compress.py maze
-
 bird: common
 	python3 build/compress.py bird
 
@@ -51,7 +48,7 @@ keys: common
 arcade: common
 	python3 build/compress.py arcade
 
-games: three quest-levels index puzzle maze bird turtle movie music pond-tutor pond-duck keys arcade
+games: three quest-levels index puzzle bird turtle movie music pond-tutor pond-duck keys arcade
 
 common:
 	@# Remove ignored output left by pre-offline builds of the deleted gallery.
@@ -63,8 +60,9 @@ common:
 	@echo
 
 # Every maze/path/grid level in the repo is solvable and no two in a row
-# repeat (docs/plans/gr4-9-term1-plan.md §4.12). Also runs test_maze_levels.js
-# and the Thinka Quest level checker (every Quest level proven completable).
+# repeat (docs/plans/gr4-9-term1-plan.md §4.12). Also runs the Thinka Quest
+# level checker (every Quest level proven completable). The 2D maze and its
+# own level test are retired (Cycle 17); its levels live on as Quest levels.
 test-levels:
 	node build/test_levels.js
 	node build/quest_check.js
@@ -93,7 +91,6 @@ test: test-levels
 	node build/test_offline_first.js
 	node build/test_thinka_theme.js
 	node build/test_design_tokens.js
-	node build/test_maze_levels.js
 	node build/test_keys.js
 	node build/test_arcade.js
 	node build/test_reboot.js
@@ -158,6 +155,7 @@ test: test-levels
 	node build/test_quest_ports.js
 	node build/test_cycle15.js
 	node build/test_cycle16.js
+	node build/test_cycle17.js
 
 # Phaser 3 (third-party/phaser/, tracked) is copied into the git-ignored
 # runtime folder. It runs first so a failed download below still leaves
@@ -219,7 +217,7 @@ offline: clean-offline
 clean: clean-games clean-offline clean-deps
 
 clean-games:
-	rm -rf appengine/{.,index,puzzle,maze,bird,turtle,movie,music,pond,pond/tutor,pond/duck,keys,arcade}/generated
+	rm -rf appengine/{.,index,puzzle,bird,turtle,movie,music,pond,pond/tutor,pond/duck,keys,arcade}/generated
 
 clean-offline:
 	rm -rf offline/

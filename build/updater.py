@@ -74,7 +74,8 @@ PROTECTED_SUFFIXES = ('.sqlite', '.sqlite3', '.db')
 SOURCE_REQUIRED = ('serve.py', 'build/serve.py', 'appengine/index.html',
                    'appengine/live.html', 'Makefile')
 PACK_REQUIRED = ('game-files/index.html', 'game-files/live.html', 'server/serve.py')
-PREBUILT_MARKER = 'appengine/maze/generated/compressed.js'
+# A compiled Blockly game bundle (the 2D maze's was used until Cycle 17 retired it).
+PREBUILT_MARKER = 'appengine/bird/generated/compressed.js'
 # A GitHub release may carry the ready-built offline ZIP (make offline). Class
 # laptops without Java install that; GitHub's source zips have no bundles.
 PACKAGE_ASSET = 'Thinka-Coding-Games-offline.zip'

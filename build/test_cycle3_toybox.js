@@ -42,11 +42,11 @@ const MIME = {
   '.webp': 'image/webp', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2',
   '.jpg': 'image/jpeg', '.gif': 'image/gif', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain'
 };
-const STUDENT_PAGES = ['index.html', 'games.html', 'lessons.html', 'lesson-play.html', 'maze.html',
+const STUDENT_PAGES = ['index.html', 'games.html', 'lessons.html', 'lesson-play.html',
   'puzzle.html', 'farmbot.html', 'bird.html', 'turtle.html', 'arcade.html', 'keys.html', 'reboot.html',
   'beatlab.html', 'codebreaker.html', 'laservault.html', 'trafficboss.html', 'botfactory.html',
   'pixelpet.html', 'rhythmrunner.html', 'robosoccer.html', 'movie2.html', 'pond-tutor.html', 'pond-duck.html',
-  'maze3d.html', 'quest.html'];
+  'maze3d.html', 'quest.html', 'quest-maker.html', 'maze.html'];
 const TEACHER_PAGES = ['live.html'];
 
 let passed = 0;
@@ -97,7 +97,7 @@ function sourceChecks() {
   const banners = fs.readdirSync(path.join(ROOT, 'games', 'art')).filter((f) => f.endsWith('.svg'));
   const cards = (games.match(/class="thinka-card gm-card/g) || []).length;
   const used = (games.match(/src="games\/art\/[a-z0-9-]+\.svg"/g) || []).length;
-  assert.strictEqual(cards, 20, '20 game cards (Thinka Quest has its own home since Cycle 15)');
+  assert.strictEqual(cards, 19, '19 game cards (Thinka Quest has its own home since Cycle 15; the 2D maze retired in Cycle 17)');
   assert.ok(used >= 20, 'every card has a banner (' + used + ')');
   for (const f of banners) {
     const svg = read('appengine/games/art/' + f);
@@ -161,7 +161,7 @@ async function browserChecks(cdp, base) {
     ['Games', '/games.html', unlocked],
     ['Lessons', '/lessons.html', ''],
     ['Lesson player', '/lesson-play.html?week=1&module=computer&band=foundation&fast=1&stay=1', ''],
-    ['Maze Worlds', '/maze.html?level=1', ''],
+    ['Maze Maker', '/quest-maker.html', ''],
     ['Puzzle Warm-Up', '/puzzle.html', ''],
     ['Farm Bot', '/farmbot.html', ''],
   ];
@@ -176,7 +176,7 @@ async function browserChecks(cdp, base) {
     assert.strictEqual(t.cream.toUpperCase(), '#FFF8E8', name + ' cream token ' + t.cream);
     assert.ok(t.sw <= W && t.sh <= H, name + ' zero scroll at 1366x768: ' + t.sw + 'x' + t.sh);
   }
-  ok('Home, Games, Lessons, lesson player, Maze Worlds, Puzzle and Farm Bot run the toybox tokens with zero scroll');
+  ok('Home, Games, Lessons, lesson player, Maze Maker, Puzzle and Farm Bot run the toybox tokens with zero scroll');
 
   // Games page: second category also fits.
   await seed(cdp, base, unlocked);
@@ -189,7 +189,7 @@ async function browserChecks(cdp, base) {
   assert.ok(t.sw <= W && t.sh <= H, 'Games second category zero scroll: ' + t.sw + 'x' + t.sh);
   const art = await chrome.evaluate(cdp, `(function(){var imgs=[].slice.call(document.querySelectorAll('#cat-logic img.gm-art'));
     return imgs.map(function(i){return {src:i.getAttribute('src'), ok:i.complete && i.naturalWidth>0};});})()`);
-  assert.ok(art.length >= 5 && art.every((a) => a.ok && /^games\/art\//.test(a.src)), 'Logic banners load ' + JSON.stringify(art));
+  assert.ok(art.length >= 4 && art.every((a) => a.ok && /^games\/art\//.test(a.src)), 'Logic banners load ' + JSON.stringify(art));
   ok('Games page second category (' + cat + '): illustrated banners load, zero scroll');
 
   // Teacher Dashboard keeps Signal & Paper.

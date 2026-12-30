@@ -58,7 +58,7 @@ const MIME = {
   '.jpg': 'image/jpeg', '.gif': 'image/gif', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain'
 };
 const GAMES15 = ['farmbot', 'codebreaker', 'trafficboss', 'pixelpet', 'rhythmrunner', 'botfactory', 'robosoccer',
-  'laservault', 'beatlab', 'movie2', 'maze', 'drone', 'artbot', 'botarena', 'puzzle'];
+  'laservault', 'beatlab', 'movie2', 'drone', 'artbot', 'botarena', 'puzzle'];  // Maze Worlds retired (Cycle 17); Thinka Quest hints: test_cycle16
 
 let passed = 0;
 function ok(msg) { passed++; console.log('ok  ' + msg); }
@@ -96,8 +96,6 @@ function allLevels() {
   const M = req('movie2').MISSIONS;
   ['A', 'B', 'C'].forEach((t) => M[t].forEach((m, i) => out.push({game: 'movie2', n: t + (i + 1), young: t === 'A',
     hints: json(m.hints), solution: json(m.solution || [])})));
-  const maze = literal('appengine/maze-phaser.js', 'LEVEL_HINTS', '\n  };');
-  Object.keys(maze).forEach((k) => out.push({game: 'maze', n: Number(k), young: Number(k) <= 5, hints: maze[k], solution: []}));
   const drone = literal('appengine/drone-phaser.js', 'LEVELS', '\n  ];');
   drone.forEach((lv) => out.push({game: 'drone', n: lv.level, young: false, hints: lv.hints, solution: []}));
   const art = literal('appengine/artbot-phaser.js', 'ART_HINTS', '\n  };');
@@ -241,7 +239,7 @@ function hintDataChecks() {
     assert.ok(/\?/.test(say(L.hints[0])), tag + ': hint 1 is a guiding question: ' + say(L.hints[0]));
   }
   for (const g of GAMES15) assert.ok(perGame[g] > 0, g + ' has hints');
-  ok('all 15 games: ' + levels.length + ' levels × 3 hints, hint 1 a question, Grade R-3 ≤ 12 words, Grade 4-9 ≤ 22 ' +
+  ok('all 14 games: ' + levels.length + ' levels × 3 hints, hint 1 a question, Grade R-3 ≤ 12 words, Grade 4-9 ≤ 22 ' +
       '(' + GAMES15.map((g) => g + ' ' + perGame[g]).join(', ') + ')');
 
   let compared = 0;
@@ -333,7 +331,7 @@ function copyChecks() {
   assert.ok(/function starsFor\(wrong\)/.test(engine) && /stars: starsFor\(wrong\)/.test(engine), 'Reboot stars ignore hints');
   const hintFn = engine.slice(engine.indexOf('function hint()'), engine.indexOf('render(job, pack, bench'));
   assert.ok(!/\.click\(\)/.test(hintFn), 'Reboot hint 3 never taps the helper for the child');
-  ok('answer buttons gone (Bot Factory Hint/Starter, Movie 2.0 Starter, Maze Demo); all 15 games wire their Hint ' +
+  ok('answer buttons gone (Bot Factory Hint/Starter, Movie 2.0 Starter, Maze Demo); all 14 games (Maze Worlds retired) wire their Hint ' +
       'button to ThinkaTutorial.hintButton; Reboot hints never cost stars or tap the helper');
 }
 
@@ -414,7 +412,6 @@ function assertBubble(b, tag, step, text) {
   assert.ok(!b.cut, tag + ': nothing cut off');
 }
 
-const MAZE_READY = 'window.ThinkaMazePhaser && ThinkaMazePhaser.current && ThinkaMazePhaser.current.getState().ready';
 function browserGames(H5) {
   const lv = (g, n) => H5.find((L) => L.game === g && String(L.n) === String(n)).hints.map(say);
   const nav = (sel, i) => `document.querySelectorAll('${sel} button')[${i}].click()`;
@@ -429,7 +426,6 @@ function browserGames(H5) {
     {g: 'laservault', page: 'laservault.html', ready: '!!window.ThinkaLaserVault', go: 'ThinkaLaserVault.selectLevel(1)', btn: '#lvHintBtn', hints: lv('laservault', 2)},
     {g: 'beatlab', page: 'beatlab.html', ready: '!!window.ThinkaBeatLab', go: 'ThinkaBeatLab.selectLevel(3)', btn: '#blHintBtn', hints: lv('beatlab', 4)},
     {g: 'movie2', page: 'movie2.html', ready: '!!window.ThinkaMovie2 && document.querySelectorAll("#m2MissionDots button").length > 2', go: nav('#m2MissionDots', 2), btn: '#m2HelpBtn', hints: lv('movie2', 'A3')},
-    {g: 'maze', page: 'maze.html?level=3', ready: MAZE_READY, btn: '#mwHintBtn', hints: lv('maze', 3), shot1: 'cycle5-hint1-maze.png'},
     {g: 'drone', page: 'bird.html?level=3', ready: 'window.ThinkaDronePhaser && ThinkaDronePhaser.current && ThinkaDronePhaser.current.getState().ready', btn: '#drHintBtn', hints: lv('drone', 3)},
     {g: 'artbot', page: 'turtle.html?level=3', ready: 'window.ThinkaArtBotPhaser && ThinkaArtBotPhaser.current && ThinkaArtBotPhaser.current.getState().ready', btn: '#abHintBtn', hints: lv('artbot', 3), shot3: 'cycle5-hint3-artbot.png'},
     {g: 'botarena', page: 'pond-tutor.html?level=3', ready: 'window.ThinkaBotArenaPhaser && ThinkaBotArenaPhaser.current && ThinkaBotArenaPhaser.current.getState().ready', btn: '#baHintBtn', hints: lv('botarena', 3)},

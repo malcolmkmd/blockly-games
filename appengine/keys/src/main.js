@@ -291,7 +291,7 @@ function wireHelp(mode) {
   }
   BlocklyGames.bindClick(help, function() {
     const copy = mode ? mode.help :
-        'Meteor Type has three games. Lessons teach the keyboard. Race drives a car as you type. Code mode types the coding words you will see in Maze Worlds and Sky Drone Rescue.';
+        'Meteor Type has three games. Lessons teach the keyboard. Race drives a car as you type. Code mode types the coding words you will see in Thinka Quest and Sky Drone Rescue.';
     showOverlay({
       title: 'How to play',
       copy: copy,

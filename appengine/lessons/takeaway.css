@@ -1,18 +1,64 @@
 .tk-take {
   position: fixed;
-  inset: 0;
+  inset: 56px 0 0 0;
   z-index: 90;
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(36, 28, 53, 0.45);
+  overflow: hidden;
+  background: #7EC8F8;
 }
 
 .tk-take[hidden] {
   display: none;
 }
 
+.tk-take-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 22%, #FFF6C8 0 46px, transparent 47px),
+    linear-gradient(#7EC8F8 0 58%, #8FDB8A 58% 100%);
+}
+
+.tk-take-sun {
+  position: absolute;
+  top: 28px;
+  right: 48px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #F6C445;
+  border: 3px solid #243044;
+}
+
+.tk-take-hill {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: -40px;
+  height: 180px;
+  background: #5FBF6A;
+  border-top: 4px solid #243044;
+  border-radius: 50% 50% 0 0;
+}
+
+.tk-take-star {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: #FFFDF8;
+  border: 2px solid #243044;
+  transform: rotate(20deg);
+}
+
+.tk-take-star-a { top: 18%; left: 12%; }
+.tk-take-star-b { top: 28%; right: 16%; }
+
 .tk-take-card {
+  position: relative;
+  z-index: 1;
   width: min(720px, 100%);
   padding: 22px 24px 20px;
   border: 2.5px solid #243044;
@@ -97,9 +143,20 @@
   font-weight: 800;
 }
 
+body.is-takeaway .xp-root,
+body.is-takeaway .kc-stage,
+body.is-takeaway .bn-app .bs-stage,
+body.is-takeaway #xpTeach {
+  visibility: hidden;
+}
+
 body[data-band="foundation"] .tk-take-ask,
 body[data-grade="1"] .tk-take-ask,
 body[data-grade="2"] .tk-take-ask,
 body[data-grade="3"] .tk-take-ask {
   font-size: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-take-star { transform: none; }
 }

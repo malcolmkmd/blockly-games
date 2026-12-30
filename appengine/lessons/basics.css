@@ -344,6 +344,96 @@ body.is-basics .xp-root {
   animation: kc-glow 1.2s ease-in-out infinite;
 }
 
+/* Grades 1–3: one idea, one big picture. */
+.kc-care--one {
+  width: min(520px, 100%);
+  margin: 0 auto;
+  min-height: 360px;
+}
+.kc-care--one .kc-care-frame {
+  width: min(420px, 100%);
+  min-height: 240px;
+}
+.kc-play-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.kc-play-host.is-playing .kc-play-hand-l {
+  animation: kc-rub-l 0.7s ease-in-out;
+}
+.kc-play-host.is-playing .kc-play-hand-r {
+  animation: kc-rub-r 0.7s ease-in-out;
+}
+.kc-play-host.is-playing .kc-play-drop {
+  animation: kc-dry 0.8s ease-out;
+}
+.kc-play-host.is-playing .kc-play-snack {
+  animation: kc-bounce-away 0.8s ease-in;
+}
+.kc-play-host.is-playing .kc-play-laptop {
+  animation: kc-lift 0.8s ease-in-out;
+}
+.kc-play-host.is-playing .kc-play-finger {
+  animation: kc-press 0.55s ease-in-out;
+}
+.kc-play-host.is-playing .kc-play-key,
+.kc-play-host.is-playing .kc-play-glow,
+.kc-play-host.is-playing .kc-play-wave {
+  animation: kc-pop 0.55s ease-out;
+}
+.kc-care--one.kc-target .kc-care-frame {
+  animation: kc-invite 1.4s ease-in-out infinite;
+}
+@keyframes kc-rub-l {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(18px); }
+}
+@keyframes kc-rub-r {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-18px); }
+}
+@keyframes kc-dry {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(16px); }
+}
+@keyframes kc-bounce-away {
+  0% { transform: translate(0, 0) scale(1); }
+  40% { transform: translate(18px, -28px) scale(1.08); }
+  100% { transform: translate(70px, 10px) scale(0.9); }
+}
+@keyframes kc-lift {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-18px); }
+}
+@keyframes kc-press {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(22px) scaleY(0.92); }
+}
+@keyframes kc-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes kc-invite {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-play-host.is-playing .kc-play-hand-l,
+  .kc-play-host.is-playing .kc-play-hand-r,
+  .kc-play-host.is-playing .kc-play-drop,
+  .kc-play-host.is-playing .kc-play-snack,
+  .kc-play-host.is-playing .kc-play-laptop,
+  .kc-play-host.is-playing .kc-play-finger,
+  .kc-play-host.is-playing .kc-play-key,
+  .kc-play-host.is-playing .kc-play-glow,
+  .kc-play-host.is-playing .kc-play-wave,
+  .kc-care--one.kc-target .kc-care-frame {
+    animation: none;
+  }
+}
+
 /* ---- Step 1: care cards (four big pictures in one row) ------------ */
 .kc-care-grid {
   display: grid;

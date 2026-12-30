@@ -1750,8 +1750,17 @@ body.live-guide-on #liveGuideBtn {
   .live-side,
   .live-controls,
   .live-guide-foot,
-  .live-guide-bands {
+  .live-guide-bands,
+  .live-guide-phase,
+  .live-guide-note,
+  #liveGuideAnswerBtn,
+  #liveGuideStart,
+  #liveGuideOpen,
+  #liveGuideClose {
     display: none !important;
+  }
+  .live-guide-wrap-a {
+    display: block !important;
   }
 }
 
@@ -1792,7 +1801,16 @@ body.thinka-live .tk-btn--go {
 }
 
 #liveLessonCard .live-btn { padding: 0 11px; }
-#liveWeekPick { padding-left: 9px; padding-right: 24px; background-position: right 8px center; }
+#liveWeekPick { padding-left: 9px; padding-right: 24px; background-position: right 8px center; flex: 0 0 92px; min-width: 92px; }
+.live-week-name {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+}
 
 /* ------------------------------------------------------------------
    Cycle 7 admin pass: calm, findable, nothing wraps mid-address. */
@@ -2119,7 +2137,7 @@ body.thinka-live .live-sec-title:first-child {
 }
 
 .live-guide-flow li {
-  padding: 5px 8px;
+  padding: 3px 6px;
   border: 1px solid var(--ad-line);
   border-radius: 10px;
   background: var(--ad-subtle);
@@ -2177,6 +2195,7 @@ body.thinka-live .live-guide h3 {
 
 .live-guide-points,
 .live-guide-watch,
+.live-guide-stuck,
 .live-guide-say {
   margin: 0 0 10px;
   padding: 0;
@@ -2193,24 +2212,38 @@ body.thinka-live .live-guide h3 {
 
 .live-guide-points li,
 .live-guide-watch li,
+.live-guide-stuck li,
 .live-guide-say li {
-  padding: 5px 8px;
+  padding: 3px 7px;
   border: 1px solid var(--ad-line);
   border-radius: 10px;
   background: var(--ad-surface);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.25;
 }
 
 .live-guide-say li {
   font-weight: 700;
+  white-space: normal;
+  overflow: visible;
+}
+.live-guide-wrap {
+  flex: none;
 }
 
 .live-guide-wrap {
-  padding: 10px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--ad-line);
   border-radius: 12px;
   background: var(--ad-subtle);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.live-guide-wrap h3,
+.live-guide-wrap-q {
+  margin: 0;
 }
 
 .live-guide-wrap-q {

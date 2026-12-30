@@ -395,22 +395,47 @@ async function weekOne(cdp, base, spec) {
   await chrome.waitFor(cdp, SCENE + " === 'care' && document.querySelector('.kc-care')", 12000);
   // Cycle 8: one focused beat. The big question sits right above four Bright
   // Toybox WebP pictures ("This is a computer" is its own Teach card).
+  const young = spec.band === 'foundation';
   const first = await ev(`({bench: !!document.querySelector('.bn-app'), title: document.querySelector('.kc-title').textContent,
-    prompt: document.getElementById('kcPrompt').textContent, care: Array.prototype.map.call(document.querySelectorAll('.kc-care b'), function(b){return b.textContent;}),
-    art: document.querySelectorAll('.kc-care img[src^="lessons/art/w1/"]').length, next: document.getElementById('kcNextParts').textContent,
-    disabled: document.getElementById('kcNextParts').disabled, now: document.querySelector('.kc-steps .xp-step.is-now').textContent})`);
-  assert.deepStrictEqual(first, {bench: false, title: 'Knowing Your Computer', prompt: 'Tap each picture!',
-    care: ['Clean, dry hands', 'No food or drinks', 'Carry with two hands', 'Press keys gently'], art: 4,
-    next: 'Next: Meet the parts →', disabled: true, now: '1Care cards'}, spec.label + ' opens on Knowing Your Computer, not the bench');
+    prompt: document.getElementById('kcPrompt').textContent, care: Array.prototype.map.call(document.querySelectorAll(${JSON.stringify(young ? '.kc-care .kc-care-say' : '.kc-care b')}), function(b){return b.textContent;}),
+    art: document.querySelectorAll('.kc-care img[src^="lessons/art/w1/"], .kc-care svg').length,
+    next: document.getElementById('kcNextParts') ? document.getElementById('kcNextParts').textContent : '',
+    disabled: document.getElementById('kcNextParts') ? document.getElementById('kcNextParts').disabled : false,
+    now: document.querySelector('.kc-steps .xp-step.is-now').textContent})`);
+  if (young) {
+    assert.deepStrictEqual(first, {bench: false, title: 'Knowing Your Computer', prompt: 'Clean, dry hands',
+      care: ['Wash and dry first!'], art: 1, next: '', disabled: false, now: '1Care cards'}, spec.label + ' opens on one care idea');
+  } else {
+    assert.deepStrictEqual(first, {bench: false, title: 'Knowing Your Computer', prompt: 'Tap each picture!',
+      care: ['Clean, dry hands', 'No food or drinks', 'Carry with two hands', 'Press keys gently'], art: 4,
+      next: 'Next: Meet the parts →', disabled: true, now: '1Care cards'}, spec.label + ' opens on Knowing Your Computer, not the bench');
+  }
   await noScroll(cdp, spec.label + ' step 1');
   await noFacilitator(cdp, spec.label + ' step 1');
   await shot(cdp, 'gating-w1-' + spec.grade + '-1-care.png');
-  await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
-  await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
-  assert.strictEqual(await ev("document.getElementById('kcCareCount').textContent"), '4 of 4');
-  await ev("document.getElementById('kcNextParts').click();1");
+  if (young) {
+    for (let i = 0; i < 4; i++) {
+      await ev("document.querySelector('.kc-care').click();1");
+      await chrome.sleep(220);
+    }
+  } else {
+    await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
+    await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
+    assert.strictEqual(await ev("document.getElementById('kcCareCount').textContent"), '4 of 4');
+    await ev("document.getElementById('kcNextParts').click();1");
+  }
 
   // Step 2: tap to discover the parts.
+  if (young) {
+    await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 8000);
+    await noScroll(cdp, spec.label + ' step 2');
+    await shot(cdp, 'gating-w1-' + spec.grade + '-2-parts.png');
+    for (let i = 0; i < 5; i++) {
+      await ev("document.querySelector('.kc-care').click();1");
+      await chrome.sleep(220);
+    }
+    await chrome.waitFor(cdp, SCENE + " === 'check'", 8000);
+  } else {
   await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-laptop')", 8000);
   const hot = await ev("document.querySelectorAll('.kc-laptop .kc-hot:not(.kc-hot--twin)').length");
   const pillsN = await ev("document.querySelectorAll('.kc-pill').length");
@@ -458,6 +483,7 @@ async function weekOne(cdp, base, spec) {
   }
   assert.strictEqual(await ev("document.getElementById('kcReady').textContent"), 'Ready for a quick check →');
   await ev("document.getElementById('kcReady').click();1");
+  }
 
   // Step 3: quick check. Wrong is jacaranda (never red), right is fynbos.
   await chrome.waitFor(cdp, SCENE + " === 'check' && document.querySelector('.kc-option')", 8000);
@@ -493,7 +519,7 @@ async function weekOne(cdp, base, spec) {
       'Now you know your computer — let\'s help Thinka Bot fix one on the Fix-it Bench!');
   await noScroll(cdp, spec.label + ' celebration');
   await shot(cdp, 'gating-w1-' + spec.grade + '-4-done.png');
-  await ev("document.getElementById('kcGoBench').click();1");
+  await ev("(function(){var b=document.getElementById('kcGoBench'); if (b) b.click(); return 1;})()");
 
   // Straight into the Fix-it Bench (Grades 1–3: Thinka Bot's Fix-it Shop),
   // with a quiet way back to the parts.

@@ -15,7 +15,7 @@
   var TAKE = {
     1: {
       foundation: {
-        learned: 'I learned to look after a laptop.',
+        learned: 'I learned that the screen shows pictures.',
         ask: 'Which part shows pictures?',
         hint: 'Look at the part that lights up.',
         choices: [
@@ -25,8 +25,8 @@
         ]
       },
       intermediate: {
-        learned: 'I learned that input goes in, and output comes out.',
-        ask: 'You press a key. What is that?',
+        learned: 'I learned that pressing a key is input.',
+        ask: 'You press a key. Is that input or output?',
         hint: 'Pressing a key tells the computer something.',
         choices: [
           {id: 'in', label: 'Input', ok: true},
@@ -35,8 +35,8 @@
         ]
       },
       senior: {
-        learned: 'I learned that RAM holds what is open now, and storage keeps files.',
-        ask: 'Which memory forgets when the laptop is switched off?',
+        learned: 'I learned that RAM forgets when the laptop is switched off.',
+        ask: 'When the laptop is switched off, which one forgets?',
         hint: 'Storage is the one that keeps files.',
         choices: [
           {id: 'ram', label: 'RAM', ok: true},
@@ -47,7 +47,7 @@
     },
     2: {
       foundation: {
-        learned: 'I learned to move, click and drag.',
+        learned: 'I learned to drag: hold, move, let go.',
         ask: 'How do you drag?',
         hint: 'You keep holding while you move.',
         choices: [
@@ -57,7 +57,7 @@
         ]
       },
       intermediate: {
-        learned: 'I learned to move the pointer, click, and drag with care.',
+        learned: 'I learned that a drag is hold, move, then let go.',
         ask: 'What is a drag?',
         hint: 'The button stays down while the pointer moves.',
         choices: [
@@ -185,7 +185,7 @@
         ]
       },
       intermediate: {
-        learned: 'I learned that a plan that solves the problem is an algorithm.',
+        learned: 'I learned that two plans that both work are both algorithms.',
         ask: 'Two plans both reach the goal. Are both algorithms?',
         hint: 'An algorithm is a plan that works.',
         choices: [
@@ -382,6 +382,10 @@
     el.setAttribute('data-week', String(info.week));
     el.setAttribute('data-band', info.band);
     el.innerHTML =
+        '<div class="tk-take-scene" aria-hidden="true">' +
+          '<span class="tk-take-sun"></span><span class="tk-take-hill"></span>' +
+          '<span class="tk-take-star tk-take-star-a"></span><span class="tk-take-star tk-take-star-b"></span>' +
+        '</div>' +
         '<div class="tk-take-card" role="dialog" aria-labelledby="tkTakeLearned">' +
           '<div class="tk-take-bot" id="tkTakeBot"></div>' +
           '<p class="tk-take-kicker">Week ' + info.week + '</p>' +

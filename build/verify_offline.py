@@ -95,6 +95,8 @@ REQUIRED = [
     GAMES + 'lessons/takeaway.js',
     GAMES + 'lessons/takeaway.css',
     GAMES + 'lessons/identity.js',
+    GAMES + 'lessons/identity.css',
+    GAMES + 'lessons/care-anim.js',
     # Thinka Bot's 3D Maze (Cycle 9) and its bundled three.js.
     GAMES + 'third-party/three/three.min.js',
     GAMES + 'third-party/three/LICENSE',

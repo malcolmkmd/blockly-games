@@ -67,10 +67,15 @@
           wrap: {
             q: 'Which part shows the pictures?',
             a: 'The screen.'
-          }
+          },
+          stuck: [
+            'Ask the child to wash and dry their hands, then try the tap again.',
+            'Point to the laptop part with them: screen, keyboard, then trackpad.',
+            'If sign-in is hard, help them find their name, then step back.'
+          ]
         },
         intermediate: {
-          goal: 'Look after a laptop, and follow input, then the computer, then output.',
+          goal: 'Look after a laptop. Then follow a message: input, the computer works, then output.',
           teach: [
             'Care first: clean hands, two hands to carry, gentle keys.',
             'Input is what we tell the computer. The keyboard and trackpad are input.',
@@ -89,7 +94,12 @@
           wrap: {
             q: 'You press a key. Is that input or output?',
             a: 'Input. The letter on the screen is output.'
-          }
+          },
+          stuck: [
+            'Ask: did this tell the computer something, or show an answer?',
+            'Have them press one key and watch the screen together.',
+            'On the Fix-it Bench, read the job with them before they pick a part.'
+          ]
         },
         senior: {
           goal: 'Name the main parts inside a laptop and what each one does.',
@@ -100,18 +110,23 @@
           ],
           say: [
             '“Today we look inside: the chip that works, the memory for now, and the storage that keeps files.”',
-            '“If I switch the laptop off, which one forgets: RAM or storage?”',
+            '“If I switch the laptop off, which one forgets what was open: RAM or storage?”',
             '“Where does your saved story stay?”'
           ],
           watch: [
             'Calling RAM and storage the same thing.',
             'Guessing spec words without reading the job.',
-            'Skipping laptop care because the work feels “inside”.'
+            'Skipping laptop care because today’s lesson is about the parts inside.'
           ],
           wrap: {
-            q: 'Which memory forgets when the laptop is switched off: RAM or storage?',
-            a: 'RAM. Storage keeps the files.'
-          }
+            q: 'When you switch the laptop off, which one forgets: RAM or storage?',
+            a: 'RAM forgets. Storage keeps the files.'
+          },
+          stuck: [
+            'Ask what is open right now, and what must still be there tomorrow.',
+            'RAM is for now. Storage is for files that stay.',
+            'Keep laptop care in the lesson, even when the talk is about parts inside.'
+          ]
         }
       }
     },
@@ -690,6 +705,12 @@
       say: say,
       watch: copyList(b.watch),
       wrap: {q: b.wrap.q, a: b.wrap.a},
+      stuck: copyList(b.stuck && b.stuck.length ? b.stuck : [
+        'Sit beside the child and ask them to point to the thing on the screen.',
+        'Read the question with them, then let them try once more.',
+        'If they are still stuck, show the first step only, then let them finish.'
+      ]),
+      help: b.help || 'Stay calm. One small hint is enough, then let the child try again.',
       // Older dashboard fields, kept so a cached page still has words to show.
       story: b.goal || g.goal,
       points: teach.map(function(text, i) {

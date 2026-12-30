@@ -1,0 +1,76 @@
+/* Compact identity strip for lesson screens and games opened from a lesson. */
+.xp-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 280px;
+  flex: none;
+}
+.xp-who-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #FFE8A3;
+  border: 2px solid #243044;
+  font-weight: 800;
+  font-size: 13px;
+}
+.xp-who-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.xp-who-top {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.xp-who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+.xp-who-lesson {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.xp-who-meta {
+  font-size: 16px;
+  font-weight: 700;
+  color: #5C564C;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#thinkaLessonWhoBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background: #FFFDF8;
+  border-bottom: 2.5px solid #243044;
+  font-family: Nunito, sans-serif;
+  color: #243044;
+}
+#thinkaLessonWhoBar #thinkaDone {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#thinkaDone {
+  white-space: nowrap;
+}
+body.is-lesson-game #thinkaStudentBar .who-bar-name,
+body.is-lesson-game #thinkaStudentBar .who-bar-grade {
+  display: none;
+}

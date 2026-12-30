@@ -581,9 +581,9 @@ async function facilitator(cdp, base, port, dataDir) {
 
   // Step 1 → 2 → 3.
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
-  await chrome.waitFor(cdp, "document.getElementById('liveStart').getAttribute('aria-disabled') === 'false' && document.querySelectorAll('.live-kid').length === 5");
+  await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length === 5 && (!document.getElementById('liveGuideStart').hidden || document.getElementById('liveStart').getAttribute('aria-disabled') === 'false')");
   await chrome.evaluate(cdp, "(function(){var p=document.getElementById('liveWeekPick');p.value='1';p.dispatchEvent(new Event('change'));return 1;})()");
-  await realClick(cdp, '#liveStart');
+  await chrome.evaluate(cdp, "(document.getElementById('liveGuideStart').hidden ? document.getElementById('liveStart') : document.getElementById('liveGuideStart')).click();1");
   await chrome.waitFor(cdp, "!document.getElementById('liveRunning').hidden && document.getElementById('liveStart').hidden");
   const today = (await api(port, 'GET', '/class/api/classes/' + classId + '/today')).today;
   assert.strictEqual(today.week, 1);

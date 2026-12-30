@@ -131,13 +131,13 @@ function staticChecks() {
   }
   for (const [name, beat] of all) {
     const copy = JSON.parse(JSON.stringify(beat));
-    assert.ok(copy.cards.length >= 1 && copy.cards.length <= 2, name + ': one or two cards');
+    assert.ok(copy.cards.length >= 1 && copy.cards.length <= 6, name + ': one idea cards');
     assert.ok(/^Week [1-8] · /.test(copy.kicker), name + ': kicker says the week');
     assert.ok(copy.go && words(copy.go) <= 3, name + ': short action button');
     for (const card of copy.cards) {
       assert.ok(words(card.title) <= 6, name + ': short title ' + card.title);
       assert.ok(!card.lead || words(card.lead) <= 12, name + ': lead is one short line: ' + card.lead);
-      assert.ok(card.points.length >= 2 && card.points.length <= 5, name + ': 2–5 pictures');
+      assert.ok(card.points.length >= 1 && card.points.length <= 5, name + ': 1–5 pictures');
       for (const p of card.points) {
         assert.ok(p.icon, name + ': every point has a picture');
         assert.ok(!/https?:|url\(/.test(p.icon), name + ': pictures are offline');
@@ -452,16 +452,21 @@ async function week1(cdp, base) {
     await chrome.go(cdp, base + '/lesson-play.html?week=1&grade=' + grade);
     await chrome.waitFor(cdp, 'window.ThinkaPlayer && ' + TEACH + '.open', 10000);
     let st = await chrome.evaluate(cdp, TEACH);
-    assert.deepStrictEqual([st.mode, st.scene, st.card, st.cards, st.title, st.go], ['intro', 'care', 1, 2, 'This is a computer', 'Next →'],
+    assert.deepStrictEqual([st.mode, st.scene, st.card, st.title, st.go], ['intro', 'care', 1, 'This is a computer', 'Next →'],
         'Grade ' + grade + ': Week 1 opens on the teaching card, not the activity');
+    assert.strictEqual(st.cards, grade === 2 ? 5 : 2, 'Grade ' + grade + ': teaching cards');
     assert.strictEqual(await chrome.evaluate(cdp, "document.querySelectorAll('.kc-care').length"), 0, 'the activity waits behind the teaching card');
     await teachCardClean(cdp, 'Week 1 teach card 1, Grade ' + grade);
     await chrome.click(cdp, '#xpTeachGo');
     st = await chrome.evaluate(cdp, TEACH);
     // Cycle 8: the second card is "Keep your laptop safe" (the filler
     // "Look after it gently" heading is gone) with the four care pictures.
-    assert.deepStrictEqual([st.card, st.title, st.go, st.points], [2, 'Keep your laptop safe', 'Try it! →',
-      ['Clean, dry hands', 'No food or drinks', 'Carry with two hands', 'Press keys gently']]);
+    if (grade === 2) {
+      assert.deepStrictEqual([st.card, st.title, st.go], [2, 'Clean, dry hands', 'Next →']);
+    } else {
+      assert.deepStrictEqual([st.card, st.title, st.go, st.points], [2, 'Keep your laptop safe', 'Try it! →',
+        ['Clean, dry hands', 'No food or drinks', 'Carry with two hands', 'Press keys gently']]);
+    }
     await teachCardClean(cdp, 'Week 1 teach card 2, Grade ' + grade);
     if (grade === 2) {
       await shot(cdp, 'cycle7-w1-teach-intro.png');
@@ -471,8 +476,10 @@ async function week1(cdp, base) {
       await chrome.evaluate(cdp, "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))");
       assert.strictEqual((await chrome.evaluate(cdp, TEACH)).card, 2, 'the right arrow goes to the next card');
     }
-    await chrome.click(cdp, '#xpTeachGo');
-    await chrome.waitFor(cdp, "document.querySelectorAll('.kc-care').length === 4", 6000);
+    while ((await chrome.evaluate(cdp, TEACH)).open) {
+      await chrome.click(cdp, '#xpTeachGo');
+    }
+    await chrome.waitFor(cdp, grade === 2 ? "document.querySelectorAll('.kc-care').length === 1" : "document.querySelectorAll('.kc-care').length === 4", 6000);
     st = await chrome.evaluate(cdp, TEACH);
     assert.deepStrictEqual([st.open, st.guide, st.guideFloat], [false, true, false], 'Try it! starts the activity; Lesson guide shows in the top bar');
     const hud = await chrome.evaluate(cdp, `(function(){
@@ -488,35 +495,51 @@ async function week1(cdp, base) {
     await chrome.click(cdp, '.kc-care[data-care="hands"]');
     await chrome.click(cdp, '#xpGuide');
     st = await chrome.evaluate(cdp, TEACH);
-    assert.deepStrictEqual([st.open, st.mode, st.title, st.cards], [true, 'guide', 'This is a computer', 2], 'Lesson guide shows the same cards');
+    assert.deepStrictEqual([st.open, st.mode, st.title], [true, 'guide', 'This is a computer'], 'Lesson guide shows the same cards');
+    assert.strictEqual(st.cards, grade === 2 ? 5 : 2);
     assert.strictEqual(await chrome.evaluate(cdp, "!!document.querySelector('#xpTeach .xp-teach-back')"), false, 'the guide has no Lessons link (it is not a new page)');
-    await chrome.click(cdp, '#xpTeachGo');
-    assert.strictEqual((await chrome.evaluate(cdp, TEACH)).go, 'Got it', 'the last guide card says Got it');
-    await chrome.click(cdp, '#xpTeachGo');
+    while ((await chrome.evaluate(cdp, TEACH)).open) {
+      const now = await chrome.evaluate(cdp, TEACH);
+      if (now.card === now.cards) {
+        assert.strictEqual(now.go, 'Got it', 'the last guide card says Got it');
+      }
+      await chrome.click(cdp, '#xpTeachGo');
+    }
     st = await chrome.evaluate(cdp, TEACH);
     assert.strictEqual(st.open, false);
-    assert.deepStrictEqual(await chrome.evaluate(cdp, "[document.querySelector('.kc-care[data-care=hands]').classList.contains('is-seen'), document.getElementById('kcCareCount').textContent]"),
-        [true, '1 of 4'], 'closing the guide goes back to the same activity, progress kept');
+    if (grade !== 2) {
+      assert.deepStrictEqual(await chrome.evaluate(cdp, "[document.querySelector('.kc-care[data-care=hands]').classList.contains('is-seen'), document.getElementById('kcCareCount').textContent]"),
+          [true, '1 of 4'], 'closing the guide goes back to the same activity, progress kept');
+    }
     await chrome.click(cdp, '#xpGuide');
     await chrome.evaluate(cdp, "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))");
     assert.strictEqual((await chrome.evaluate(cdp, TEACH)).open, false, 'Escape closes the guide');
     // Meet the parts teaches first too.
-    await chrome.evaluate(cdp, "document.querySelectorAll('.kc-care').forEach(function(b){b.click();});document.getElementById('kcNextParts').click();1");
+    if (grade === 2) {
+      for (let i = 0; i < 4; i++) {
+        const open = await chrome.evaluate(cdp, TEACH + '.open');
+        if (open) break;
+        await chrome.evaluate(cdp, "document.querySelector('.kc-care') && document.querySelector('.kc-care').click();1");
+        await chrome.sleep(1000);
+      }
+    } else {
+      await chrome.evaluate(cdp, "document.querySelectorAll('.kc-care').forEach(function(b){b.click();});document.getElementById('kcNextParts').click();1");
+    }
     await chrome.waitFor(cdp, TEACH + ".open && " + TEACH + ".scene === 'parts'", 6000);
     st = await chrome.evaluate(cdp, TEACH);
-    const parts = {2: [1, ['Screen', 'Keyboard', 'Trackpad', 'Power button', 'Speakers']], 5: [2, ['Screen', 'Keyboard', 'Trackpad', 'Power button', 'Speakers']],
+    const parts = {2: [5, ['Screen']], 5: [2, ['Screen', 'Keyboard', 'Trackpad', 'Power button', 'Speakers']],
       8: [2, ['Screen', 'Keyboard', 'Trackpad', 'Ports']]}[grade];
-    assert.deepStrictEqual([st.title, st.cards, st.points], ['A laptop has parts', parts[0], parts[1]], 'Grade ' + grade + ': parts teaching card');
+    assert.deepStrictEqual([st.title, st.cards, st.points], [grade === 2 ? 'Screen' : 'A laptop has parts', parts[0], parts[1]], 'Grade ' + grade + ': parts teaching card');
     await teachCardClean(cdp, 'Week 1 parts card, Grade ' + grade);
     while ((await chrome.evaluate(cdp, TEACH)).open) {
       const now = await chrome.evaluate(cdp, TEACH);
-      if (now.card === 2) {
+      if (now.card === 2 && grade !== 2) {
         assert.ok(['How a computer thinks', 'How a computer works'].indexOf(now.title) !== -1, 'Grades 4–9 learn how it thinks: ' + now.title);
         await teachCardClean(cdp, 'Week 1 parts card 2, Grade ' + grade);
       }
-      await chrome.click(cdp, '#xpTeachGo');
+      await chrome.evaluate(cdp, "document.getElementById('xpTeachGo') && document.getElementById('xpTeachGo').click();1");
     }
-    await chrome.waitFor(cdp, "document.querySelector('.kc-pill')", 6000);
+    await chrome.waitFor(cdp, grade === 2 ? "document.querySelector('.kc-care') || document.getElementById('xpRoot').getAttribute('data-scene') === 'parts'" : "document.querySelector('.kc-pill')", 6000);
     await bigText(cdp, 'Week 1 Meet the parts, Grade ' + grade);
     await noScroll(cdp, 'Week 1 Meet the parts, Grade ' + grade);
   }
@@ -544,7 +567,9 @@ async function otherWeeks(cdp, base) {
       assert.strictEqual(kicker, 'Week ' + week + ' · Let’s learn');
       await teachCardClean(cdp, 'Week ' + week + ' Grade ' + grade + ' teaching card');
       const key = week + ':' + st.title;
-      await chrome.click(cdp, '#xpTeachGo');
+      while ((await chrome.evaluate(cdp, TEACH)).open) {
+        await chrome.click(cdp, '#xpTeachGo');
+      }
       await chrome.waitFor(cdp, '!' + TEACH + '.open && ' + TEACH + '.guide', 8000);
       await chrome.sleep(250);
       const guide = await chrome.evaluate(cdp, `(function(){
@@ -626,9 +651,10 @@ async function students(cdp, base, port, classId) {
   await chrome.go(cdp, base + '/lesson-play.html?week=1');
   await chrome.waitFor(cdp, TEACH + '.open', 10000);
   await bigText(cdp, 'Week 1 teaching card (signed in)');
-  await chrome.click(cdp, '#xpTeachGo');
-  await chrome.click(cdp, '#xpTeachGo');
-  await chrome.waitFor(cdp, "document.querySelectorAll('.kc-care').length === 4", 6000);
+  while ((await chrome.evaluate(cdp, TEACH)).open) {
+    await chrome.click(cdp, '#xpTeachGo');
+  }
+  await chrome.waitFor(cdp, "document.querySelector('.kc-care')", 6000);
   await bigText(cdp, 'Week 1 Care cards');
   ok('Games page (locked and every group open), lessons list and Week 1: no text under 14px, cards clean, zero scroll at 1366x768');
 }

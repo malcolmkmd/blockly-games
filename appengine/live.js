@@ -727,7 +727,9 @@
       (window.THINKA_LESSONS || []).forEach(function(lesson) {
         var opt = document.createElement('option');
         opt.value = String(lesson.week);
-        opt.textContent = 'Week ' + lesson.week + ' · ' + lesson.concept;
+        opt.textContent = 'Week ' + lesson.week;
+        opt.setAttribute('data-full-label', 'Week ' + lesson.week + ' · ' + lesson.concept);
+        opt.title = 'Week ' + lesson.week + ' · ' + lesson.concept;
         pick.appendChild(opt);
       });
       if (!pick.options.length) {
@@ -741,6 +743,7 @@
       }
     }
     if (weekTouched || !record) {
+      paintWeekName();
       return;
     }
     var week = record.today && record.today.week;
@@ -748,6 +751,17 @@
       week = window.ThinkaTerm ? ThinkaTerm.suggestedWeek(record.taught || {}, new Date()) : 1;
     }
     pick.value = String(week);
+    paintWeekName();
+  }
+
+  function paintWeekName() {
+    var pick = $('liveWeekPick');
+    var name = $('liveWeekName');
+    var week = Number(pick && pick.value) || 1;
+    var lesson = lessonFor(week) || {};
+    if (name) {
+      name.textContent = lesson.concept || ('Week ' + week);
+    }
   }
 
   // -------------------------------------------------------------------
@@ -1783,6 +1797,11 @@
     $('liveGuideWatch').innerHTML = data.watch.map(function(text) {
       return '<li>' + esc(text) + '</li>';
     }).join('');
+    if ($('liveGuideStuck')) {
+      $('liveGuideStuck').innerHTML = (data.stuck || []).map(function(text) {
+        return '<li>' + esc(text) + '</li>';
+      }).join('');
+    }
     $('liveGuideWrapQ').textContent = data.wrap.q;
     $('liveGuideWrapA').textContent = 'Expected answer: ' + data.wrap.a;
     $('liveGuideAsk').innerHTML = '<li>' + esc(data.wrap.q) + '</li>';
@@ -1812,20 +1831,20 @@
     document.body.classList.toggle('live-guide-on', show);
     document.body.classList.toggle('live-guide-wide', !show && !!currentClass());
     $('liveGuideBtn').setAttribute('aria-expanded', show ? 'true' : 'false');
-    $('liveOpenActivity').hidden = !teaching;
+    // One next action: the guide button while the guide is open, else the top bar.
+    if ($('liveStart')) {
+      $('liveStart').hidden = show || (started && !weekChanged(today));
+    }
+    $('liveOpenActivity').hidden = show || !teaching;
     // While teaching nobody is working yet: Open Activity replaces Next part.
     $('livePause').hidden = teaching;
     $('liveNext').hidden = teaching;
-    $('liveGuideStart').hidden = started;
-    $('liveGuideOpen').hidden = !teaching;
+    $('liveGuideStart').hidden = !show || started;
+    $('liveGuideOpen').hidden = !show || !teaching;
     $('liveGuideClose').hidden = !show;
     $('liveGuideClose').textContent = 'See students full width';
-    if (!started) {
-      $('liveGuideNote').textContent = 'Read the guide, then press Start Today\'s Lesson.';
-    } else if (teaching) {
-      $('liveGuideNote').textContent = 'Students start when you press Open Activity.';
-    } else {
-      $('liveGuideNote').textContent = 'The activity is open. Keep this guide nearby, then use the wrap-up check.';
+    if ($('liveGuideNote')) {
+      $('liveGuideNote').hidden = true;
     }
     var phase = $('liveGuidePhase');
     if (teaching) {
@@ -1833,7 +1852,7 @@
     } else if (started) {
       phase.textContent = 'Activity is open on student laptops';
     } else {
-      phase.textContent = 'Press Start Today\'s Lesson to begin.';
+      phase.textContent = 'Laptops stay closed while you teach.';
     }
     phase.classList.toggle('is-open', !teaching && started);
     fillGuide(week);
@@ -1906,6 +1925,7 @@
   };
   $('liveWeekPick').onchange = function() {
     weekTouched = true;
+    paintWeekName();
     paintSteps();
     paintGuide();
   };
@@ -2743,10 +2763,21 @@
 
   // Cue card: print just the cue card for today's week.
   $('liveCueLink').onclick = function() {
+    var answer = $('liveGuideWrapA');
+    var btn = $('liveGuideAnswerBtn');
     document.body.classList.add('is-print-cue');
+    if (answer) {
+      answer.hidden = false;
+    }
     window.print();
     setTimeout(function() {
       document.body.classList.remove('is-print-cue');
+      if (answer && !guideAnswerOpen) {
+        answer.hidden = true;
+      }
+      if (btn) {
+        btn.setAttribute('aria-expanded', guideAnswerOpen ? 'true' : 'false');
+      }
     }, 500);
   };
 

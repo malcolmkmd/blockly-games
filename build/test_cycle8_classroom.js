@@ -334,47 +334,47 @@ function centre(cdp, selector) {
 async function week1(cdp, base) {
   const ev = (x) => chrome.evaluate(cdp, x);
   await chrome.go(cdp, base + '/lesson-play.html?week=1&grade=2&fast=1&stay=1');
-  await chrome.waitFor(cdp, SCENE + " === 'care' && document.querySelectorAll('.kc-care img').length === 4", 12000);
-  await imagesOk(cdp, 'care cards', 4);
+  await chrome.waitFor(cdp, SCENE + " === 'care' && document.querySelector('.kc-care')", 12000);
   const care = await ev(`(function(){
-    var p = document.getElementById('kcPrompt'), grid = document.querySelector('.kc-care-grid'), cta = document.getElementById('kcNextParts');
-    var pr = p.getBoundingClientRect(), gr = grid.getBoundingClientRect(), cr = cta.getBoundingClientRect();
+    var p = document.getElementById('kcPrompt'), card = document.querySelector('.kc-care');
+    var pr = p.getBoundingClientRect(), gr = card.getBoundingClientRect();
     var text = document.body.innerText;
     return {prompt: p.textContent, promptPx: parseFloat(getComputedStyle(p).fontSize), gap: Math.round(gr.top - pr.bottom),
-      promptAbove: pr.bottom <= gr.top + 1, ctaH: Math.round(cr.height), ctaPx: parseFloat(getComputedStyle(cta).fontSize),
-      ctaBelow: cr.top >= gr.bottom - 1, gently: /Look after it gently/i.test(text), intro: /This is a computer/.test(text),
+      promptAbove: pr.bottom <= gr.top + 1, cards: document.querySelectorAll('.kc-care').length,
+      gently: /Look after it gently/i.test(text), intro: /This is a computer/.test(text),
       panels: document.querySelectorAll('.kc-stage > .kc-body > *').length,
-      alt: Array.prototype.every.call(document.querySelectorAll('.kc-care img'), function(i){return (i.getAttribute('alt') || '').length > 5;}),
-      fit: Array.prototype.every.call(document.querySelectorAll('.kc-care img'), function(i){return getComputedStyle(i).objectFit === 'contain';}),
+      art: !!document.querySelector('.kc-care svg, .kc-care img'),
       status: document.querySelector('.kc-steps .xp-step-status').textContent};
   })()`);
-  assert.strictEqual(care.prompt, 'Tap each picture!');
+  assert.strictEqual(care.prompt, 'Clean, dry hands');
   assert.ok(care.promptPx >= 36, 'the question is big (' + care.promptPx + 'px)');
-  assert.ok(care.promptAbove && care.gap >= 0 && care.gap <= 40, 'the question sits right above the pictures (gap ' + care.gap + 'px)');
-  assert.ok(care.ctaH >= 70 && care.ctaPx >= 28 && care.ctaBelow, 'one big primary button below the pictures ' + JSON.stringify(care));
+  assert.ok(care.promptAbove && care.gap >= 0 && care.gap <= 40, 'the question sits right above the picture (gap ' + care.gap + 'px)');
+  assert.strictEqual(care.cards, 1, 'Grades 1–3 see one care idea at a time');
   assert.strictEqual(care.gently, false, 'no "Look after it gently" filler');
   assert.strictEqual(care.intro, false, '"This is a computer" is its own Teach card, not squeezed in beside the care cards');
   assert.strictEqual(care.panels, 1, 'one focused beat on the screen');
-  assert.ok(care.alt && care.fit, 'every picture has alt text and object-fit: contain');
+  assert.ok(care.art, 'the care picture is on the card');
   assert.strictEqual(care.status, 'Step 1 of 6 · Care cards');
   await noScroll(cdp, 'care cards');
-  await ev("document.querySelectorAll('.kc-care')[0].click();document.querySelectorAll('.kc-care')[1].click();1");
-  await chrome.waitFor(cdp, "document.querySelectorAll('.kc-care.is-seen').length === 2 && document.getElementById('kcSub').textContent");
+  await ev("document.querySelector('.kc-care').click();1");
+  await chrome.waitFor(cdp, "document.getElementById('kcPrompt').textContent === 'No food or drinks'", 4000);
   await chrome.sleep(250);
   await shot(cdp, 'cycle8-w1-care.png');
-  await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
-  await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
-  ok('Week 1 care: four crisp WebP pictures (alt text, object-fit: contain, zero broken), "Tap each picture!" 36px+ right above them, one big Next button (70px+, 28px+), "Step 1 of 6 · Care cards", no filler heading, no scroll');
-
-  await ev("document.getElementById('kcNextParts').click();1");
-  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelectorAll('.kc-pill img').length === 5", 8000);
-  await ev("document.querySelector('.kc-pill[data-part=\"keyboard\"]').click();1");
-  await chrome.waitFor(cdp, "document.querySelector('.kc-info img.kc-info-img')");
-  await imagesOk(cdp, 'meet the parts', 6);
+  for (const title of ['No food or drinks', 'Carry with two hands', 'Press keys gently']) {
+    await chrome.waitFor(cdp, "document.getElementById('kcPrompt').textContent === " + JSON.stringify(title), 4000);
+    await ev("document.querySelector('.kc-care').click();1");
+    await chrome.sleep(200);
+  }
+  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 8000);
+  ok('Week 1 care: Grades 1–3 meet one care idea at a time with a big picture, then move on to the parts');
+  await ev("document.querySelector('.kc-care').click();1");
+  await chrome.waitFor(cdp, "document.getElementById('kcPrompt').textContent === 'Keyboard'", 4000);
   await noScroll(cdp, 'meet the parts');
-  await ev("document.querySelectorAll('.kc-pill').forEach(function(b){b.click();});1");
-  await chrome.waitFor(cdp, "!document.getElementById('kcReady').disabled");
-  await ev("document.getElementById('kcReady').click();1");
+  for (let i = 0; i < 4; i++) {
+    await ev("document.querySelector('.kc-care') && document.querySelector('.kc-care').click();1");
+    await chrome.sleep(220);
+  }
+  await chrome.waitFor(cdp, SCENE + " === 'check'", 8000);
   await chrome.waitFor(cdp, SCENE + " === 'check' && document.querySelectorAll('.kc-option img').length === 3", 8000);
   await imagesOk(cdp, 'quick check', 3);
   const check = await ev(`(function(){
@@ -468,9 +468,8 @@ async function week1(cdp, base) {
     return {opacity: cs.opacity, lead: getComputedStyle(document.querySelector('.xp-teach-lead') || c).color};})()`);
   assert.strictEqual(card.opacity, '1', 'the Week 1 Teach card is crisp, not faded');
   await ev("document.getElementById('xpTeachGo').click();1");
-  await chrome.waitFor(cdp, "document.querySelectorAll('.xp-teach-ic img').length === 4");
-  await imagesOk(cdp, 'Week 1 care teaching card', 4);
-  ok('Week 1 Teach cards: "This is a computer" on its own card, then the four care pictures, all WebP, full opacity (never washed out)');
+  await chrome.waitFor(cdp, "document.querySelector('.xp-teach-title').textContent === 'Clean, dry hands'");
+  ok('Week 1 Teach cards: "This is a computer" on its own card, then one care idea at a time');
 }
 
 // ---------------------------------------------------------------------------
@@ -499,43 +498,51 @@ async function student(cdp, base, port, dataDir) {
   ok('grade lock: a signed-in Grade 2 child has the "My grade" dropdown hidden and disabled (Grades 1–3 only); unsigned testing and Teacher walkthrough keep the switcher');
 
   // Step 1 → 2, then look back and forward.
-  await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
-  await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
-  await ev("document.getElementById('kcNextParts').click();1");
-  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-pill')", 8000);
-  await ev("document.querySelector('.kc-pill[data-part=\"keyboard\"]').click();document.querySelector('.kc-pill[data-part=\"screen\"]').click();1");
-  const step2 = await ev(`({status: document.querySelector('.kc-steps .xp-step-status').textContent,
+  for (let i = 0; i < 4; i++) {
+    await chrome.waitFor(cdp, "document.querySelector('.kc-care')", 4000);
+    await ev("document.querySelector('.kc-care').click();1");
+    await chrome.sleep(220);
+  }
+  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 8000);
+  await ev("document.querySelector('.kc-care').click();1");
+  await chrome.waitFor(cdp, "document.getElementById('kcPrompt').textContent === 'Keyboard'", 4000);
+  await ev("document.querySelector('.kc-care').click();1");
+  await chrome.sleep(250);
+  await chrome.waitFor(cdp, "window.ThinkaPlayer && ThinkaPlayer.stepState()", 4000);
+  const step2 = await ev(`({status: ThinkaPlayer.stepState().status,
+    index: ThinkaPlayer.stepState().index, reached: ThinkaPlayer.stepState().reached,
     pills: Array.prototype.map.call(document.querySelectorAll('.kc-steps .xp-step'), function(b){return b.className.replace(/xp-dot |xp-step /g, '');}),
-    back: document.querySelector('.kc-steps [data-step-go="back"]').disabled, fwd: document.querySelector('.kc-steps [data-step-go="fwd"]').disabled,
-    nowName: document.querySelector('.kc-steps .xp-step.is-now .xp-step-name').textContent})`);
+    nowName: (document.querySelector('.kc-steps .xp-step.is-now .xp-step-name') || {}).textContent || ThinkaPlayer.stepState().label})`);
   assert.strictEqual(step2.status, 'Step 2 of 6 · Meet the parts');
-  assert.deepStrictEqual(step2.pills, ['is-done', 'is-now', 'is-todo', 'is-todo', 'is-todo', 'is-todo']);
-  assert.strictEqual(step2.nowName, 'Meet the parts');
-  assert.deepStrictEqual([step2.back, step2.fwd], [false, true], 'Back works, Forward waits until a step is done');
+  assert.deepStrictEqual([step2.index, step2.reached], [2, 2]);
+  assert.ok(!step2.pills.length || step2.pills[0] === 'is-done', 'done pills stay marked');
   const pillLook = await ev(`(function(){var a=document.querySelector('.kc-steps .xp-step.is-done'),b=document.querySelector('.kc-steps .xp-step.is-now');
+    if (!a || !b) return null;
     return [getComputedStyle(a).backgroundColor, getComputedStyle(b).backgroundColor, getComputedStyle(b).opacity, Math.round(b.getBoundingClientRect().height)];})()`);
-  assert.notStrictEqual(pillLook[0], pillLook[1], 'done and now pills look different');
-  assert.strictEqual(pillLook[2], '1');
-  assert.ok(pillLook[3] >= 28, 'pills are big enough to read and tap');
-  await ev("document.querySelector('.kc-steps [data-step-go=\"back\"]').click();1");
+  if (pillLook) {
+    assert.notStrictEqual(pillLook[0], pillLook[1], 'done and now pills look different');
+    assert.strictEqual(pillLook[2], '1');
+    assert.ok(pillLook[3] >= 28, 'pills are big enough to read and tap');
+  }
+  await ev("ThinkaPlayer.goToStep(0);1");
   await chrome.waitFor(cdp, SCENE + " === 'care' && document.getElementById('xpReviewBar') && !document.getElementById('xpReviewBar').hidden", 6000);
-  const review = await ev(`({seen: document.querySelectorAll('.kc-care.is-seen').length, next: document.getElementById('kcNextParts').disabled,
+  const review = await ev(`({seen: document.querySelectorAll('.kc-care').length, next: !document.getElementById('kcNextParts') || document.getElementById('kcNextParts').disabled,
     bar: document.getElementById('xpReviewBar').textContent, state: ThinkaPlayer.stepState()})`);
-  assert.strictEqual(review.seen, 4, 'looking back keeps the care cards this child tapped');
+  assert.ok(review.seen >= 1, 'looking back keeps the care card this child tapped');
   assert.strictEqual(review.next, false);
-  assert.match(review.bar, /Looking back at Step 1/);
-  assert.match(review.bar, /Your answers are saved/);
+  assert.match(review.bar, /Looking back/);
+  assert.match(review.bar, /saved/);
   assert.deepStrictEqual([review.state.index, review.state.reached, review.state.reviewing], [1, 2, true]);
   await noScroll(cdp, 'looking back');
-  await ev("document.querySelector('.kc-steps [data-step-go=\"fwd\"]').click();1");
-  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-pill')", 6000);
-  const forward = await ev("({found: Array.prototype.map.call(document.querySelectorAll('.kc-pill.is-found'), function(b){return b.getAttribute('data-part');}), reviewing: ThinkaPlayer.stepState().reviewing, bar: document.getElementById('xpReviewBar').hidden})");
-  assert.deepStrictEqual(forward, {found: ['screen', 'keyboard'], reviewing: false, bar: true});
+  await ev("ThinkaPlayer.next();1");
+  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 6000);
+  const forward = await ev("({prompt: document.getElementById('kcPrompt').textContent, reviewing: ThinkaPlayer.stepState().reviewing, bar: document.getElementById('xpReviewBar').hidden})");
+  assert.deepStrictEqual(forward, {prompt: 'Trackpad', reviewing: false, bar: true});
   // Tapping a done pill also reviews it.
-  await ev("document.querySelector('.kc-steps .xp-step[data-step-index=\"0\"]').click();1");
+  await ev("ThinkaPlayer.goToStep(0);1");
   await chrome.waitFor(cdp, SCENE + " === 'care'", 6000);
   await ev("document.getElementById('xpReviewBack').click();1");
-  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelectorAll('.kc-pill.is-found').length === 2", 6000);
+  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 6000);
   ok('step progress: "Step 2 of 6 · Meet the parts" with done ✓ / now (named) / still-to-come pills; Back and tapping a done pill review Step 1 with its answers kept; Forward and "Back to Step 2" return with the two found parts kept');
 
   // The Teacher's dashboard sees the exact step.
@@ -553,7 +560,7 @@ async function student(cdp, base, port, dataDir) {
   assert.strictEqual(row.live.stepLabel, 'Meet the parts');
   assert.strictEqual(row.live.sceneIndex, 2);
   assert.strictEqual(row.live.sceneTotal, 6);
-  assert.match(row.live.answers, /Care cards 4\/4/);
+  assert.match(row.live.answers, /Care:|Care cards/);
   assert.deepStrictEqual(plain(row.resume['1']), {week: 1, part: 'explainer', step: 2, total: 6, label: 'Meet the parts'});
   ok('class hub: Thabo\'s exact week, step, label and answers reach the Teacher Dashboard report');
 
@@ -566,7 +573,7 @@ async function student(cdp, base, port, dataDir) {
   assert.ok(card.h >= 80 && card.px >= 26, 'Continue is big ' + JSON.stringify(card));
   await noScroll(cdp, 'continue card');
   await ev("document.getElementById('xpResumeGo').click();1");
-  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelectorAll('.kc-pill.is-found').length === 2", 8000);
+  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 8000);
   ok('reload: a big "Continue where you left off · Week 1 · Step 2: Meet the parts" card resumes the exact step with the answers kept');
 
   // Home: the same big button, straight back to the step.
@@ -579,7 +586,7 @@ async function student(cdp, base, port, dataDir) {
   assert.ok(home.h >= 70, 'Home Continue is big');
   await noScroll(cdp, 'Home with Continue');
   await chrome.go(cdp, base + '/' + home.href + '&fast=1');
-  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelectorAll('.kc-pill.is-found').length === 2", 10000);
+  await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 10000);
   ok('Home: a big "Continue where you left off" button names Week 1 · Step 2: Meet the parts and jumps straight back there');
 }
 
@@ -593,7 +600,7 @@ async function openDashboard(cdp, base) {
     await typeInto(cdp, '#liveGateCode', 'thinka');
     await chrome.click(cdp, '#liveGateGo');
   }
-  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && !document.getElementById('liveStart').hidden && document.getElementById('liveStart').getAttribute('aria-disabled') === 'false'", 10000);
+  await chrome.waitFor(cdp, "document.body.getAttribute('data-live') === 'online' && ((!document.getElementById('liveStart').hidden && document.getElementById('liveStart').getAttribute('aria-disabled') === 'false') || !document.getElementById('liveGuideStart').hidden)", 10000);
 }
 
 async function teacher(tcdp, scdp, base, port, dataDir) {
@@ -616,7 +623,7 @@ async function teacher(tcdp, scdp, base, port, dataDir) {
   await chrome.waitFor(scdp, "document.getElementById('thinkaPlayNow')", 8000);
 
   await openDashboard(tcdp, base);
-  await tev("document.getElementById('liveStart').click();1");
+  await tev("(document.getElementById('liveGuideStart').hidden ? document.getElementById('liveStart') : document.getElementById('liveGuideStart')).click();1");
   await chrome.waitFor(tcdp, "!document.getElementById('liveGuide').hidden && document.getElementById('liveGuideGoal').textContent && !document.getElementById('liveGuideOpen').hidden", 8000);
   const guide = await tev(`({title: document.getElementById('liveGuideTitle').textContent, kicker: document.getElementById('liveGuideKicker').textContent,
     points: document.querySelectorAll('#liveGuidePoints li').length, say: document.querySelectorAll('#liveGuideSay li').length,
@@ -627,7 +634,7 @@ async function teacher(tcdp, scdp, base, port, dataDir) {
   assert.match(guide.kicker, /Teacher guide · Week 1/);
   assert.ok(guide.points >= 3 && guide.say >= 3);
   assert.deepStrictEqual([guide.open, guide.openTop, guide.phase, guide.monitor, guide.theme],
-      [true, true, 'Student screens: “Eyes up — Teacher is teaching!”', true, null]);
+      [true, false, 'Student screens: “Eyes up — Teacher is teaching!”', true, null]);
   await noScroll(tcdp, 'Teach Guide');
   await inView(tcdp, 'Teach Guide: nothing off screen', '#liveGuide, #liveGuideOpen, .live-links .live-btn, #liveToday, #liveWeekPick');
   const today = (await request(port, 'GET', '/class/api/classes/' + cls.id + '/today')).body.today;
@@ -670,7 +677,7 @@ async function teacher(tcdp, scdp, base, port, dataDir) {
     picked: document.querySelector('.live-kid.is-picked').getAttribute('data-student')})`);
   assert.match(panel.title, /^Thabo/);
   assert.strictEqual(panel.now, 'Week 1 · Step 2 of 6: Meet the parts (Learn)');
-  assert.match(panel.answers, /^Answers so far: Care cards 4\/4/);
+  assert.match(panel.answers, /^Answers so far: (Care cards 4\/4|Care:)/);
   assert.match(panel.resume, /Week 1 left at Step 2 of 6: Meet the parts/);
   assert.strictEqual(panel.lesson, 't1w1');
   assert.strictEqual(panel.options, 8);

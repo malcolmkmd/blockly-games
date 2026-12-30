@@ -487,7 +487,7 @@ function pureChecks() {
     assert.ok(line.split(/\s+/).length <= 30, 'short: ' + line);
   });
   assert.strictEqual(copy.gameLine(byId.bird), 'Bird: all 3 stars and a trophy, every level finished.');
-  assert.strictEqual(copy.gameLine(byId.quest), 'Thinka Quest: 1 of 3 stars, 2 of 135 levels finished.');
+  assert.strictEqual(copy.gameLine(byId.quest), 'Thinka Quest: 1 of 3 stars, 2 of 153 levels finished.');
   assert.match(copy.extraGamesSentence('Amahle', js), /^Amahle earned \d+ stars and \d+ trophies? in \d+ extra games/);
   ok('parent copy for extra games is plain, warm and short, with no acronyms or abbreviations');
 }
@@ -1284,7 +1284,7 @@ async function report(cdp, base, dataDir, ids) {
   assert.strictEqual(info.head, 'Extra-curricular games and challenges');
   assert.match(info.text, /Amahle earned 5 stars and 1 trophy in 3 extra games after finishing the weekly lessons\./);
   assert.match(info.text, /Bird: all 3 stars and a trophy, every level finished\./);
-  assert.match(info.text, /Thinka Quest: 1 of 3 stars, 3 of 135 levels finished\./);
+  assert.match(info.text, /Thinka Quest: 1 of 3 stars, 3 of 153 levels finished\./);
   assert.match(info.text, /Race: 1 of 3 stars, 2 of 5 races finished\./);
   assert.deepStrictEqual(info.games, ['quest', 'bird', 'race']);
   assert.doesNotMatch(info.text, /\b[A-Z]{2,}\b/, 'no acronyms in the extra games box');

@@ -4,13 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Thinka Quest enemies and the bubble ability (Cycle 20).
+ * Thinka Quest enemies and the bubble abilities (Cycle 20 Freeze, Cycle 25 Pop).
  *
  * Friendly movers follow a fixed, visible path. After every block Thinka Bot
  * plays, each awake foe steps to the next square on its path. A bubble pickup
  * (A) unlocks Freeze: the foe on the square ahead stops, and Thinka Bot can
- * walk past. Same rules in the 3D worlds, Cloud Hop, the simple view and the
- * level checker.
+ * walk past. A pop orb (O) unlocks Pop: the foe on the square ahead leaves in
+ * a burst of bubbles. Same rules in the 3D worlds, Cloud Hop, the simple view
+ * and the level checker.
  */
 (function(root) {
   'use strict';
@@ -30,10 +31,18 @@
     });
   }
 
-  function startBubbles(lv) {
+  function bagOf(list) {
     var bag = {};
-    (lv.bubbles || []).forEach(function(b) { bag[b[0] + ',' + b[1]] = true; });
+    (list || []).forEach(function(b) { bag[b[0] + ',' + b[1]] = true; });
     return bag;
+  }
+
+  function startBubbles(lv) {
+    return bagOf(lv.bubbles);
+  }
+
+  function startOrbs(lv) {
+    return bagOf(lv.orbs);
   }
 
   function snapFoes(st) {
@@ -62,67 +71,98 @@
     });
   }
 
+  function takeFrom(bag, key) {
+    var left = {};
+    for (var b in bag) if (b !== key) left[b] = true;
+    return left;
+  }
+
   function collect(lv, st) {
     var k = st.x + ',' + st.y;
+    var got = {bubble: null, orb: null};
     if (st.bubbles && st.bubbles[k]) {
-      var left = {};
-      for (var b in st.bubbles) if (b !== k) left[b] = true;
-      st.bubbles = left;
+      st.bubbles = takeFrom(st.bubbles, k);
       st.ability = true;
-      return [st.x, st.y];
+      got.bubble = [st.x, st.y];
     }
-    return null;
+    if (st.orbs && st.orbs[k]) {
+      st.orbs = takeFrom(st.orbs, k);
+      st.popReady = true;
+      got.orb = [st.x, st.y];
+    }
+    return got;
   }
 
   function ahead(st, dx, dy) {
     return {x: st.x + dx, y: st.y + dy};
   }
 
-  /** Freeze the awake foe on the square ahead. Needs the bubble. */
-  function freezeAhead(st, dx, dy) {
-    if (!st.ability) return {ok: false, reason: 'Pick up the bubble first.', tip: 'Walk onto the bubble, then Freeze.'};
+  function foeAhead(st, dx, dy) {
     var cell = ahead(st, dx, dy);
     var list = st.foes || [];
     for (var i = 0; i < list.length; i++) {
       var f = list[i];
-      if (!f.gone && f.x === cell.x && f.y === cell.y) {
-        if (f.frozen) return {ok: false, reason: 'That friend is already frozen.', tip: 'Walk past, or freeze another one.'};
-        f.frozen = true;
-        return {ok: true, foe: i, at: [f.x, f.y]};
-      }
+      if (!f.gone && f.x === cell.x && f.y === cell.y) return {foe: f, i: i};
     }
-    return {ok: false, reason: 'No one to freeze there.', tip: 'Face a puff, then Freeze.'};
+    return null;
+  }
+
+  /** Freeze the awake foe on the square ahead. Needs the bubble. */
+  function freezeAhead(st, dx, dy) {
+    if (!st.ability) return {ok: false, reason: 'Pick up the bubble first.', tip: 'Walk onto the bubble, then Freeze.'};
+    var hitFoe = foeAhead(st, dx, dy);
+    if (!hitFoe) return {ok: false, reason: 'No one to freeze there.', tip: 'Face a friend, then Freeze.'};
+    if (hitFoe.foe.frozen) return {ok: false, reason: 'That friend is already frozen.', tip: 'Walk past, or freeze another one.'};
+    hitFoe.foe.frozen = true;
+    return {ok: true, foe: hitFoe.i, at: [hitFoe.foe.x, hitFoe.foe.y]};
+  }
+
+  /** Pop the foe on the square ahead. Needs the pop orb. Friendly: they leave in bubbles. */
+  function popAhead(st, dx, dy) {
+    if (!st.popReady) return {ok: false, reason: 'Pick up the pop first.', tip: 'Walk onto the pop, then Pop.'};
+    var hitFoe = foeAhead(st, dx, dy);
+    if (!hitFoe) return {ok: false, reason: 'No one to pop there.', tip: 'Face a friend, then Pop.'};
+    hitFoe.foe.gone = true;
+    hitFoe.foe.frozen = false;
+    return {ok: true, foe: hitFoe.i, at: [hitFoe.foe.x, hitFoe.foe.y]};
   }
 
   function afterAct(lv, st) {
     var got = collect(lv, st);
     if (hit(st)) {
-      return {ok: false, reason: 'Oops! A puff is on that square.', tip: 'Wait, or take another path.', bubble: got};
+      return {ok: false, reason: 'Oops! A friend is on that square.', tip: 'Wait, Pop, Freeze, or take another path.',
+        bubble: got.bubble, orb: got.orb};
     }
-    return {ok: true, bubble: got};
+    return {ok: true, bubble: got.bubble, orb: got.orb};
   }
 
   /** Foes step first so a Wait lets a child see the new square, then walk. */
   function beforeAct(st) {
     tick(st);
     if (hit(st)) {
-      return {ok: false, reason: 'Oops! A puff bumped Thinka Bot.', tip: 'Wait until the path is clear.'};
+      return {ok: false, reason: 'Oops! A friend bumped Thinka Bot.', tip: 'Wait until the path is clear.'};
     }
     return {ok: true};
+  }
+
+  function keysOf(bag) {
+    return bag ? Object.keys(bag).sort().join('|') : '';
   }
 
   function stateKey(st) {
     var foes = (st.foes || []).map(function(f) {
       return f.x + ':' + f.y + ':' + f.i + (f.frozen ? 'F' : '') + (f.gone ? 'G' : '');
     }).join(';');
-    var bubbles = st.bubbles ? Object.keys(st.bubbles).sort().join('|') : '';
-    return foes + '/' + (st.ability ? 'A' : '') + '/' + bubbles;
+    return foes + '/' + (st.ability ? 'A' : '') + '/' + keysOf(st.bubbles) +
+      '/' + (st.popReady ? 'P' : '') + '/' + keysOf(st.orbs);
   }
 
   function attach(st, lv) {
     st.foes = startFoes(lv);
     st.bubbles = startBubbles(lv);
+    st.orbs = startOrbs(lv);
     st.ability = false;
+    st.popReady = false;
     return st;
   }
 
@@ -130,12 +170,14 @@
     cloneFoes: cloneFoes,
     startFoes: startFoes,
     startBubbles: startBubbles,
+    startOrbs: startOrbs,
     snapFoes: snapFoes,
     liveAt: liveAt,
     hit: hit,
     tick: tick,
     collect: collect,
     freezeAhead: freezeAhead,
+    popAhead: popAhead,
     afterAct: afterAct,
     beforeAct: beforeAct,
     stateKey: stateKey,

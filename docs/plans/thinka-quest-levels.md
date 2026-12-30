@@ -61,6 +61,7 @@ level 22 karoo-two-bends          number (progress key maze3d22; never reuse one
 | Stars | Every star needs Pick up. (The 2D maze picked gems up by walking; Maze Worlds stars were optional, so their ports keep them only where Pick up fits the level's idea.) |
 | Wait | Thinka Bot stays put. Foes still take their step, so a child can wait until the path is clear. |
 | Bubble (A) and Freeze | Walking onto a bubble unlocks Freeze. Freeze stops the foe on the square ahead. Foes (`E`) walk the `foes:` path, one step per block. |
+| Pop orb (O) and Pop | Walking onto a pop orb unlocks Pop. Pop sends the friend on the square ahead away in a burst of bubbles. Program token `Q`. |
 
 Lines starting with `#` in column 1 are comments; map rows are indented. Directions: north is away from you.
 

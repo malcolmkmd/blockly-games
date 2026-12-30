@@ -17,8 +17,8 @@ section karoo
   look: karoo
   lessons: t1w5
   status: built
-  planned: 23
-  sources: 2D Stage 1 sequence + turns (20), Quest levels 1-2
+  planned: 25
+  sources: 2D Stage 1 sequence + turns (20), Quest levels 1-2, Cycle 25 levels
 
 section fynbos
   name: Fynbos Garden
@@ -26,8 +26,8 @@ section fynbos
   look: fynbos
   lessons: t1w6
   status: built
-  planned: 16
-  sources: Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2 (all ported), 1 new later
+  planned: 18
+  sources: Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2 (all ported), Cycle 25 Pop
 
 section tidepool
   name: Tidepool Coast
@@ -35,8 +35,8 @@ section tidepool
   look: tidepool
   lessons: t1w7
   status: built
-  planned: 23
-  sources: Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported)
+  planned: 26
+  sources: Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported), Cycle 25 enemies and Pop
 
 section depot
   name: Fix-it Depot
@@ -53,9 +53,9 @@ section cloudhop
   look: cloudhop
   lessons: t1w6
   status: started
-  planned: 14
+  planned: 20
   type: platform2d
-  sources: new side-view platformer levels (Cycle 18)
+  sources: new side-view platformer levels (Cycle 18), Cycle 25 longer hops and Pop
 
 section firefly
   name: Firefly Veld
@@ -63,8 +63,8 @@ section firefly
   look: firefly
   lessons: t1w6
   status: started
-  planned: 14
-  sources: 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later
+  planned: 16
+  sources: 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), Cycle 25 Pop
 
 section safari
   name: Safari Trail
@@ -72,8 +72,8 @@ section safari
   look: safari
   lessons: t1w7
   status: started
-  planned: 14
-  sources: 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later
+  planned: 15
+  sources: 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), Cycle 25 Pop
 
 section robotlab
   name: Robot Lab
@@ -89,8 +89,8 @@ section market
   look: market
   lessons: t1w6
   status: started
-  planned: 13
-  sources: Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later
+  planned: 15
+  sources: Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), Cycle 25 Pop
 
 section space
   name: Space Station
@@ -98,5 +98,5 @@ section space
   look: space
   lessons: t1w6
   status: started
-  planned: 14
-  sources: Maze Worlds bonus 14-15 (warp pads, vault) and 2D Stage 8 wall following (ported), Stage 8 and / or / not and Stage 9 solvers (units still empty), new levels later
+  planned: 16
+  sources: Maze Worlds bonus 14-15 (warp pads, vault) and 2D Stage 8 wall following (ported), Stage 8 and / or / not and Stage 9 solvers (units still empty), Cycle 25 enemies and Pop

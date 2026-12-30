@@ -56,7 +56,16 @@
       grades: [4, 5, 6, 7, 8, 9], proof: 'F 2[F F R] 3[F] R 5[R F L] 2[F]'},
     {id: 'surprise-space-par', name: 'Vault dash', how: 'Open the vault with 9 blocks.',
       youngHow: 'Use 9 blocks.', level: 'space-grand-vault', feat: 'par', world: 'space',
-      grades: [4, 5, 6, 7, 8, 9], proof: 'L 2[R F F L F] 4[F]'}
+      grades: [4, 5, 6, 7, 8, 9], proof: 'L 2[R F F L F] 4[F]'},
+    {id: 'surprise-tidepool-hello', name: 'Crab hello', how: 'Finish Hello crab with 5 blocks.',
+      youngHow: 'Use 5 blocks.', level: 'tidepool-hello-crab', feat: 'par', world: 'tidepool',
+      grades: [1], proof: 'F F F F F'},
+    {id: 'surprise-fynbos-pop', name: 'Pop star', how: 'Pop the puff and pick up the star with 8 blocks.',
+      youngHow: 'Get the star.', level: 'fynbos-pop-star', feat: 'gems', world: 'fynbos',
+      grades: [3], proof: 'F F Q F F P F F'},
+    {id: 'surprise-cloudhop-ridge', name: 'Ridge hop', how: 'Finish Long ridge with 10 blocks.',
+      youngHow: 'Use 10 blocks.', level: 'cloudhop-long-ridge', feat: 'par', world: 'cloudhop',
+      grades: [2, 3], proof: 'F J F J F J F J F J'}
   ];
 
   function store() {
@@ -117,9 +126,9 @@
     return hit;
   }
 
-  var TOKENS = {F: 'forward', L: 'left', R: 'right', J: 'jump', P: 'pickup', B: 'press', W: 'wait', Z: 'freeze'};
+  var TOKENS = {F: 'forward', L: 'left', R: 'right', J: 'jump', P: 'pickup', B: 'press', W: 'wait', Z: 'freeze', Q: 'pop'};
 
-  /** Short proof programs: F L R J P B W Z, N[ ... ], U[ ... ]. */
+  /** Short proof programs: F L R J P B W Z Q, N[ ... ], U[ ... ]. */
   function parseProof(text) {
     var s = String(text || '');
     var i = 0;

@@ -26,8 +26,8 @@
   const GRID3D_FIELDS = new Set(['id', 'title', 'concept', 'story', 'mission', 'map', 'start', 'goal', 'palette', 'par',
     'solution', 'hints', 'stars', 'rocks', 'switchAt', 'bridge', 'home', 'newBlock', 'debug', 'starter', 'bugs',
     'theme', 'mapType', 'challenge', 'lesson', 'key', 'grades', 'lessons', 'concepts', 'ports', 'keys', 'doors', 'warps', 'nest',
-    'foes', 'bubbles']);
-  const ACTIONS = ['forward', 'left', 'right', 'jump', 'pickup', 'press', 'wait', 'freeze'];
+    'foes', 'bubbles', 'orbs']);
+  const ACTIONS = ['forward', 'left', 'right', 'jump', 'pickup', 'press', 'wait', 'freeze', 'pop'];
   const PAGE = 'maze3d.html';
 
   function isCell(c) { return Array.isArray(c) && c.length >= 2 && Number.isInteger(c[0]) && Number.isInteger(c[1]); }
@@ -121,6 +121,7 @@
       });
       if (lv.nest != null && lv.nest !== true) errs.push('nest must be true (loops inside loops) or left out');
       (lv.bubbles || []).forEach((c) => claim(c, 'bubble'));
+      (lv.orbs || []).forEach((c) => claim(c, 'pop orb'));
       (lv.foes || []).forEach((f, i) => {
         if (!f || !Array.isArray(f.path) || f.path.length < 2) errs.push('foe ' + (i + 1) + ' needs a path of at least two squares');
         else f.path.forEach((c) => {
@@ -128,11 +129,16 @@
         });
       });
       if ((lv.foes || []).length && (lv.palette || []).indexOf('wait') === -1 && (lv.palette || []).indexOf('freeze') === -1 &&
-          (lv.palette || []).indexOf('left') === -1 && (lv.palette || []).indexOf('right') === -1) {
-        errs.push('a level with foes needs Wait, Freeze, or a turn so the child can dodge');
+          (lv.palette || []).indexOf('pop') === -1 &&
+          (lv.palette || []).indexOf('left') === -1 && (lv.palette || []).indexOf('right') === -1 &&
+          (lv.palette || []).indexOf('forward') === -1) {
+        errs.push('a level with foes needs Wait, Freeze, Pop, a turn, or a walk so the child can pass');
       }
       if ((lv.bubbles || []).length && (lv.palette || []).indexOf('freeze') === -1) {
         errs.push('a bubble pickup needs the Freeze block');
+      }
+      if ((lv.orbs || []).length && (lv.palette || []).indexOf('pop') === -1) {
+        errs.push('a pop orb needs the Pop block');
       }
       // Palette: known blocks, no repeats, a chip on the page for each.
       if (!Array.isArray(lv.palette) || !lv.palette.length) errs.push('palette must list the blocks the child gets');

@@ -800,7 +800,19 @@
       target: chip('wait'), tip: 'Tap “Wait”!', hand: true},
     'tidepool-bubble-freeze': {badge: 'New block!', icon: 'spark', title: 'Freeze',
       diagram: [{b: 'Freeze', c: LOGIC}, '=', 'the puff stops'],
-      target: chip('freeze'), tip: 'Tap “Freeze”!', hand: true}
+      target: chip('freeze'), tip: 'Tap “Freeze”!', hand: true},
+    'tidepool-hello-crab': {badge: 'New friend!', icon: 'spark', title: 'A crab',
+      diagram: ['🦀'],
+      target: function() { return spotOn('foes'); }, tip: 'Walk to the flag!', hand: true},
+    'tidepool-one-wait': {badge: 'New block!', icon: 'bolt', title: 'Wait',
+      diagram: [{b: 'Wait', c: AMBER}, '=', 'the crab walks by'],
+      target: chip('wait'), tip: 'Tap “Wait”!', hand: true},
+    'cloudhop-puff-hello': {badge: 'New friend!', icon: 'spark', title: 'A puff',
+      diagram: ['☁'],
+      target: chip('forward'), tip: 'Walk to the flag!', hand: true},
+    'fynbos-pop-hello': {badge: 'New block!', icon: 'spark', title: 'Pop',
+      diagram: [{b: 'Pop', c: AMBER}, '=', 'the friend floats away'],
+      target: chip('pop'), tip: 'Tap “Pop”!', hand: true}
   };
   // The tutorial keys its cards by level number; levels are named in the data.
   var MECHANICS = {};
@@ -814,7 +826,9 @@
   /** Put the ring over the level's key or first warp pad and return it (null if none). */
   function spotOn(what) {
     var el = $('m3Spot'), lv = level(), v = state.view;
-    var cell = what === 'keys' ? (lv.keys || [])[0] : ((lv.warps || [])[0] || [])[0];
+    var cell = what === 'keys' ? (lv.keys || [])[0] :
+      (what === 'foes' ? ((lv.foes || [])[0] && lv.foes[0].path && lv.foes[0].path[0]) :
+        ((lv.warps || [])[0] || [])[0]);
     if (!el || !cell || !v || !v.cellRect || (v.flyState && v.flyState().on)) { if (el) el.hidden = true; return null; }
     var r = v.cellRect(cell[0], cell[1]), host = $('m3StageWrap').getBoundingClientRect();
     if (!r) { el.hidden = true; return null; }

@@ -44,7 +44,7 @@
     var state = {x: 0, y: 0, h: 0, dir: 0};
     var pose = {x: 0, y: 0, h: 0, dir: 0, lift: 0, squash: 0, lean: 0, happy: false, hidden: false};
     var taken = {}, bridgeUp = false, pressed = false, keyTaken = 0, doorOpen = 0, warpScale = 1, lookAt = null;
-    var foes = [], bubbles = {};
+    var foes = [], bubbles = {}, orbs = {};
     var P = LOOK._;
     var anim = null, queue = [], cb = null, frames = 0, running = false, raf = 0, last = 0, t = 0;
     var speed = opts.fast ? 4 : 1;
@@ -294,11 +294,31 @@
           g.fillStyle = 'rgba(140,220,255,0.9)';
           g.beginPath(); g.arc(sx(b[0]), sy(b[1], cell(b[0], b[1]).h + 1) - L.tw * 0.2, L.tw * 0.14, 0, Math.PI * 2); g.fill();
         });
+        (level.orbs || []).forEach(function(b) {
+          if (b[1] !== y || orbs[b[0] + ',' + b[1]]) return;
+          g.fillStyle = 'rgba(255,138,212,0.95)';
+          g.strokeStyle = '#3E2549'; g.lineWidth = 2;
+          g.beginPath(); g.arc(sx(b[0]), sy(b[1], cell(b[0], b[1]).h + 1) - L.tw * 0.2, L.tw * 0.15, 0, Math.PI * 2); g.fill(); g.stroke();
+        });
         (foes || []).forEach(function(f) {
           if (f.gone || f.y !== y) return;
-          g.fillStyle = f.frozen ? '#C9F3FF' : '#F4E4C8';
+          var fx = sx(f.x), fy = sy(f.y, cell(f.x, f.y).h + 1) - L.tw * 0.12;
+          var crab = f.kind === 'crab';
+          g.fillStyle = f.frozen ? '#C9F3FF' : (crab ? '#FF8A7A' : (f.kind === 'glow' ? '#FFE86B' : '#F4E4C8'));
           g.strokeStyle = '#3E2549'; g.lineWidth = 2;
-          g.beginPath(); g.ellipse(sx(f.x), sy(f.y, cell(f.x, f.y).h + 1) - L.tw * 0.12, L.tw * 0.2, L.tw * 0.14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.beginPath(); g.ellipse(fx, fy, L.tw * (crab ? 0.24 : 0.2), L.tw * 0.16, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          if (crab) {
+            g.beginPath(); g.ellipse(fx - L.tw * 0.26, fy + L.tw * 0.02, L.tw * 0.08, L.tw * 0.06, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+            g.beginPath(); g.ellipse(fx + L.tw * 0.26, fy + L.tw * 0.02, L.tw * 0.08, L.tw * 0.06, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          }
+          g.fillStyle = '#FFFFFF';
+          g.beginPath(); g.arc(fx - L.tw * 0.06, fy - L.tw * 0.03, L.tw * 0.045, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(fx + L.tw * 0.06, fy - L.tw * 0.03, L.tw * 0.045, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#3E2549';
+          g.beginPath(); g.arc(fx - L.tw * 0.05, fy - L.tw * 0.02, L.tw * 0.022, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(fx + L.tw * 0.07, fy - L.tw * 0.02, L.tw * 0.022, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#FF6F5C';
+          g.beginPath(); g.arc(fx, fy + L.tw * 0.04, L.tw * 0.05, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
         });
         if (Math.round(pose.y) === y) drawBot();
       }
@@ -310,7 +330,7 @@
 
     function durFor(ev) {
       return (({move: 0.46, turn: 0.32, jump: 0.7, bump: 0.62, teeter: 1.0, splash: 1.1, shrug: 0.6,
-        pickup: 0.62, press: 0.95, done: 1.6, sense: 0.3}[ev.type] || 0.4) + (ev.warp ? 0.7 : 0)) / speed;
+        pickup: 0.62, press: 0.95, done: 1.6, sense: 0.3, wait: 0.5, freeze: 0.55, pop: 0.7}[ev.type] || 0.4) + (ev.warp ? 0.7 : 0)) / speed;
     }
 
     function applyClip(a) {
@@ -367,6 +387,18 @@
       } else if (ev.type === 'press') {
         pose.lift = Math.sin(clamp01(k / 0.35) * Math.PI) * 0.15;
         if (k > 0.35) { pressed = true; if (ev.bridge && ev.bridge.length) bridgeUp = true; }
+      } else if (ev.type === 'pop') {
+        pose.happy = true;
+        if (k > 0.35 && ev.foes) foes = ev.foes;
+        if (k > 0.35 && !a.fx) {
+          a.fx = true;
+          var at = ev.at || [f.x, f.y];
+          for (var pi = 0; pi < 18; pi++) {
+            confetti.push({x: sx(at[0]), y: sy(at[1], (cell(at[0], at[1]).h || 0) + 1) - L.tw * 0.3,
+              vx: (Math.random() - 0.5) * 220, vy: -80 - Math.random() * 160, life: 0.9,
+              c: ['#FF8AD4', '#8AD8FF', '#FFE08A', '#FFFFFF'][pi % 4]});
+          }
+        }
       } else if (ev.type === 'done') {
         pose.happy = true;
         pose.lift = Math.sin(clamp01(k / 0.35) * Math.PI) * 0.3 + Math.sin(clamp01((k - 0.4) / 0.45) * Math.PI) * 0.4;
@@ -389,6 +421,7 @@
       if (ev.key) keyTaken = 1;
       if (ev.foes) foes = ev.foes;
       if (ev.bubble) bubbles[ev.bubble[0] + ',' + ev.bubble[1]] = 1;
+      if (ev.orb) orbs[ev.orb[0] + ',' + ev.orb[1]] = 1;
       var s = keep ? ev.from : ev.to;
       state = {x: s.x, y: s.y, h: s.h, dir: s.dir};
       pose.x = s.x; pose.y = s.y; pose.h = s.h; pose.dir = s.dir; pose.lift = 0; pose.squash = 0; pose.lean = 0;
@@ -438,7 +471,7 @@
     function reset() {
       anim = null; queue = []; cb = null; hold.held = false;
       if (!level) return;
-      taken = {}; bubbles = {}; bridgeUp = false; pressed = false; confetti = []; keyTaken = 0; doorOpen = 0; warpScale = 1; lookAt = null;
+      taken = {}; bubbles = {}; orbs = {}; bridgeUp = false; pressed = false; confetti = []; keyTaken = 0; doorOpen = 0; warpScale = 1; lookAt = null;
       foes = root.ThinkaQuestFoes ? root.ThinkaQuestFoes.startFoes(level) : [];
       state = {x: level.start[0], y: level.start[1], dir: level.start[2], h: cell(level.start[0], level.start[1]).h};
       pose = {x: state.x, y: state.y, h: state.h, dir: state.dir, lift: 0, squash: 0, lean: 0, happy: false, hidden: false};

@@ -306,3 +306,24 @@ level 134 safari-dust-wait
     000000000 | >.......F
     ########. | .........
   foes: dust 1,0 1,1 1,0
+
+level 143 safari-pop-dust
+  title: Pop the dust
+  grades: 4-9
+  lessons: t1w7
+  concepts: loops sequencing
+  concept: Pop, then Repeat
+  mission: ○ Pop, then Repeat
+  story: Pick up the pop, Pop the dust puff, then Repeat the walk.
+  blocks: forward pop repeat
+  par: 5
+  solution: F F Q 6[F]
+  hints:
+    - Where is the pop?
+    - Pop the dust puff, then Repeat the walk.
+    - [pop] Face the dust puff, then Pop.
+  map:
+    ######### | .........
+    000000000 | >O.E....F
+    ######### | .........
+  foes: dust 3,1 4,1 3,1

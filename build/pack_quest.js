@@ -32,6 +32,7 @@
  * Things (Cycle 16): K key, D door (locked until the key), 1 1 and 2 2
  * warp pads (each pair takes Thinka Bot from one pad to the other).
  * Cycle 20: E foe, A bubble pickup; foes: lists each path; W Wait, Z Freeze.
+ * Cycle 25: O pop orb; Q Pop.
  *
  * This file only checks the text format (and says which line is wrong).
  * Whether a level can be won is build/quest_check.js's job.
@@ -53,7 +54,7 @@ const SECTION_FIELDS = new Set(['name', 'concept', 'look', 'lessons', 'status', 
 const LEVEL_FIELDS = new Set(['title', 'concept', 'grades', 'lessons', 'concepts', 'challenge', 'type', 'mission',
   'story', 'blocks', 'new', 'par', 'solution', 'starter', 'bugs', 'home', 'goal', 'ports', 'hints', 'map', 'nest', 'foes']);
 const STATUSES = ['built', 'started', 'planned'];
-const TOKENS = {F: 'forward', L: 'left', R: 'right', J: 'jump', P: 'pickup', B: 'press', W: 'wait', Z: 'freeze'};
+const TOKENS = {F: 'forward', L: 'left', R: 'right', J: 'jump', P: 'pickup', B: 'press', W: 'wait', Z: 'freeze', Q: 'pop'};
 const NAMES = new Set(Object.keys(TOKENS).map((k) => TOKENS[k]));
 const DIRS = {'^': 0, '>': 1, 'v': 2, '<': 3};
 
@@ -119,7 +120,7 @@ function parseProgram(text, err) {
       }
       i++;
       const type = TOKENS[t] || (NAMES.has(t) ? t : null);
-      if (!type) { err('"' + t + '" is not a block (use F L R J P B W Z, N[ ... ] Repeat, U[ ... ] until, ?L[ ... ] If)'); continue; }
+      if (!type) { err('"' + t + '" is not a block (use F L R J P B W Z Q, N[ ... ] Repeat, U[ ... ] until, ?L[ ... ] If)'); continue; }
       cur.push({type: type});
     }
     if (inside) err('a "[" with no "]"');
@@ -161,7 +162,7 @@ function readBlocks(file, kinds, errors) {
 
 /** The map: rows of "ground | things". Returns the level's map fields. */
 function parseMap(rows, err) {
-  const out = {map: [], stars: [], rocks: [], bridge: [], keys: [], doors: [], pads: {}, foeStarts: [], bubbles: []};
+  const out = {map: [], stars: [], rocks: [], bridge: [], keys: [], doors: [], pads: {}, foeStarts: [], bubbles: [], orbs: []};
   let width = -1;
   rows.forEach((r, y) => {
     const e = (why) => err(why, r.line);
@@ -194,7 +195,8 @@ function parseMap(rows, err) {
       else if (t === '1' || t === '2') (out.pads[t] = out.pads[t] || []).push([x, y]);
       else if (t === 'E') out.foeStarts.push([x, y]);
       else if (t === 'A') out.bubbles.push([x, y]);
-      else e('unknown thing "' + t + '" (known: > < ^ v Thinka Bot, F flag, * star, R rock, B button, K key, D door, 1 2 warp pads, E foe, A bubble)');
+      else if (t === 'O') out.orbs.push([x, y]);
+      else e('unknown thing "' + t + '" (known: > < ^ v Thinka Bot, F flag, * star, R rock, B button, K key, D door, 1 2 warp pads, E foe, A bubble, O pop)');
     }
     out.map.push(row);
   });
@@ -310,6 +312,7 @@ function parseLevels(section, errors, src) {
         if (m.doors.length) lv.doors = m.doors;
         if (m.warps.length) lv.warps = m.warps;
         if (m.bubbles.length) lv.bubbles = m.bubbles;
+        if (m.orbs.length) lv.orbs = m.orbs;
         if ((m.foeStarts.length || (lv.foes && lv.foes.length)) && !(lv.foes && lv.foes.length)) {
           err('foes on the map need a foes: path', F.map.line);
         }
@@ -331,6 +334,7 @@ function parseLevels(section, errors, src) {
         lv.map = [];
         lv.stars = [];
         lv.bubbles = [];
+        lv.orbs = [];
         const foeStarts = [];
         rows.forEach((row, y) => {
           if (row.length !== width) err('this row is ' + row.length + ' squares wide, the first row is ' + width, F.map.lines[y].line);
@@ -355,14 +359,18 @@ function parseLevels(section, errors, src) {
             } else if (t === 'A') {
               lv.bubbles.push([x, y]);
               clean += '.';
+            } else if (t === 'O') {
+              lv.orbs.push([x, y]);
+              clean += '.';
             } else {
-              err('unknown platform tile "' + t + '" (known: # platform, . air, > < Thinka Bot, F flag, * star, E foe, A bubble)', F.map.lines[y].line);
+              err('unknown platform tile "' + t + '" (known: # platform, . air, > < Thinka Bot, F flag, * star, E foe, A bubble, O pop)', F.map.lines[y].line);
               clean += '.';
             }
           }
           lv.map.push(clean);
         });
         if (!lv.bubbles.length) delete lv.bubbles;
+        if (!lv.orbs.length) delete lv.orbs;
         if ((foeStarts.length || (lv.foes && lv.foes.length)) && !(lv.foes && lv.foes.length)) {
           err('foes on the map need a foes: path', F.map.line);
         }

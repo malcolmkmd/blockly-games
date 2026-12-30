@@ -307,3 +307,131 @@ level 130 cloudhop-wait-freeze
     >.A.E....F
     ##########
   foes: puff 4,1 5,1 6,1 5,1 4,1
+
+level 138 cloudhop-puff-hello
+  title: Hello puff
+  grades: 1
+  lessons: t1w6
+  concepts: sequencing
+  concept: A friendly puff
+  mission: 🏁 Walk to the flag
+  story: A puff walks above. Walk to the flag.
+  blocks: forward
+  par: 4
+  solution: F F F F
+  hints:
+    - Where is the flag?
+    - The puff stays on the high step.
+    - [forward] Walk to the flag.
+  map:
+    .E....
+    .##...
+    >...F.
+    ######
+  foes: puff 1,0 2,0 1,0
+
+level 141 cloudhop-pop-puff
+  title: Pop the puff
+  grades: 2-3
+  lessons: t1w6
+  concepts: sequencing
+  concept: Pop a puff
+  mission: ○ Pop the puff
+  story: Pick up the pop, Pop the puff, then walk to the flag.
+  blocks: forward pop
+  par: 8
+  solution: F F Q F F F F F
+  hints:
+    - Where is the pop?
+    - Walk onto the pop, then Pop.
+    - [pop] Face the puff, then Pop.
+  map:
+    ........
+    >O.E...F
+    ########
+  foes: puff 3,1 4,1 3,1
+
+level 145 cloudhop-long-ridge
+  title: Long ridge
+  grades: 2-3
+  lessons: t1w6
+  concepts: jump sequencing
+  concept: Hop a long ridge
+  mission: ⤴ Hop the long ridge
+  story: Walk and jump along the long cloud ridge.
+  blocks: forward jump
+  par: 10
+  solution: F J F J F J F J F J
+  hints:
+    - How many gaps do you see?
+    - Walk to each gap, then jump.
+    - [jump] Walk, then jump the first gap.
+  map:
+    ................
+    ................
+    >..............F
+    ##.##.##.##.##.#
+
+level 146 cloudhop-high-path
+  title: High path
+  grades: 3-9
+  lessons: t1w6
+  concepts: jump collecting
+  concept: Jump up for a star
+  mission: ⭐ Jump up, pick up
+  story: Jump onto the high path, pick up the star, then find the flag.
+  blocks: forward jump pickup
+  par: 5
+  solution: F J J P F
+  hints:
+    - Where is the star?
+    - Jump up, then Pick up.
+    - [jump] Walk, then jump up.
+  map:
+    .....*F..
+    .....##..
+    >........
+    ####.####
+
+level 147 cloudhop-sky-run
+  title: Sky run
+  grades: 4-9
+  lessons: t1w6
+  concepts: jump collecting turns
+  concept: A longer sky run
+  mission: 🏁 Hop, pick up, go
+  story: Jump the gaps, pick up the star, and reach the flag.
+  blocks: forward left right jump pickup
+  par: 8
+  solution: J J F P F J J J
+  hints:
+    - Where are the star and the flag?
+    - Jump the gaps and pick up the star.
+    - [jump] Jump the first gap.
+  map:
+    ..............
+    ..............
+    >....*......F.
+    ###.###.######
+
+level 148 cloudhop-pop-and-hop
+  title: Pop and hop
+  grades: 4-9
+  lessons: t1w6
+  concepts: jump sequencing
+  concept: Pop, then jump
+  mission: ○ Pop, then hop
+  story: Pick up the pop, Pop the puff, then jump to the flag.
+  blocks: forward jump pop
+  par: 7
+  solution: F J Q F J J J
+  hints:
+    - Where is the pop?
+    - Pop the puff, then jump the gap.
+    - [pop] Face the puff, then Pop.
+  map:
+    ...........
+    ...........
+    >O..E.....F
+    #######.###
+  foes: puff 4,2 5,2 4,2

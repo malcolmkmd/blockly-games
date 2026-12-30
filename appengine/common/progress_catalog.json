@@ -124,7 +124,7 @@
   ],
   "games": [
     {"id": "puzzle", "label": "Puzzle", "tracks": [{"name": "puzzle", "levels": 1}]},
-    {"id": "quest", "label": "Thinka Quest", "tracks": [{"name": "maze3d", "levels": 135}]},
+    {"id": "quest", "label": "Thinka Quest", "tracks": [{"name": "maze3d", "levels": 153}]},
     {"id": "bird", "label": "Bird", "tracks": [{"name": "bird", "levels": 10}]},
     {"id": "turtle", "label": "Turtle", "tracks": [{"name": "turtle", "levels": 10}]},
     {"id": "movie", "label": "Movie", "tracks": [{"name": "movie", "levels": 10}]},

@@ -99,3 +99,45 @@ level 123 space-short-warp
     ##.#.# | ......
     000000 | .>1.1F
     ##.#.# | ......
+
+level 149 space-glow-wait
+  title: Wait on the deck
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing
+  concept: Wait on the deck
+  mission: ⏱ Wait, then walk
+  story: A helper bot walks the deck. Wait, then walk to the flag.
+  blocks: forward wait
+  par: 7
+  solution: W F F F F F F
+  hints:
+    - Where does the helper walk?
+    - Wait until the path is clear.
+    - [wait] Wait once, then walk.
+  map:
+    #0##### | .E.....
+    0000000 | >.....F
+    #####.# | .......
+  foes: puff 1,0 1,1 1,0
+
+level 150 space-pop-deck
+  title: Pop on the deck
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing
+  concept: Pop on the deck
+  mission: ○ Pop the helper
+  story: Pick up the pop, Pop the helper, then walk to the flag.
+  blocks: forward pop
+  par: 6
+  solution: F F Q F F F
+  hints:
+    - Where is the pop?
+    - Walk onto the pop, then Pop.
+    - [pop] Face the helper, then Pop.
+  map:
+    #####. | ......
+    000000 | >O.E.F
+    ###### | ......
+  foes: puff 3,1 4,1 3,1

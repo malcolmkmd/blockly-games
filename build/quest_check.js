@@ -392,6 +392,12 @@ const platform2d = {
     (lv.bubbles || []).forEach((s) => {
       if (!R.standing(lv, s[0], s[1])) errs.push('bubble (' + s[0] + ', ' + s[1] + ') is not standing on a platform');
     });
+    (lv.orbs || []).forEach((s) => {
+      if (!R.standing(lv, s[0], s[1])) errs.push('pop orb (' + s[0] + ', ' + s[1] + ') is not standing on a platform');
+    });
+    if ((lv.orbs || []).length && (lv.palette || []).indexOf('pop') === -1) {
+      errs.push('a pop orb needs the Pop block');
+    }
     (lv.foes || []).forEach((f, i) => {
       if (!f || !Array.isArray(f.path) || f.path.length < 2) errs.push('foe ' + (i + 1) + ' needs a path of at least two squares');
       else f.path.forEach((c) => {

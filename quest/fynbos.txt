@@ -390,3 +390,45 @@ level 113 fynbos-high-step
     #.### | .....
     00111 | >...F
     #.### | .....
+
+level 139 fynbos-pop-hello
+  title: Pop hello
+  grades: 2-3
+  lessons: t1w6
+  concepts: sequencing
+  concept: New action: Pop
+  mission: ○ Pick up the pop
+  story: Pick up the pop, Pop the garden puff, then walk to the flag.
+  blocks: forward pop
+  new: pop
+  par: 6
+  solution: F F Q F F F
+  hints:
+    - Where is the pop?
+    - Walk onto the pop, then Pop.
+    - [pop] Face the puff, then Pop.
+  map:
+    ##.### | ......
+    000000 | >O.E.F
+    ###### | ......
+  foes: puff 3,1 4,1 3,1
+
+level 153 fynbos-pop-star
+  title: Pop and star
+  grades: 3
+  lessons: t1w6
+  concepts: collecting sequencing
+  mission: ⭐ Pop, then pick up
+  story: Pop the puff, pick up the star, then walk to the flag.
+  blocks: forward pop pickup
+  par: 8
+  solution: F F Q F F P F F
+  hints:
+    - Where is the star?
+    - Pop the puff, then Pick up the star.
+    - [pop] Face the puff, then Pop.
+  map:
+    ####### | .......
+    0000000 | >O.E*.F
+    ####### | .......
+  foes: puff 3,1 4,1 3,1

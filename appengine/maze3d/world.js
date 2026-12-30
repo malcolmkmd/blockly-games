@@ -431,7 +431,7 @@
     var cols = 1, rows = 1;
     var state = {x: 0, y: 0, h: 0, dir: 0};
     var stars = [], trees = [], flag = null, button = null, bridgeTiles = [], extras = [];
-    var keyObj = null, doors = [], pads = [], flies = [], foeObjs = [], bubbleObjs = [];
+    var keyObj = null, doors = [], pads = [], flies = [], foeObjs = [], bubbleObjs = [], orbObjs = [];
 
     function wx(x) { return (x - (cols - 1) / 2) * TILE; }
     function wz(y) { return (y - (rows - 1) / 2) * TILE; }
@@ -443,7 +443,7 @@
       board = new THREE.Group();
       scene.add(board);
       stars = []; trees = []; bridgeTiles = []; extras = []; flag = null; button = null;
-      keyObj = null; doors = []; pads = []; flies = []; foeObjs = []; bubbleObjs = [];
+      keyObj = null; doors = []; pads = []; flies = []; foeObjs = []; bubbleObjs = []; orbObjs = [];
     }
 
     function addTile(group, x, z, top, capHex, sideHex, hiHex) {
@@ -692,6 +692,21 @@
       bubbleObjs.push(g);
       board.add(g);
     }
+    function addOrb(x, y) {
+      var g = new THREE.Group();
+      var ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12),
+        pho(0xFF8AD4, 70, {transparent: true, opacity: 0.9}));
+      ball.position.y = 0.4;
+      g.add(ball);
+      var shine = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), pho(0xFFFFFF, 40));
+      shine.position.set(-0.06, 0.48, 0.1);
+      g.add(shine);
+      g.position.set(wx(x), topY(Number(level.map[y].charAt(x)) || 0), wz(y));
+      g.userData.cell = [x, y];
+      g.userData.ball = ball;
+      orbObjs.push(g);
+      board.add(g);
+    }
     function placeFoe(g, x, y, frozen) {
       var h = Number((level.map[y] || '').charAt(x)) || 0;
       g.position.set(wx(x), topY(h), wz(y));
@@ -924,6 +939,7 @@
       if (lv.warps) addPads(lv.warps);
       (lv.foes || []).forEach(function(f, i) { addFoe(f, i); });
       (lv.bubbles || []).forEach(function(b) { addBubble(b[0], b[1]); });
+      (lv.orbs || []).forEach(function(b) { addOrb(b[0], b[1]); });
       if (look.fireflies) addFireflies();
       addFlag(lv.goal[0], lv.goal[1]);
       addLilyPads();
@@ -1140,6 +1156,7 @@
       doors.forEach(function(d) { d.userData.open = 0; d.userData.opening = false; d.userData.shake = 0; d.userData.panel.position.y = 0; d.userData.panel.position.x = 0; });
       if (root.ThinkaQuestFoes) showFoes(root.ThinkaQuestFoes.startFoes(level));
       bubbleObjs.forEach(function(b) { b.visible = true; });
+      orbObjs.forEach(function(b) { b.visible = true; });
       bot.root.scale.setScalar(BOT_SCALE);
       for (var i = 0; i < PMAX; i++) parts[i].life = 0;
       trailLife = 0;
@@ -1164,7 +1181,7 @@
 
     function durFor(ev) {
       var d = {move: 0.5, turn: 0.4, jump: 0.8, bump: 0.75, teeter: 1.0, splash: 1.1, shrug: 0.7,
-        pickup: 0.62, press: 0.95, done: 1.6, sense: 0.34, wait: 0.55, freeze: 0.6}[ev.type] || 0.4;
+        pickup: 0.62, press: 0.95, done: 1.6, sense: 0.34, wait: 0.55, freeze: 0.6, pop: 0.7}[ev.type] || 0.4;
       if (ev.warp) d += 0.8;
       return d / speed;
     }
@@ -1385,6 +1402,17 @@
         R.position.set(fx, fy, fz);
         rig.clip('press', k);
         if (k > 0.45 && ev.foes) showFoes(ev.foes);
+      } else if (ev.type === 'pop') {
+        R.position.set(fx, fy, fz);
+        rig.clip('press', k);
+        if (k > 0.4 && ev.foes) showFoes(ev.foes);
+        if (k > 0.4 && !a.fx.pop) {
+          a.fx.pop = true;
+          var at = ev.at || [state.x, state.y];
+          emit(wx(at[0]), topY(Number((level.map[at[1]] || '').charAt(at[0])) || 0) + 0.5, wz(at[1]), 28,
+            {colors: [0xFF8AD4, 0x8AD8FF, 0xFFE08A, 0xFFFFFF, 0xC9F3FF], up: 2.2, speed: 1.6, life: 0.9, gravity: 1.4});
+          sfx('star');
+        }
       } else if (ev.type === 'done') {
         R.position.set(fx, fy, fz);
         var hop1 = clamp01(k / 0.35), hop2 = clamp01((k - 0.4) / 0.45);
@@ -1418,6 +1446,9 @@
       if (ev.foes) showFoes(ev.foes);
       if (ev.bubble) bubbleObjs.forEach(function(b) {
         if (b.userData.cell[0] === ev.bubble[0] && b.userData.cell[1] === ev.bubble[1]) b.visible = false;
+      });
+      if (ev.orb) orbObjs.forEach(function(b) {
+        if (b.userData.cell[0] === ev.orb[0] && b.userData.cell[1] === ev.orb[1]) b.visible = false;
       });
       if (ev.type !== 'done') placeBot(state);
       else {
@@ -1492,6 +1523,11 @@
       bubbleObjs.forEach(function(g) {
         if (!g.visible) return;
         g.position.y += Math.sin(t * 2.4) * 0.003;
+      });
+      orbObjs.forEach(function(g) {
+        if (!g.visible) return;
+        g.position.y += Math.sin(t * 2.8) * 0.004;
+        if (g.userData.ball) g.userData.ball.rotation.y = t * 1.4;
       });
       clouds.forEach(function(cg) {
         cg.position.x += cg.userData.speed * dt;

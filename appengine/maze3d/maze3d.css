@@ -251,6 +251,8 @@ body.m3-page .tt-coach-kicker { display: none; }
 body.m3-page.tt-coach-on .m3-story { display: none; }
 body.m3-young .m3-story,
 body.m3-young .tt-step-label .tt-step-sub { display: none; }
+body.m3-young .m3-target,
+body.m3-young .m3-flat-note { display: none !important; }
 /* Cycle 11 (direct, don't explain): the panel holds blocks, the program and
    the controls only, for every grade. The level's story line lives behind
    "?"; the empty program shows a bouncing hand, not a sentence. */

@@ -64,7 +64,8 @@
     'if': {label: 'If path', icon: '👀', cat: 'logic'},
     ifelse: {label: 'If path', icon: '🔀', cat: 'logic', elseLabel: 'else'},
     wait: {label: 'Wait', icon: '⏱', cat: 'action'},
-    freeze: {label: 'Freeze', icon: '❄', cat: 'action'}
+    freeze: {label: 'Freeze', icon: '❄', cat: 'action'},
+    pop: {label: 'Pop', icon: '○', cat: 'action'}
   };
   /** Blocks that hold other blocks. */
   var CONTAINERS = {repeat: true, until: true, 'if': true, ifelse: true};
@@ -229,7 +230,8 @@
 
   function copyWorld(st) {
     var next = {x: st.x, y: st.y, h: st.h, dir: st.dir, bridgeUp: st.bridgeUp, stars: st.stars, key: !!st.key,
-      ability: !!st.ability, bubbles: st.bubbles, foes: Foes ? Foes.cloneFoes(st.foes) : st.foes};
+      ability: !!st.ability, bubbles: st.bubbles, popReady: !!st.popReady, orbs: st.orbs,
+      foes: Foes ? Foes.cloneFoes(st.foes) : st.foes};
     return next;
   }
 
@@ -267,9 +269,10 @@
           if (!next.key && lv.keys && hasAt(lv.keys, next.x, next.y)) { next.key = true; ev.key = [next.x, next.y]; }
         }
       }
-      if (Foes && (lv.foes || lv.bubbles)) {
+      if (Foes && (lv.foes || lv.bubbles || lv.orbs)) {
         var after = Foes.afterAct(lv, next);
         if (after.bubble) ev.bubble = after.bubble;
+        if (after.orb) ev.orb = after.orb;
         ev.foes = Foes.snapFoes(next);
         if (!after.ok) {
           ev.block = b; ev.from = from; ev.to = {x: next.x, y: next.y, h: next.h, dir: next.dir};
@@ -347,7 +350,15 @@
       var next = copyWorld(st);
       var iced = Foes ? Foes.freezeAhead(next, DX[st.dir], DY[st.dir]) : {ok: false, reason: 'Thinka Bot does not know that block.', tip: ''};
       if (!iced.ok) return no(iced.reason, iced.tip, {type: 'shrug', from: from, to: from});
-      return go({foes: next.foes, ability: next.ability, bubbles: next.bubbles}, {type: 'freeze', foe: iced.foe, at: iced.at});
+      return go({foes: next.foes, ability: next.ability, bubbles: next.bubbles, popReady: next.popReady, orbs: next.orbs},
+        {type: 'freeze', foe: iced.foe, at: iced.at});
+    }
+    if (type === 'pop') {
+      var popped = copyWorld(st);
+      var burst = Foes ? Foes.popAhead(popped, DX[st.dir], DY[st.dir]) : {ok: false, reason: 'Thinka Bot does not know that block.', tip: ''};
+      if (!burst.ok) return no(burst.reason, burst.tip, {type: 'shrug', from: from, to: from});
+      return go({foes: popped.foes, ability: popped.ability, bubbles: popped.bubbles, popReady: popped.popReady, orbs: popped.orbs},
+        {type: 'pop', foe: burst.foe, at: burst.at});
     }
     return no('Thinka Bot does not know that block.', '', {type: 'shrug', from: from, to: from});
   }

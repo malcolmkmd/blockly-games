@@ -68,7 +68,7 @@
       landscape: 'drakensberg',
       title: 'Level 1 · First Rescue Flight',
       mission: ['📦', 'Fly through the crate to the pad'],
-      prompt: 'Pick an angle so the drone flies through the supply crate and lands on the green rescue pad.',
+      prompt: 'Fly through the crate, then land on the pad.',
       start: {x: 20, y: 20},
       startAngle: 90,
       crate: {x: 50, y: 50},
@@ -647,12 +647,8 @@
       '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
         '<section style="flex:0 0 544px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
           '<div id="drLevelCard" hidden style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 12px;box-shadow:0 3px 0 #241C35;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<strong id="drLevelTitle" style="font-family:Bricolage Grotesque,sans-serif;font-size:16px;color:#241C35;">' + activeLevel.title + '</strong>' +
-              '<span id="drRadarBadge" style="padding:2px 8px;border-radius:999px;background:#DDF0FE;border:1.5px solid #241C35;font-size:14px;font-weight:800;color:#241C35;white-space:nowrap;">📡 Radar Live</span>' +
-            '</div>' +
-            '<p id="drPrompt" style="margin:3px 0 0;font-size:14px;line-height:1.3;color:#5B5170;">' + activeLevel.prompt + '</p>' +
-            '<p id="drSteerKey" style="margin:4px 0 0;font-size:14px;font-weight:800;color:#241C35;white-space:nowrap;">🧭 Angles: 0° right → · 90° up ↑ · 180° left ← · 270° down ↓</p>' +
+            '<strong id="drLevelTitle" hidden>' + activeLevel.title + '</strong>' +
+            '<p id="drPrompt" hidden>' + activeLevel.prompt + '</p>' +
           '</div>' +
           '<div id="dronePhaserStage" style="flex:1;min-height:0;background:#DDF0FE;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
@@ -663,15 +659,11 @@
             '</div>' +
             '<div id="drTelemetry" style="flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#241C35;">' +
               '<span id="drChipPos" style="white-space:nowrap;padding:4px 6px;border-radius:8px;background:#FFFFFF;border:1.5px solid #241C35;">x 20 · y 20</span>' +
-              '<span id="drChipZones" title="Radar zones on the map" style="white-space:nowrap;padding:4px 6px;border-radius:8px;background:#DAF5E6;border:1.5px solid #241C35;">0 zones</span>' +
             '</div>' +
           '</div>' +
         '</section>' +
         '<section id="drCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
-          '<div id="drCodeHead" hidden style="height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
-            '<span style="font-weight:800;font-size:14px;color:#241C35;">🧩 Flight blocks</span>' +
-            '<span id="drZoneSummary" style="font-size:14px;font-weight:700;color:#5B5170;">Ready</span>' +
-          '</div>' +
+          '<div id="drCodeHead" hidden></div>' +
           '<div id="drBlocklySlot" style="flex:1;min-height:0;position:relative;"></div>' +
         '</section>' +
       '</main>';
@@ -715,6 +707,11 @@
 
     function toPxX(gx) { return PAD + (gx / 100) * MAP_W; }
     function toPxY(gy) { return PAD + (1 - gy / 100) * MAP_H; }
+    // Collision radius in simulateFlight is 4.5 map units; draw the same width.
+    var WALL_HALF = 4.5;
+    var PAD_HIT = 8.5;
+    var CRATE_HIT = 8.5;
+    function unitsToPx(u) { return (u / 100) * MAP_W; }
 
     var ready = false;
     var running = false;
@@ -750,13 +747,6 @@
     function refreshRadarZones() {
       var ws = root.BlocklyInterface && root.BlocklyInterface.workspace;
       liveZones = parseRadarZones(ws);
-      var axisZones = liveZones.filter(function(z) { return z.kind === 'axis'; });
-      document.getElementById('drChipZones').textContent =
-        '📡 ' + liveZones.length + (liveZones.length === 1 ? ' zone' : ' zones');
-      document.getElementById('drZoneSummary').textContent =
-        axisZones.length > 0
-          ? axisZones.map(function(z) { return z.label; }).join(' · ')
-          : (liveZones.length > 0 ? liveZones[0].label : 'Add a "fly at angle" block');
       drawRadarLayer();
     }
 
@@ -769,73 +759,78 @@
       if (!bgGfx || !sceneRef) return;
       bgGfx.clear();
       var L = activeLandscape;
-      // Sky bands
       bgGfx.fillStyle(L.skyTop, 1);
-      bgGfx.fillRect(0, 0, STAGE_W, STAGE_H * 0.38);
+      bgGfx.fillRect(0, 0, STAGE_W, STAGE_H);
       bgGfx.fillStyle(L.skyMid, 1);
-      bgGfx.fillRect(0, STAGE_H * 0.38, STAGE_W, STAGE_H * 0.34);
-      bgGfx.fillStyle(L.skyBot, 1);
-      bgGfx.fillRect(0, STAGE_H * 0.72, STAGE_W, STAGE_H * 0.28);
+      bgGfx.fillRect(0, STAGE_H * 0.42, STAGE_W, STAGE_H * 0.58);
 
-      // Sun disc
-      bgGfx.fillStyle(0xFFC233, 0.35);
-      bgGfx.fillCircle(STAGE_W - 76, 68, 36);
-      bgGfx.fillStyle(0xFFC233, 0.85);
-      bgGfx.fillCircle(STAGE_W - 76, 68, 20);
+      bgGfx.fillStyle(0xFFC233, 0.95);
+      bgGfx.fillCircle(STAGE_W - 70, 58, 22);
+      bgGfx.lineStyle(3, 0x241C35, 0.35);
+      bgGfx.strokeCircle(STAGE_W - 70, 58, 22);
 
-      // Far SA peaks / mesas / Table Mountain
-      bgGfx.fillStyle(L.peakFar, 0.45);
+      bgGfx.fillStyle(L.peakFar, 0.92);
       bgGfx.beginPath();
       bgGfx.moveTo(0, STAGE_H);
       if (L.id === 'cape') {
-        bgGfx.lineTo(0, STAGE_H - 130);
-        bgGfx.lineTo(130, STAGE_H - 170);
-        bgGfx.lineTo(310, STAGE_H - 170);
-        bgGfx.lineTo(390, STAGE_H - 125);
-        bgGfx.lineTo(STAGE_W, STAGE_H - 140);
+        bgGfx.lineTo(0, STAGE_H - 118);
+        bgGfx.lineTo(118, STAGE_H - 168);
+        bgGfx.lineTo(292, STAGE_H - 168);
+        bgGfx.lineTo(368, STAGE_H - 118);
+        bgGfx.lineTo(STAGE_W, STAGE_H - 132);
       } else if (L.id === 'karoo') {
-        bgGfx.lineTo(0, STAGE_H - 120);
-        bgGfx.lineTo(90, STAGE_H - 155);
-        bgGfx.lineTo(200, STAGE_H - 155);
-        bgGfx.lineTo(260, STAGE_H - 115);
-        bgGfx.lineTo(380, STAGE_H - 145);
-        bgGfx.lineTo(470, STAGE_H - 145);
-        bgGfx.lineTo(STAGE_W, STAGE_H - 110);
+        bgGfx.lineTo(0, STAGE_H - 108);
+        bgGfx.lineTo(70, STAGE_H - 108);
+        bgGfx.lineTo(92, STAGE_H - 158);
+        bgGfx.lineTo(188, STAGE_H - 158);
+        bgGfx.lineTo(214, STAGE_H - 112);
+        bgGfx.lineTo(318, STAGE_H - 112);
+        bgGfx.lineTo(348, STAGE_H - 150);
+        bgGfx.lineTo(448, STAGE_H - 150);
+        bgGfx.lineTo(476, STAGE_H - 104);
+        bgGfx.lineTo(STAGE_W, STAGE_H - 104);
       } else {
-        bgGfx.lineTo(0, STAGE_H - 130);
-        bgGfx.lineTo(95, STAGE_H - 210);
-        bgGfx.lineTo(190, STAGE_H - 145);
-        bgGfx.lineTo(310, STAGE_H - 225);
-        bgGfx.lineTo(430, STAGE_H - 150);
-        bgGfx.lineTo(STAGE_W, STAGE_H - 185);
+        bgGfx.lineTo(0, STAGE_H - 124);
+        bgGfx.lineTo(78, STAGE_H - 214);
+        bgGfx.lineTo(148, STAGE_H - 148);
+        bgGfx.lineTo(236, STAGE_H - 236);
+        bgGfx.lineTo(318, STAGE_H - 156);
+        bgGfx.lineTo(412, STAGE_H - 208);
+        bgGfx.lineTo(STAGE_W, STAGE_H - 150);
       }
       bgGfx.lineTo(STAGE_W, STAGE_H);
       bgGfx.closePath();
       bgGfx.fillPath();
 
-      // Near valley hills
-      bgGfx.fillStyle(L.peakNear, 0.35);
-      bgGfx.beginPath();
-      bgGfx.moveTo(0, STAGE_H);
-      bgGfx.lineTo(0, STAGE_H - 72);
-      bgGfx.lineTo(140, STAGE_H - 102);
-      bgGfx.lineTo(290, STAGE_H - 76);
-      bgGfx.lineTo(440, STAGE_H - 108);
-      bgGfx.lineTo(STAGE_W, STAGE_H - 78);
-      bgGfx.lineTo(STAGE_W, STAGE_H);
-      bgGfx.closePath();
-      bgGfx.fillPath();
+      if (L.id === 'cape') {
+        bgGfx.fillStyle(0x3FA9F5, 0.55);
+        bgGfx.fillRect(0, STAGE_H - 78, STAGE_W, 78);
+        bgGfx.fillStyle(0xF6E4D0, 0.9);
+        bgGfx.fillRect(0, STAGE_H - 42, STAGE_W, 42);
+      } else {
+        bgGfx.fillStyle(L.peakNear, 0.88);
+        bgGfx.beginPath();
+        bgGfx.moveTo(0, STAGE_H);
+        bgGfx.lineTo(0, STAGE_H - 64);
+        bgGfx.lineTo(150, STAGE_H - 96);
+        bgGfx.lineTo(300, STAGE_H - 70);
+        bgGfx.lineTo(450, STAGE_H - 100);
+        bgGfx.lineTo(STAGE_W, STAGE_H - 72);
+        bgGfx.lineTo(STAGE_W, STAGE_H);
+        bgGfx.closePath();
+        bgGfx.fillPath();
+      }
 
-      // Coordinate map frame & subtle 0..100 grid
-      bgGfx.lineStyle(1, 0x241C35, 0.14);
+      // Quiet map: light paper over the play square, thin grid, ink frame.
+      bgGfx.fillStyle(0xFBF6EC, 0.42);
+      bgGfx.fillRoundedRect(PAD - 4, PAD - 4, MAP_W + 8, MAP_H + 8, 10);
+      bgGfx.lineStyle(1, 0x241C35, 0.10);
       for (var g = 0; g <= 100; g += 20) {
-        var gx = toPxX(g);
-        var gy = toPxY(g);
-        bgGfx.lineBetween(gx, PAD, gx, PAD + MAP_H);
-        bgGfx.lineBetween(PAD, gy, PAD + MAP_W, gy);
+        bgGfx.lineBetween(toPxX(g), PAD, toPxX(g), PAD + MAP_H);
+        bgGfx.lineBetween(PAD, toPxY(g), PAD + MAP_W, toPxY(g));
       }
-      bgGfx.lineStyle(2, 0x241C35, 0.45);
-      bgGfx.strokeRect(PAD, PAD, MAP_W, MAP_H);
+      bgGfx.lineStyle(3, 0x241C35, 0.85);
+      bgGfx.strokeRoundedRect(PAD, PAD, MAP_W, MAP_H, 8);
     }
 
     function drawRadarLayer() {
@@ -854,17 +849,14 @@
             var bx = toPxX(z.value);
             if (z.op === 'LT') { rx = PAD; rw = Math.max(2, bx - PAD); }
             else { rx = bx; rw = Math.max(2, PAD + MAP_W - bx); }
-            radarGfx.fillStyle(col.fill, 0.22);
+            radarGfx.fillStyle(col.fill, 0.18);
             radarGfx.fillRect(rx, ry, rw, rh);
-            // Dashed boundary line
-            radarGfx.lineStyle(2.5, col.stroke, 0.85);
-            for (var dy = PAD; dy < PAD + MAP_H; dy += 14) {
-              radarGfx.lineBetween(bx, dy, bx, Math.min(PAD + MAP_H, dy + 8));
-            }
+            radarGfx.lineStyle(3, col.stroke, 0.95);
+            radarGfx.lineBetween(bx, PAD, bx, PAD + MAP_H);
             var lblX = sceneRef.add.text(
               Math.max(PAD + 8, Math.min(PAD + MAP_W - 115, rx + 8)),
               PAD + 8 + (axisIdx - 1) * 24,
-              '📡 ' + z.label,
+              z.label,
               {
                 fontFamily: '"Andika","Thinka Nunito",sans-serif',
                 fontSize: '14px',
@@ -879,16 +871,14 @@
             var by = toPxY(z.value);
             if (z.op === 'LT') { ry = by; rh = Math.max(2, PAD + MAP_H - by); }
             else { ry = PAD; rh = Math.max(2, by - PAD); }
-            radarGfx.fillStyle(col.fill, 0.22);
+            radarGfx.fillStyle(col.fill, 0.18);
             radarGfx.fillRect(rx, ry, rw, rh);
-            radarGfx.lineStyle(2.5, col.stroke, 0.85);
-            for (var dx = PAD; dx < PAD + MAP_W; dx += 14) {
-              radarGfx.lineBetween(dx, by, Math.min(PAD + MAP_W, dx + 8), by);
-            }
+            radarGfx.lineStyle(3, col.stroke, 0.95);
+            radarGfx.lineBetween(PAD, by, PAD + MAP_W, by);
             var lblY = sceneRef.add.text(
               PAD + 8,
               Math.max(PAD + 8, Math.min(PAD + MAP_H - 26, ry + 8)),
-              '📡 ' + z.label,
+              z.label,
               {
                 fontFamily: '"Andika","Thinka Nunito",sans-serif',
                 fontSize: '14px',
@@ -914,70 +904,86 @@
       var cx = toPxX(droneState.x);
       var cy = toPxY(droneState.y);
       var rad = -headingDeg * Math.PI / 180;
-      radarGfx.fillStyle(0x14B8A6, 0.14);
-      radarGfx.beginPath();
-      radarGfx.moveTo(cx, cy);
-      radarGfx.arc(cx, cy, 88, rad - 0.28, rad + 0.28, false);
-      radarGfx.closePath();
-      radarGfx.fillPath();
-      radarGfx.lineStyle(2, 0xFF5A1F, 0.7);
-      radarGfx.lineBetween(cx, cy, cx + Math.cos(rad) * 76, cy + Math.sin(rad) * 76);
+      var hx = cx + Math.cos(rad) * 78;
+      var hy = cy + Math.sin(rad) * 78;
+      radarGfx.lineStyle(8, 0xFF5A1F, 0.18);
+      radarGfx.lineBetween(cx, cy, hx, hy);
+      radarGfx.lineStyle(3, 0xFF5A1F, 0.95);
+      radarGfx.lineBetween(cx, cy, hx, hy);
+      radarGfx.fillStyle(0xFF5A1F, 1);
+      radarGfx.fillTriangle(
+        hx, hy,
+        hx - Math.cos(rad) * 12 + Math.sin(rad) * 6, hy - Math.sin(rad) * 12 - Math.cos(rad) * 6,
+        hx - Math.cos(rad) * 12 - Math.sin(rad) * 6, hy - Math.sin(rad) * 12 + Math.cos(rad) * 6
+      );
     }
 
     function drawWorldObjects() {
       if (!worldGfx) return;
       worldGfx.clear();
 
-      // Storm cloud / mountain ridge barriers for each wall
+      // Continuous barriers whose drawn thickness matches the 4.5-unit hit radius.
+      var wallW = unitsToPx(WALL_HALF) * 2;
+      var wallFill = activeLandscape.id === 'karoo' ? 0xC9772B :
+        (activeLandscape.id === 'cape' ? 0x5B5170 : 0x4E7A66);
       for (var w = 0; w < activeLevel.walls.length; w++) {
         var seg = activeLevel.walls[w];
         var x0 = toPxX(seg.x0), y0 = toPxY(seg.y0);
         var x1 = toPxX(seg.x1), y1 = toPxY(seg.y1);
-        var dist = Math.hypot(x1 - x0, y1 - y0);
-        var puffs = Math.max(4, Math.ceil(dist / 20));
-        // Storm core line
-        worldGfx.lineStyle(18, 0x3A2F5E, 0.85);
+        worldGfx.lineStyle(wallW + 6, 0x241C35, 1);
         worldGfx.lineBetween(x0, y0, x1, y1);
-        for (var p = 0; p <= puffs; p++) {
-          var t = p / puffs;
-          var px = x0 + (x1 - x0) * t;
-          var py = y0 + (y1 - y0) * t + Math.sin(pulsePhase * 2 + p) * 2;
-          worldGfx.fillStyle(0x5B5170, 0.92);
-          worldGfx.fillCircle(px, py, 12);
-          worldGfx.fillStyle(0x8B6CF6, 0.38);
-          worldGfx.fillCircle(px - 3, py - 4, 7);
-        }
+        worldGfx.fillStyle(0x241C35, 1);
+        worldGfx.fillCircle(x0, y0, wallW / 2 + 3);
+        worldGfx.fillCircle(x1, y1, wallW / 2 + 3);
+        worldGfx.lineStyle(wallW, wallFill, 1);
+        worldGfx.lineBetween(x0, y0, x1, y1);
+        worldGfx.fillStyle(wallFill, 1);
+        worldGfx.fillCircle(x0, y0, wallW / 2);
+        worldGfx.fillCircle(x1, y1, wallW / 2);
+        worldGfx.lineStyle(Math.max(4, wallW * 0.28), 0xFBF6EC, 0.28);
+        worldGfx.lineBetween(x0, y0, x1, y1);
       }
 
-      // Pulsing Rescue Landing Pad (Fynbos green)
+      // Landing pad: a round pad with a ring, sized to the 8.5-unit landing radius.
       var padX = toPxX(activeLevel.pad.x);
       var padY = toPxY(activeLevel.pad.y);
-      var pulse = 22 + Math.sin(pulsePhase * 3.5) * 5;
-      worldGfx.fillStyle(0x1FA463, 0.22);
-      worldGfx.fillCircle(padX, padY, pulse + 8);
-      worldGfx.fillStyle(0x1FA463, 0.95);
-      worldGfx.fillCircle(padX, padY, 20);
+      var padR = unitsToPx(PAD_HIT);
+      var pulse = 3 + Math.sin(pulsePhase * 3.5) * 2;
+      worldGfx.fillStyle(0xFFC233, 0.28);
+      worldGfx.fillCircle(padX, padY, padR + 8 + pulse);
+      worldGfx.fillStyle(0xF2EADB, 1);
+      worldGfx.fillCircle(padX, padY, padR);
+      worldGfx.lineStyle(4, 0x241C35, 1);
+      worldGfx.strokeCircle(padX, padY, padR);
+      worldGfx.lineStyle(5, 0xFF5A1F, 1);
+      worldGfx.strokeCircle(padX, padY, padR - 8);
+      worldGfx.fillStyle(0xFF5A1F, 1);
+      worldGfx.fillCircle(padX, padY, 7);
       worldGfx.lineStyle(3, 0x241C35, 1);
-      worldGfx.strokeCircle(padX, padY, 20);
-      worldGfx.lineStyle(3, 0xFFFFFF, 1);
-      // H helipad mark
-      worldGfx.lineBetween(padX - 6, padY - 7, padX - 6, padY + 7);
-      worldGfx.lineBetween(padX + 6, padY - 7, padX + 6, padY + 7);
-      worldGfx.lineBetween(padX - 6, padY, padX + 6, padY);
+      worldGfx.strokeCircle(padX, padY, 7);
+      var lights = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      for (var li = 0; li < lights.length; li++) {
+        var lx = padX + lights[li][0] * (padR - 11);
+        var ly = padY + lights[li][1] * (padR - 11);
+        worldGfx.fillStyle(0xFFC233, 1);
+        worldGfx.fillCircle(lx, ly, 4);
+        worldGfx.lineStyle(2, 0x241C35, 1);
+        worldGfx.strokeCircle(lx, ly, 4);
+      }
 
-      // Supply Crate (Sun yellow + Ember strap) if not yet collected
       if (activeLevel.crate && !droneState.hasCrate) {
         var cx = toPxX(activeLevel.crate.x);
         var cy = toPxY(activeLevel.crate.y) + Math.sin(pulsePhase * 4) * 3;
-        worldGfx.fillStyle(0xFFC233, 0.28);
-        worldGfx.fillCircle(cx, cy, 22);
+        var crateR = unitsToPx(CRATE_HIT);
+        worldGfx.fillStyle(0xFFC233, 0.22);
+        worldGfx.fillCircle(cx, cy, crateR);
         worldGfx.fillStyle(0xFFC233, 1);
-        worldGfx.fillRoundedRect(cx - 13, cy - 11, 26, 22, 5);
-        worldGfx.lineStyle(2.5, 0x241C35, 1);
-        worldGfx.strokeRoundedRect(cx - 13, cy - 11, 26, 22, 5);
+        worldGfx.fillRoundedRect(cx - 18, cy - 15, 36, 30, 6);
+        worldGfx.lineStyle(3, 0x241C35, 1);
+        worldGfx.strokeRoundedRect(cx - 18, cy - 15, 36, 30, 6);
         worldGfx.fillStyle(0xFF5A1F, 1);
-        worldGfx.fillRect(cx - 3, cy - 11, 6, 22);
-        worldGfx.fillRect(cx - 13, cy - 3, 26, 6);
+        worldGfx.fillRect(cx - 4, cy - 15, 8, 30);
+        worldGfx.fillRect(cx - 18, cy - 4, 36, 8);
       }
     }
 
@@ -986,69 +992,67 @@
       var dx = toPxX(droneState.x);
       var dy = toPxY(droneState.y);
 
-      // Flight trail
       if (trailPts.length > 1) {
-        gfx.lineStyle(3, 0xFF5A1F, 0.55);
+        gfx.lineStyle(6, 0xFF5A1F, 0.22);
         gfx.beginPath();
         gfx.moveTo(toPxX(trailPts[0].x), toPxY(trailPts[0].y));
         for (var i = 1; i < trailPts.length; i++) {
           gfx.lineTo(toPxX(trailPts[i].x), toPxY(trailPts[i].y));
         }
         gfx.strokePath();
+        gfx.lineStyle(2.5, 0xFF5A1F, 0.9);
+        gfx.beginPath();
+        gfx.moveTo(toPxX(trailPts[0].x), toPxY(trailPts[0].y));
+        for (var t = 1; t < trailPts.length; t++) {
+          gfx.lineTo(toPxX(trailPts[t].x), toPxY(trailPts[t].y));
+        }
+        gfx.strokePath();
       }
 
-      // Wind gusts
-      gfx.lineStyle(1.5, 0xFFFFFF, 0.55);
-      for (var w = 0; w < windStreaks.length; w++) {
-        var ws = windStreaks[w];
-        gfx.lineBetween(ws.x, ws.y, ws.x + ws.len, ws.y);
-      }
-
-      // Gentle jacaranda bounce-back ripple on storm bump (NEVER red)
       if (bumpRipple > 0) {
         gfx.lineStyle(4, 0x8B6CF6, bumpRipple);
-        gfx.strokeCircle(dx, dy, 20 + (1 - bumpRipple) * 34);
+        gfx.strokeCircle(dx, dy, 28 + (1 - bumpRipple) * 36);
       }
 
-      // Drone arms
-      gfx.lineStyle(3.5, 0x241C35, 1);
-      gfx.lineBetween(dx - 16, dy - 12, dx + 16, dy + 12);
-      gfx.lineBetween(dx - 16, dy + 12, dx + 16, dy - 12);
+      var S = 1.55;
+      gfx.lineStyle(5, 0x241C35, 1);
+      gfx.lineBetween(dx - 16 * S, dy - 12 * S, dx + 16 * S, dy + 12 * S);
+      gfx.lineBetween(dx - 16 * S, dy + 12 * S, dx + 16 * S, dy - 12 * S);
 
-      // 4 Spinning rotors
       var rotors = [
-        {x: dx - 16, y: dy - 12},
-        {x: dx + 16, y: dy - 12},
-        {x: dx - 16, y: dy + 12},
-        {x: dx + 16, y: dy + 12}
+        {x: dx - 16 * S, y: dy - 12 * S},
+        {x: dx + 16 * S, y: dy - 12 * S},
+        {x: dx - 16 * S, y: dy + 12 * S},
+        {x: dx + 16 * S, y: dy + 12 * S}
       ];
       for (var r = 0; r < rotors.length; r++) {
         var rx = rotors[r].x, ry = rotors[r].y;
-        gfx.fillStyle(0x14B8A6, 0.25);
-        gfx.fillCircle(rx, ry, 9);
+        gfx.fillStyle(0xDDF0FE, 0.85);
+        gfx.fillCircle(rx, ry, 13);
+        gfx.lineStyle(2.5, 0x241C35, 1);
+        gfx.strokeCircle(rx, ry, 13);
         var a = rotorPhase + r * 1.1;
-        gfx.lineStyle(2.5, 0x241C35, 0.9);
-        gfx.lineBetween(rx - Math.cos(a) * 8, ry - Math.sin(a) * 3, rx + Math.cos(a) * 8, ry + Math.sin(a) * 3);
+        gfx.lineStyle(3, 0x241C35, 0.95);
+        gfx.lineBetween(rx - Math.cos(a) * 11, ry - Math.sin(a) * 4, rx + Math.cos(a) * 11, ry + Math.sin(a) * 4);
       }
 
-      // Drone body
       gfx.fillStyle(0xFF5A1F, 1);
-      gfx.fillRoundedRect(dx - 12, dy - 9, 24, 18, 7);
-      gfx.lineStyle(2.5, 0x241C35, 1);
-      gfx.strokeRoundedRect(dx - 12, dy - 9, 24, 18, 7);
-      // Visor eyes
+      gfx.fillRoundedRect(dx - 18, dy - 14, 36, 28, 10);
+      gfx.lineStyle(3, 0x241C35, 1);
+      gfx.strokeRoundedRect(dx - 18, dy - 14, 36, 28, 10);
       gfx.fillStyle(0xDDF0FE, 1);
-      gfx.fillRoundedRect(dx - 7, dy - 4, 14, 6, 3);
+      gfx.fillRoundedRect(dx - 11, dy - 7, 22, 10, 4);
       gfx.fillStyle(0x241C35, 1);
-      gfx.fillCircle(dx - 3, dy - 1, 1.8);
-      gfx.fillCircle(dx + 3, dy - 1, 1.8);
+      gfx.fillCircle(dx - 5, dy - 2, 2.4);
+      gfx.fillCircle(dx + 5, dy - 2, 2.4);
+      gfx.fillStyle(0xFFC233, 1);
+      gfx.fillCircle(dx, dy + 8, 3.2);
 
-      // Carried supply crate indicator
       if (activeLevel.crate && droneState.hasCrate) {
         gfx.fillStyle(0xFFC233, 1);
-        gfx.fillRoundedRect(dx - 6, dy + 10, 12, 9, 2);
-        gfx.lineStyle(1.5, 0x241C35, 1);
-        gfx.strokeRoundedRect(dx - 6, dy + 10, 12, 9, 2);
+        gfx.fillRoundedRect(dx - 9, dy + 16, 18, 13, 3);
+        gfx.lineStyle(2, 0x241C35, 1);
+        gfx.strokeRoundedRect(dx - 9, dy + 16, 18, 13, 3);
       }
     }
 
@@ -1109,14 +1113,14 @@
     function nudgeFor(sim) {
       var angles = 'Check the angle on the purple block: 0° is right →, 90° is up ↑, 180° is left ←, 270° is down ↓.';
       if (sim.outcome === 'bump') {
-        return {message: sim.edge ? 'Bump! The drone flew into the edge of the map.' : 'Bump! The drone flew into a storm cloud.',
+        return {message: sim.edge ? 'Bump! The drone flew into the edge of the map.' : 'Bump! The drone flew into a wall.',
           tip: angles};
       }
       if (activeLevel.crate && !sim.hasCrate) {
         return {message: 'The drone missed the supply crate.',
-          tip: 'Point the drone at the crate first, then fly to the green pad.'};
+          tip: 'Point the drone at the crate first, then fly to the pad.'};
       }
-      return {message: 'The drone has the crate, but it missed the green pad.',
+      return {message: 'The drone has the crate, but it missed the pad.',
         tip: 'After the crate, change the angle so the drone points at the pad.'};
     }
 
@@ -1229,13 +1233,6 @@
             }
             // 14px captions: x sits top-right, level with the y caption, so it
             // never collides with the 0-100 tick numbers under the map.
-            this.add.text(STAGE_W - PAD, PAD - 8, 'x = how far across →', {
-              fontFamily: '"Andika",sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#5B5170'
-            }).setOrigin(1, 1).setDepth(6);
-            this.add.text(PAD + 6, PAD - 8, '↑ y = how far up', {
-              fontFamily: '"Andika",sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#5B5170'
-            }).setOrigin(0, 1).setDepth(6);
-
             setLandscape(activeLandscape.id);
             resetDrone();
 
@@ -1274,14 +1271,14 @@
 
               if (f.event === 'crate') {
                 TP.sfx('ok');
-                document.getElementById('drPrompt').textContent = '📦 Got the supply crate! Now fly to the green rescue pad!';
+                document.getElementById('drPrompt').textContent = 'Got the crate! Now fly to the pad.';
               } else if (f.event === 'bump') {
                 running = false;
                 droneState.bumped = true;
                 bumpRipple = 1;
                 TP.sfx('miss');
                 document.getElementById('drPrompt').textContent =
-                  'Bump! The drone hit a storm or the edge. Change an angle or a number, then try again.';
+                  'Bump! Change an angle, then try again.';
                 endFlight('bump');
               } else if (f.event === 'win') {
                 running = false;
@@ -1444,7 +1441,7 @@
       active: function() { return levelNum === 1; },
       // Guided flow: goal line, "New block!" cards, run highlights, win card.
       level: function() { return levelNum; },
-      goalPreview: {icon: 'box', text: 'Goal: Fly through the crate to the green pad'},
+      goalPreview: {icon: 'box', text: 'Fly through the crate to the pad'},
       mechanics: DRONE_MECHANICS,
       program: '#drBlocklySlot',
       stage: '#dronePhaserStage',

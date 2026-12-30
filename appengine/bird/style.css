@@ -53,7 +53,7 @@ html[dir="RTL"] button.primary {
 /* Sky Drone Rescue (Cycle 11): angles as a picture on the map, not a
    sentence in the panel. A small compass in the bottom-right corner. */
 #dronePhaserStage .dr-compass {
-  position: absolute; z-index: 30; right: 10px; bottom: 64px;
+  position: absolute; z-index: 30; left: 10px; bottom: 10px;
   width: 108px; height: 108px; box-sizing: border-box;
   border-radius: 50%; background: rgba(255, 255, 255, 0.86);
   border: 3px solid #241C35; box-shadow: 0 3px 0 #241C35;

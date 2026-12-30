@@ -308,14 +308,14 @@
     }
 
     var headerHtml = tourneyMode
-      ? '<header style="height:50px;flex:0 0 50px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#1B1530;color:#FBF6EC;border-bottom:2px solid #14B8A6;">' +
+      ? '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#FFFFFF;color:#241C35;border-bottom:2px solid #241C35;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<span style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:18px;color:#FFC233;">🏆 Thinka Class Bot Tournament</span>' +
-            '<span id="baTourneyBadge" style="padding:3px 10px;border-radius:999px;background:#14B8A6;color:#241C35;font-weight:800;font-size:14px;">Practice Match</span>' +
+            '<span style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:18px;color:#241C35;">🏆 Class Bot Tournament</span>' +
+            '<span id="baTourneyBadge" style="padding:3px 10px;border-radius:999px;background:#FFF3CC;border:2px solid #241C35;color:#241C35;font-weight:800;font-size:14px;">Practice Match</span>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<button type="button" id="baStartBtn" class="tk-p-ember" style="height:34px;padding:0 14px;border-radius:10px;border:2px solid #FBF6EC;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;">▶ Start Match</button>' +
-            '<button type="button" id="baResetBtn" class="tk-p-white" style="height:34px;padding:0 12px;border-radius:10px;border:2px solid #14B8A6;background:#2A2147;color:#FBF6EC;font-weight:800;font-size:14px;cursor:pointer;">↺ Rematch</button>' +
+            '<button type="button" id="baStartBtn" class="tk-p-ember" style="height:38px;padding:0 14px;border-radius:10px;border:2px solid #241C35;background:#FF5A1F;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">▶ Start Match</button>' +
+            '<button type="button" id="baResetBtn" class="tk-p-white" style="height:38px;padding:0 12px;border-radius:10px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">↺ Rematch</button>' +
           '</div>' +
         '</header>'
       : '<header style="height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#FFFFFF;border-bottom:2px solid #241C35;box-sizing:border-box;">' +
@@ -332,20 +332,20 @@
         '</header>';
 
     var mainHtml = tourneyMode
-      ? '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;background:#1B1530;box-sizing:border-box;overflow:hidden;">' +
-          '<div id="botArenaPhaserStage" style="flex:1;min-height:0;border:2px solid #14B8A6;border-radius:16px;overflow:hidden;position:relative;background:#1B1530;"></div>' +
-          '<aside style="flex:0 0 280px;display:flex;flex-direction:column;gap:8px;color:#FBF6EC;">' +
-            '<div style="background:#2A2147;border:2px solid #14B8A6;border-radius:14px;padding:10px 12px;">' +
-              '<strong style="font-size:14px;color:#FFC233;">🤖 Arena Lineup</strong>' +
+      ? '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;background:#FBF6EC;box-sizing:border-box;overflow:hidden;">' +
+          '<div id="botArenaPhaserStage" style="flex:1;min-height:0;border:2px solid #241C35;border-radius:16px;overflow:hidden;position:relative;background:#FBF6EC;box-shadow:0 4px 0 #241C35;"></div>' +
+          '<aside style="flex:0 0 320px;display:flex;flex-direction:column;gap:8px;color:#241C35;">' +
+            '<div style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:10px 12px;box-shadow:0 3px 0 #241C35;">' +
+              '<strong style="font-size:16px;color:#241C35;">🤖 Arena Lineup</strong>' +
               '<div id="baScoreboard" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>' +
             '</div>' +
-            '<div id="baStatusBanner" style="background:#2A2147;border:2px solid #8B6CF6;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.35;color:#FBF6EC;">Practice match! Each bot looks around (scan) and fires friendly tag rings (cannon). The last bot with shields left wins.</div>' +
+            '<div id="baStatusBanner" style="background:#FFF3CC;border:2px solid #241C35;border-radius:14px;padding:10px 12px;font-size:16px;line-height:1.35;font-weight:800;color:#241C35;box-shadow:0 3px 0 #241C35;">Press Start Match.</div>' +
           '</aside>' +
         '</main>'
       : '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
           '<section id="baLevelPanel" style="flex:0 0 544px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
             '<div id="baScoreboard" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>' +
-            '<div id="botArenaPhaserStage" style="flex:1;min-height:0;background:#1B1530;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
+            '<div id="botArenaPhaserStage" style="flex:1;min-height:0;background:#FBF6EC;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
               '<div style="display:flex;align-items:center;gap:8px;">' +
                 '<button type="button" id="baStartBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Start Match</button>' +
@@ -614,7 +614,7 @@
         g.fillStyle(0x1FA463, 0.35 + 0.2 * pulse);
         g.fillCircle(tx, ty, 15);
       }
-      g.lineStyle(3, aim.hit ? 0x1FA463 : 0xFBF6EC, 1);
+      g.lineStyle(3, aim.hit ? 0x1FA463 : 0x241C35, 1);
       g.strokeCircle(tx, ty, 13 + pulse * 2);
       g.lineBetween(tx - 7, ty, tx + 7, ty);
       g.lineBetween(tx, ty - 7, tx, ty + 7);
@@ -661,20 +661,19 @@
       wrap.setAttribute('role', 'dialog');
       wrap.setAttribute('aria-modal', 'true');
       wrap.setAttribute('aria-label', bot.name + '’s bot code');
-      wrap.style.cssText = 'position:fixed;inset:0;z-index:4000;background:rgba(27,21,48,0.55);display:flex;align-items:center;justify-content:center;';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:4000;background:rgba(36,28,53,0.45);display:flex;align-items:center;justify-content:center;';
       wrap.innerHTML =
-        '<div style="width:min(620px,92vw);max-height:84vh;display:flex;flex-direction:column;background:#FFFFFF;border:3px solid #241C35;border-radius:18px;box-shadow:0 6px 0 #241C35;overflow:hidden;">' +
-          '<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:#FFF3CC;border-bottom:2px solid #241C35;">' +
+        '<div style="width:min(560px,92vw);max-height:84vh;display:flex;flex-direction:column;background:#FFFFFF;border:3px solid #241C35;border-radius:18px;box-shadow:0 6px 0 #241C35;overflow:hidden;">' +
+          '<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#FFF3CC;border-bottom:2px solid #241C35;">' +
             '<span style="font-size:26px;" aria-hidden="true">🤖</span>' +
             '<div style="flex:1;min-width:0;">' +
-              '<div id="baCodeViewerName" style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:20px;color:#241C35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(bot.name) + (bot.mine ? ' (you)' : '') + '</div>' +
-              '<div style="font-size:14px;font-weight:700;color:#5B5170;">Look and learn, then write your own.</div>' +
+              '<div id="baCodeViewerName" style="font-family:Bricolage Grotesque,sans-serif;font-weight:800;font-size:20px;color:#241C35;white-space:normal;line-height:1.2;">' + esc(bot.name) + (bot.mine ? ' (you)' : '') + '</div>' +
             '</div>' +
             '<span style="padding:3px 10px;border-radius:999px;background:#ECE6FF;border:2px solid #241C35;font-size:14px;font-weight:800;color:#241C35;">👀 Look only</span>' +
           '</div>' +
-          '<pre id="baCodeViewerCode" aria-readonly="true" style="margin:0;padding:12px 14px;flex:1;overflow:auto;background:#1B1530;color:#FBF6EC;font-family:JetBrains Mono,ui-monospace,SFMono-Regular,monospace;font-size:16px;line-height:1.45;user-select:none;-webkit-user-select:none;">' + rows + '</pre>' +
-          '<div style="display:flex;justify-content:flex-end;padding:10px 14px;border-top:2px solid #241C35;">' +
-            '<button type="button" id="baCodeViewerClose" class="tk-p-ember" style="height:42px;padding:0 18px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#FFFFFF;font-weight:800;font-size:16px;cursor:pointer;">Close</button>' +
+          '<pre id="baCodeViewerCode" aria-readonly="true" style="margin:0;padding:12px 14px;flex:0 1 auto;max-height:52vh;overflow:auto;background:#F2EADB;color:#241C35;font-family:JetBrains Mono,ui-monospace,SFMono-Regular,monospace;font-size:16px;line-height:1.45;user-select:none;-webkit-user-select:none;">' + rows + '</pre>' +
+          '<div style="display:flex;justify-content:flex-end;padding:10px 14px;border-top:2px solid #241C35;background:#FFFFFF;">' +
+            '<button type="button" id="baCodeViewerClose" class="tk-p-ember" style="height:42px;padding:0 18px;border-radius:12px;border:2px solid #241C35;background:#FF5A1F;color:#241C35;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 3px 0 #241C35;">Close</button>' +
           '</div>' +
         '</div>';
       shell.appendChild(wrap);
@@ -733,12 +732,12 @@
         var pct = Math.max(0, Math.round(b.shield));
         var dim = pct <= 0 ? 'opacity:0.55;' : '';
         var tap = b.classmate ? ' role="button" tabindex="0" data-ba-tile="' + bots.indexOf(b) + '" title="See ' + esc(b.name) + '’s code" aria-label="See ' + esc(b.name) + '’s code"' : '';
-        return '<div' + tap + ' style="background:' + (tourneyMode ? '#1B1530' : '#FFFFFF') + ';border:2px solid ' + b.color.css + ';border-radius:10px;padding:5px 7px;' + (b.classmate ? 'cursor:pointer;' : '') + dim + '">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;color:' + (tourneyMode ? '#FBF6EC' : '#241C35') + ';">' +
-            '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px;">' + (b.classmate ? '👀 ' : '') + esc(b.name) + '</span>' +
-            '<span>' + pct + '%</span>' +
+        return '<div' + tap + ' style="background:#FFFFFF;border:2px solid #241C35;border-radius:10px;padding:6px 8px;box-shadow:0 2px 0 #241C35;' + (b.classmate ? 'cursor:pointer;' : '') + dim + '">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;font-size:14px;font-weight:800;color:#241C35;">' +
+            '<span style="flex:1;min-width:0;white-space:normal;overflow:visible;line-height:1.2;">' + (b.classmate ? '👀 ' : '') + esc(b.name) + '</span>' +
+            '<span style="flex:0 0 auto;">' + pct + '%</span>' +
           '</div>' +
-          '<div style="height:6px;border-radius:999px;background:#3A2F5E;margin-top:4px;overflow:hidden;">' +
+          '<div style="height:8px;border-radius:999px;background:#F2EADB;border:1.5px solid #241C35;margin-top:4px;overflow:hidden;">' +
             '<div style="height:100%;width:' + pct + '%;background:' + b.color.css + ';border-radius:999px;"></div>' +
           '</div>' +
         '</div>';
@@ -1422,25 +1421,26 @@
       var banner = document.getElementById('baStatusBanner');
       if (banner) {
         banner.textContent = tourneyMode
-          ? '🏆 Class Tournament on! Bots are firing friendly tag rings.'
-          : '⚡ Match on! Bots look around (scan) and fire tag rings (cannon).';
+          ? 'Match on!'
+          : 'Match on!';
       }
     }
 
     function drawArenaBg() {
       if (!bgGfx) return;
       bgGfx.clear();
-      bgGfx.fillStyle(0x1B1530, 1);
+      bgGfx.fillStyle(0xFBF6EC, 1);
       bgGfx.fillRect(0, 0, STAGE_W, STAGE_H);
-      bgGfx.lineStyle(1, 0x14B8A6, 0.14);
+      bgGfx.fillStyle(0xDDF0FE, 0.55);
+      bgGfx.fillCircle(STAGE_W / 2, STAGE_H / 2, 188);
+      bgGfx.lineStyle(1, 0x241C35, 0.08);
       for (var gx = 36; gx < STAGE_W; gx += 36) bgGfx.lineBetween(gx, 0, gx, STAGE_H);
       for (var gy = 36; gy < STAGE_H; gy += 36) bgGfx.lineBetween(0, gy, STAGE_W, gy);
-      // Center cyber ring
-      bgGfx.lineStyle(2, 0x14B8A6, 0.28);
+      bgGfx.lineStyle(3, 0x241C35, 0.28);
       bgGfx.strokeCircle(STAGE_W / 2, STAGE_H / 2, 92);
       bgGfx.strokeCircle(STAGE_W / 2, STAGE_H / 2, 168);
-      bgGfx.lineStyle(3, 0x14B8A6, 0.5);
-      bgGfx.strokeRect(8, 8, STAGE_W - 16, STAGE_H - 16);
+      bgGfx.lineStyle(4, 0x241C35, 0.9);
+      bgGfx.strokeRoundedRect(8, 8, STAGE_W - 16, STAGE_H - 16, 14);
     }
 
     function stepSimulation(dt) {
@@ -1538,13 +1538,20 @@
         if (b.shield <= 0) continue;
         var rad = b.scanAngle * Math.PI / 180;
         if (!b.still) {
-          // Live radar sweep cone (free matches, where bots roam and look around)
-          arenaGfx.fillStyle(b.color.hex, 0.14);
-          arenaGfx.beginPath();
-          arenaGfx.moveTo(b.x, b.y);
-          arenaGfx.arc(b.x, b.y, 118, rad - 0.22, rad + 0.22, false);
-          arenaGfx.closePath();
-          arenaGfx.fillPath();
+          // Free matches and the tournament: a clear aim line, same language as the live beam.
+          var look = 92;
+          var lx = b.x + Math.cos(rad) * look;
+          var ly = b.y + Math.sin(rad) * look;
+          arenaGfx.lineStyle(8, b.color.hex, 0.2);
+          arenaGfx.lineBetween(b.x, b.y, lx, ly);
+          arenaGfx.lineStyle(3, b.color.hex, 0.95);
+          arenaGfx.lineBetween(b.x, b.y, lx, ly);
+          arenaGfx.fillStyle(b.color.hex, 1);
+          arenaGfx.fillTriangle(
+            lx, ly,
+            lx - Math.cos(rad) * 12 + Math.sin(rad) * 6, ly - Math.sin(rad) * 12 - Math.cos(rad) * 6,
+            lx - Math.cos(rad) * 12 - Math.sin(rad) * 6, ly - Math.sin(rad) * 12 + Math.cos(rad) * 6
+          );
         } else if (b.id === 'local-player') {
           // The cannon barrel points where the code aims (Cycle 12).
           arenaGfx.lineStyle(9, 0x241C35, 1);
@@ -1557,23 +1564,40 @@
         arenaGfx.lineStyle(2.5, b.color.hex, 0.75);
         arenaGfx.strokeCircle(b.x, b.y, 19);
         // Hover-bot chassis
-        arenaGfx.fillStyle(0x2A2147, 1);
-        arenaGfx.fillCircle(b.x, b.y, 15);
-        arenaGfx.fillStyle(b.color.hex, 1);
-        arenaGfx.fillCircle(b.x, b.y, 10);
-        // Directional visor
         arenaGfx.fillStyle(0xFFFFFF, 1);
-        arenaGfx.fillCircle(b.x + Math.cos(rad) * 7, b.y + Math.sin(rad) * 7, 3.2);
+        arenaGfx.fillCircle(b.x, b.y, 16);
+        arenaGfx.lineStyle(3, 0x241C35, 1);
+        arenaGfx.strokeCircle(b.x, b.y, 16);
+        arenaGfx.fillStyle(b.color.hex, 1);
+        arenaGfx.fillCircle(b.x, b.y, 11);
+        arenaGfx.fillStyle(0xFFFFFF, 1);
+        arenaGfx.fillCircle(b.x + Math.cos(rad) * 7, b.y + Math.sin(rad) * 7, 3.4);
+        arenaGfx.fillStyle(0x241C35, 1);
+        arenaGfx.fillCircle(b.x + Math.cos(rad) * 7, b.y + Math.sin(rad) * 7, 1.6);
       }
 
       drawAim(fxGfx);
 
       // Name tags under the bots in a free match, so a classmate's bot is easy to tap.
+      var placed = [];
       for (var nt = 0; nt < nameTags.length; nt++) {
         var nb = !drillDef && !practice ? bots[nt] : null;
         var showTag = !!(nb && nb.shield > 0);
         nameTags[nt].setVisible(showTag);
-        if (showTag) nameTags[nt].setText((nb.classmate ? '👀 ' : '') + nb.name).setPosition(nb.x, nb.y + 30);
+        if (showTag) {
+          var tag = (nb.classmate ? '👀 ' : '') + nb.name;
+          var tx = nb.x, ty = nb.y + 28;
+          for (var pi = 0; pi < placed.length; pi++) {
+            if (Math.abs(placed[pi].x - tx) < 78 && Math.abs(placed[pi].y - ty) < 18) {
+              ty = placed[pi].y + 18;
+              tx = nb.x + (nt % 2 ? 18 : -18);
+            }
+          }
+          tx = Math.max(36, Math.min(STAGE_W - 36, tx));
+          ty = Math.max(18, Math.min(STAGE_H - 18, ty));
+          placed.push({x: tx, y: ty});
+          nameTags[nt].setText(tag).setPosition(tx, ty);
+        }
       }
 
       // Draw pulsing energy-tag rings
@@ -1698,7 +1722,7 @@
       var handle = TP.mount(stageEl, {
         width: STAGE_W,
         height: STAGE_H,
-        backgroundColor: '#1B1530',
+        backgroundColor: '#FBF6EC',
         scene: {
           create: function() {
             bgGfx = this.add.graphics().setDepth(1);
@@ -1706,11 +1730,12 @@
             fxGfx = this.add.graphics().setDepth(20);
             aimTxt = this.add.text(0, 0, '', {
               fontFamily: '"Andika", "Thinka Nunito", system-ui, sans-serif', fontSize: '20px', fontStyle: 'bold',
-              color: '#FFC233', backgroundColor: '#1B1530', padding: {x: 5, y: 1}
+              color: '#241C35', backgroundColor: '#FFF3CC', padding: {x: 5, y: 1}
             }).setOrigin(0.5, 0.5).setDepth(30).setVisible(false);
             for (var nt = 0; nt < 4; nt++) {
               nameTags.push(this.add.text(0, 0, '', {
-                fontFamily: '"Andika", "Thinka Nunito", system-ui, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#FBF6EC'
+                fontFamily: '"Andika", "Thinka Nunito", system-ui, sans-serif', fontSize: '14px', fontStyle: 'bold',
+                color: '#241C35', backgroundColor: '#FFFFFF', padding: {x: 5, y: 2}
               }).setOrigin(0.5, 0).setDepth(25).setVisible(false));
             }
             // Tap a classmate's bot on the arena to see its code.

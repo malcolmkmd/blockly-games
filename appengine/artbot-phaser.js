@@ -20,9 +20,9 @@
   'use strict';
 
   var BRUSHES = [
-    {id: 'neon', label: '✨ Neon', bg: 0x1B1530, bgCss: '#1B1530', defaultColor: '#14B8A6'},
-    {id: 'chalk', label: '🖍 Chalk', bg: 0x2A2147, bgCss: '#2A2147', defaultColor: '#FFC233'},
-    {id: 'rainbow', label: '🌈 Rainbow', bg: 0x1B1530, bgCss: '#1B1530', defaultColor: '#FF5A1F'}
+    {id: 'neon', label: '✨ Neon', bg: 0xFBF6EC, bgCss: '#FBF6EC', defaultColor: '#3FA9F5'},
+    {id: 'chalk', label: '🖍 Chalk', bg: 0xFFF3CC, bgCss: '#FFF3CC', defaultColor: '#FF5A1F'},
+    {id: 'rainbow', label: '🌈 Rainbow', bg: 0xFBF6EC, bgCss: '#FBF6EC', defaultColor: '#FF5A1F'}
   ];
 
   var SYMMETRIES = [
@@ -290,7 +290,7 @@
     try {
       var code = root.ThinkaBlocklyJsIds ? root.ThinkaBlocklyJsIds() : (root.ThinkaBlocklyJs ? root.ThinkaBlocklyJs() : '');
       if (!code || !code.trim()) return ops;
-      var x = 0, y = 0, heading = 0, penDown = true, color = '#14B8A6';
+      var x = 0, y = 0, heading = 0, penDown = true, color = '#3FA9F5';
       var steps = 0;
       ops.push({t: 'color', c: color});
       ops.push({t: 'jump', x: 0, y: 0});
@@ -325,7 +325,7 @@
         function(a, id) { turn(-(Number(a) || 0), id); },
         function(id) { penDown = false; tagOnly(id); },
         function(id) { penDown = true; tagOnly(id); },
-        function(c, id) { color = String(c || '#14B8A6'); ops.push({t: 'color', c: color, id: stripId(id)}); },
+        function(c, id) { color = String(c || '#3FA9F5'); ops.push({t: 'color', c: color, id: stripId(id)}); },
         function(id) { tagOnly(id); },
         function(id) { tagOnly(id); },
         function(t, id) { tagOnly(id); },
@@ -385,7 +385,7 @@
   }
 
   function answerOps(level) {
-    var ops = [{t: 'color', c: '#14B8A6'}, {t: 'jump', x: 0, y: 0}];
+    var ops = [{t: 'color', c: '#3FA9F5'}, {t: 'jump', x: 0, y: 0}];
     var x = 0, y = 0, heading = 0, pen = true;
     function move(d) {
       var rad = (heading - 90) * Math.PI / 180;
@@ -559,17 +559,16 @@
       '</header>' +
       '<main style="flex:1;min-height:0;display:flex;gap:12px;padding:10px 14px;box-sizing:border-box;overflow:hidden;">' +
         '<section style="flex:0 0 556px;display:flex;flex-direction:column;gap:8px;min-height:0;">' +
-          '<div style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 10px;box-shadow:0 3px 0 #241C35;display:flex;flex-direction:column;gap:6px;">' +
+          '<div id="abTools"' + (levelNum < 10 ? ' hidden' : '') + ' style="background:#FFFFFF;border:2px solid #241C35;border-radius:14px;padding:8px 10px;box-shadow:0 3px 0 #241C35;display:' + (levelNum < 10 ? 'none' : 'flex') + ';flex-direction:column;gap:6px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;">' +
               '<div style="display:flex;align-items:center;gap:5px;">' + brushBtns + '</div>' +
               '<div style="display:flex;align-items:center;gap:4px;">' + symBtns + '</div>' +
             '</div>' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<span style="font-size:14px;font-weight:800;color:#5B5170;white-space:nowrap;">Watch Art Bot draw:</span>' +
+            '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">' +
               '<div style="display:flex;align-items:center;gap:5px;">' + tplBtns + '</div>' +
             '</div>' +
           '</div>' +
-          '<div id="artBotPhaserStage" style="flex:1;min-height:0;background:#1B1530;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
+          '<div id="artBotPhaserStage" style="flex:1;min-height:0;background:#FBF6EC;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;position:relative;"></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;flex:0 0 56px;">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<button type="button" id="abRunBtn" class="tt-run tt-run--go" style="margin:0;min-height:50px;padding:0 16px 0 10px;font-size:17px;cursor:pointer;">Paint It!</button>' +
@@ -578,12 +577,12 @@
             '</div>' +
             '<button type="button" id="abSaveBtn" class="tk-p-fyn" style="height:42px;padding:0 16px;border-radius:12px;border:2px solid #241C35;background:#1FA463;color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #241C35;">⭐ Save to Showcase</button>' +
           '</div>' +
-          '<div id="abPrompt" style="font-size:14px;font-weight:700;color:#5B5170;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Snap blocks on the right, then press ▶ Paint It! Or tap a demo to watch Art Bot draw.</div>' +
+          '<div id="abPrompt" hidden></div>' +
         '</section>' +
         '<section id="abCodePanel" style="flex:1;min-width:0;display:flex;flex-direction:column;background:#FFFFFF;border:2px solid #241C35;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #241C35;">' +
           '<div id="abMissionBar" style="flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding:6px 12px 6px 8px;background:#F2EADB;border-bottom:2px solid #241C35;">' +
             '<div id="abMissionRow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<span style="font-size:14px;font-weight:700;color:#5B5170;white-space:nowrap;flex-shrink:0;">Level ' + levelNum + ' of 10</span>' +
+              '<span hidden>Level ' + levelNum + ' of 10</span>' +
             '</div>' +
             '<span id="abMission" style="font-size:14px;line-height:1.3;color:#5B5170;min-width:0;padding-left:4px;">' + (MISSIONS[levelNum] || MISSIONS[10]) + '</span>' +
           '</div>' +
@@ -732,7 +731,7 @@
         container: '#abBlocklySlot', message: nd.message, tip: nd.tip});
     }
     var curX = 0, curY = 0;
-    var curColor = '#14B8A6';
+    var curColor = '#3FA9F5';
     var strokeCount = 0;
     var sparks = [];
     var savedCount = 0;
@@ -745,16 +744,16 @@
       bgGfx.fillRect(0, 0, STAGE_W, STAGE_H);
 
       // Subtle guide grid + symmetry axes
-      bgGfx.lineStyle(1, 0xFFFFFF, 0.06);
+      bgGfx.lineStyle(1, 0x241C35, 0.08);
       for (var gx = 36; gx < STAGE_W; gx += 36) bgGfx.lineBetween(gx, 0, gx, STAGE_H);
       for (var gy = 36; gy < STAGE_H; gy += 36) bgGfx.lineBetween(0, gy, STAGE_W, gy);
 
       if (symmetry >= 2) {
-        bgGfx.lineStyle(1.5, 0x14B8A6, 0.25);
+        bgGfx.lineStyle(2, 0x8B6CF6, 0.35);
         bgGfx.lineBetween(CX, 10, CX, STAGE_H - 10);
       }
       if (symmetry >= 4) {
-        bgGfx.lineStyle(1.5, 0x14B8A6, 0.25);
+        bgGfx.lineStyle(2, 0x8B6CF6, 0.35);
         bgGfx.lineBetween(10, CY, STAGE_W - 10, CY);
       }
     }
@@ -772,11 +771,11 @@
         var ax = CX + x0 * sx, ay = CY + y0 * sy;
         var bx = CX + x1 * sx, by = CY + y1 * sy;
         if (brushId === 'neon') {
-          artGfx.lineStyle(11, colInt, 0.16);
+          artGfx.lineStyle(11, colInt, 0.18);
           artGfx.lineBetween(ax, ay, bx, by);
-          artGfx.lineStyle(6, colInt, 0.42);
+          artGfx.lineStyle(6, colInt, 0.55);
           artGfx.lineBetween(ax, ay, bx, by);
-          artGfx.lineStyle(2.5, 0xFFFFFF, 0.92);
+          artGfx.lineStyle(2.5, 0x241C35, 0.85);
           artGfx.lineBetween(ax, ay, bx, by);
         } else if (brushId === 'chalk') {
           artGfx.lineStyle(6, colInt, 0.72);
@@ -813,19 +812,24 @@
       // Thinka Art Bot at (CX + curX, CY + curY)
       var bx = CX + curX;
       var by = CY + curY;
-      botGfx.fillStyle(0x14B8A6, 0.25);
-      botGfx.fillCircle(bx, by, 18);
+      botGfx.fillStyle(0xFFC233, 0.35);
+      botGfx.fillCircle(bx, by, 30);
       botGfx.fillStyle(0xFF5A1F, 1);
-      botGfx.fillCircle(bx, by, 11);
-      botGfx.lineStyle(2, 0xFFFFFF, 1);
-      botGfx.strokeCircle(bx, by, 11);
-      // Glowing eyes
+      botGfx.fillRoundedRect(bx - 18, by - 16, 36, 30, 12);
+      botGfx.lineStyle(3, 0x241C35, 1);
+      botGfx.strokeRoundedRect(bx - 18, by - 16, 36, 30, 12);
       botGfx.fillStyle(0xFFFFFF, 1);
-      botGfx.fillCircle(bx - 3.5, by - 2, 2.2);
-      botGfx.fillCircle(bx + 3.5, by - 2, 2.2);
+      botGfx.fillCircle(bx - 6, by - 4, 4);
+      botGfx.fillCircle(bx + 6, by - 4, 4);
       botGfx.fillStyle(0x241C35, 1);
-      botGfx.fillCircle(bx - 3.5, by - 2, 1);
-      botGfx.fillCircle(bx + 3.5, by - 2, 1);
+      botGfx.fillCircle(bx - 6, by - 4, 1.8);
+      botGfx.fillCircle(bx + 6, by - 4, 1.8);
+      botGfx.lineStyle(3.5, 0x241C35, 1);
+      botGfx.lineBetween(bx + 10, by + 12, bx + 10, by + 28);
+      botGfx.fillStyle(0x3FA9F5, 1);
+      botGfx.fillCircle(bx + 10, by + 30, 5);
+      botGfx.lineStyle(2, 0x241C35, 1);
+      botGfx.strokeCircle(bx + 10, by + 30, 5);
     }
 
     function clearCanvas() {
@@ -1024,15 +1028,13 @@
       var handle = TP.mount(stageEl, {
         width: STAGE_W,
         height: STAGE_H,
-        backgroundColor: '#1B1530',
+        backgroundColor: '#FBF6EC',
         scene: {
           create: function() {
             bgGfx = this.add.graphics().setDepth(1);
             artGfx = this.add.graphics().setDepth(10);
             botGfx = this.add.graphics().setDepth(20);
             drawStudioBg();
-            // Render Ndebele pattern immediately so the canvas opens vibrant and inspiring
-            playTemplate('ndebele', true);
             ready = true;
           },
           update: function(_time, delta) {

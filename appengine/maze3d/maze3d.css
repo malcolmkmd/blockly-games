@@ -190,7 +190,7 @@ button.tt-run.m3-run:disabled { filter: saturate(0.7) brightness(0.96); cursor: 
 .m3-canvas { display: block; width: 100% !important; height: 100% !important; }
 .m3-hud {
   position: absolute; left: 14px; right: 14px; top: 12px; display: flex; justify-content: space-between;
-  align-items: center; gap: 8px; pointer-events: none;
+  align-items: center; gap: 8px; pointer-events: none; z-index: 45;
 }
 .m3-level-chip, .m3-target {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
@@ -258,6 +258,9 @@ body.m3-page .m3-story,
 body.m3-page .tt-step-label .tt-step-sub { display: none !important; }
 body.m3-page .m3-program > .m3-empty { min-height: 64px; display: flex; align-items: center; justify-content: center; }
 body.m3-page .m3-program > .m3-empty::before { font-size: 34px; }
+/* One next action: while a new block or thing is introduced, the empty
+   program's bouncing hand steps aside so only the real target is shown. */
+body.m3-page.tt-mech-on .m3-program > .m3-empty::before { opacity: 0; }
 
 /* ---------- Dragging: labels always stay visible ---------- */
 body.m3-page .m3-chip, body.m3-page .m3-block, body.m3-page .m3-block .tb-block-row { color: var(--tb-fg) !important; }
@@ -276,6 +279,11 @@ body.m3-page .tt-mech-title { white-space: nowrap; }
 body.tt-direct .m3-level-chip { display: none; }
 body.tt-direct .m3-hud { justify-content: flex-end; }
 .m3-stage-wrap .tt-stagebar { max-width: calc(100% - 260px); left: calc(50% - 110px); }
+/* Keep the target pill readable: a wide "New block!" card stays left of it. */
+body.tt-mech-on .m3-stage-wrap .tt-stagebar {
+  left: 12px; right: 248px; transform: none; width: auto;
+  max-width: calc(100% - 260px); align-items: center;
+}
 body.m3-flying .m3-stage-wrap { cursor: pointer; }
 /* Big text on the game screen too (nothing children read under 15px). */
 body.m3-page .tt-stagebar > .tt-mech .tt-dg-block,

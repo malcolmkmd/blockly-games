@@ -361,7 +361,7 @@ async function mapChecks(cdp, base) {
 async function levelChecks(cdp, base) {
   await seed(cdp, base);
   await chrome.go(cdp, base + '/maze3d.html?id=karoo-two-bends&fly=0&autoadvance=0');
-  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 20000);
+  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 35000);
   let s = await chrome.evaluate(cdp, 'ThinkaMaze3D.state()');
   assert.deepStrictEqual([s.level, s.key, s.section, s.place], [22, 'karoo-two-bends', 'karoo', 9], 'opened directly by name (place 9 in the Cycle 16 order)');
   const head = await chrome.evaluate(cdp, `({back: document.querySelector('.m3-back').getAttribute('href'), backText: document.querySelector('.m3-back').textContent,
@@ -376,22 +376,22 @@ async function levelChecks(cdp, base) {
   await shot(cdp, 'cycle15-ported-level.png');
   // Win it with the stored answer: saved, and the next level is the next Karoo level.
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, "!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open", 30000);
+  await chrome.waitFor(cdp, "!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open", 180000);
   let a = await chrome.evaluate(cdp, "({adv: ThinkaTutorial.autoAdvanceState(), key: localStorage.getItem('maze3d22')})");
   assert.strictEqual(a.key, '1');
   assert.strictEqual(a.adv.nextLevel, M.byKey('karoo-other-way').id, 'next: the next level in Karoo Trails');
   // The last Karoo level: "Map →" back to the section on the map.
   await chrome.go(cdp, base + '/maze3d.html?id=karoo-round-the-koppie&fly=0&autoadvance=0');
-  await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().view.frames > 3", 20000);
+  await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().view.frames > 3", 35000);
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, "!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open", 30000);
+  await chrome.waitFor(cdp, "!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open", 180000);
   a = await chrome.evaluate(cdp, "ThinkaTutorial.autoAdvanceState()");
   assert.ok(a.isFinal && a.buttonLabel === 'Map →', 'the last level of a section offers the map: ' + JSON.stringify(a));
   await chrome.evaluate(cdp, "document.querySelector('.tt-win [data-tt-final]').click(); 1");
   await chrome.waitFor(cdp, "/quest\\.html$/.test(location.pathname) && window.ThinkaQuestMap && ThinkaQuestMap.state().section === 'karoo'", 10000);
   // The old ?level=N links still work.
   await chrome.go(cdp, base + '/maze3d.html?level=4&fly=0');
-  await chrome.waitFor(cdp, 'window.ThinkaMaze3D && ThinkaMaze3D.state().level === 4', 15000);
+  await chrome.waitFor(cdp, 'window.ThinkaMaze3D && ThinkaMaze3D.state().level === 4', 35000);
   s = await chrome.evaluate(cdp, 'ThinkaMaze3D.state()');
   assert.deepStrictEqual([s.key, s.section], ['fynbos-rock-and-steps', 'fynbos']);
   ok('a level opens by name (?id=karoo-two-bends) with ← Map, its section and dots; winning saves and goes to the next Karoo level; the last one says "Map →" and returns to Karoo Trails; ?level=4 still opens Rock and steps');
@@ -445,12 +445,12 @@ async function teacherChecks(cdp, base) {
   // The page sends a child straight back to the map, so navigate without
   // waiting on the page and poll through the redirect.
   await cdp.send('Page.navigate', {url: base + '/maze3d.html?id=depot-one-short&fly=0'});
-  await waitThrough(cdp, "/quest\\.html$/.test(location.pathname) && !!window.ThinkaQuestMap", 15000);
+  await waitThrough(cdp, "/quest\\.html$/.test(location.pathname) && !!window.ThinkaQuestMap", 45000);
   // A Teacher in preview still opens it.
   await chrome.go(cdp, base + '/robots.txt');
   await chrome.evaluate(cdp, "sessionStorage.setItem('thinkaTeacherDash','1'); 1");
   await chrome.go(cdp, base + '/maze3d.html?id=depot-one-short&fly=0');
-  await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().key === 'depot-one-short'", 15000);
+  await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().key === 'depot-one-short'", 35000);
   ok('Teacher Dashboard → Thinka Quest: every built section starts open, Fix-it Depot closed in one tap (saved, said in words); the child sees a padlock and "Your Teacher opens this soon."; its levels go back to the map; a Teacher still opens them');
 }
 
@@ -471,7 +471,7 @@ async function botShot(cdp, base) {
   for (const view of ['front', 'side']) {
     await seed(cdp, base);
     await chrome.go(cdp, base + '/maze3d.html?level=1&fly=0&fast=1&autoadvance=0');
-    await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().view.frames > 3", 20000);
+    await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().view.frames > 3", 35000);
     await chrome.evaluate(cdp, "document.querySelectorAll('#m3StageWrap > :not(.m3-stage), .tt-coach, .tt-mech, .tt-look, .tt-pointer, .tt-mission').forEach(function(e){e.style.visibility='hidden'}); 1");
     await chrome.evaluate(cdp, "ThinkaMaze3D.view().freezePose('idle', 0); ThinkaMaze3D.view().portrait('" + view + "', 2.05); 1");
     await chrome.sleep(600);

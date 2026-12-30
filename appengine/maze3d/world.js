@@ -665,19 +665,20 @@
       var g = new THREE.Group();
       g.position.set(wx(x), topY(Number(level.map[y].charAt(x)) || 0), wz(y));
       var key = new THREE.Group();
-      var gold = pho(C.sun, 90, {emissive: 0x5A3A00});
-      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.032, 8, 18), gold);
-      ring.position.x = -0.12;
+      var gold = pho(C.sun, 90, {emissive: 0x7A5200});
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.042, 8, 18), gold);
+      ring.position.x = -0.16;
       key.add(ring);
-      var shaft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.045), gold);
-      shaft.position.x = 0.04;
+      var shaft = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.06, 0.06), gold);
+      shaft.position.x = 0.06;
       key.add(shaft);
-      [0.1, 0.15].forEach(function(tx) {
-        var tooth = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.045), gold);
-        tooth.position.set(tx, -0.045, 0);
+      [0.14, 0.21].forEach(function(tx) {
+        var tooth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.10, 0.06), gold);
+        tooth.position.set(tx, -0.06, 0);
         key.add(tooth);
       });
-      key.position.y = 0.36;
+      key.scale.setScalar(1.15);
+      key.position.y = 0.40;
       g.add(key);
       var sh = new THREE.Mesh(blobGeo, blobMat);
       sh.scale.setScalar(0.32);
@@ -1083,8 +1084,8 @@
         keyObj.visible = true;
         keyObj.userData.taken = false;
         keyObj.userData.fly = 0;
-        keyObj.userData.key.scale.setScalar(1);
-        keyObj.userData.key.position.set(0, 0.36, 0);
+        keyObj.userData.key.scale.setScalar(1.15);
+        keyObj.userData.key.position.set(0, 0.40, 0);
       }
       doors.forEach(function(d) { d.userData.open = 0; d.userData.opening = false; d.userData.shake = 0; d.userData.panel.position.y = 0; d.userData.panel.position.x = 0; });
       bot.root.scale.setScalar(BOT_SCALE);
@@ -1149,8 +1150,8 @@
     function keyFly(a, ev, fl) {
       if (!keyObj || keyObj.userData.taken) return;
       keyObj.userData.fly = fl;
-      keyObj.userData.key.position.y = 0.36 + fl * 0.6;
-      keyObj.userData.key.scale.setScalar(1 - fl * 0.85);
+      keyObj.userData.key.position.y = 0.40 + fl * 0.6;
+      keyObj.userData.key.scale.setScalar(1.15 * (1 - fl * 0.85));
       if (fl >= 1 && !a.fx.gotKey) {
         a.fx.gotKey = true;
         keyObj.visible = false;
@@ -1437,7 +1438,7 @@
       }
       bot.arrow.material.opacity = 0.82 + Math.sin(t * 4) * 0.14;
       if (keyObj && !keyObj.userData.taken && keyObj.userData.fly <= 0) {
-        keyObj.userData.key.position.y = 0.36 + Math.sin(t * 2.4) * 0.05;
+        keyObj.userData.key.position.y = 0.40 + Math.sin(t * 2.4) * 0.06;
         keyObj.userData.key.rotation.y = t * 1.4;
       }
       doors.forEach(function(d) {

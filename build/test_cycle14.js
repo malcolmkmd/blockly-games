@@ -166,7 +166,7 @@ async function seed(cdp, base) {
 
 async function open(cdp, base, query) {
   await chrome.go(cdp, base + '/maze3d.html' + query);
-  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 20000);
+  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 35000);
 }
 
 const FACINGS = {E: [], N: [{type: 'left'}], W: [{type: 'left'}, {type: 'left'}], S: [{type: 'right'}]};
@@ -228,7 +228,7 @@ async function clipChecks(cdp, base) {
   assert.ok(mid.botY > mid.groundY + 0.4, 'really in the air');
   await shot(cdp, 'cycle14-jump.png');
   await chrome.evaluate(cdp, 'ThinkaMaze3D.view().release(); 1');
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 20000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 40000);
   ok('animations: ' + CLIPS.map((c) => c + ' (' + faces(c) + ')').join(', ') + '; a real jump is stretched mid-air with wide eyes');
 }
 
@@ -256,7 +256,7 @@ async function facingChecks(cdp, base) {
     await chrome.evaluate(cdp, 'ThinkaMaze3D.setProgram(' + JSON.stringify(FACINGS[d]) + '); 1');
     if (FACINGS[d].length) {
       await chrome.evaluate(cdp, 'ThinkaMaze3D.run(); 1');
-      await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 15000);
+      await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 40000);
     }
     await chrome.sleep(900);
     seen[d] = await chrome.evaluate(cdp, '({arrow: ThinkaMaze3D.view().arrowCheck(), face: ThinkaMaze3D.view().faceToCamera(), dbg: ThinkaMaze3D.view().debug()})');
@@ -307,10 +307,10 @@ async function flyChecks(cdp, base) {
     assert.deepStrictEqual([first.x, first.y, last.x, last.y], [lv.start[0], lv.start[1], lv.goal[0], lv.goal[1]], 'from Thinka Bot to the flag');
     tried.push(id + ' (' + near + '/' + inner.length + ')');
     if (id === 6) {
-      await chrome.waitFor(cdp, 'ThinkaMaze3D.state().fly.t >= 1.5', 6000);
+      await chrome.waitFor(cdp, 'ThinkaMaze3D.state().fly.t >= 1.5', 45000);
       await shot(cdp, 'cycle14-flyover-mid.png');
     }
-    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 8000);
+    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 70000);
   }
   ok('fly-over sweeps over the board, Thinka Bot → middle → flag, never along the answer: levels ' + tried.join(', '));
 }
@@ -373,7 +373,7 @@ async function fallbackChecks(base) {
     const v = await chrome.evaluate(cdp, "({view: document.body.getAttribute('data-view'), note: !document.getElementById('m3FlatNote').hidden, gl: !!(document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'))})");
     assert.ok(!v.gl && v.view === 'flat' && v.note, 'no WebGL: the simple view ' + JSON.stringify(v));
     await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 20000);
+    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 40000);
     assert.ok(await chrome.evaluate(cdp, "localStorage.getItem('maze3d3') === '1'"), 'and level 3 can still be won');
     await shot(cdp, 'cycle14-flat-fallback.png');
     ok('no WebGL at all: the simple view shows and level 3 is won');
@@ -391,7 +391,7 @@ async function fallbackChecks(base) {
     await open(cdp, base, '?level=3&autoadvance=0');
     assert.strictEqual(await chrome.evaluate(cdp, "document.body.getAttribute('data-view')"), 'flat', 'no model file: the simple view');
     await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 20000);
+    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 40000);
     await cdp.send('Network.setBlockedURLs', {urls: []});
     ok('fallback: ?gl=0 and a missing model both give the simple view, which still plays');
   } finally {

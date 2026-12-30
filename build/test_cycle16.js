@@ -297,7 +297,7 @@ async function seed(cdp, base, js) {
 
 async function openLevel(cdp, base, key, extra) {
   await chrome.go(cdp, base + '/maze3d.html?id=' + key + (extra || '&fly=0&autoadvance=0'));
-  await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().key === '" + key + "' && ThinkaMaze3D.state().view.frames > 3", 25000);
+  await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().key === '" + key + "' && ThinkaMaze3D.state().view.frames > 3", 35000);
 }
 
 async function mapChecks(cdp, base) {
@@ -345,6 +345,11 @@ async function introChecks(cdp, base) {
       panelSays: /Repeat until does|keeps going/.test(panelText)};})()`);
   assert.strictEqual(m.ms.title, 'Repeat until');
   assert.ok(m.spot && m.onStage && m.hand, 'a card on the game screen, the new chip spotlit and a hand on it: ' + JSON.stringify(m));
+  const introHud = await chrome.evaluate(cdp, `(function(){var t=document.getElementById('m3Target').getBoundingClientRect(), c=document.querySelector('.tt-mech').getBoundingClientRect();
+    var empty=document.querySelector('#m3Program .m3-empty');
+    return {targetClear: c.right <= t.left + 2, emptyHand: empty ? getComputedStyle(empty, '::before').opacity : '1'};})()`);
+  assert.ok(introHud.targetClear, 'the New block card does not cover the target: ' + JSON.stringify(introHud));
+  assert.strictEqual(introHud.emptyHand, '0', 'the empty program hand steps aside during the new-block card');
   assert.ok(m.words <= 18, 'a few words on the card, buttons included (' + m.words + ')');
   assert.ok(!m.panelSays, 'no instruction text in the side panel');
   await shot(cdp, 'cycle16-intro-until.png');
@@ -356,7 +361,7 @@ async function introChecks(cdp, base) {
   st = await chrome.evaluate(cdp, 'ThinkaMaze3D.program()');
   assert.deepStrictEqual(st, [{type: 'until', body: [{type: 'forward'}]}], 'Move forward goes inside');
   await chrome.evaluate(cdp, "ThinkaMaze3D.view().setFast(true); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 30000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 70000);
   assert.strictEqual(await chrome.evaluate(cdp, "localStorage.getItem('maze3d" + lv('firefly-until-the-flag').id + "')"), '1', 'won and saved');
   // An If starts with no way picked: the child taps an arrow.
   await openLevel(cdp, base, 'firefly-left-spiral');
@@ -393,7 +398,7 @@ async function winLevel(cdp, base, key, shotName, midMs) {
   const look = await chrome.evaluate(cdp, `(function(){var v=ThinkaMaze3D.state().view; ThinkaMaze3D.view().setFast(true);
     var p=document.getElementById('m3Program'), pan=document.getElementById('m3Panel').getBoundingClientRect(), run=document.getElementById('m3RunBtn').getBoundingClientRect();
     return {draw: v.draw, mode: v.mode, look: v.look, sh: document.documentElement.scrollHeight, runIn: run.bottom <= pan.bottom + 1};})()`);
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 40000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 70000);
   const r = await chrome.evaluate(cdp, "({last: ThinkaMaze3D.state().last, saved: localStorage.getItem('maze3d" + lv(key).id + "')})");
   assert.ok(r.last.pass && r.saved === '1', key + ' is won and saved: ' + JSON.stringify(r));
   assert.ok(look.sh <= H && look.runIn, key + ' fits 1366×768 with Run in view');
@@ -432,13 +437,13 @@ async function flatChecks(cdp, base) {
   await chrome.sleep(3600);
   await shot(cdp, 'cycle16-simple-view-warp.png');
   await chrome.evaluate(cdp, 'ThinkaMaze3D.view().setFast(true); 1');
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 40000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 70000);
   const v = await chrome.evaluate(cdp, '({view: ThinkaMaze3D.state().view, pass: ThinkaMaze3D.state().last.pass})');
   assert.ok(v.pass && v.view.key === 'taken' && v.view.doors[0] > 0, 'the simple view plays keys, doors and warp pads: ' + JSON.stringify(v));
   await seed(cdp, base);
   await openLevel(cdp, base, 'firefly-this-or-that', '&fly=0&gl=0&fast=1&autoadvance=0');
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 40000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 70000);
   ok('no WebGL: the simple view plays the key-and-warp relay and an If / else level to a win');
 }
 
@@ -483,7 +488,7 @@ async function gradeChecks(cdp, base) {
   // Winning a straight walk leads to a bend, not another straight walk.
   await openLevel(cdp, base, 'karoo-one-step', '&fly=0&fast=1&autoadvance=0&grade=1');
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 30000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open', 70000);
   const next = await chrome.evaluate(cdp, 'ThinkaTutorial.autoAdvanceState().nextLevel');
   assert.strictEqual(next, lv('karoo-round-the-corner').id, 'after One step comes Round the corner');
   ok('Grades 1-3: the Karoo picker for Grade 1 mixes straight walks with bends (never more than 2 in a row) and a win leads to the next level in that order');

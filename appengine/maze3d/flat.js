@@ -138,7 +138,7 @@
       var k = keyTaken;
       if (k >= 1) return;
       var cx = sx(x), cy = sy(y, h + 1) - L.tw * (0.3 + k * 0.5) + Math.sin(t * 2.4) * 2;
-      var s = L.tw / 60 * (1 - k * 0.8);
+      var s = L.tw / 42 * (1 - k * 0.8);
       g.save();
       g.translate(cx, cy);
       g.scale(s, s);

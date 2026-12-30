@@ -524,3 +524,23 @@ level 110 karoo-zigzag-path
     ##00.# | ......
     ###00# | ....F.
     ###00# | ......
+
+level 131 karoo-tumble-wait
+  title: Tumble wait
+  grades: 3
+  lessons: t1w5
+  concepts: sequencing
+  mission: ⏱ Wait for the weed
+  story: A tumbleweed rolls on the trail. Wait, then walk.
+  blocks: forward wait
+  par: 7
+  solution: W F F F F F F
+  hints:
+    - Where does the weed roll?
+    - Wait until it rolls aside.
+    - [wait] Wait once, then walk.
+  map:
+    #0####. | .E.....
+    0000000 | >.....F
+    ######. | .......
+  foes: weed 1,0 1,1 1,0

@@ -44,6 +44,7 @@
     var state = {x: 0, y: 0, h: 0, dir: 0};
     var pose = {x: 0, y: 0, h: 0, dir: 0, lift: 0, squash: 0, lean: 0, happy: false, hidden: false};
     var taken = {}, bridgeUp = false, pressed = false, keyTaken = 0, doorOpen = 0, warpScale = 1, lookAt = null;
+    var foes = [], bubbles = {};
     var P = LOOK._;
     var anim = null, queue = [], cb = null, frames = 0, running = false, raf = 0, last = 0, t = 0;
     var speed = opts.fast ? 4 : 1;
@@ -288,6 +289,17 @@
           var k = taken[st[0] + ',' + st[1]] || 0;
           drawStar(st[0], st[1], cell(st[0], st[1]).h, 1 - k);
         });
+        (level.bubbles || []).forEach(function(b) {
+          if (b[1] !== y || bubbles[b[0] + ',' + b[1]]) return;
+          g.fillStyle = 'rgba(140,220,255,0.9)';
+          g.beginPath(); g.arc(sx(b[0]), sy(b[1], cell(b[0], b[1]).h + 1) - L.tw * 0.2, L.tw * 0.14, 0, Math.PI * 2); g.fill();
+        });
+        (foes || []).forEach(function(f) {
+          if (f.gone || f.y !== y) return;
+          g.fillStyle = f.frozen ? '#C9F3FF' : '#F4E4C8';
+          g.strokeStyle = '#3E2549'; g.lineWidth = 2;
+          g.beginPath(); g.ellipse(sx(f.x), sy(f.y, cell(f.x, f.y).h + 1) - L.tw * 0.12, L.tw * 0.2, L.tw * 0.14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        });
         if (Math.round(pose.y) === y) drawBot();
       }
       confetti.forEach(function(p) {
@@ -375,6 +387,8 @@
       warpScale = 1;
       lookAt = null;
       if (ev.key) keyTaken = 1;
+      if (ev.foes) foes = ev.foes;
+      if (ev.bubble) bubbles[ev.bubble[0] + ',' + ev.bubble[1]] = 1;
       var s = keep ? ev.from : ev.to;
       state = {x: s.x, y: s.y, h: s.h, dir: s.dir};
       pose.x = s.x; pose.y = s.y; pose.h = s.h; pose.dir = s.dir; pose.lift = 0; pose.squash = 0; pose.lean = 0;
@@ -424,7 +438,8 @@
     function reset() {
       anim = null; queue = []; cb = null; hold.held = false;
       if (!level) return;
-      taken = {}; bridgeUp = false; pressed = false; confetti = []; keyTaken = 0; doorOpen = 0; warpScale = 1; lookAt = null;
+      taken = {}; bubbles = {}; bridgeUp = false; pressed = false; confetti = []; keyTaken = 0; doorOpen = 0; warpScale = 1; lookAt = null;
+      foes = root.ThinkaQuestFoes ? root.ThinkaQuestFoes.startFoes(level) : [];
       state = {x: level.start[0], y: level.start[1], dir: level.start[2], h: cell(level.start[0], level.start[1]).h};
       pose = {x: state.x, y: state.y, h: state.h, dir: state.dir, lift: 0, squash: 0, lean: 0, happy: false, hidden: false};
     }

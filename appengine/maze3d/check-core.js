@@ -25,8 +25,9 @@
 
   const GRID3D_FIELDS = new Set(['id', 'title', 'concept', 'story', 'mission', 'map', 'start', 'goal', 'palette', 'par',
     'solution', 'hints', 'stars', 'rocks', 'switchAt', 'bridge', 'home', 'newBlock', 'debug', 'starter', 'bugs',
-    'theme', 'mapType', 'challenge', 'lesson', 'key', 'grades', 'lessons', 'concepts', 'ports', 'keys', 'doors', 'warps', 'nest']);
-  const ACTIONS = ['forward', 'left', 'right', 'jump', 'pickup', 'press'];
+    'theme', 'mapType', 'challenge', 'lesson', 'key', 'grades', 'lessons', 'concepts', 'ports', 'keys', 'doors', 'warps', 'nest',
+    'foes', 'bubbles']);
+  const ACTIONS = ['forward', 'left', 'right', 'jump', 'pickup', 'press', 'wait', 'freeze'];
   const PAGE = 'maze3d.html';
 
   function isCell(c) { return Array.isArray(c) && c.length >= 2 && Number.isInteger(c[0]) && Number.isInteger(c[1]); }
@@ -119,6 +120,20 @@
         });
       });
       if (lv.nest != null && lv.nest !== true) errs.push('nest must be true (loops inside loops) or left out');
+      (lv.bubbles || []).forEach((c) => claim(c, 'bubble'));
+      (lv.foes || []).forEach((f, i) => {
+        if (!f || !Array.isArray(f.path) || f.path.length < 2) errs.push('foe ' + (i + 1) + ' needs a path of at least two squares');
+        else f.path.forEach((c) => {
+          if (!isPath(c)) errs.push('foe path square ' + cellText(c) + ' is not on a path');
+        });
+      });
+      if ((lv.foes || []).length && (lv.palette || []).indexOf('wait') === -1 && (lv.palette || []).indexOf('freeze') === -1 &&
+          (lv.palette || []).indexOf('left') === -1 && (lv.palette || []).indexOf('right') === -1) {
+        errs.push('a level with foes needs Wait, Freeze, or a turn so the child can dodge');
+      }
+      if ((lv.bubbles || []).length && (lv.palette || []).indexOf('freeze') === -1) {
+        errs.push('a bubble pickup needs the Freeze block');
+      }
       // Palette: known blocks, no repeats, a chip on the page for each.
       if (!Array.isArray(lv.palette) || !lv.palette.length) errs.push('palette must list the blocks the child gets');
       else {
@@ -152,7 +167,7 @@
       const acts = lv.palette.filter((k) => ACTIONS.indexOf(k) !== -1);
       const hasRepeat = lv.palette.indexOf('repeat') !== -1;
       let work = 0;
-      const key = (s) => s.x + ',' + s.y + ',' + s.dir + ',' + (s.bridgeUp ? 1 : 0) + (s.key ? 'k' : '') + ',' + Object.keys(s.stars).sort().join('|');
+      const key = (s) => (R.stateKey ? R.stateKey(s) : s.x + ',' + s.y + ',' + s.dir + ',' + (s.bridgeUp ? 1 : 0) + (s.key ? 'k' : '') + ',' + Object.keys(s.stars).sort().join('|'));
       const start = R.startState(lv);
       const deep = R.maxDepth ? R.maxDepth(lv) : 1;
       const structured = deep > 1 || lv.palette.some((k) => k === 'until' || k === 'if' || k === 'ifelse');

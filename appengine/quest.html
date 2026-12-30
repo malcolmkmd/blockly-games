@@ -8,7 +8,7 @@
   <title>Thinka Games : Thinka Quest</title>
   <link rel="stylesheet" href="common/common.css?v=signal-paper">
   <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
-  <link rel="stylesheet" href="maze3d/quest-map.css?v=cycle17">
+  <link rel="stylesheet" href="maze3d/quest-map.css?v=cycle20">
   <script src="common/class_sync_core.js?v=thinka-class"></script>
   <script src="common/class_sync.js?v=thinka-class"></script>
   <script src="common/lesson_gate.js?v=thinka-gate"></script>
@@ -41,6 +41,7 @@
 
   <!-- The world map: one stop per section (concept), in order. -->
   <main class="qm-map" id="qmMap" aria-label="Thinka Quest world map">
+    <div class="qm-scenery" aria-hidden="true"></div>
     <svg class="qm-trail" id="qmTrail" viewBox="0 0 1300 640" preserveAspectRatio="none" aria-hidden="true"></svg>
     <ol class="qm-stops" id="qmStops"></ol>
   </main>
@@ -61,10 +62,11 @@
   </main>
   <p class="qm-sr" id="qmStatus" role="status" aria-live="polite"></p>
 </div>
-<script src="maze3d/quest-data.js?v=cycle17"></script>
-<script src="maze3d/levels.js?v=cycle17"></script>
+<script src="maze3d/quest-data.js?v=cycle20"></script>
+<script src="maze3d/foes.js?v=cycle20"></script>
+<script src="maze3d/levels.js?v=cycle20"></script>
 <script src="common/quest_gate.js?v=cycle15"></script>
 <script src="common/quest_legacy.js?v=cycle17"></script>
-<script src="maze3d/quest-map.js?v=cycle17"></script>
+<script src="maze3d/quest-map.js?v=cycle20"></script>
 </body>
 </html>

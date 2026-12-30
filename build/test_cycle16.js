@@ -207,7 +207,7 @@ function karooOrderChecks() {
   const ports = karoo.map((l) => (l.ports || [])[0]).filter(Boolean).sort();
   const want = P.inventory().levels.filter((l) => /^2d:1\/(sequence|turns)\//.test(l.ref)).map((l) => l.ref).sort();
   assert.deepStrictEqual(ports, want, 'Karoo still ports all 20 Stage 1 levels one for one');
-  assert.deepStrictEqual(karoo.filter((l) => !l.ports).map((l) => l.id), [1, 2, 109, 110]);
+  assert.deepStrictEqual(karoo.filter((l) => !l.ports).map((l) => l.id), [1, 2, 109, 110, 131]);
   // In the old one-for-one order Grade 1 met 11 straight walks in a row; the checker catches that order.
   const old = karoo.slice().sort((a, b) => (a.id === 2 ? 19.5 : a.id) - (b.id === 2 ? 19.5 : b.id));
   assert.ok(longestStraight(M.forGrade(old, 1)) >= 10, 'the old order had a long run of straight walks');

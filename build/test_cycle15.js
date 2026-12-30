@@ -382,7 +382,7 @@ async function levelChecks(cdp, base) {
   assert.strictEqual(a.key, '1');
   assert.strictEqual(a.adv.nextLevel, M.byKey('karoo-other-way').id, 'next: the next level in Karoo Trails');
   // The last Karoo level: "Map →" back to the section on the map.
-  await chrome.go(cdp, base + '/maze3d.html?id=karoo-zigzag-path&fly=0&autoadvance=0');
+  await chrome.go(cdp, base + '/maze3d.html?id=karoo-tumble-wait&fly=0&autoadvance=0');
   await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().view.frames > 3", 35000);
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
   await chrome.waitFor(cdp, "!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open", 180000);

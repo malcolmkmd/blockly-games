@@ -790,7 +790,8 @@
 
   // What each section brings in, in words a Teacher scans quickly (Cycle 16).
   var QUEST_BLOCK_WORDS = {forward: 'Move forward', left: 'Turn left', right: 'Turn right', jump: 'Jump', pickup: 'Pick up',
-    press: 'Press button', repeat: 'Repeat', until: 'Repeat until', 'if': 'If path', ifelse: 'If / else'};
+    press: 'Press button', repeat: 'Repeat', until: 'Repeat until', 'if': 'If path', ifelse: 'If / else',
+    wait: 'Wait', freeze: 'Freeze'};
 
   function questFacts(data) {
     var seen = {};

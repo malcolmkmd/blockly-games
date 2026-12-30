@@ -103,6 +103,7 @@ REQUIRED = [
     GAMES + 'maze3d/bot.js',
     GAMES + 'maze3d/flat.js',
     GAMES + 'maze3d/platform.js',
+    GAMES + 'maze3d/foes.js',
     GAMES + 'maze3d/game.js',
     GAMES + 'maze3d/maze3d.css',
     GAMES + 'games/art/maze3d.svg',

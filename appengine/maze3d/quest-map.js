@@ -157,17 +157,25 @@
   // Two rows: left to right, then back right to left (a snake), so the
   // first sections (Term 1) sit along the top where children look first.
   function stopSpots(n) {
+    var spots = [];
+    // Grades 1-3 see five worlds: three along the top, two bigger ones below,
+    // so the map fills the card instead of leaving a blank lower half.
+    if (n <= 5) {
+      var young = [
+        {x: 16, y: 28}, {x: 50, y: 22}, {x: 84, y: 28},
+        {x: 32, y: 72}, {x: 68, y: 72}
+      ];
+      return young.slice(0, n);
+    }
     var top = Math.ceil(n / 2) + (n % 2 ? 0 : 1);
     top = Math.min(n, Math.max(top, 5));
-    var spots = [];
     for (var i = 0; i < n; i++) {
       if (i < top) spots.push({x: 10 + i * (80 / Math.max(1, top - 1)), y: 30});
       else {
-        var j = i - top, rest = n - top;
+        var j = i - top;
         spots.push({x: 90 - 40 / Math.max(1, top - 1) - j * (80 / Math.max(1, top - 1)), y: 76});
       }
     }
-    // Nudge every other stop for a winding trail.
     spots.forEach(function(p, i) { p.y += (i % 2 ? 6 : -4); });
     return spots;
   }
@@ -193,6 +201,7 @@
     var d = smoothPath(spots, 1300, 640);
     $('qmTrail').innerHTML = '<path d="' + d + '" class="qm-trail-edge"/><path d="' + d + '" class="qm-trail-line"/>';
     var html = '';
+    host.parentNode.classList.toggle('is-young', secs.length <= 5);
     secs.forEach(function(s, i) {
       var st = sectionState(s);
       var isNext = next && next.id === s.id;

@@ -524,3 +524,67 @@ level 116 tidepool-star-loop
     ..... | .....
     00000 | >*.*F
     ..... | .....
+
+level 124 tidepool-crab-wait
+  title: Wait for the crab
+  grades: 2-3
+  lessons: t1w7
+  concepts: sequencing
+  concept: New action: Wait
+  mission: ⏱ Wait, then walk
+  story: A friendly crab walks the path. Wait, then walk to the flag.
+  blocks: forward wait
+  new: wait
+  par: 7
+  solution: W F F F F F F
+  hints:
+    - Where does the crab walk?
+    - Wait until the crab steps aside.
+    - [wait] Wait once, then walk to the flag.
+  map:
+    #0##### | .E.....
+    0000000 | >.....F
+    ####### | .......
+  foes: crab 1,0 1,1 1,0
+
+level 125 tidepool-crab-side
+  title: Round the crab
+  grades: 2-3
+  lessons: t1w7
+  concepts: sequencing turns
+  mission: 🏁 Take the side path
+  story: The crab walks the top path. Take the path around.
+  blocks: forward left right
+  par: 10
+  solution: F L F R F F R F L F
+  hints:
+    - Is there another path?
+    - Walk around the crab.
+    - [right] Turn onto the side path first.
+  map:
+    #000# | .....
+    00000 | >.E.F
+    #000# | .....
+  foes: crab 2,1 2,0 2,1
+
+level 126 tidepool-bubble-freeze
+  title: Bubble freeze
+  grades: 3
+  lessons: t1w7
+  concepts: sequencing
+  concept: New action: Freeze
+  mission: ❄ Pick up the bubble
+  story: Pick up the bubble, then Freeze the crab and walk to the flag.
+  blocks: forward freeze
+  new: freeze
+  par: 6
+  solution: F F Z F F F
+  hints:
+    - Where is the bubble?
+    - Walk onto the bubble, then Freeze the crab ahead.
+    - [freeze] Face the crab, then Freeze.
+  map:
+    ###### | ......
+    000000 | >A.E.F
+    ###### | ......
+  foes: crab 3,1 4,1 3,1

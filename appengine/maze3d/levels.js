@@ -62,7 +62,9 @@
     repeat: {label: 'Repeat', icon: '🔁', cat: 'loop'},
     until: {label: 'Repeat until', icon: '🏁', cat: 'loop'},
     'if': {label: 'If path', icon: '👀', cat: 'logic'},
-    ifelse: {label: 'If path', icon: '🔀', cat: 'logic', elseLabel: 'else'}
+    ifelse: {label: 'If path', icon: '🔀', cat: 'logic', elseLabel: 'else'},
+    wait: {label: 'Wait', icon: '⏱', cat: 'action'},
+    freeze: {label: 'Freeze', icon: '❄', cat: 'action'}
   };
   /** Blocks that hold other blocks. */
   var CONTAINERS = {repeat: true, until: true, 'if': true, ifelse: true};
@@ -76,6 +78,8 @@
   // maze3d<id>) and a stable name (`key`, opened with ?id=<key>).
   var DATA = root.ThinkaQuestData ||
       (typeof require === 'function' ? require('./quest-data.js') : {sections: [], levels: []});
+  var Foes = root.ThinkaQuestFoes ||
+      (typeof require === 'function' ? require('./foes.js') : null);
   var SECTIONS = DATA.sections;
   var LEVELS = DATA.levels;
   var BY_KEY = {};
@@ -219,7 +223,19 @@
     var st = {x: lv.start[0], y: lv.start[1], dir: lv.start[2], h: 0, bridgeUp: false, stars: {}, key: false};
     (lv.stars || []).forEach(function(s) { st.stars[cellKey(s[0], s[1])] = true; });
     st.h = cellAt(lv, st, st.x, st.y).h;
+    if (Foes) Foes.attach(st, lv);
     return st;
+  }
+
+  function copyWorld(st) {
+    var next = {x: st.x, y: st.y, h: st.h, dir: st.dir, bridgeUp: st.bridgeUp, stars: st.stars, key: !!st.key,
+      ability: !!st.ability, bubbles: st.bubbles, foes: Foes ? Foes.cloneFoes(st.foes) : st.foes};
+    return next;
+  }
+
+  function stateKey(st) {
+    return st.x + ',' + st.y + ',' + st.dir + ',' + (st.bridgeUp ? 1 : 0) + (st.key ? 'k' : '') + ',' +
+      Object.keys(st.stars).sort().join('|') + '/' + (Foes ? Foes.stateKey(st) : '');
   }
 
   /**
@@ -233,8 +249,13 @@
     var from = {x: st.x, y: st.y, h: st.h, dir: st.dir};
     var nx, ny, c;
     function no(reason, tip, ev) { ev.block = b; return {ok: false, reason: reason, tip: tip, ev: ev}; }
+    if (Foes && lv.foes && lv.foes.length) {
+      st = copyWorld(st);
+      var pre = Foes.beforeAct(st);
+      if (!pre.ok) return no(pre.reason, pre.tip, {type: 'bump', from: from, to: from, foes: Foes.snapFoes(st)});
+    }
     function go(patch, ev) {
-      var next = {x: st.x, y: st.y, h: st.h, dir: st.dir, bridgeUp: st.bridgeUp, stars: st.stars, key: !!st.key};
+      var next = copyWorld(st);
       for (var k in patch) next[k] = patch[k];
       // Landing on a square: a key is picked up, a warp pad sends Thinka Bot on.
       if (ev.type === 'move' || ev.type === 'jump') {
@@ -245,6 +266,18 @@
           next.x = w.x; next.y = w.y; next.h = cellAt(lv, next, w.x, w.y).h;
           if (!next.key && lv.keys && hasAt(lv.keys, next.x, next.y)) { next.key = true; ev.key = [next.x, next.y]; }
         }
+      }
+      if (Foes && (lv.foes || lv.bubbles)) {
+        var after = Foes.afterAct(lv, next);
+        if (after.bubble) ev.bubble = after.bubble;
+        ev.foes = Foes.snapFoes(next);
+        if (!after.ok) {
+          ev.block = b; ev.from = from; ev.to = {x: next.x, y: next.y, h: next.h, dir: next.dir};
+          ev.type = 'bump';
+          return {ok: false, reason: after.reason, tip: after.tip, ev: ev};
+        }
+      } else if (Foes) {
+        ev.foes = Foes.snapFoes(next);
       }
       ev.block = b; ev.from = from; ev.to = {x: next.x, y: next.y, h: next.h, dir: next.dir};
       return {ok: true, st: next, ev: ev};
@@ -306,6 +339,15 @@
         return no('There is no button here.', 'Stand on the round button, then press it.', {type: 'shrug', from: from, to: from});
       }
       return go({bridgeUp: true}, {type: 'press', bridge: st.bridgeUp ? [] : clone(lv.bridge || [])});
+    }
+    if (type === 'wait') {
+      return go({}, {type: 'wait'});
+    }
+    if (type === 'freeze') {
+      var next = copyWorld(st);
+      var iced = Foes ? Foes.freezeAhead(next, DX[st.dir], DY[st.dir]) : {ok: false, reason: 'Thinka Bot does not know that block.', tip: ''};
+      if (!iced.ok) return no(iced.reason, iced.tip, {type: 'shrug', from: from, to: from});
+      return go({foes: next.foes, ability: next.ability, bubbles: next.bubbles}, {type: 'freeze', foe: iced.foe, at: iced.at});
     }
     return no('Thinka Bot does not know that block.', '', {type: 'shrug', from: from, to: from});
   }
@@ -498,6 +540,7 @@
     maxDepth: maxDepth,
     startState: startState,
     act: act,
+    stateKey: stateKey,
     pathOn: pathOn,
     warpTo: warpTo,
     isWin: isWin,

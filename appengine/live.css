@@ -2655,11 +2655,49 @@ body.thinka-live .live-drawer-sec h3 {
   font-weight: 700;
 }
 
-/* The sections panel is only as tall as its cards (no empty white page). */
+/* Cycle 20: the Quest panel fills the Activities area so the table is not
+   clipped at the top, and 10 section rows plus the grade bands fit 1366x768
+   without awkward scrolling. */
 .live-panel.live-quest {
-  height: auto;
+  height: 100%;
   max-height: 100%;
-  overflow: auto;
+  overflow: hidden;
+  padding: 10px 16px 12px;
+}
+
+.live-panel.live-quest .live-panel-head {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.live-panel.live-quest .live-quest-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  gap: 3px;
+}
+
+.live-panel.live-quest .live-quest-card {
+  min-height: 30px;
+  padding: 1px 12px;
+}
+
+.live-panel.live-quest .live-quest-help {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+.live-panel.live-quest .live-quest-copy small {
+  display: block;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-panel.live-quest .live-quest-grades {
+  flex: none;
+  margin-top: 8px;
 }
 
 .live-quest-help {

@@ -285,3 +285,24 @@ level 92 safari-deep-bush
     ##0.#0# | .......
     #.0000. | ..*....
     ###.### | .......
+
+level 134 safari-dust-wait
+  title: Dust wait
+  grades: 4-9
+  lessons: t1w7
+  concepts: loops sequencing
+  concept: Wait for a dust puff
+  mission: ⏱ Wait, then walk
+  story: A dust puff walks the trail. Wait, then walk to the flag.
+  blocks: forward wait repeat
+  par: 3
+  solution: W 8[F]
+  hints:
+    - Where does the dust puff walk?
+    - Wait, then Repeat the walk.
+    - [wait] Wait first.
+  map:
+    #0######. | .E.......
+    000000000 | >.......F
+    ########. | .........
+  foes: dust 1,0 1,1 1,0

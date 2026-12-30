@@ -5,7 +5,7 @@ Thinka Quest is the 3D world that used to be called "Thinka Bot's 3D Maze" (`app
 ## Where levels live (Cycle 15: plain text per section)
 
 - `quest/sections.txt` lists every section in world-map order (name, concept, look, lesson weeks, status `built` / `started` / `planned`, planned size, sources).
-- `quest/<section>.txt` holds that section's levels, in the order children meet them (`karoo`, `fynbos`, `tidepool`, `depot`, `firefly`, `safari`, `market`, `space`; Cycle 16 added the last four). Mix similar levels: the checker fails a section where a grade gets more than 2 straight walks in a row.
+- `quest/<section>.txt` holds that section's levels, in the order children meet them (`karoo`, `fynbos`, `tidepool`, `depot`, `cloudhop`, `firefly`, `safari`, `market`, `space`). Mix similar levels: the checker fails a section where a grade gets more than 2 straight walks in a row.
 - `make quest-levels` (`build/pack_quest.js`; also run by `make games`) packs them into `appengine/maze3d/quest-data.js`, a plain script the pages load before `maze3d/levels.js`, so levels work offline. Commit the packed file. `make test-quest` fails if it is stale, or if a text file has a typo (the message gives the file and line).
 - `appengine/maze3d/levels.js` holds **the rules** (`act()` decides what each block does, `simulate()` runs a whole program) and reads the packed levels into `LEVELS` / `SECTIONS`. The page and the checker both use this one file.
 
@@ -59,6 +59,8 @@ level 22 karoo-two-bends          number (progress key maze3d22; never reuse one
 | Key (K) | Picked up by walking onto it; it opens every door (D) at once. One key per level. |
 | Warp pads (1 1, 2 2) | Stepping onto a pad pops Thinka Bot out on the other pad of its pair (orange for 1, blue for 2), still facing the same way. |
 | Stars | Every star needs Pick up. (The 2D maze picked gems up by walking; Maze Worlds stars were optional, so their ports keep them only where Pick up fits the level's idea.) |
+| Wait | Thinka Bot stays put. Foes still take their step, so a child can wait until the path is clear. |
+| Bubble (A) and Freeze | Walking onto a bubble unlocks Freeze. Freeze stops the foe on the square ahead. Foes (`E`) walk the `foes:` path, one step per block. |
 
 Lines starting with `#` in column 1 are comments; map rows are indented. Directions: north is away from you.
 

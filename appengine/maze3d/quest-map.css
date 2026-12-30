@@ -60,6 +60,21 @@ body[data-view="section"] .qm-maker { display: none; }
 }
 .qm-map::before { left: 46%; top: 22px; transform: scale(0.8); }
 .qm-map::after { left: 6%; top: 54%; transform: scale(0.6); opacity: 0.6; }
+.qm-map.is-young::after { left: 78%; top: 58%; transform: scale(0.9); opacity: 0.8; }
+.qm-map.is-young .qm-badge { width: 176px; height: 176px; }
+.qm-map.is-young .qm-stop { width: 220px; margin-left: -110px; margin-top: -108px; }
+.qm-map.is-young .qm-name { font-size: 24px; }
+.qm-scenery {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.qm-map.is-young .qm-scenery {
+  background:
+    radial-gradient(circle 28px at 12% 78%, #8DB255 98%, transparent),
+    radial-gradient(circle 22px at 18% 84%, #7EA348 98%, transparent),
+    radial-gradient(circle 26px at 88% 80%, #8DB255 98%, transparent),
+    radial-gradient(ellipse 180px 36px at 50% 92%, rgba(255, 214, 120, 0.55), transparent),
+    radial-gradient(ellipse 90px 28px at 8% 18%, rgba(255,255,255,0.7), transparent);
+}
 .qm-trail { position: absolute; inset: 0; width: 100%; height: 100%; }
 .qm-trail-edge { fill: none; stroke: #F2D8A4; stroke-width: 30; stroke-linecap: round; }
 .qm-trail-line { fill: none; stroke: #FFFFFF; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 2 20; }

@@ -26,11 +26,12 @@
  *       #### | ....               ground | things, row 0 is the far side
  *       000# | >.F.
  *
- * Programs (solution, starter): F L R J P B, N[ ... ] Repeat N times,
+ * Programs (solution, starter): F L R J P B W Z, N[ ... ] Repeat N times,
  * U[ ... ] Repeat until the flag, ?L[ ... ] / ?A[ ... ] / ?R[ ... ] If
  * there is a path left / ahead / right, and ?A[ ... | ... ] If ... else.
  * Things (Cycle 16): K key, D door (locked until the key), 1 1 and 2 2
  * warp pads (each pair takes Thinka Bot from one pad to the other).
+ * Cycle 20: E foe, A bubble pickup; foes: lists each path; W Wait, Z Freeze.
  *
  * This file only checks the text format (and says which line is wrong).
  * Whether a level can be won is build/quest_check.js's job.
@@ -50,9 +51,9 @@ const PROGRESS_OUT = path.join(REPO, 'appengine', 'common', 'quest_progress.json
 
 const SECTION_FIELDS = new Set(['name', 'concept', 'look', 'lessons', 'status', 'planned', 'sources', 'type']);
 const LEVEL_FIELDS = new Set(['title', 'concept', 'grades', 'lessons', 'concepts', 'challenge', 'type', 'mission',
-  'story', 'blocks', 'new', 'par', 'solution', 'starter', 'bugs', 'home', 'goal', 'ports', 'hints', 'map', 'nest']);
+  'story', 'blocks', 'new', 'par', 'solution', 'starter', 'bugs', 'home', 'goal', 'ports', 'hints', 'map', 'nest', 'foes']);
 const STATUSES = ['built', 'started', 'planned'];
-const TOKENS = {F: 'forward', L: 'left', R: 'right', J: 'jump', P: 'pickup', B: 'press'};
+const TOKENS = {F: 'forward', L: 'left', R: 'right', J: 'jump', P: 'pickup', B: 'press', W: 'wait', Z: 'freeze'};
 const NAMES = new Set(Object.keys(TOKENS).map((k) => TOKENS[k]));
 const DIRS = {'^': 0, '>': 1, 'v': 2, '<': 3};
 
@@ -118,7 +119,7 @@ function parseProgram(text, err) {
       }
       i++;
       const type = TOKENS[t] || (NAMES.has(t) ? t : null);
-      if (!type) { err('"' + t + '" is not a block (use F L R J P B, N[ ... ] Repeat, U[ ... ] until, ?L[ ... ] If)'); continue; }
+      if (!type) { err('"' + t + '" is not a block (use F L R J P B W Z, N[ ... ] Repeat, U[ ... ] until, ?L[ ... ] If)'); continue; }
       cur.push({type: type});
     }
     if (inside) err('a "[" with no "]"');
@@ -160,7 +161,7 @@ function readBlocks(file, kinds, errors) {
 
 /** The map: rows of "ground | things". Returns the level's map fields. */
 function parseMap(rows, err) {
-  const out = {map: [], stars: [], rocks: [], bridge: [], keys: [], doors: [], pads: {}};
+  const out = {map: [], stars: [], rocks: [], bridge: [], keys: [], doors: [], pads: {}, foeStarts: [], bubbles: []};
   let width = -1;
   rows.forEach((r, y) => {
     const e = (why) => err(why, r.line);
@@ -191,7 +192,9 @@ function parseMap(rows, err) {
       } else if (t === 'K') out.keys.push([x, y]);
       else if (t === 'D') out.doors.push([x, y]);
       else if (t === '1' || t === '2') (out.pads[t] = out.pads[t] || []).push([x, y]);
-      else e('unknown thing "' + t + '" (known: > < ^ v Thinka Bot, F flag, * star, R rock, B button, K key, D door, 1 2 warp pads)');
+      else if (t === 'E') out.foeStarts.push([x, y]);
+      else if (t === 'A') out.bubbles.push([x, y]);
+      else e('unknown thing "' + t + '" (known: > < ^ v Thinka Bot, F flag, * star, R rock, B button, K key, D door, 1 2 warp pads, E foe, A bubble)');
     }
     out.map.push(row);
   });
@@ -261,6 +264,24 @@ function parseLevels(section, errors, src) {
       if (v('nest') !== 'yes') at('nest')('nest is only "yes" (loops may go inside loops)');
       else lv.nest = true;
     }
+    if (F.foes) {
+      lv.foes = [];
+      const lines = F.foes.multi ? F.foes.lines : [{text: v('foes'), line: F.foes.line}];
+      lines.forEach((h) => {
+        const raw = String(h.text || '').replace(/^-\s+/, '').trim();
+        if (!raw) return;
+        const parts = raw.split(/\s+/);
+        const kind = /^[a-z]+$/.test(parts[0]) ? parts.shift() : 'puff';
+        const path = [];
+        parts.forEach((p) => {
+          const m = /^(\d+),(\d+)$/.exec(p);
+          if (!m) err('a foe path square is "x,y" (got "' + p + '")', h.line);
+          else path.push([Number(m[1]), Number(m[2])]);
+        });
+        if (path.length < 2) err('a foe needs a path of at least two squares', h.line);
+        lv.foes.push({kind: kind, path: path});
+      });
+    }
     if (F.hints) {
       lv.hints = F.hints.lines.map((h) => {
         const m = /^-\s+(?:\[([a-z]+)\]\s+)?(.+)$/.exec(h.text);
@@ -288,6 +309,19 @@ function parseLevels(section, errors, src) {
         if (m.keys.length) lv.keys = m.keys;
         if (m.doors.length) lv.doors = m.doors;
         if (m.warps.length) lv.warps = m.warps;
+        if (m.bubbles.length) lv.bubbles = m.bubbles;
+        if ((m.foeStarts.length || (lv.foes && lv.foes.length)) && !(lv.foes && lv.foes.length)) {
+          err('foes on the map need a foes: path', F.map.line);
+        }
+        if (lv.foes && m.foeStarts.length && lv.foes.length !== m.foeStarts.length) {
+          err('the map has ' + m.foeStarts.length + ' foes (E) but foes: lists ' + lv.foes.length, F.map.line);
+        }
+        (lv.foes || []).forEach((f, i) => {
+          const s = m.foeStarts[i];
+          if (s && (f.path[0][0] !== s[0] || f.path[0][1] !== s[1])) {
+            err('foe ' + (i + 1) + ' starts at ' + f.path[0].join(',') + ' but the map E is at ' + s.join(','), F.map.line);
+          }
+        });
       }
     } else if (lv.mapType === 'platform2d') {
       if (!F.map || !F.map.lines.length) err('a platform2d level needs a map');
@@ -296,6 +330,8 @@ function parseLevels(section, errors, src) {
         const width = rows[0].length;
         lv.map = [];
         lv.stars = [];
+        lv.bubbles = [];
+        const foeStarts = [];
         rows.forEach((row, y) => {
           if (row.length !== width) err('this row is ' + row.length + ' squares wide, the first row is ' + width, F.map.lines[y].line);
           let clean = '';
@@ -313,12 +349,31 @@ function parseLevels(section, errors, src) {
             } else if (t === '*') {
               lv.stars.push([x, y]);
               clean += '.';
+            } else if (t === 'E') {
+              foeStarts.push([x, y]);
+              clean += '.';
+            } else if (t === 'A') {
+              lv.bubbles.push([x, y]);
+              clean += '.';
             } else {
-              err('unknown platform tile "' + t + '" (known: # platform, . air, > < Thinka Bot, F flag, * star)', F.map.lines[y].line);
+              err('unknown platform tile "' + t + '" (known: # platform, . air, > < Thinka Bot, F flag, * star, E foe, A bubble)', F.map.lines[y].line);
               clean += '.';
             }
           }
           lv.map.push(clean);
+        });
+        if (!lv.bubbles.length) delete lv.bubbles;
+        if ((foeStarts.length || (lv.foes && lv.foes.length)) && !(lv.foes && lv.foes.length)) {
+          err('foes on the map need a foes: path', F.map.line);
+        }
+        if (lv.foes && foeStarts.length && lv.foes.length !== foeStarts.length) {
+          err('the map has ' + foeStarts.length + ' foes (E) but foes: lists ' + lv.foes.length, F.map.line);
+        }
+        (lv.foes || []).forEach((f, i) => {
+          const s = foeStarts[i];
+          if (s && (f.path[0][0] !== s[0] || f.path[0][1] !== s[1])) {
+            err('foe ' + (i + 1) + ' starts at ' + f.path[0].join(',') + ' but the map E is at ' + s.join(','), F.map.line);
+          }
         });
         if (!lv.start) err('the map has no Thinka Bot (> <)', F.map.line);
         if (!lv.goal) err('the map has no flag (F)', F.map.line);

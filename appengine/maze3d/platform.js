@@ -32,8 +32,12 @@
     right: {label: 'Turn right', icon: '↻', cat: 'turn'},
     jump: {label: 'Jump', icon: '⤴', cat: 'action'},
     pickup: {label: 'Pick up', icon: '★', cat: 'action'},
-    repeat: {label: 'Repeat', icon: '🔁', cat: 'loop'}
+    repeat: {label: 'Repeat', icon: '🔁', cat: 'loop'},
+    wait: {label: 'Wait', icon: '⏱', cat: 'action'},
+    freeze: {label: 'Freeze', icon: '❄', cat: 'action'}
   };
+  var Foes = root.ThinkaQuestFoes ||
+      (typeof require === 'function' ? require('./foes.js') : null);
   var CONTAINERS = {repeat: true};
   var LIMITS = {maxBlocks: 24, repeatMin: 2, repeatMax: 9, repeatDefault: 3, maxSteps: 240, maxRepeat: 12, maxDepth: 3};
 
@@ -75,7 +79,19 @@
   function startState(lv) {
     var stars = {};
     (lv.stars || []).forEach(function(s) { stars[s[0] + ',' + s[1]] = true; });
-    return {x: lv.start[0], y: lv.start[1], dir: lv.start[2], h: 0, stars: stars, bridgeUp: false, key: false};
+    var st = {x: lv.start[0], y: lv.start[1], dir: lv.start[2], h: 0, stars: stars, bridgeUp: false, key: false};
+    if (Foes) Foes.attach(st, lv);
+    return st;
+  }
+
+  function copyWorld(st) {
+    return {x: st.x, y: st.y, dir: st.dir, h: 0, stars: st.stars, bridgeUp: false, key: false,
+      ability: !!st.ability, bubbles: st.bubbles, foes: Foes ? Foes.cloneFoes(st.foes) : st.foes};
+  }
+
+  function stateKey(st) {
+    return st.x + ',' + st.y + ',' + st.dir + ',' + Object.keys(st.stars).sort().join('|') + '/' +
+      (Foes ? Foes.stateKey(st) : '');
   }
 
   function isWin(lv, st) {
@@ -91,9 +107,13 @@
       fell++;
     }
     if (!standing(lv, st.x, y)) {
-      return {ok: false, st: {x: st.x, y: y, dir: st.dir, h: 0, stars: st.stars, bridgeUp: false, key: false}, fell: fell};
+      var dropped = copyWorld(st);
+      dropped.y = y;
+      return {ok: false, st: dropped, fell: fell};
     }
-    return {ok: true, st: {x: st.x, y: y, dir: st.dir, h: 0, stars: st.stars, bridgeUp: false, key: false}, fell: fell};
+    var landed = copyWorld(st);
+    landed.y = y;
+    return {ok: true, st: landed, fell: fell};
   }
 
   function snap(st) { return {x: st.x, y: st.y, h: 0, dir: st.dir}; }
@@ -102,7 +122,18 @@
     return {ok: false, reason: reason, tip: tip, event: event};
   }
 
-  function go(st, event) {
+  function go(lv, st, event) {
+    if (Foes && (lv.foes || lv.bubbles)) {
+      var after = Foes.afterAct(lv, st);
+      if (after.bubble) event.bubble = after.bubble;
+      event.foes = Foes.snapFoes(st);
+      if (!after.ok) {
+        event.type = 'bump';
+        return {ok: false, reason: after.reason, tip: after.tip, event: event, st: st};
+      }
+    } else if (Foes) {
+      event.foes = Foes.snapFoes(st);
+    }
     return {ok: true, st: st, event: event};
   }
 
@@ -112,12 +143,18 @@
   function act(lv, st, type) {
     var from = snap(st);
     var dx = st.dir === LEFT ? -1 : 1;
+    if (Foes && lv.foes && lv.foes.length) {
+      st = copyWorld(st);
+      var pre = Foes.beforeAct(st);
+      if (!pre.ok) return no(pre.reason, pre.tip, {type: 'bump', from: from, to: from, foes: Foes.snapFoes(st)});
+    }
     if (type === 'left' || type === 'right') {
       // Side view: Turn left faces left, Turn right faces right. One tap
       // turns Thinka Bot around, with no compass to learn.
       var nextDir = type === 'left' ? LEFT : RIGHT;
-      return go({x: st.x, y: st.y, dir: nextDir, h: 0, stars: st.stars, bridgeUp: false, key: false},
-        {type: 'turn', side: type, from: from, to: {x: st.x, y: st.y, h: 0, dir: nextDir}});
+      var turned = copyWorld(st);
+      turned.dir = nextDir;
+      return go(lv, turned, {type: 'turn', side: type, from: from, to: {x: st.x, y: st.y, h: 0, dir: nextDir}});
     }
     if (type === 'forward') {
       var nx = st.x + dx, ny = st.y;
@@ -125,12 +162,12 @@
         return no('Thinka Bot bumped a wall.', 'Turn around, or jump onto the next step.',
           {type: 'bump', from: from, to: from, toward: [nx, ny]});
       }
-      var walked = fall(lv, {x: nx, y: ny, dir: st.dir, stars: st.stars});
+      var walked = fall(lv, Object.assign(copyWorld(st), {x: nx, y: ny, dir: st.dir}));
       if (!walked.ok) {
         return no('Thinka Bot fell off the path.', 'Stay on the platforms.',
           {type: 'splash', from: from, to: snap(walked.st)});
       }
-      return go(walked.st, {type: walked.fell ? 'fall' : 'move', from: from, to: snap(walked.st)});
+      return go(lv, walked.st, {type: walked.fell ? 'fall' : 'move', from: from, to: snap(walked.st)});
     }
     if (type === 'jump') {
       var jx = st.x + dx, jy = st.y - 1;
@@ -149,20 +186,31 @@
         landX = farX;
         landY = jy - 1;
       }
-      var jumped = fall(lv, {x: landX, y: landY, dir: st.dir, stars: st.stars});
+      var jumped = fall(lv, Object.assign(copyWorld(st), {x: landX, y: landY, dir: st.dir}));
       if (!jumped.ok) {
         return no('That jump misses the platform.', 'Jump onto a platform, not past it.',
           {type: 'splash', from: from, to: snap(jumped.st)});
       }
-      return go(jumped.st, {type: 'jump', from: from, to: snap(jumped.st)});
+      return go(lv, jumped.st, {type: 'jump', from: from, to: snap(jumped.st)});
     }
     if (type === 'pickup') {
       var k = st.x + ',' + st.y;
       if (!st.stars[k]) return no('There is no star here.', 'Stand on a star, then Pick up.', {type: 'shrug', from: from, to: from});
       var left = {};
       for (var s in st.stars) if (s !== k) left[s] = true;
-      return go({x: st.x, y: st.y, dir: st.dir, h: 0, stars: left, bridgeUp: false, key: false},
-        {type: 'pickup', star: [st.x, st.y], from: from, to: from});
+      var picked = copyWorld(st);
+      picked.stars = left;
+      return go(lv, picked, {type: 'pickup', star: [st.x, st.y], from: from, to: from});
+    }
+    if (type === 'wait') {
+      return go(lv, copyWorld(st), {type: 'wait', from: from, to: from});
+    }
+    if (type === 'freeze') {
+      var icedSt = copyWorld(st);
+      var dx = st.dir === LEFT ? -1 : 1;
+      var iced = Foes ? Foes.freezeAhead(icedSt, dx, 0) : {ok: false, reason: 'Thinka Bot does not know that block.', tip: ''};
+      if (!iced.ok) return no(iced.reason, iced.tip, {type: 'shrug', from: from, to: from});
+      return go(lv, icedSt, {type: 'freeze', foe: iced.foe, at: iced.at, from: from, to: from});
     }
     return no('Thinka Bot does not know that block.', '', {type: 'shrug', from: from, to: from});
   }
@@ -252,12 +300,14 @@
     if (!g) return null;
     var level = null, cols = 1, rows = 1;
     var state = {x: 0, y: 0, dir: RIGHT};
-    var taken = {};
-    var pose = {x: 0, y: 0, dir: RIGHT, lift: 0, happy: false};
+    var taken = {}, bubbles = {};
+    var foes = [];
+    var pose = {x: 0, y: 0, dir: RIGHT, lift: 0, happy: false, act: 'idle', k: 0, oops: false};
+    var camX = 0;
     var anim = null, queue = [], cb = null, frames = 0, running = false, raf = 0, last = 0, t = 0;
     var speed = opts.fast ? 4 : 1;
     var dpr = Math.min(root.devicePixelRatio || 1, 1.5);
-    var L = {tw: 48, ox: 0, oy: 0};
+    var L = {tw: 56, ox: 0, oy: 0};
 
     function resize() {
       var w = host.clientWidth || 800, h = host.clientHeight || 600;
@@ -266,45 +316,106 @@
       canvas.style.width = w + 'px';
       canvas.style.height = h + 'px';
       if (!level) return;
-      var tw = Math.max(28, Math.min(64, Math.floor((w - 36) / cols), Math.floor((h - 36) / rows)));
+      var tw = Math.max(42, Math.min(78, Math.floor((h - 48) / Math.max(rows, 4))));
       L.tw = tw;
-      L.ox = Math.round((w - cols * tw) / 2);
-      L.oy = Math.round((h - rows * tw) / 2);
+      L.oy = Math.round((h - rows * tw) / 2 + tw * 0.15);
+      followCam(true);
     }
 
-    function drawBot(x, y, dir, lift, happy) {
+    function followCam(snapNow) {
+      var w = canvas.width / dpr;
+      var tw = L.tw;
+      var world = cols * tw;
+      var target = pose.x * tw - w * 0.38;
+      var max = Math.max(0, world - w + tw);
+      if (world <= w - 24) target = -(w - world) / 2;
+      else target = Math.max(-tw * 0.4, Math.min(max, target));
+      camX = snapNow ? target : camX + (target - camX) * 0.14;
+      L.ox = Math.round(-camX);
+    }
+
+    function puff(x, y, tw, frozen, kind) {
+      g.save();
+      g.translate(x, y);
+      g.fillStyle = frozen ? '#C9F3FF' : (kind === 'crab' ? '#FF8A7A' : '#F4E4C8');
+      g.strokeStyle = '#3E2549';
+      g.lineWidth = Math.max(2, tw * 0.05);
+      g.beginPath();
+      g.ellipse(0, 0, tw * 0.28, tw * 0.22, 0, 0, Math.PI * 2);
+      g.fill(); g.stroke();
+      g.fillStyle = '#3E2549';
+      g.beginPath(); g.arc(-tw * 0.08, -tw * 0.04, tw * 0.035, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(tw * 0.08, -tw * 0.04, tw * 0.035, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#FF8A7A';
+      g.beginPath(); g.arc(0, tw * 0.04, tw * 0.07, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+      if (frozen) {
+        g.strokeStyle = 'rgba(90, 180, 220, 0.9)';
+        g.beginPath(); g.ellipse(0, 0, tw * 0.34, tw * 0.28, 0, 0, Math.PI * 2); g.stroke();
+      }
+      g.restore();
+    }
+
+    function drawBot(x, y, dir, lift, happy, act, k, oops) {
       var tw = L.tw;
       var px = L.ox + (x + 0.5) * tw;
-      var py = L.oy + (y + 0.82) * tw - (lift || 0) * tw;
+      var py = L.oy + (y + 0.92) * tw - (lift || 0) * tw;
+      var run = act === 'move' || act === 'fall' ? Math.sin((k || 0) * Math.PI * 4) : 0;
+      var jump = act === 'jump';
+      var land = act === 'land' ? Math.sin((k || 0) * Math.PI) : 0;
       g.save();
       g.translate(px, py);
       g.scale(dir === LEFT ? -1 : 1, 1);
-      g.fillStyle = '#FFF6E6';
-      g.strokeStyle = '#3E2549';
-      g.lineWidth = Math.max(2, tw * 0.06);
-      g.beginPath();
-      g.ellipse(0, -tw * 0.22, tw * 0.26, tw * 0.28, 0, 0, Math.PI * 2);
-      g.fill(); g.stroke();
-      g.beginPath();
-      g.ellipse(0, -tw * 0.52, tw * 0.22, tw * 0.2, 0, 0, Math.PI * 2);
-      g.fill(); g.stroke();
-      g.fillStyle = '#1D4A53';
-      g.beginPath();
-      g.ellipse(0, -tw * 0.52, tw * 0.14, tw * 0.11, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = '#8AF3E3';
-      g.beginPath(); g.arc(-tw * 0.05, -tw * 0.52, tw * 0.03, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(tw * 0.05, -tw * 0.52, tw * 0.03, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#FFC83D';
-      g.beginPath(); g.arc(0, -tw * 0.76, tw * 0.055, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(62,37,73,0.16)';
+      g.beginPath(); g.ellipse(0, tw * 0.04, tw * 0.28, tw * 0.07, 0, 0, Math.PI * 2); g.fill();
+      var squash = land * 0.12 + (jump ? -0.06 : 0);
+      g.scale(1 + squash, 1 - squash);
       g.fillStyle = '#FF8A7A';
-      g.fillRect(-tw * 0.16, -tw * 0.08, tw * 0.1, tw * 0.1);
-      g.fillRect(tw * 0.06, -tw * 0.08, tw * 0.1, tw * 0.1);
+      g.beginPath(); g.ellipse(-tw * 0.12, -tw * 0.02 + run * tw * 0.04, tw * 0.09, tw * 0.06, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(tw * 0.12, -tw * 0.02 - run * tw * 0.04, tw * 0.09, tw * 0.06, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FF6F5C';
+      g.strokeStyle = '#3E2549';
+      g.lineWidth = Math.max(2, tw * 0.045);
+      g.beginPath();
+      g.moveTo(-tw * 0.22, -tw * 0.12);
+      g.quadraticCurveTo(-tw * 0.26, -tw * 0.42, 0, -tw * 0.46);
+      g.quadraticCurveTo(tw * 0.26, -tw * 0.42, tw * 0.22, -tw * 0.12);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#1DB7A6';
+      g.beginPath(); g.ellipse(tw * 0.2, -tw * 0.28, tw * 0.07, tw * 0.1, 0.4, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#FFF6E6';
+      g.beginPath(); g.ellipse(0, -tw * 0.62, tw * 0.28, tw * 0.24, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#FF8A7A';
+      g.beginPath(); g.ellipse(-tw * 0.26, -tw * 0.6, tw * 0.07, tw * 0.08, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1D4A53';
+      g.beginPath(); g.ellipse(tw * 0.04, -tw * 0.62, tw * 0.16, tw * 0.12, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#8AF3E3';
+      g.beginPath(); g.arc(tw * 0.0, -tw * 0.62, tw * 0.035, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(tw * 0.1, -tw * 0.62, tw * 0.035, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255, 160, 170, 0.7)';
+      g.beginPath(); g.ellipse(-tw * 0.12, -tw * 0.54, tw * 0.05, tw * 0.03, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#3E2549';
+      g.beginPath(); g.moveTo(0, -tw * 0.84); g.lineTo(0, -tw * 0.96); g.stroke();
+      g.fillStyle = '#FFC83D';
+      g.beginPath(); g.arc(0, -tw * 1.0, tw * 0.055, 0, Math.PI * 2); g.fill(); g.stroke();
       if (happy) {
-        g.strokeStyle = '#FF6F5C';
-        g.beginPath(); g.arc(0, -tw * 0.22, tw * 0.08, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+        g.fillStyle = '#FF6F5C';
+        g.beginPath(); g.arc(tw * 0.18, -tw * 0.78, tw * 0.04, 0, Math.PI * 2); g.fill();
+      }
+      if (oops) {
+        g.strokeStyle = '#3E2549';
+        g.beginPath(); g.arc(tw * 0.05, -tw * 0.5, tw * 0.06, 1.1 * Math.PI, 1.9 * Math.PI); g.stroke();
       }
       g.restore();
+    }
+
+    function hill(w, h, y, color, shift) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(0, h);
+      for (var x = 0; x <= w + 40; x += 40) {
+        g.lineTo(x, y + Math.sin((x + shift) * 0.01) * 18);
+      }
+      g.lineTo(w, h); g.closePath(); g.fill();
     }
 
     function draw() {
@@ -312,14 +423,22 @@
       var w = canvas.width / dpr, h = canvas.height / dpr;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       var sky = g.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, '#9FDBF5');
-      sky.addColorStop(0.55, '#D8F3C8');
-      sky.addColorStop(1, '#F7E3A8');
+      sky.addColorStop(0, '#7EC8F0');
+      sky.addColorStop(0.45, '#C8EEF8');
+      sky.addColorStop(1, '#F8E7B0');
       g.fillStyle = sky;
       g.fillRect(0, 0, w, h);
-      g.fillStyle = 'rgba(255,255,255,0.85)';
-      g.beginPath(); g.ellipse(w * 0.18, h * 0.16, 46, 18, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.ellipse(w * 0.72, h * 0.12, 58, 20, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FFE08A';
+      g.beginPath(); g.arc(w * 0.86, h * 0.16, 34, 0, Math.PI * 2); g.fill();
+      hill(w, h, h * 0.62, '#B7E3C4', camX * 0.15);
+      hill(w, h, h * 0.72, '#8FCB8A', camX * 0.32);
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      for (var c = 0; c < 5; c++) {
+        var cx = ((c * 220 - camX * 0.25) % (w + 160) + w + 160) % (w + 160) - 40;
+        var cy = 48 + (c % 3) * 28;
+        g.beginPath(); g.ellipse(cx, cy, 46, 16, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + 28, cy + 4, 30, 12, 0, 0, Math.PI * 2); g.fill();
+      }
       var tw = L.tw;
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
@@ -327,43 +446,68 @@
           var px = L.ox + x * tw, py = L.oy + y * tw;
           if (ch === '#') {
             g.fillStyle = '#C9844A';
-            g.fillRect(px, py + tw * 0.28, tw, tw * 0.72);
+            g.beginPath();
+            g.moveTo(px + 4, py + tw * 0.34);
+            g.lineTo(px + tw - 4, py + tw * 0.34);
+            g.lineTo(px + tw - 2, py + tw);
+            g.lineTo(px + 2, py + tw);
+            g.closePath(); g.fill();
             g.fillStyle = '#7ACB72';
-            g.fillRect(px, py + tw * 0.18, tw, tw * 0.22);
-            g.strokeStyle = '#3E2549';
-            g.lineWidth = 2;
-            g.strokeRect(px + 1, py + tw * 0.18, tw - 2, tw * 0.8);
+            g.beginPath();
+            g.moveTo(px, py + tw * 0.42);
+            g.quadraticCurveTo(px + tw * 0.5, py + tw * 0.12, px + tw, py + tw * 0.42);
+            g.lineTo(px + tw, py + tw * 0.52);
+            g.lineTo(px, py + tw * 0.52);
+            g.closePath(); g.fill();
+            g.fillStyle = '#A6E584';
+            g.fillRect(px + 6, py + tw * 0.36, tw - 12, tw * 0.08);
           }
         }
       }
       (level.stars || []).forEach(function(s) {
         if (taken[s[0] + ',' + s[1]]) return;
-        var cx = L.ox + (s[0] + 0.5) * tw, cy = L.oy + (s[1] + 0.45) * tw;
+        var sx = L.ox + (s[0] + 0.5) * tw, sy = L.oy + (s[1] + 0.45) * tw + Math.sin(t * 3) * 3;
         g.fillStyle = '#FFC83D';
         g.beginPath();
         for (var i = 0; i < 5; i++) {
           var a = -Math.PI / 2 + i * 2 * Math.PI / 5;
           var b = a + Math.PI / 5;
-          g.lineTo(cx + Math.cos(a) * tw * 0.22, cy + Math.sin(a) * tw * 0.22);
-          g.lineTo(cx + Math.cos(b) * tw * 0.1, cy + Math.sin(b) * tw * 0.1);
+          g.lineTo(sx + Math.cos(a) * tw * 0.22, sy + Math.sin(a) * tw * 0.22);
+          g.lineTo(sx + Math.cos(b) * tw * 0.1, sy + Math.sin(b) * tw * 0.1);
         }
         g.closePath(); g.fill();
       });
+      (level.bubbles || []).forEach(function(b) {
+        if (bubbles[b[0] + ',' + b[1]]) return;
+        var bx = L.ox + (b[0] + 0.5) * tw, by = L.oy + (b[1] + 0.4) * tw + Math.sin(t * 2.4) * 4;
+        g.fillStyle = 'rgba(140, 220, 255, 0.85)';
+        g.strokeStyle = '#3E2549'; g.lineWidth = 2;
+        g.beginPath(); g.arc(bx, by, tw * 0.18, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = '#FFFFFF';
+        g.beginPath(); g.arc(bx - tw * 0.05, by - tw * 0.05, tw * 0.05, 0, Math.PI * 2); g.fill();
+      });
+      (foes || []).forEach(function(f) {
+        if (f.gone) return;
+        puff(L.ox + (f.x + 0.5) * tw, L.oy + (f.y + 0.62) * tw, tw, f.frozen, f.kind);
+      });
       if (level.goal) {
-        var fx = L.ox + (level.goal[0] + 0.5) * tw, fy = L.oy + (level.goal[1] + 0.2) * tw;
+        var fx = L.ox + (level.goal[0] + 0.5) * tw, fy = L.oy + (level.goal[1] + 0.18) * tw;
         g.strokeStyle = '#3E2549'; g.lineWidth = 3;
-        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy + tw * 0.7); g.stroke();
+        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy + tw * 0.78); g.stroke();
         g.fillStyle = '#FF6F5C';
-        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + tw * 0.38, fy + tw * 0.14); g.lineTo(fx, fy + tw * 0.28); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + tw * 0.4, fy + tw * 0.14); g.lineTo(fx, fy + tw * 0.28); g.closePath(); g.fill();
       }
-      drawBot(pose.x, pose.y, pose.dir, pose.lift, pose.happy);
+      drawBot(pose.x, pose.y, pose.dir, pose.lift, pose.happy, pose.act, pose.k, pose.oops);
     }
 
     function finishClip() {
       if (!anim) return;
       state = {x: anim.ev.to.x, y: anim.ev.to.y, dir: anim.ev.to.dir};
-      pose = {x: state.x, y: state.y, dir: state.dir, lift: 0, happy: anim.ev.type === 'done'};
+      pose = {x: state.x, y: state.y, dir: state.dir, lift: 0, happy: anim.ev.type === 'done',
+        act: anim.ev.type === 'jump' ? 'land' : 'idle', k: 1, oops: anim.ev.type === 'bump' || anim.ev.type === 'splash'};
       if (anim.ev.type === 'pickup' && anim.ev.star) taken[anim.ev.star[0] + ',' + anim.ev.star[1]] = 1;
+      if (anim.ev.bubble) bubbles[anim.ev.bubble[0] + ',' + anim.ev.bubble[1]] = 1;
+      if (anim.ev.foes) foes = anim.ev.foes;
       if (cb && cb.onStep) cb.onStep(anim.ev);
       anim = null;
     }
@@ -375,7 +519,8 @@
         return;
       }
       var ev = queue.shift();
-      anim = {ev: ev, t: 0, dur: (ev.type === 'turn' ? 0.18 : 0.28) / speed};
+      var dur = ev.type === 'turn' ? 0.22 : (ev.type === 'jump' ? 0.42 : (ev.type === 'done' ? 0.7 : 0.32));
+      anim = {ev: ev, t: 0, dur: dur / speed};
     }
 
     function frame(now) {
@@ -390,12 +535,17 @@
         pose.x = a.x + (b.x - a.x) * k;
         pose.y = a.y + (b.y - a.y) * k;
         pose.dir = b.dir;
-        pose.lift = anim.ev.type === 'jump' ? Math.sin(k * Math.PI) * 0.45 : 0;
-        pose.happy = false;
+        pose.lift = anim.ev.type === 'jump' ? Math.sin(k * Math.PI) * 0.55 : 0;
+        pose.happy = anim.ev.type === 'done' || anim.ev.type === 'freeze';
+        pose.act = anim.ev.type;
+        pose.k = k;
+        pose.oops = anim.ev.type === 'bump' || anim.ev.type === 'splash';
         if (anim.t >= anim.dur) { finishClip(); nextClip(); }
       } else {
         pose.lift = Math.sin(t * 2.2) * 0.03;
+        pose.act = pose.happy ? 'done' : 'idle';
       }
+      followCam(false);
       draw();
       frames++;
       raf = root.requestAnimationFrame(frame);
@@ -409,10 +559,12 @@
     if (!document.hidden) start();
 
     function reset() {
-      anim = null; queue = []; cb = null; taken = {};
+      anim = null; queue = []; cb = null; taken = {}; bubbles = {};
       if (!level) return;
       state = {x: level.start[0], y: level.start[1], dir: level.start[2]};
-      pose = {x: state.x, y: state.y, dir: state.dir, lift: 0, happy: false};
+      pose = {x: state.x, y: state.y, dir: state.dir, lift: 0, happy: false, act: 'idle', k: 0, oops: false};
+      foes = Foes ? Foes.startFoes(level) : [];
+      followCam(true);
     }
 
     resize();
@@ -455,6 +607,7 @@
     maxDepth: maxDepth,
     startState: startState,
     act: act,
+    stateKey: stateKey,
     isWin: isWin,
     runFrom: runFrom,
     simulate: simulate,

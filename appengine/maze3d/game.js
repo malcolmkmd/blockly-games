@@ -212,7 +212,11 @@
   }
 
   // ---------- program ----------
-  function label(type) { return M.BLOCKS[type] ? M.BLOCKS[type].label : type; }
+  function label(type) {
+    if (M.BLOCKS[type]) return M.BLOCKS[type].label;
+    var P = root.ThinkaQuestPlatform;
+    return (P && P.BLOCKS[type]) ? P.BLOCKS[type].label : type;
+  }
 
   var SIDE_ICON = {left: '⬅', ahead: '⬆', right: '➡'};
   var SIDE_SAY = {left: 'left', ahead: 'ahead', right: 'right'};
@@ -276,7 +280,7 @@
   }
 
   function buildRow(b, list, idx) {
-    var info = M.BLOCKS[b.type] || {cat: 'move', icon: '•'};
+    var info = M.BLOCKS[b.type] || (root.ThinkaQuestPlatform && root.ThinkaQuestPlatform.BLOCKS[b.type]) || {cat: 'move', icon: '•'};
     var wrap = document.createElement('div');
     // The shared block look from the start (thinka-blocks only styles a
     // block's first slot, so blocks in an "else" part need it here too).
@@ -709,7 +713,13 @@
       target: function() { return spotOn('keys'); }, tip: 'Walk here first!', hand: true},
     'market-warp-pads': {badge: 'New thing!', icon: 'spark', title: 'Warp pads',
       diagram: [{b: 'pad', c: AMBER}, '→', {b: 'pad', c: AMBER}, '= pop out there'],
-      target: function() { return spotOn('warps'); }, tip: 'Step on this pad!', hand: true}
+      target: function() { return spotOn('warps'); }, tip: 'Step on this pad!', hand: true},
+    'tidepool-crab-wait': {badge: 'New block!', icon: 'bolt', title: 'Wait',
+      diagram: [{b: 'Wait', c: AMBER}, '=', 'the crab walks by'],
+      target: chip('wait'), tip: 'Tap “Wait”!', hand: true},
+    'tidepool-bubble-freeze': {badge: 'New block!', icon: 'spark', title: 'Freeze',
+      diagram: [{b: 'Freeze', c: LOGIC}, '=', 'the puff stops'],
+      target: chip('freeze'), tip: 'Tap “Freeze”!', hand: true}
   };
   // The tutorial keys its cards by level number; levels are named in the data.
   var MECHANICS = {};

@@ -1,6 +1,6 @@
 # Thinka Quest (was "Thinka Bot's 3D Maze"): plan, themed sections and the 2D port
 
-Status: **maze3d-replace-2d is done.** Phase 1 (Cycle 15, 29 Dec 2026): own home, levels as data, Karoo Trails. Phase 2 (Cycle 16, 30 Dec 2026): every 2D level (89) ported one for one into 8 sections, 98 Quest levels. Phase 3 (Cycle 17, 30 Dec 2026): lessons, old links, progress, rewards, the Teacher live board, reports and CSV, the Maze Maker and Play-Swap mazes all moved to Thinka Quest, and the 2D maze retired (§0.3). **Cycle 18 (maze3d-more-levels, first chunk):** 123 levels, Cloud Hop side-view platformer, Grades 1–3 see Term 1 worlds only, Key and door moved to Grades 4–9. More levels and later themes remain.
+Status: **maze3d-replace-2d is done.** Phase 1 (Cycle 15, 29 Dec 2026): own home, levels as data, Karoo Trails. Phase 2 (Cycle 16, 30 Dec 2026): every 2D level (89) ported one for one into 8 sections, 98 Quest levels. Phase 3 (Cycle 17, 30 Dec 2026): lessons, old links, progress, rewards, the Teacher live board, reports and CSV, the Maze Maker and Play-Swap mazes all moved to Thinka Quest, and the 2D maze retired (§0.3). **Cycle 18 (maze3d-more-levels, first chunk):** 123 levels, Cloud Hop side-view platformer, Grades 1–3 see Term 1 worlds only, Key and door moved to Grades 4–9. **Cycle 20:** 135 levels, enemy Wait and Freeze, Cloud Hop art, Grade 1–3 map fill, Teacher Quest panel. More levels and later themes remain.
 Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-2027-plan.md` (whole school) and `gr4-9-term1-plan.md` (Thinka Studio).
 
 > **Decision (29 Dec 2026, Malcolm 08:00 / 08:06):** drop the 2D maze and put everything in the 3D world. Every 2D level is ported one for one; the 3D world becomes its own part of the offering, **Thinka Quest**, a main component of the learning (like Rodocodo) with many levels in themed learning sections. Name from `decisions['mazeAdventureName']` (default "Thinka Quest"). Files and progress keys keep the `maze3d` name.
@@ -44,6 +44,17 @@ New levels beyond the port (and the 2D platformer) are maze3d-more-levels.
 - **New levels this cycle:** Karoo +2, Fynbos +3, Tidepool +3, Depot +3, Firefly +1, Market +2, Space +1, Cloud Hop 10. Total 123. Market Lane and Space Station stay open.
 - **Left for later cycles:** fill each theme toward 10+ levels per grade band, Robot Lab functions, Market variables, Space logic, more platformer challenge types (block limits, moving platforms, one program many maps), typed-code worlds.
 
+### 0.8 Cycle 20: enemies, abilities, Cloud Hop art, map and Teacher panel
+
+- **Enemies.** Friendly puffs, crabs, tumbleweeds and glow-bugs walk a fixed path. They step first, then Thinka Bot acts, so a child can Wait and watch. Walking onto one is a gentle oops, never a fight.
+- **Bubble and Freeze.** Walking onto a bubble unlocks Freeze. Freeze stops the foe on the square ahead so Thinka Bot can walk past. Celebrate on a freeze; oops on contact.
+- **Where they appear.** Grades 2–3 meet Wait later in Tidepool, Karoo and Cloud Hop. Grade 3 gets the first Freeze. Grades 4–9 get Wait, Freeze and mixed Cloud Hop levels. Grade 1 does not meet enemies yet.
+- **Checker.** `foes.js` is the one rule for both map types. The solver state includes foe squares, freeze and the bubble. `make test-quest` proves all 135 levels.
+- **Cloud Hop art.** Layered sky, hills and clouds, grassy cloud platforms, a larger side-view Thinka Bot with run, jump, land, celebrate and oops, and a camera that follows forward. Canvas only, no WebGL.
+- **Grade 1–3 map.** Five worlds sit on two rows with bigger pictures, a winding path and scenery, filling the card.
+- **Teacher Quest panel.** The sections table fills the Activities area at 1366×768. The yellow Start Class banner still appears only when the class server is not running; that is the real offline case. With Start Class running, the banner stays hidden.
+- **Left for later:** more enemy patterns, pop as a second ability, longer forward-moving Cloud Hop worlds, typed-code worlds.
+
 ### 0.6 Phase 3 (Cycle 17): Thinka Quest everywhere, the 2D maze retired
 
 - **Lessons.** The 15 lesson links that opened a 2D maze level (Weeks 5-7, Grades 1-3 tracks, plus the outline's early-finisher links) open that level's Quest port by its stable name with `&lesson=N` (table in §0.5). On the Quest page the header says **"← Lesson"** and goes back to the exact lesson page that opened it (kept per tab, so a reload still finds it; otherwise that week's exercise page); a win marks the lesson's exercise (`thinkaLesson_t1wN_exercise`) and saves the exercise result for the Teacher's reports; the last level of a section says **"Lesson →"**. Turtle (Week 6, Grade 3) and the Grades 4-9 game-building lessons are unchanged. The Week 5-7 exercise wrappers now pass the child's grade through (they dropped it, so every Grade 1-3 child got Grade 2's link).
@@ -73,19 +84,19 @@ Each section teaches one concept with its own look. Term 1 worlds first (W5–W8
 Every 2D level in the repo, its Quest section and status. Refresh with `node build/quest_ports.js --write-doc` after porting; `build/test_quest_ports.js` fails if this table does not match the level data.
 
 <!-- quest-port-table:start (generated by node build/quest_ports.js --write-doc) -->
-**Sections (world-map order).** Planned levels add up to 148. Built today: 123 levels.
+**Sections (world-map order).** Planned levels add up to 158. Built today: 135 levels.
 
 | # | Section | Concept | Look | Status | Levels now | Planned | Where the levels come from |
 |---|---|---|---|---|---|---|---|
-| 1 | **Karoo Trails** (`karoo`) | Sequencing | karoo | built | 24 | 22 | 2D Stage 1 sequence + turns (20), Quest levels 1-2 |
+| 1 | **Karoo Trails** (`karoo`) | Sequencing | karoo | built | 25 | 23 | 2D Stage 1 sequence + turns (20), Quest levels 1-2 |
 | 2 | **Fynbos Garden** (`fynbos`) | Algorithms | fynbos | built | 18 | 16 | Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2 (all ported), 1 new later |
-| 3 | **Tidepool Coast** (`tidepool`) | Loops | tidepool | built | 23 | 20 | Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported) |
+| 3 | **Tidepool Coast** (`tidepool`) | Loops | tidepool | built | 26 | 23 | Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported) |
 | 4 | **Fix-it Depot** (`depot`) | Debugging | depot | built | 18 | 15 | 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9 (all ported) |
-| 5 | **Cloud Hop** (`cloudhop`) | Jump and turn | cloudhop | started | 10 | 12 | new side-view platformer levels (Cycle 18) |
-| 6 | **Firefly Veld** (`firefly`) | Conditions | firefly | started | 10 | 12 | 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later |
-| 7 | **Safari Trail** (`safari`) | Loops inside loops | safari | started | 11 | 13 | 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later |
+| 5 | **Cloud Hop** (`cloudhop`) | Jump and turn | cloudhop | started | 14 | 14 | new side-view platformer levels (Cycle 18) |
+| 6 | **Firefly Veld** (`firefly`) | Conditions | firefly | started | 12 | 14 | 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later |
+| 7 | **Safari Trail** (`safari`) | Loops inside loops | safari | started | 12 | 14 | 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later |
 | 8 | **Robot Lab** (`robotlab`) | Functions | robotlab | planned | 0 | 12 | 2D Stage 6 functions and Stage 9 functions with inputs (units still empty), new levels |
-| 9 | **Market Lane** (`market`) | Keys and warp pads (variables later) | market | started | 5 | 12 | Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later |
+| 9 | **Market Lane** (`market`) | Keys and warp pads (variables later) | market | started | 6 | 13 | Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later |
 | 10 | **Space Station** (`space`) | Solvers (logic later) | space | started | 4 | 14 | Maze Worlds bonus 14-15 (warp pads, vault) and 2D Stage 8 wall following (ported), Stage 8 and / or / not and Stage 9 solvers (units still empty), new levels later |
 
 **Every 2D level** (89: 89 ported, 0 to do). Status "ported" means a Quest level names it in `ports:`; `node build/test_quest_ports.js` checks this table against the level data.

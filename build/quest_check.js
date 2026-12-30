@@ -125,7 +125,7 @@ function structuredSearch(lv, ctx, limit, budget) {
   // A loop inside a loop never needs to run more times than the board is long.
   const maxCount = Math.min(L.repeatMax, Math.max(lv.map.length, lv.map[0].length));
   let work = 0, complete = true;
-  const key = (s) => s.x + ',' + s.y + ',' + s.dir + ',' + (s.bridgeUp ? 1 : 0) + (s.key ? 'k' : '') + ',' + Object.keys(s.stars).sort().join('|');
+  const key = (s) => (R.stateKey ? R.stateKey(s) : s.x + ',' + s.y + ',' + s.dir + ',' + (s.bridgeUp ? 1 : 0) + (s.key ? 'k' : '') + ',' + Object.keys(s.stars).sort().join('|'));
   // Every block list of exactly `size` blocks at `depth` (1 = top), memoised.
   const memoSeq = new Map(), memoOne = new Map();
   function seqs(size, depth) {
@@ -388,6 +388,15 @@ const platform2d = {
     else if (!R.standing(lv, lv.goal[0], lv.goal[1])) errs.push('the flag is not standing on a platform');
     (lv.stars || []).forEach((s) => {
       if (!R.standing(lv, s[0], s[1])) errs.push('star (' + s[0] + ', ' + s[1] + ') is not standing on a platform');
+    });
+    (lv.bubbles || []).forEach((s) => {
+      if (!R.standing(lv, s[0], s[1])) errs.push('bubble (' + s[0] + ', ' + s[1] + ') is not standing on a platform');
+    });
+    (lv.foes || []).forEach((f, i) => {
+      if (!f || !Array.isArray(f.path) || f.path.length < 2) errs.push('foe ' + (i + 1) + ' needs a path of at least two squares');
+      else f.path.forEach((c) => {
+        if (!R.standing(lv, c[0], c[1])) errs.push('foe path (' + c[0] + ', ' + c[1] + ') is not standing on a platform');
+      });
     });
     if (!Array.isArray(lv.palette) || !lv.palette.length) errs.push('palette must list the blocks the child gets');
     else {
@@ -971,8 +980,10 @@ function main() {
   const bad = rep.results.filter((r) => r.errors.length);
   failed = failed || bad.length > 0 || rep.issues.length > 0;
   if (opts.json) {
+    // Let stdout flush completely before exiting; macOS writes to pipes asynchronously.
     console.log(JSON.stringify({ok: !failed, selfTest: self, issues: rep.issues, results: rep.results}, null, 2));
-    process.exit(failed ? 1 : 0);
+    process.exitCode = failed ? 1 : 0;
+    return;
   }
   console.log('\nmake test-quest · Thinka Quest level checker (game rules: appengine/maze3d/levels.js)\n');
   console.log('Self-test: ' + (self.cases - self.fails.length) + '/' + self.cases + ' deliberately broken levels caught' +

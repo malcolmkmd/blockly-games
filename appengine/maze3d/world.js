@@ -431,7 +431,7 @@
     var cols = 1, rows = 1;
     var state = {x: 0, y: 0, h: 0, dir: 0};
     var stars = [], trees = [], flag = null, button = null, bridgeTiles = [], extras = [];
-    var keyObj = null, doors = [], pads = [], flies = [];
+    var keyObj = null, doors = [], pads = [], flies = [], foeObjs = [], bubbleObjs = [];
 
     function wx(x) { return (x - (cols - 1) / 2) * TILE; }
     function wz(y) { return (y - (rows - 1) / 2) * TILE; }
@@ -443,7 +443,7 @@
       board = new THREE.Group();
       scene.add(board);
       stars = []; trees = []; bridgeTiles = []; extras = []; flag = null; button = null;
-      keyObj = null; doors = []; pads = []; flies = [];
+      keyObj = null; doors = []; pads = []; flies = []; foeObjs = []; bubbleObjs = [];
     }
 
     function addTile(group, x, z, top, capHex, sideHex, hiHex) {
@@ -656,6 +656,54 @@
         g.userData = {rise: 0, delay: i * 0.12, up: false};
         board.add(g);
         bridgeTiles.push(g);
+      });
+    }
+
+    function addFoe(f, i) {
+      var p = (f.path && f.path[0]) || [0, 0];
+      var g = new THREE.Group();
+      var crab = f.kind === 'crab';
+      var body = new THREE.Mesh(new THREE.SphereGeometry(crab ? 0.34 : 0.32, 14, 12),
+        lam(crab ? 0xFF7A45 : (f.kind === 'weed' ? 0xC4A46A : 0xF4E4C8)));
+      body.scale.set(crab ? 1.35 : 1.2, crab ? 0.72 : 0.9, 1.05);
+      body.position.y = 0.32;
+      g.add(body);
+      var eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), lam(0x3E2549));
+      eyeL.position.set(-0.1, 0.38, 0.26);
+      var eyeR = eyeL.clone(); eyeR.position.x = 0.1;
+      g.add(eyeL); g.add(eyeR);
+      if (crab) {
+        var clawL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), lam(0xFF7A45));
+        clawL.position.set(-0.38, 0.28, 0.12);
+        var clawR = clawL.clone(); clawR.position.x = 0.38;
+        g.add(clawL); g.add(clawR);
+      }
+      g.userData.kind = f.kind;
+      g.userData.foe = i;
+      g.userData.body = body;
+      foeObjs.push(g);
+      board.add(g);
+      placeFoe(g, p[0], p[1], false);
+    }
+    function addBubble(x, y) {
+      var g = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), pho(0x8AD8FF, 80, {transparent: true, opacity: 0.82}));
+      g.position.set(wx(x), topY(Number(level.map[y].charAt(x)) || 0) + 0.38, wz(y));
+      g.userData.cell = [x, y];
+      bubbleObjs.push(g);
+      board.add(g);
+    }
+    function placeFoe(g, x, y, frozen) {
+      var h = Number((level.map[y] || '').charAt(x)) || 0;
+      g.position.set(wx(x), topY(h), wz(y));
+      g.userData.body.material = lam(frozen ? 0xC9F3FF : (g.userData.kind === 'crab' ? 0xFF8A7A : 0xF4E4C8));
+      g.visible = true;
+    }
+    function showFoes(list) {
+      (list || []).forEach(function(f, i) {
+        var g = foeObjs[i];
+        if (!g) return;
+        if (f.gone) { g.visible = false; return; }
+        placeFoe(g, f.x, f.y, f.frozen);
       });
     }
 
@@ -874,6 +922,8 @@
       (lv.keys || []).forEach(function(k) { addKey(k[0], k[1]); });
       (lv.doors || []).forEach(function(d) { addDoor(d[0], d[1]); });
       if (lv.warps) addPads(lv.warps);
+      (lv.foes || []).forEach(function(f, i) { addFoe(f, i); });
+      (lv.bubbles || []).forEach(function(b) { addBubble(b[0], b[1]); });
       if (look.fireflies) addFireflies();
       addFlag(lv.goal[0], lv.goal[1]);
       addLilyPads();
@@ -1088,6 +1138,8 @@
         keyObj.userData.key.position.set(0, 0.40, 0);
       }
       doors.forEach(function(d) { d.userData.open = 0; d.userData.opening = false; d.userData.shake = 0; d.userData.panel.position.y = 0; d.userData.panel.position.x = 0; });
+      if (root.ThinkaQuestFoes) showFoes(root.ThinkaQuestFoes.startFoes(level));
+      bubbleObjs.forEach(function(b) { b.visible = true; });
       bot.root.scale.setScalar(BOT_SCALE);
       for (var i = 0; i < PMAX; i++) parts[i].life = 0;
       trailLife = 0;
@@ -1112,7 +1164,7 @@
 
     function durFor(ev) {
       var d = {move: 0.5, turn: 0.4, jump: 0.8, bump: 0.75, teeter: 1.0, splash: 1.1, shrug: 0.7,
-        pickup: 0.62, press: 0.95, done: 1.6, sense: 0.34}[ev.type] || 0.4;
+        pickup: 0.62, press: 0.95, done: 1.6, sense: 0.34, wait: 0.55, freeze: 0.6}[ev.type] || 0.4;
       if (ev.warp) d += 0.8;
       return d / speed;
     }
@@ -1326,6 +1378,13 @@
           });
           sfx('star');
         }
+      } else if (ev.type === 'wait') {
+        R.position.set(fx, fy, fz);
+        rig.clip('idle', 0, {dt: 0, t: elapsed});
+      } else if (ev.type === 'freeze') {
+        R.position.set(fx, fy, fz);
+        rig.clip('press', k);
+        if (k > 0.45 && ev.foes) showFoes(ev.foes);
       } else if (ev.type === 'done') {
         R.position.set(fx, fy, fz);
         var hop1 = clamp01(k / 0.35), hop2 = clamp01((k - 0.4) / 0.45);
@@ -1356,6 +1415,10 @@
       } else if (to) {
         state = {x: to.x, y: to.y, h: to.h, dir: to.dir};
       }
+      if (ev.foes) showFoes(ev.foes);
+      if (ev.bubble) bubbleObjs.forEach(function(b) {
+        if (b.userData.cell[0] === ev.bubble[0] && b.userData.cell[1] === ev.bubble[1]) b.visible = false;
+      });
       if (ev.type !== 'done') placeBot(state);
       else {
         bot.root.rotation.y = 0;
@@ -1421,6 +1484,14 @@
         if (g.userData.taken || g.userData.fly > 0) return;
         g.userData.star.position.y = 0.32 + Math.sin(t * 2.2 + g.userData.phase) * 0.06;
         g.userData.star.rotation.y = t * 1.6 + g.userData.phase;
+      });
+      foeObjs.forEach(function(g, i) {
+        if (!g.visible) return;
+        g.position.y += Math.sin(t * 3 + i) * 0.004;
+      });
+      bubbleObjs.forEach(function(g) {
+        if (!g.visible) return;
+        g.position.y += Math.sin(t * 2.4) * 0.003;
       });
       clouds.forEach(function(cg) {
         cg.position.x += cg.userData.speed * dt;

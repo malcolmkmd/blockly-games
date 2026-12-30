@@ -17,7 +17,7 @@ section karoo
   look: karoo
   lessons: t1w5
   status: built
-  planned: 22
+  planned: 23
   sources: 2D Stage 1 sequence + turns (20), Quest levels 1-2
 
 section fynbos
@@ -35,7 +35,7 @@ section tidepool
   look: tidepool
   lessons: t1w7
   status: built
-  planned: 20
+  planned: 23
   sources: Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported)
 
 section depot
@@ -53,7 +53,7 @@ section cloudhop
   look: cloudhop
   lessons: t1w6
   status: started
-  planned: 12
+  planned: 14
   type: platform2d
   sources: new side-view platformer levels (Cycle 18)
 
@@ -63,7 +63,7 @@ section firefly
   look: firefly
   lessons: t1w6
   status: started
-  planned: 12
+  planned: 14
   sources: 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later
 
 section safari
@@ -72,7 +72,7 @@ section safari
   look: safari
   lessons: t1w7
   status: started
-  planned: 13
+  planned: 14
   sources: 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later
 
 section robotlab
@@ -89,7 +89,7 @@ section market
   look: market
   lessons: t1w6
   status: started
-  planned: 12
+  planned: 13
   sources: Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later
 
 section space

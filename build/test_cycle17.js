@@ -517,7 +517,7 @@ async function lessonFlow(cdp, base) {
   assert.ok(s.metric.game === 'quest' && s.metric.level === 'karoo-one-step' && s.metric.stars >= 1, 'the exercise result for the Teacher: ' + JSON.stringify(s.metric));
   await chrome.evaluate(cdp, 'ThinkaTutorial.cancelAutoAdvance && ThinkaTutorial.cancelAutoAdvance(); 1');
   // The last level of the section: "Lesson →".
-  await chrome.evaluate(cdp, "ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.indexOf(ThinkaMaze3D.LEVELS.filter(function(l){return l.key==='karoo-zigzag-path';})[0])); 1");
+  await chrome.evaluate(cdp, "ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.indexOf(ThinkaMaze3D.LEVELS.filter(function(l){return l.key==='karoo-tumble-wait';})[0])); 1");
   await chrome.sleep(400);
   await chrome.evaluate(cdp, 'ThinkaMaze3D.skipFly(); ThinkaMaze3D.loadSolution(); ThinkaMaze3D.run(); 1');
   await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 25000);
@@ -761,7 +761,7 @@ async function teacherFlow(cdp) {
     await chrome.go(cdp, base + '/report.html?class=' + cls.id);
     await chrome.waitFor(cdp, "document.querySelectorAll('.report-game[data-game=quest]').length >= 1", 10000);
     const rep = await chrome.evaluate(cdp, "document.querySelector('.report-game[data-game=quest]').textContent");
-    assert.match(rep, /Thinka Quest: \d of 3 stars, 5 of 123 levels finished\.$/);
+    assert.match(rep, /Thinka Quest: \d of 3 stars, 5 of 135 levels finished\.$/);
     await chrome.evaluate(cdp, "document.querySelector('.report-game[data-game=quest]').scrollIntoView({block: 'center'}); 1");
     await shot(cdp, 'cycle17-teacher-report.png');
     ok('Teacher: the live board shows a child in Thinka Quest (section and level; "Needs help" after runs that did not work); the drawer lists Quest levels, stars and sections (old 2D levels included); the Quest panel shows children per section; the CSV and the parent report say Thinka Quest; classmates\' shared mazes travel through the class hub');

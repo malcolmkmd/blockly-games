@@ -220,3 +220,90 @@ level 108 cloudhop-cloud-challenge
     ..........
     >....*F...
     ###.#####.
+
+level 127 cloudhop-wait-puff
+  title: Freeze the puff
+  grades: 2-3
+  lessons: t1w6
+  concepts: sequencing
+  concept: Freeze a puff
+  type: platform2d
+  mission: ❄ Freeze the puff
+  story: Pick up the bubble, Freeze the puff, then walk to the flag.
+  blocks: forward freeze
+  par: 7
+  solution: F F Z F F F F
+  hints:
+    - Where is the bubble?
+    - Pick up the bubble, then Freeze.
+    - [freeze] Face the puff, then Freeze.
+  map:
+    .......
+    >A.E..F
+    #######
+  foes: puff 3,1 4,1 3,1
+
+level 128 cloudhop-puff-hop
+  title: Hop past the puff
+  grades: 3-9
+  lessons: t1w6
+  concepts: jump sequencing
+  concept: Jump past a puff
+  type: platform2d
+  mission: ⤴ Jump the gap
+  story: Jump the gap, then watch the puff.
+  blocks: forward jump wait
+  par: 6
+  solution: F F J W J F
+  hints:
+    - Where is the gap?
+    - Jump the gap, then wait if the puff is close.
+    - [jump] Walk, then jump the gap.
+  map:
+    .........
+    >....E.F.
+    ###.#####
+  foes: puff 5,1 6,1 5,1
+
+level 129 cloudhop-bubble-freeze
+  title: Cloud bubble
+  grades: 3-9
+  lessons: t1w6
+  concepts: sequencing
+  concept: Freeze again
+  type: platform2d
+  mission: ❄ Freeze the puff
+  story: Pick up the bubble, Freeze the puff, then walk to the flag.
+  blocks: forward freeze
+  par: 7
+  solution: F F Z F F F F
+  hints:
+    - Where is the bubble?
+    - Pick up the bubble, then Freeze.
+    - [freeze] Face the puff, then Freeze.
+  map:
+    ........
+    >A.E..F.
+    ########
+  foes: puff 3,1 4,1 3,1
+
+level 130 cloudhop-wait-freeze
+  title: Wait and freeze
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing jump
+  type: platform2d
+  mission: ❄ Wait, freeze, hop
+  story: Wait for the puff, Freeze it, then hop to the flag.
+  blocks: forward wait freeze
+  par: 10
+  solution: F F F Z F F F F F F
+  hints:
+    - Where is the bubble?
+    - Freeze the puff, then walk to the flag.
+    - [freeze] Face the puff, then Freeze.
+  map:
+    ..........
+    >.A.E....F
+    ##########
+  foes: puff 4,1 5,1 6,1 5,1 4,1

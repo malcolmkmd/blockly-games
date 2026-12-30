@@ -248,3 +248,45 @@ level 120 firefly-until-bend
     ###..### | ........
     .0000000 | .>.....F
     ..###### | ........
+
+level 132 firefly-wait-glow
+  title: Wait for the glow
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing
+  concept: Wait for a glow-bug
+  mission: ⏱ Wait, then walk
+  story: A sleepy glow-bug walks the path. Wait, then go.
+  blocks: forward wait
+  par: 9
+  solution: W F F F F F F F F
+  hints:
+    - Where does the glow-bug walk?
+    - Wait until the path is clear.
+    - [wait] Wait once, then walk.
+  map:
+    #0####### | .E.......
+    000000000 | >.......F
+    ######### | .........
+  foes: glow 1,0 1,1 1,0
+
+level 133 firefly-freeze-pair
+  title: Freeze and wait
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing
+  concept: Freeze a glow-bug
+  mission: ❄ Freeze, then walk
+  story: Pick up the bubble. Freeze the glow-bug, then walk to the flag.
+  blocks: forward wait freeze
+  par: 8
+  solution: F F Z F F F F F
+  hints:
+    - Where is the bubble?
+    - Freeze the glow-bug ahead, then walk.
+    - [freeze] Face it, then Freeze.
+  map:
+    ######## | ........
+    00000000 | >A.E...F
+    ######## | ........
+  foes: glow 3,1 4,1 3,1

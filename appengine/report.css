@@ -218,3 +218,22 @@ body.thinka-report {
   color: var(--ochre);
   letter-spacing: 1px;
 }
+
+.report-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.report-badge {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.report-badges[hidden] {
+  display: none;
+}

@@ -856,8 +856,18 @@
     var prefix = (location.pathname || '').indexOf('/lessons/') !== -1 ? '../' : '';
     var script = document.createElement('script');
     script.id = 'thinkaRewardsScript';
-    script.src = prefix + 'common/thinka_rewards.js?v=thinka-rewards';
-    document.head.appendChild(script);
+    script.src = prefix + 'common/thinka_rewards.js?v=cycle22';
+    if (!window.ThinkaQuestSurprise && !document.getElementById('thinkaSurpriseScript')) {
+      var surprise = document.createElement('script');
+      surprise.id = 'thinkaSurpriseScript';
+      surprise.src = prefix + 'common/quest_surprise.js?v=cycle22';
+      surprise.onload = surprise.onerror = function() {
+        document.head.appendChild(script);
+      };
+      document.head.appendChild(surprise);
+    } else {
+      document.head.appendChild(script);
+    }
   }
 
   if (document.readyState === 'loading') {

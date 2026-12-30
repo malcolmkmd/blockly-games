@@ -37,6 +37,127 @@
     'bench-tech': '<rect x="10" y="18" width="28" height="16" rx="3" fill="#F6E4D0" stroke="#241C35" stroke-width="2.2"/><path d="M16 18v-4h16v4" fill="#C9772B" stroke="#241C35" stroke-width="2"/><circle cx="24" cy="26" r="4" fill="#FFC233" stroke="#241C35" stroke-width="1.8"/>'
   };
 
+  var WORLD_RIM = {
+    karoo: '#E9A563', fynbos: '#3CC995', tidepool: '#5BC2D2', depot: '#9DB3D6',
+    cloudhop: '#8EC8F0', firefly: '#6FAE6A', safari: '#E7BE5E', market: '#C98A5E',
+    space: '#6E74BE', lesson: '#FF8A62', game: '#FFC233'
+  };
+
+  function surpriseApi() {
+    return root.ThinkaQuestSurprise || null;
+  }
+
+  function surpriseList() {
+    var api = surpriseApi();
+    return (api && api.BADGES) || [];
+  }
+
+  var WORLD_LOOK = {
+    karoo: ['#FFB347', '#FFF0A8', '#F59E0B', '#FF7A45'],
+    fynbos: ['#3CC764', '#D9F7C5', '#65D36E', '#ED4C9A'],
+    tidepool: ['#2F8DE4', '#D5F2FF', '#57B5F5', '#FF6F61'],
+    depot: ['#FF9F32', '#FFE9B8', '#FFC04D', '#3978D8'],
+    cloudhop: ['#367FDC', '#BFE8FF', '#60B7F2', '#FF70A8'],
+    firefly: ['#294C8F', '#6575C8', '#344A9E', '#37B96B'],
+    safari: ['#E85D45', '#FFF0AE', '#FFD76A', '#38A85A'],
+    market: ['#D94D91', '#FFE0EF', '#FF9FC5', '#F5B82E'],
+    space: ['#6744C5', '#9B79EB', '#4E38A8', '#FFC928'],
+    lesson: ['#FF704D', '#FFF7E8', '#FFE0B5', '#FF704D'],
+    game: ['#FFB800', '#FFF4B0', '#FFD84D', '#FF704D']
+  };
+
+  var medalSerial = 0;
+
+  /** Chunky, glossy medal with ribbon tails, like the Thinka Bot toys. */
+  function medalWrap(art, rim, look) {
+    var colours = look || ['#FF704D', '#FFF7E8', '#FFE0B5', '#FF704D'];
+    var id = 'thinka-medal-' + (++medalSerial) + '-';
+    rim = rim || colours[0];
+    return '<defs>' +
+        '<linearGradient id="' + id + 'face" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + colours[1] + '"/>' +
+        '<stop offset="1" stop-color="' + colours[2] + '"/></linearGradient>' +
+        '<linearGradient id="' + id + 'rim" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#FFF29A"/><stop offset=".32" stop-color="#FFD23F"/>' +
+        '<stop offset="1" stop-color="#F5A800"/></linearGradient></defs>' +
+        '<path d="M12 28L7.5 47l7.2-3.5 4.8 4.2L27 30z" fill="' + colours[3] + '" stroke="#302344" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M36 28l4.5 19-7.2-3.5-4.8 4.2L21 30z" fill="' + colours[0] + '" stroke="#302344" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<circle cx="24" cy="23.5" r="20.8" fill="#C87800" stroke="#302344" stroke-width="1.8"/>' +
+        '<circle cx="24" cy="21.8" r="20.8" fill="url(#' + id + 'rim)" stroke="#302344" stroke-width="1.8"/>' +
+        '<circle cx="24" cy="21.8" r="17.7" fill="' + rim + '" stroke="#302344" stroke-width="1.1"/>' +
+        '<circle cx="24" cy="21.8" r="15.8" fill="url(#' + id + 'face)"/>' +
+        '<g transform="translate(1.2 -4.4) scale(.95)">' + art + '</g>' +
+        '<path d="M8.2 13.5C11 6.5 17 3.5 23.5 3.4" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>' +
+        '<path d="M11 15.5c1.4-2.8 3.3-4.5 5.5-5.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>' +
+        '<path d="M40.5 5.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#FFFBEA" stroke="#302344" stroke-width=".9" stroke-linejoin="round"/>';
+  }
+
+  function surpriseArt(badge) {
+    var ink = ' stroke="#302344" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
+    var emblem = {
+      karoo:
+        '<circle cx="29" cy="20" r="7.5" fill="#FFD928"' + ink + '/>' +
+        '<path d="M11 36l7-12 5 7 7-8 7 13z" fill="#D96B3D"' + ink + '/>' +
+        '<path d="M18 36c-1-7-5-8-5-11 4 0 6 3 6 5 0-5 1-8 3-9 2 4 1 8 0 11 2-3 4-4 6-4 0 4-3 6-4 8z" fill="#43B85C"' + ink + '/>',
+      fynbos:
+        '<path d="M24 36C15 36 11 30 12 26c7 0 11 3 12 10zm0 0c9 0 13-6 12-10-7 0-11 3-12 10z" fill="#36B85C"' + ink + '/>' +
+        '<path d="M24 34c-12-2-13-12-12-17l6 3 1-8 5 5 3-7 3 8 6-4 0 8 5-2c1 8-5 14-17 14z" fill="#FF5FA2"' + ink + '/>' +
+        '<path d="M24 34c-6-4-7-10-6-13l6 4 6-4c1 4-1 10-6 13z" fill="#FFD928"' + ink + '/>',
+      tidepool:
+        '<path d="M12 18c-3 3-2 8 3 9l2-5-4-1zm24 0c3 3 2 8-3 9l-2-5 4-1z" fill="#FF6457"' + ink + '/>' +
+        '<path d="M16 32l-5 4m7-2-2 5m16-7 5 4m-7-2 2 5M20 20v-5m8 5v-5" fill="none"' + ink + '/>' +
+        '<circle cx="20" cy="15" r="2.6" fill="#FFF8E8"' + ink + '/><circle cx="28" cy="15" r="2.6" fill="#FFF8E8"' + ink + '/>' +
+        '<ellipse cx="24" cy="27" rx="11" ry="8" fill="#FF6457"' + ink + '/>' +
+        '<path d="M20 27c2 3 6 3 8 0" fill="none"' + ink + '/>' +
+        '<path d="M12 38c3-3 5 2 8 0s5-2 8 0 5 2 8 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>',
+      depot:
+        '<path d="M18 20v-5h12v5" fill="none"' + ink + '/>' +
+        '<rect x="11" y="20" width="26" height="16" rx="4" fill="#397DE0"' + ink + '/>' +
+        '<path d="M11 26h26" fill="none"' + ink + '/>' +
+        '<rect x="21" y="23" width="6" height="7" rx="1.5" fill="#FFD928"' + ink + '/>' +
+        '<path d="M15 31v2m18-2v2" stroke="#FFF8E8" stroke-width="2" stroke-linecap="round"/>',
+      cloudhop:
+        '<path d="M28 12l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" fill="#FFD928"' + ink + '/>' +
+        '<path d="M15 36h19c8 0 8-11 0-11-1-7-11-9-14-2-6-1-10 4-8 7-5 1-4 6 3 6z" fill="#FFFFFF"' + ink + '/>' +
+        '<path d="M18 30c0 2 12 2 13 0" fill="none" stroke="#8DD0F5" stroke-width="2" stroke-linecap="round"/>',
+      firefly:
+        '<path d="M23 23c-12-12-17 2-3 6zm2 0c12-12 17 2 3 6z" fill="#C7F3FF"' + ink + '/>' +
+        '<circle cx="24" cy="30" r="9" fill="#FFE86B" opacity=".3"/>' +
+        '<ellipse cx="24" cy="30" rx="6.5" ry="7.5" fill="#FFE135"' + ink + '/>' +
+        '<circle cx="24" cy="20" r="6" fill="#302344"' + ink + '/>' +
+        '<circle cx="22" cy="19.5" r="1.8" fill="#FFFFFF"/><circle cx="26.5" cy="19.5" r="1.8" fill="#FFFFFF"/>' +
+        '<path d="M21 14l-3-3m8 3 3-3" fill="none" stroke="#FFF8E8" stroke-width="1.8" stroke-linecap="round"/>',
+      safari:
+        '<circle cx="14" cy="17" r="5" fill="#F5A623"' + ink + '/><circle cx="34" cy="17" r="5" fill="#F5A623"' + ink + '/>' +
+        '<path d="M24 12l5 3 6 0 1 6 3 5-4 5-1 6-7 0-3 3-4-3-7 0-1-6-4-5 3-5 1-6 6 0z" fill="#E87432"' + ink + '/>' +
+        '<ellipse cx="24" cy="26.5" rx="10" ry="10" fill="#FFD84D"' + ink + '/>' +
+        '<circle cx="20.5" cy="24" r="1.6" fill="#302344"/><circle cx="27.5" cy="24" r="1.6" fill="#302344"/>' +
+        '<path d="M21.5 28h5L24 31z" fill="#302344" stroke="#302344" stroke-linejoin="round"/>' +
+        '<path d="M24 31c-1 3-4 2-4 1m4-1c1 3 4 2 4 1" fill="none" stroke="#302344" stroke-width="1.5" stroke-linecap="round"/>',
+      market:
+        '<rect x="14" y="20" width="20" height="16" rx="2" fill="#FFF8E8"' + ink + '/>' +
+        '<circle cx="19" cy="29" r="3" fill="#FF704D"/><circle cx="25" cy="29" r="3" fill="#4DBF64"/><circle cx="30" cy="29" r="2.5" fill="#FFC928"/>' +
+        '<path d="M12 30h24v6H12z" fill="#9A63D8"' + ink + '/>' +
+        '<path d="M15 14h18l5 9c0 4-7 4-7 0 0 4-7 4-7 0 0 4-7 4-7 0 0 4-7 4-7 0z" fill="#FFF8E8"' + ink + '/>' +
+        '<path d="M19 14h10l2 9c0 4-7 4-7 0 0 4-7 4-7 0z" fill="#F24F59"/>',
+      space:
+        '<path d="M13 16v4m-2-2h4m21 15v4m-2-2h4" fill="none" stroke="#FFF8B8" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<circle cx="24" cy="26" r="10.5" fill="#FF7A59"' + ink + '/>' +
+        '<path d="M17 20c5-3 10-1 12 1s5 1 6 2" fill="none" stroke="#FFB04D" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M15 27C5 34 9 38 20 35c11-3 23-13 19-16-2-1-5-1-8 0" fill="none" stroke="#302344" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M15 27C5 34 9 38 20 35c11-3 23-13 19-16-2-1-5-1-8 0" fill="none" stroke="#FFE15A" stroke-width="2.3" stroke-linecap="round"/>'
+    };
+    var look = WORLD_LOOK[badge.world] || WORLD_LOOK.karoo;
+    return medalWrap(emblem[badge.world] || emblem.karoo, look[0], look);
+  }
+
+  function mysteryArt() {
+    return medalWrap('<circle cx="24" cy="26" r="11" fill="#1D4A53" stroke="#302344" stroke-width="1.8"/>' +
+        '<circle cx="20" cy="25" r="2.4" fill="#8AF3E3"/><circle cx="28" cy="25" r="2.4" fill="#8AF3E3"/>' +
+        '<path d="M20 30c2 2 6 2 8 0" fill="none" stroke="#8AF3E3" stroke-width="1.8" stroke-linecap="round"/>',
+        '#8575A8', ['#8575A8', '#D9D0EA', '#B8AAD5', '#8575A8']);
+  }
+
   var LOCK = '<svg class="badge-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" fill="#F2EADB" stroke="#5B5170" stroke-width="1.8"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" fill="none" stroke="#5B5170" stroke-width="1.8"/></svg>';
 
   function store() {
@@ -332,6 +453,11 @@
     for (i = 0; i < BADGES.length; i++) {
       if (BADGES[i].id === id) return BADGES[i];
     }
+    var surprise = surpriseApi() && surpriseApi().byId(id);
+    if (surprise) {
+      return {id: surprise.id, name: surprise.name, how: surprise.how, youngHow: surprise.youngHow,
+        colour: WORLD_RIM[surprise.world] || '#FF8A62', surprise: true, world: surprise.world, level: surprise.level};
+    }
     var m = /^game-([a-z-]+)-([123])$/.exec(String(id || ''));
     var game = m && gameById(m[1]);
     if (game) {
@@ -343,30 +469,114 @@
     return null;
   }
 
-  /** A cut-paper game patch: hexagon, world colour, stitch rings for stars. */
+  /** A glossy Thinka Bot medal for extra-game stars. Three stars is a trophy. */
   function gamePatch(game, small) {
-    var rings = '';
+    var spec = gameById(game.id) || {colour: 'var(--sun)'};
+    var stars = '';
     var i;
     for (i = 0; i < 3; i++) {
-      rings += '<polygon class="gp-ring' + (i < game.stars ? ' is-on' : '') + '" points="' +
-          [[24, 7 + i * 3], [39 - i * 2.6, 15.5 + i * 1.5], [39 - i * 2.6, 32.5 - i * 1.5], [24, 41 - i * 3],
-            [9 + i * 2.6, 32.5 - i * 1.5], [9 + i * 2.6, 15.5 + i * 1.5]].map(function(p) {
-            return p[0].toFixed(1) + ',' + p[1].toFixed(1);
-          }).join(' ') + '"/>';
+      stars += '<circle class="gp-ring' + (i < game.stars ? ' is-on' : '') + '" cx="' + (16 + i * 8) + '" cy="34" r="2.4"/>';
     }
-    var spec = gameById(game.id) || {colour: 'var(--sun)'};
+    var gameColour = /^#[0-9A-Fa-f]{6}$/.test(String(spec.colour)) ? spec.colour : '#FFB800';
+    var medalFace = game.trophy ?
+        '<path d="M17 16h14v5h5v4c0 5-4 7-7 7-1 3-3 4-3 4v3h5v3H17v-3h5v-3c0 0-2-1-3-4-3 0-7-2-7-7v-4h5z" fill="#FFD928" stroke="#302344" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 19h2v6" fill="none" stroke="#FFF8D8" stroke-width="2" stroke-linecap="round"/>' :
+        '<rect x="14" y="17" width="20" height="17" rx="7" fill="#FFF6E6" stroke="#302344" stroke-width="1.8"/>' +
+        '<rect x="16.5" y="20" width="15" height="11" rx="5" fill="#1D4A53"/>' +
+        '<circle cx="21" cy="25.5" r="1.8" fill="#8AF3E3"/><circle cx="27" cy="25.5" r="1.8" fill="#8AF3E3"/>' +
+        '<path d="M24 17v-3" stroke="#302344" stroke-width="1.8"/><circle cx="24" cy="13.5" r="1.8" fill="#FF704D"/>';
     return '<span class="game-patch' + (game.stars ? ' is-earned' : ' is-locked') + (game.trophy ? ' is-trophy' : '') +
         (small ? ' is-small' : '') + '" style="--gp:' + spec.colour + '">' +
-        '<svg viewBox="0 0 48 48" aria-hidden="true"><polygon class="gp-base" points="24,3 43,13.5 43,34.5 24,45 5,34.5 5,13.5"/>' +
-        rings + (game.trophy ? '<path class="gp-cup" d="M18 17h12v5a6 6 0 0 1-12 0zM22 28h4v4h3v3H19v-3h3z"/>' : '') +
+        '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+        medalWrap('<g transform="translate(3.6 4.6) scale(.85)">' + medalFace + stars + '</g>',
+            gameColour, [gameColour, '#FFFFFF', gameColour, gameColour]) +
         '</svg></span>';
   }
 
-  function icon(id, earned) {
-    var art = ICONS[id] || ICONS['first-lamp'];
-    var cls = 'badge-icon' + (earned ? ' is-earned' : ' is-locked');
+  var LESSON_TINT = {
+    '#FF5A1F': ['#FFF1E8', '#FFD0B5'],
+    '#3FA9F5': ['#EAF7FF', '#A9DCFF'],
+    '#8B6CF6': ['#F3EDFF', '#CDBDFF'],
+    '#14B8A6': ['#E5FAF2', '#A5E8CC'],
+    '#C9772B': ['#FFF5D9', '#FFDA8C'],
+    '#1FA463': ['#EDFBE5', '#B6EAA0'],
+    '#FFC233': ['#FFFBE0', '#FFE98A'],
+    '#FF6FA3': ['#FFF0F6', '#FFC6DF']
+  };
+
+  function icon(id, earned, mystery) {
+    var badge = badgeById(id);
+    var art;
+    if (mystery) art = mysteryArt();
+    else if (badge && badge.surprise) art = surpriseArt(badge);
+    else {
+      var colour = (badge && badge.colour) || WORLD_RIM.lesson;
+      var tint = LESSON_TINT[colour] || ['#FFF7E8', '#FFE0B5'];
+      art = medalWrap('<g transform="translate(6.72 10.3) scale(.72)">' +
+          (ICONS[id] || ICONS['first-lamp']) + '</g>', colour,
+          [colour, tint[0], tint[1], colour]);
+    }
+    var cls = 'badge-icon' + (earned ? ' is-earned' : ' is-locked') + (mystery ? ' is-mystery' : '');
     return '<span class="' + cls + '"><svg viewBox="0 0 48 48" aria-hidden="true">' +
-        art + '</svg>' + (earned ? '' : LOCK) + '</span>';
+        art + '</svg>' + (earned || mystery ? '' : LOCK) + '</span>';
+  }
+
+  function explain(id, earned) {
+    var badge = badgeById(id);
+    if (!badge && id === 'mystery') {
+      return {name: 'Surprise', how: 'A surprise badge is hiding in Thinka Quest.'};
+    }
+    if (!badge) return null;
+    var young = false;
+    try {
+      var g = localGrade();
+      young = g >= 1 && g <= 3;
+    } catch (err) {}
+    return {
+      name: earned === false && badge.surprise ? 'Surprise' : badge.name,
+      how: earned === false ? (badge.surprise ? 'Keep playing Thinka Quest.' : badge.how) :
+          ((young && badge.youngHow) || badge.how)
+    };
+  }
+
+  function showExplain(id, earned) {
+    if (typeof document === 'undefined' || !document.body) return;
+    ensureToastCss();
+    var info = explain(id, earned);
+    if (!info) return;
+    var host = document.getElementById('thinkaBadgeExplain');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'thinkaBadgeExplain';
+      host.className = 'badge-explain';
+      host.setAttribute('role', 'dialog');
+      document.body.appendChild(host);
+    }
+    var art = id === 'mystery' ? icon('first-lamp', false, true) : icon(id, earned !== false);
+    host.innerHTML = '<button type="button" class="badge-explain-card">' + art +
+        '<strong>' + info.name + '</strong><span>' + info.how + '</span></button>';
+    host.hidden = false;
+    host.querySelector('.badge-explain-card').onclick = function() { host.hidden = true; };
+    host.onclick = function(ev) { if (ev.target === host) host.hidden = true; };
+  }
+
+  function bindTaps(rootEl) {
+    var scope = rootEl || (typeof document !== 'undefined' ? document : null);
+    if (!scope || !scope.querySelectorAll) return;
+    var list = scope.querySelectorAll('[data-badge]');
+    var i;
+    for (i = 0; i < list.length; i++) {
+      (function(el) {
+        if (el.getAttribute('data-badge-bound') === '1') return;
+        el.setAttribute('data-badge-bound', '1');
+        el.addEventListener('click', function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var id = el.getAttribute('data-badge');
+          var earned = !el.classList.contains('is-locked') && !el.classList.contains('is-mystery');
+          showExplain(id, earned);
+        });
+      })(list[i]);
+    }
   }
 
   function snapshot() {
@@ -377,6 +587,12 @@
     earnedIds().forEach(function(id) {
       if (kept.indexOf(id) === -1) kept.push(id);
     });
+    var surprise = surpriseApi();
+    if (surprise) {
+      surprise.foundIds().forEach(function(id) {
+        if (kept.indexOf(id) === -1) kept.push(id);
+      });
+    }
     var points = lessonPoints() + bonusPoints();
     if (Number(saved.points) > points) points = Number(saved.points);
     var seen = Array.isArray(saved.seen) ? saved.seen.slice() : null;
@@ -419,7 +635,13 @@
     }
     snap.fresh = fresh;
     if (fresh.length) {
-      showToast(fresh[0]);
+      // The big surprise reveal already announces these badges in Thinka Quest.
+      var announce = fresh.filter(function(id) {
+        var b = badgeById(id);
+        return !(b && b.surprise && typeof document !== 'undefined' && document.body &&
+            document.body.classList && document.body.classList.contains('m3-page'));
+      });
+      if (announce.length) showToast(announce[0]);
     }
     updateLocalBoard();
     return snap;
@@ -435,7 +657,7 @@
     link.rel = 'stylesheet';
     var path = (typeof location !== 'undefined' && location.pathname) || '';
     var prefix = path.indexOf('/lessons/') !== -1 ? '../' : '';
-    link.href = prefix + 'common/thinka_rewards.css?v=thinka-rewards';
+    link.href = prefix + 'common/thinka_rewards.css?v=cycle22';
     if (document.head) {
       document.head.appendChild(link);
     }
@@ -518,7 +740,14 @@
       host.style.left = '0px';
       host.style.top = '0px';
       var box = host.getBoundingClientRect();
-      var slot = pickToastSlot(vw, vh, Math.ceil(box.width), Math.ceil(box.height), rects, host.getAttribute('data-slot'));
+      var toastH = Math.ceil(box.height);
+      var toastRects = rects;
+      if (document.body && document.body.classList.contains('m3-page')) {
+        var win = document.querySelector('.tt-win');
+        toastH += 12;
+        toastRects = rects.concat(win && win.getClientRects().length ? [win.getBoundingClientRect()] : []);
+      }
+      var slot = pickToastSlot(vw, vh, Math.ceil(box.width), toastH, toastRects, host.getAttribute('data-slot'));
       if (slot) {
         host.style.left = slot.left + 'px';
         host.style.top = slot.top + 'px';
@@ -550,7 +779,7 @@
       host.setAttribute('aria-live', 'polite');
       document.body.appendChild(host);
     }
-    var kind = badge.game ? (badge.tier === 3 ? 'New trophy' : 'New star') : 'New badge';
+    var kind = badge.surprise ? 'Surprise!' : (badge.game ? (badge.tier === 3 ? 'New trophy' : 'New star') : 'New badge');
     var art = badge.game ? gamePatch({id: badge.game, stars: badge.tier, trophy: badge.tier === 3}, true) : icon(id, true);
     host.innerHTML = '<div class="badge-toast-card">' + art +
         '<div class="badge-toast-text"><strong>' + kind + '</strong><span>' + badge.name + '</span></div></div>';
@@ -677,6 +906,10 @@
     paintShelf: paintShelf,
     badgeById: badgeById,
     icon: icon,
+    explain: explain,
+    showExplain: showExplain,
+    bindTaps: bindTaps,
+    surpriseBadges: surpriseList,
     showToast: showToast,
     pickToastSlot: pickToastSlot,
     AVOID: AVOID,
@@ -689,6 +922,7 @@
     }
     ensureToastCss();
     watch();
+    bindTaps(document);
     if (typeof setInterval === 'function') {
       setInterval(watch, 2500);
     }

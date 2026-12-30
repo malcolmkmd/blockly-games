@@ -12,7 +12,12 @@
 }
 
 .badge-icon.is-earned {
-  filter: drop-shadow(0 0 8px rgba(255, 90, 31, 0.85));
+  filter: drop-shadow(0 4px 0 rgba(196, 90, 66, 0.35)) drop-shadow(0 0 10px rgba(255, 200, 61, 0.45));
+}
+
+.badge-icon.is-mystery svg {
+  filter: grayscale(0.35) brightness(0.92);
+  opacity: 0.72;
 }
 
 .badge-icon.is-locked svg {
@@ -85,7 +90,7 @@
   background: var(--paper-1, #FFFFFF);
   box-shadow: 0 0 0 3px var(--ember, #FF5A1F), 0 3px 0 var(--ink, #241C35);
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1;
 }
 
@@ -106,7 +111,7 @@
 }
 
 .badge-toast-text strong {
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--ink-2, #5B5170);
@@ -175,27 +180,22 @@
 }
 
 .game-patch .gp-base {
-  fill: var(--paper-2);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-  stroke-dasharray: 4 3;
+  fill: #FCEBCF;
+  stroke: #FF8A62;
+  stroke-width: 3.2;
 }
 
 .game-patch.is-earned .gp-base {
-  fill: var(--gp, var(--sun));
-  stroke-dasharray: none;
+  fill: #FCEBCF;
+  stroke: var(--gp, #FF8A62);
 }
 
 .game-patch .gp-ring {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 1.6;
-  stroke-dasharray: 2.2 2.2;
+  fill: #E6DBC6;
 }
 
 .game-patch .gp-ring.is-on {
-  stroke: var(--paper-1);
+  fill: #FFC233;
 }
 
 .game-patch .gp-cup {
@@ -218,4 +218,305 @@
   gap: 6px;
   font-weight: 700;
   font-size: 14px;
+}
+
+button.mp-badge,
+button.live-badge,
+button.report-badge,
+.mp-badge[data-badge] {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+
+.badge-explain {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(36, 28, 53, 0.28);
+}
+
+.badge-explain[hidden] {
+  display: none;
+}
+
+.badge-explain-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 18px 20px 16px;
+  border: 0;
+  border-radius: 28px;
+  background: #FFF6E6;
+  box-shadow: 0 8px 0 #C45A42, inset 0 0 0 3px #FCEBCF;
+  cursor: pointer;
+}
+
+.badge-explain-card strong {
+  font-size: 22px;
+  color: #241C35;
+}
+
+.badge-explain-card span {
+  font-size: 16px;
+  color: #5B5170;
+  text-align: center;
+}
+
+.badge-explain .badge-icon,
+.badge-explain .badge-icon svg {
+  width: 88px;
+  height: 88px;
+}
+
+.surprise-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(36, 28, 53, 0.38);
+}
+
+.surprise-reveal[hidden] {
+  display: none;
+}
+
+.surprise-reveal-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 28px 20px;
+  border-radius: 32px;
+  background: #FFF6E6;
+  box-shadow: 0 10px 0 #C45A42, inset 0 0 0 4px #FCEBCF;
+  animation: surprise-pop 420ms cubic-bezier(.2, .9, .3, 1.35);
+}
+
+.surprise-reveal-card .badge-icon,
+.surprise-reveal-card .badge-icon svg {
+  width: 128px;
+  height: 128px;
+}
+
+.surprise-reveal-card strong {
+  font-size: 28px;
+  color: #241C35;
+}
+
+.surprise-reveal-card span {
+  font-size: 18px;
+  color: #5B5170;
+}
+
+.surprise-reveal-card button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #FF8A62;
+  color: #241C35;
+  font: inherit;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #C45A42;
+  cursor: pointer;
+}
+
+@keyframes surprise-pop {
+  from { transform: scale(.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surprise-reveal-card { animation: none; }
+}
+
+/* Show the surprise reveal first; the saved win card appears afterwards. */
+body.surprise-reveal-open .tt-win,
+body.surprise-reveal-open .badge-toast {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.surprise-reveal-open #thinkaSurpriseReveal {
+  z-index: 10000;
+  background: rgba(36, 28, 53, 0.58);
+}
+#thinkaSurpriseReveal .surprise-reveal-card {
+  padding: 28px 56px 24px;
+  background: radial-gradient(circle at 50% 30%, #FFFBE0 0, #FFF6E6 48%, #FFE5BF 100%);
+}
+#thinkaSurpriseReveal .surprise-reveal-card .badge-icon,
+#thinkaSurpriseReveal .surprise-reveal-card .badge-icon svg {
+  width: 220px;
+  height: 220px;
+}
+.badge-explain .badge-explain-card .badge-icon,
+.badge-explain .badge-explain-card .badge-icon svg {
+  width: 148px;
+  height: 148px;
+}
+
+@media (min-width: 1200px) {
+  body.thinka-hub .hub-row {
+    grid-template-columns: minmax(0, 1fr) 520px;
+  }
+  body.thinka-hub .today-card {
+    height: auto;
+    min-height: 390px;
+  }
+  body.thinka-hub .mp-badges {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  body.thinka-hub .mp-badge {
+    border: 0;
+    background: transparent;
+    aspect-ratio: auto;
+    height: 72px;
+  }
+  body.thinka-hub .mp-badge.is-locked {
+    background: transparent;
+  }
+  body.thinka-hub .mp-badge .badge-icon,
+  body.thinka-hub .mp-badge .badge-icon svg {
+    width: 72px;
+    height: 72px;
+  }
+  body.thinka-hub .mp-badge.is-locked .badge-icon svg {
+    opacity: .48;
+    filter: saturate(.25);
+  }
+  body.thinka-hub .mp-badge:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.live-badges .live-badge,
+.live-badges .live-badge .badge-icon,
+.live-badges .live-badge .badge-icon svg,
+.live-badges .live-badge svg {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  flex: none;
+}
+.live-badges {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.report-badges .report-badge,
+.report-badges .report-badge .badge-icon,
+.report-badges .report-badge .badge-icon svg {
+  width: 72px;
+  height: 72px;
+}
+.report-badges .report-badge .badge-icon.is-earned {
+  filter: none;
+}
+
+@media (min-width: 1200px) {
+  html[data-theme] body.thinka-hub .hub-row {
+    grid-template-columns: minmax(0, 1fr) 480px;
+  }
+  html[data-theme] body.thinka-hub .today-card {
+    grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
+    height: auto;
+    min-height: 440px;
+  }
+  html[data-theme] body.thinka-hub .today-copy {
+    padding: 14px 18px 16px 20px;
+    gap: 10px;
+  }
+  html[data-theme] body.thinka-hub .today-copy > * {
+    flex-shrink: 0;
+  }
+  html[data-theme] body.thinka-hub .today-copy .tk-hero {
+    font-size: 28px;
+  }
+  html[data-theme] body.thinka-hub .my-progress {
+    padding: 12px 14px;
+    gap: 4px;
+  }
+  html[data-theme] body.thinka-hub .my-progress-body {
+    gap: 5px;
+  }
+  html[data-theme] body.thinka-hub .mp-stat {
+    padding: 3px 4px;
+  }
+  html[data-theme] body.thinka-hub .mp-board {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  html[data-theme] body.thinka-hub .mp-badges {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  html[data-theme] body.thinka-hub .mp-badge,
+  html[data-theme] body.thinka-hub .mp-badge.is-locked {
+    height: 70px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  html[data-theme] body.thinka-hub .mp-badge {
+    min-width: 0;
+  }
+  html[data-theme] body.thinka-hub .mp-badge .badge-icon,
+  html[data-theme] body.thinka-hub .mp-badge .badge-icon svg {
+    width: 70px;
+    height: 70px;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
+button.live-badge,
+button.report-badge {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.report-badge .badge-icon {
+  display: block;
+}
+
+@media (min-width: 1200px) {
+  html[data-theme] body.thinka-hub .mp-badge,
+  html[data-theme] body.thinka-hub .mp-badge.is-locked {
+    box-sizing: border-box;
+    margin: 0;
+    justify-self: center;
+    width: 70px;
+    max-width: 100%;
+    height: 70px;
+  }
+  html[data-theme] body.thinka-hub .mp-badges.is-many {
+    max-height: 238px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 3px 2px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #B9A58A transparent;
+    overscroll-behavior: contain;
+  }
+}
+.mp-badge .badge-icon {
+  display: block;
+}
+button.live-badge,
+button.report-badge {
+  margin: 0;
 }

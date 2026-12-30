@@ -68,6 +68,7 @@
         '<div class="report-brand"><strong>thinka.</strong><span></span></div>' +
         '<div class="report-who"><h2></h2><p></p></div>' +
         areas +
+        '<div class="report-bonus report-badges progress-badges"><strong>Badges</strong><div class="report-badge-row"></div></div>' +
         '<div class="report-bonus report-extra"><strong>Extra-curricular games and challenges</strong>' +
           '<p class="report-extra-lead"></p><p class="report-extra-bonus"></p><ul class="report-games"></ul></div>' +
         (grade >= 4 ? '<div class="report-bonus report-project"><strong>Term project</strong><p></p></div>' : '') +
@@ -93,6 +94,25 @@
     });
     if (!games.length) {
       list.hidden = true;
+    }
+    var badgeHost = article.querySelector('.report-badge-row');
+    var badgeIds = ((student.rewards && student.rewards.badges) || []).filter(function(id) {
+      return String(id).indexOf('game-') !== 0;
+    });
+    badgeIds.forEach(function(id) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'report-badge is-earned';
+      btn.setAttribute('data-badge', id);
+      var meta = window.ThinkaRewards && ThinkaRewards.badgeById ? ThinkaRewards.badgeById(id) : null;
+      btn.title = meta ? meta.name : id.replace(/-/g, ' ');
+      btn.innerHTML = window.ThinkaRewards && ThinkaRewards.icon ? ThinkaRewards.icon(id, true) : '';
+      badgeHost.appendChild(btn);
+    });
+    if (!badgeIds.length) {
+      article.querySelector('.report-badges').hidden = true;
+    } else if (window.ThinkaRewards && ThinkaRewards.bindTaps) {
+      ThinkaRewards.bindTaps(article);
     }
     if (grade >= 4 && article.querySelector('.report-project p')) {
       article.querySelector('.report-project p').textContent = copy.projectSentence(name, student.cart);

@@ -1789,6 +1789,11 @@
 
   function advTick() {
     if (!adv.open || !adv.active) return;
+    if (doc && doc.body && doc.body.classList.contains('surprise-reveal-open')) {
+      adv.start = now();
+      adv.remaining = adv.total;
+      return;
+    }
     adv.remaining = Math.max(0, adv.total - (now() - adv.start));
     var c = adv.el;
     c.__fill.style.width = Math.round((1 - adv.remaining / adv.total) * 1000) / 10 + '%';
@@ -1913,6 +1918,18 @@
       advReadyText();
     }
     placeAdv();
+    return advInfo();
+  }
+
+  function restartWinAfterSurprise() {
+    if (adv.open && adv.active) {
+      adv.start = now();
+      adv.remaining = adv.total;
+    }
+    if (adv.open && adv.el) {
+      placeAdv();
+      try { adv.el.__next.focus({preventScroll: true}); } catch (e) {}
+    }
     return advInfo();
   }
 
@@ -2761,6 +2778,7 @@
     blockly: blockly,
     // Win card with auto-advance.
     showWinAutoAdvance: showWinAutoAdvance,
+    restartWinAfterSurprise: restartWinAfterSurprise,
     cancelAutoAdvance: cancelAutoAdvance,
     autoAdvanceState: advInfo,
     // One star rule, next-star line, first-try runs, best stars (Cycle 4).

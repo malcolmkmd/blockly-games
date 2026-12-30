@@ -495,6 +495,7 @@
 
   // ---------- level ----------
   function selectLevel(i) {
+    clearSurpriseReveal();
     if (T && T.cancelAutoAdvance) { T.cancelAutoAdvance(); T.clearRunHighlights(); }
     state.idx = Math.max(0, Math.min(LEVELS.length - 1, i));
     state.running = false;
@@ -621,6 +622,7 @@
       saveDone(lv.id);
       renderLevels();
       if (T && T.win) T.win();
+      maybeSurprise(lv, res);
       if (LESSON) {
         // A level from a lesson counts as that lesson's exercise (as the 2D maze did).
         try {
@@ -670,6 +672,85 @@
       }
       status(res.reason);
     }
+  }
+
+  function youngGrade() {
+    var g = 0;
+    try {
+      g = Number((root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ||
+          (root.localStorage && (localStorage.getItem('thinkaPref_grade') || localStorage.getItem('thinkaLessonGrade'))) ||
+          (/[?&]grade=(\d)/.exec(QS) || [])[1] || 0);
+    } catch (e) {}
+    return g >= 1 && g <= 3;
+  }
+
+  var surpriseTimer = null;
+
+  function clearSurpriseReveal() {
+    if (surpriseTimer) root.clearTimeout(surpriseTimer);
+    surpriseTimer = null;
+    if (typeof document === 'undefined' || !document.body) return;
+    var host = document.getElementById('thinkaSurpriseReveal');
+    if (host) host.hidden = true;
+    document.body.classList.remove('surprise-reveal-open');
+  }
+
+  function showSurpriseReveal(badges) {
+    if (!badges || !badges.length || typeof document === 'undefined') return;
+    clearSurpriseReveal();
+    var host = document.getElementById('thinkaSurpriseReveal');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'thinkaSurpriseReveal';
+      host.className = 'surprise-reveal';
+      host.setAttribute('role', 'dialog');
+      host.setAttribute('aria-modal', 'true');
+      host.setAttribute('aria-label', 'Surprise badge');
+      document.body.appendChild(host);
+    }
+    var index = 0;
+    var ended = false;
+
+    function close() {
+      if (ended) return;
+      index++;
+      if (index < badges.length) {
+        show();
+        return;
+      }
+      ended = true;
+      clearSurpriseReveal();
+      if (T && T.restartWinAfterSurprise) T.restartWinAfterSurprise();
+    }
+
+    function show() {
+      var badge = badges[index];
+      if (surpriseTimer) root.clearTimeout(surpriseTimer);
+      var art = (root.ThinkaRewards && ThinkaRewards.icon) ? ThinkaRewards.icon(badge.id, true) : '';
+      var young = youngGrade();
+      host.innerHTML = '<div class="surprise-reveal-card">' + art +
+          '<strong>' + (young ? 'You found it!' : 'Surprise badge!') + '</strong>' +
+          '<span>' + badge.name + '</span>' +
+          '<button type="button" class="surprise-reveal-go">Yay!</button></div>';
+      host.hidden = false;
+      document.body.classList.add('surprise-reveal-open');
+      var go = host.querySelector('.surprise-reveal-go');
+      go.onclick = close;
+      try { go.focus({preventScroll: true}); } catch (e) {}
+      if (FAST) surpriseTimer = root.setTimeout(close, 2400);
+    }
+
+    host.onclick = function(ev) { if (ev.target === host) close(); };
+    show();
+  }
+
+  function maybeSurprise(lv, res) {
+    var S = root.ThinkaQuestSurprise;
+    if (!S || !lv || state.made) return;
+    var got = S.earnedOnRun(lv, state.blocks, res, {runs: state.runs});
+    var fresh = S.award(got);
+    if (root.ThinkaRewards && ThinkaRewards.persist) ThinkaRewards.persist();
+    if (fresh.length) showSurpriseReveal(fresh.map(function(id) { return S.byId(id); }));
   }
 
   // ---------- guided flow ----------
@@ -846,6 +927,17 @@
         ]}});
     }
     document.addEventListener('keydown', function(ev) {
+      if (document.body.classList.contains('surprise-reveal-open')) {
+        if (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          if (!ev.repeat) document.querySelector('.surprise-reveal-go').click();
+        }
+        if (ev.key === 'Tab') {
+          ev.preventDefault();
+          document.querySelector('.surprise-reveal-go').focus();
+        }
+        return;
+      }
       skipFly();
       if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) run();
     });

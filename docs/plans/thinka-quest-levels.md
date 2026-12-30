@@ -96,6 +96,7 @@ The report names each failing level and says why, for example:
 6. **Debugging levels**: the starter must not win and must stop on a block the page can mark. With `bugs: 1` (the default) a one-block change must win: change a block (another action, Repeat number or If arrow), take one away or add one anywhere, inside blocks too (the solver tries every one). The reference fix makes exactly `bugs` changes (counted inside blocks too), and a level that says 2+ bugs must not be fixable with one change.
 8. **Similar levels are mixed.** In every section, for Grades 1-3 and for Grades 4-9, at most 2 straight walks (only Move forward blocks) come in a row.
 7. **When a full search is too big** (very large advanced levels), the reference solution run through the game rules is the proof, and the report says "proved by the reference solution". A level with neither proof fails.
+9. **Surprise badges** (`appengine/common/quest_surprise.js`): each hidden badge names a level, a feat (`par`, `gems`, `loop`, `nest`, `spot`, `clean`) and a proof program. The checker runs that proof through the game rules and fails if the badge cannot be earned.
 
 ## Types: adding a new map or challenge
 

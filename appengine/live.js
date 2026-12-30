@@ -1311,15 +1311,19 @@
           var badgesHost = card.querySelector('.live-badges');
           var badges = (student.rewards && student.rewards.badges) || [];
           badges.slice(0, 6).forEach(function(id) {
-            var icon = document.createElement('i');
+            var icon = document.createElement('button');
+            icon.type = 'button';
             icon.className = 'live-badge';
-            icon.title = id.replace(/-/g, ' ');
-            icon.setAttribute('aria-label', id.replace(/-/g, ' '));
+            icon.setAttribute('data-badge', id);
+            var meta = window.ThinkaRewards && ThinkaRewards.badgeById ? ThinkaRewards.badgeById(id) : null;
+            icon.title = meta ? meta.name : id.replace(/-/g, ' ');
+            icon.setAttribute('aria-label', icon.title);
             if (window.ThinkaRewards && ThinkaRewards.icon) {
               icon.innerHTML = ThinkaRewards.icon(id, true);
             }
             badgesHost.appendChild(icon);
           });
+          if (window.ThinkaRewards && ThinkaRewards.bindTaps) ThinkaRewards.bindTaps(badgesHost);
           var openEl = card.querySelector('.live-open');
           if (student.hubOpen) {
             openEl.hidden = false;

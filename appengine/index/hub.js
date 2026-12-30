@@ -970,7 +970,10 @@
     var all = (window.ThinkaRewards && ThinkaRewards.BADGES) || [];
     var earned = {};
     data.badges.forEach(function(id) { earned[id] = true; });
+    var surprise = (window.ThinkaQuestSurprise && ThinkaQuestSurprise.BADGES) || [];
+    var foundSurprise = surprise.filter(function(b) { return earned[b.id]; });
     var got = all.filter(function(b) { return earned[b.id]; }).length;
+    var manyBadges = all.length + foundSurprise.length + (foundSurprise.length && foundSurprise.length < surprise.length ? 1 : 0) > 18;
     var spot = data.spot;
     var spotText = !data.grade ? 'View grade leaderboard' :
         (spot && spot[0] ? '#' + spot[0] + ' on the Grade ' + data.grade + ' board' :
@@ -982,16 +985,32 @@
         '<div class="mp-stat" data-stat="points"><b>' + data.points + '</b><span>points</span></div>' +
         '</div>' +
         '<a class="mp-board" id="myProgressBoard" href="leaderboard.html">' + spotText + '</a>' +
-        '<p class="mp-badges-head">Badges <span>' + got + ' of ' + all.length + '</span></p>' +
-        '<div class="mp-badges">';
+        '<p class="mp-badges-head">Badges <span>' + got + ' of ' + all.length +
+          (foundSurprise.length ? ' · ' + foundSurprise.length + (foundSurprise.length === 1 ? ' surprise' : ' surprises') : '') +
+          (manyBadges ? ' · Scroll for more' : '') + '</span></p>' +
+        '<div class="mp-badges' + (manyBadges ? ' is-many' : '') + '"' +
+          (manyBadges ? ' role="group" aria-label="Badge collection"' : '') + '>';
+    var lessonHtml = '';
     all.forEach(function(badge) {
       var on = !!earned[badge.id];
-      html += '<span class="mp-badge' + (on ? ' is-earned' : ' is-locked') + '" title="' + badge.name +
+      lessonHtml += '<button type="button" class="mp-badge' + (on ? ' is-earned' : ' is-locked') + '" title="' + badge.name +
           (on ? '' : ': ' + badge.how) + '" data-badge="' + badge.id + '">' +
-          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, on) : '') + '</span>';
+          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, on) : '') + '</button>';
     });
+    var surpriseHtml = '';
+    foundSurprise.forEach(function(badge) {
+      surpriseHtml += '<button type="button" class="mp-badge is-earned is-surprise" title="' + badge.name +
+          '" data-badge="' + badge.id + '">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, true) : '') + '</button>';
+    });
+    html += manyBadges ? surpriseHtml + lessonHtml : lessonHtml + surpriseHtml;
+    if (foundSurprise.length && foundSurprise.length < surprise.length) {
+      html += '<button type="button" class="mp-badge is-locked is-mystery" title="Surprise" data-badge="mystery">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon('first-lamp', false, true) : '') + '</button>';
+    }
     html += '</div>';
     body.innerHTML = html;
+    if (window.ThinkaRewards && ThinkaRewards.bindTaps) ThinkaRewards.bindTaps(body);
     panel.setAttribute('data-sig-paints', String(Number(panel.getAttribute('data-sig-paints') || 0) + 1));
     return true;
   }

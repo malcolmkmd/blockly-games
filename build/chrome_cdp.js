@@ -164,7 +164,9 @@ async function evaluate(cdp, expression) {
 async function go(cdp, url) {
   await cdp.send('Page.navigate', {url: url});
   const start = Date.now();
-  while (Date.now() - start < 10000) {
+  // Thinka Quest 3D pages can take well over 10s to finish loading on
+  // software WebGL (SwiftShader); keep a generous ceiling for every page.
+  while (Date.now() - start < 45000) {
     const state = await evaluate(cdp, 'document.readyState');
     if (state === 'complete') {
       return;

@@ -788,6 +788,42 @@
     return names.length ? names.join(', ') : 'no sections';
   }
 
+  // What each section brings in, in words a Teacher scans quickly (Cycle 16).
+  var QUEST_BLOCK_WORDS = {forward: 'Move forward', left: 'Turn left', right: 'Turn right', jump: 'Jump', pickup: 'Pick up',
+    press: 'Press button', repeat: 'Repeat', until: 'Repeat until', 'if': 'If path', ifelse: 'If / else'};
+
+  function questFacts(data) {
+    var seen = {};
+    var facts = {};
+    data.sections.forEach(function(s) {
+      var mine = data.levels.filter(function(lv) { return lv.theme === s.id; });
+      var fresh = [];
+      var things = {};
+      mine.forEach(function(lv) {
+        (lv.palette || []).forEach(function(k) {
+          if (!seen[k] && fresh.indexOf(k) === -1) {
+            fresh.push(k);
+          }
+        });
+        if (lv.nest) { things.nest = 1; }
+        if (lv.keys) { things.keys = 1; }
+        if (lv.warps) { things.warps = 1; }
+      });
+      fresh.forEach(function(k) { seen[k] = 1; });
+      var words = fresh.map(function(k) { return QUEST_BLOCK_WORDS[k] || k; });
+      if (things.nest && !seen.nest) { words.push('Loops inside loops'); seen.nest = 1; }
+      if (things.keys && !seen.keys) { words.push('Keys and doors'); seen.keys = 1; }
+      if (things.warps && !seen.warps) { words.push('Warp pads'); seen.warps = 1; }
+      var band = function(lo, hi) {
+        return mine.filter(function(lv) {
+          return !(lv.grades || []).length || (lv.grades || []).some(function(g) { return g >= lo && g <= hi; });
+        }).length;
+      };
+      facts[s.id] = {young: band(1, 3), old: band(4, 9), words: words};
+    });
+    return facts;
+  }
+
   function paintQuest() {
     var host = $('liveQuestGrid');
     var data = window.ThinkaQuestData;
@@ -797,15 +833,22 @@
     if (!host || !data) {
       return;
     }
+    var facts = questFacts(data);
+    html += '<div class="live-quest-row live-quest-head" aria-hidden="true"><span>Section</span><span>Week</span>' +
+        '<span>Levels</span><span>New in this section</span><span></span></div>';
     data.sections.forEach(function(s) {
       var soon = s.status === 'planned' || !s.levels.length;
       var open = !soon && list.indexOf(s.id) !== -1;
       var weeks = (s.lessons || []).map(function(w) {
         return 'Week ' + w.replace(/^t\d+w/, '');
       }).join(', ');
-      html += '<div class="live-quest-card' + (open ? ' is-open' : '') + (soon ? ' is-soon' : '') + '" data-section="' + s.id + '">' +
-          '<span class="live-quest-copy"><strong>' + s.name + '</strong><small>' + s.concept +
-          (weeks ? ' · ' + weeks : '') + (soon ? '' : ' · ' + s.levels.length + ' levels') + '</small></span>' +
+      var f = facts[s.id] || {young: 0, old: 0, words: []};
+      html += '<div class="live-quest-row live-quest-card' + (open ? ' is-open' : '') + (soon ? ' is-soon' : '') + '" data-section="' + s.id + '">' +
+          '<span class="live-quest-copy"><strong>' + s.name + '</strong><small>' + s.concept + '</small></span>' +
+          '<span class="live-quest-week">' + (weeks || '<span class="live-quest-dash">—</span>') + '</span>' +
+          '<span class="live-quest-levels">' + (soon ? '<span class="live-quest-dash">—</span>' :
+            '<b>' + s.levels.length + '</b> <small>Gr 1–3: ' + f.young + ' · Gr 4–9: ' + f.old + '</small>') + '</span>' +
+          '<span class="live-quest-new">' + (soon ? 'New levels later' : (f.words.length ? f.words.join(', ') : 'Mixes what children know')) + '</span>' +
           (soon ? '<span class="live-quest-soon">Coming soon</span>' :
             '<button type="button" class="live-quest-toggle" data-section="' + s.id + '" aria-pressed="' + (open ? 'true' : 'false') +
             '" aria-label="' + s.name + ': ' + (open ? 'open' : 'closed') + '">' + (open ? 'Open' : 'Closed') + '</button>') +

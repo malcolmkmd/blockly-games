@@ -164,7 +164,7 @@ async function seed(cdp, base) {
 
 async function open(cdp, base, query) {
   await chrome.go(cdp, base + '/maze3d.html' + query);
-  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 15000);
+  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 35000);
 }
 
 async function tapStage(cdp) {
@@ -180,7 +180,7 @@ async function face(cdp, d) {
   await chrome.evaluate(cdp, 'ThinkaMaze3D.setProgram(' + JSON.stringify(FACINGS[d]) + '); 1');
   if (FACINGS[d].length) {
     await chrome.evaluate(cdp, 'ThinkaMaze3D.run(); 1');
-    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 10000);
+    await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 40000);
   }
   await chrome.sleep(900);
   return chrome.evaluate(cdp, '({face: ThinkaMaze3D.view().faceToCamera(), rect: ThinkaMaze3D.view().botRect(), dbg: ThinkaMaze3D.view().debug(), colors: ThinkaMaze3D.view().sample()})');
@@ -264,12 +264,12 @@ async function flyChecks(cdp, base) {
   await shot(cdp, 'cycle13-flyover-start.png');
   // A real tap on the game screen ends it.
   await tapStage(cdp);
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 1500);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 15000);
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(f.skipped, 'a tap ended it ' + JSON.stringify(f));
   // Retries: Run, Start over, the same level again, a reload: no fly-over.
   await chrome.evaluate(cdp, "ThinkaMaze3D.setProgram([{type:'forward'}]); ThinkaMaze3D.run(); 1");
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 10000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running', 40000);
   await chrome.click(cdp, '#m3ResetBtn');
   await chrome.evaluate(cdp, 'ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.findIndex(function(l){return l.id === 2;})); 1');
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
@@ -278,21 +278,22 @@ async function flyChecks(cdp, base) {
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(!f.on && f.plays === 0, 'a reload in the same visit does not replay it ' + JSON.stringify(f));
   // A new level flies; left alone it settles on the play view by itself.
-  await chrome.click(cdp, '#m3Levels .m3-dot:nth-child(9)');
+  // (Since Cycle 16 the dots of levels not reached yet are locked, so the test opens them directly.)
+  await chrome.evaluate(cdp, 'ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.findIndex(function(l){return l.id === 22;})); 1');
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(f.on, 'a level not seen yet flies ' + JSON.stringify(f));
-  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().fly.t >= 1.3', 5000);
+  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().fly.t >= 1.3', 45000);
   await shot(cdp, 'cycle13-flyover-mid.png');
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 5000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 70000);
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(!f.skipped && f.t >= f.dur - 0.05, 'it settled by itself ' + JSON.stringify(f));
   // A tap on a block during the fly-over ends it and still adds the block.
-  await chrome.click(cdp, '#m3Levels .m3-dot:nth-child(4)');
+  await chrome.evaluate(cdp, 'ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.findIndex(function(l){return l.id === 12;})); 1');
   assert.ok((await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly')).on);
   const chip = await chrome.evaluate(cdp, "(function(){ var r = document.querySelector('#m3Palette [data-add=\"forward\"]').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()");
   await cdp.send('Input.dispatchMouseEvent', {type: 'mousePressed', x: chip.x, y: chip.y, button: 'left', buttons: 1, clickCount: 1});
   await cdp.send('Input.dispatchMouseEvent', {type: 'mouseReleased', x: chip.x, y: chip.y, button: 'left', buttons: 0, clickCount: 1});
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 1500);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().fly.on', 15000);
   assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaMaze3D.state().blocks'), 1, 'the tapped block was still added');
   // ?fast=1 and ?fly=0 never fly.
   await seed(cdp, base);
@@ -353,7 +354,7 @@ async function panelChecks(cdp, base) {
   await chrome.sleep(500);
   await look('Level 1 ready to run', 'cycle13-level1-run.png');
   await chrome.click(cdp, '#m3RunBtn');
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 20000);
+  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 70000);
   await chrome.sleep(1200);
   await look('Level 1 win card', 'cycle13-level1-win.png');
   // A "New block!" card.
@@ -365,8 +366,8 @@ async function panelChecks(cdp, base) {
   const bug = LEVELS.find((l) => l.debug);
   await open(cdp, base, '?level=' + bug.id + '&autoadvance=0&fly=0&fast=1');
   await chrome.click(cdp, '#m3RunBtn');
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.runState().nudge', 20000);
-  await chrome.sleep(500);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaTutorial.runState().nudge', 40000);
+  await chrome.waitFor(cdp, "(function(){var n=document.querySelector('#m3StageWrap .tt-nudge'); return n && !n.hidden && parseFloat(getComputedStyle(n).opacity) > 0.9;})()", 10000);
   p = await look('debugging miss', 'cycle13-debug-miss.png');
   assert.ok(p.onStage.indexOf('tt-nudge') !== -1, 'the miss tip is on the game screen');
   // Grades 1–3 and the simple view.

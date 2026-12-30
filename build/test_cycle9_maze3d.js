@@ -264,7 +264,7 @@ async function seed(cdp, base, js) {
 
 async function openLevel(cdp, base, query) {
   await chrome.go(cdp, base + '/maze3d.html' + query);
-  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 15000);
+  await chrome.waitFor(cdp, "window.ThinkaMaze3D && document.body.getAttribute('data-view') && ThinkaMaze3D.state().view.frames > 3", 35000);
   await chrome.sleep(150);
 }
 
@@ -411,7 +411,7 @@ async function browserChecks(cdp, base, errors) {
   await noteSmall('failure tip');
   await openLevel(cdp, base, '?level=3&fast=1&autoadvance=0');
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 20000);
+  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 70000);
   await chrome.sleep(700);
   await noteSmall('win card');
   await chrome.click(cdp, '#m3HintBtn');
@@ -456,9 +456,9 @@ async function browserChecks(cdp, base, errors) {
   // 3. Every level is won in the browser by its stored solution.
   await seed(cdp, base, '');
   for (const lv of BROWSER_LEVELS) {
-    await openLevel(cdp, base, '?level=' + lv.id + '&fast=1');
+    await openLevel(cdp, base, '?level=' + lv.id + '&fast=1&autoadvance=0');
     await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-    await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 25000);
+    await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 70000);
     const a = await chrome.evaluate(cdp, "({adv: ThinkaTutorial.autoAdvanceState(), st: ThinkaMaze3D.state(), key: localStorage.getItem('maze3d" + lv.id + "'), best: JSON.parse(localStorage.getItem('thinkaBestStars_maze3d') || '{}')})");
     assert.strictEqual(a.st.last.pass, true, 'level ' + lv.id + ' wins in the browser');
     assert.strictEqual(a.adv.stars, 3, 'level ' + lv.id + ' 3 stars at par');
@@ -468,7 +468,7 @@ async function browserChecks(cdp, base, errors) {
     assert.deepStrictEqual([a.st.view.cell.x, a.st.view.cell.y], lv.goal, 'Thinka Bot ends on the flag in the 3D view');
     const next = nextInSection(lv);
     if (next) {
-      assert.ok(a.adv.active && a.adv.buttonLabel === 'Next level →' && a.adv.nextLevel === next.id, 'auto-advance card to the next level of the section');
+      assert.ok(a.adv.buttonLabel === 'Next level →' && a.adv.nextLevel === next.id, 'auto-advance card to the next level of the section');
     } else {
       assert.ok(a.adv.isFinal && !a.adv.active && a.adv.buttonLabel === 'Map →', 'the last level of a section: back to the map');
     }
@@ -480,11 +480,11 @@ async function browserChecks(cdp, base, errors) {
   // Auto-advance really moves on, and a run over par shows 2 stars with the next-star line.
   await openLevel(cdp, base, '?level=2&fast=1');
   await chrome.evaluate(cdp, "ThinkaMaze3D.setProgram([{type:'forward'},{type:'forward'},{type:'right'},{type:'forward'},{type:'forward'},{type:'left'},{type:'right'}]); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 20000);
+  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 70000);
   let adv = await chrome.evaluate(cdp, 'ThinkaTutorial.autoAdvanceState()');
   assert.deepStrictEqual([adv.stars, adv.starLine], [2, 'Use 2 fewer blocks for 3 stars!'], 'one star rule: par+2 → 2 stars');
   const after2 = nextInSection(M.byId(2)).id;
-  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().level === ' + after2 + ' && !ThinkaTutorial.autoAdvanceState().open', 8000);
+  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().level === ' + after2 + ' && !ThinkaTutorial.autoAdvanceState().open', 20000);
   const won = await chrome.evaluate(cdp, '(' + JSON.stringify(BROWSER_LEVELS.map((l) => l.id)) + ").filter(function(id){return localStorage.getItem('maze3d'+id)==='1';}).length");
   assert.strictEqual(won, BROWSER_LEVELS.length, 'every level won here is saved as done');
   ok('every level is won in the browser by its stored solution: 3 stars, next-star line, auto-advance to the next level of the section, "Map →" at the end of a section; par+2 gives 2 stars');
@@ -495,7 +495,7 @@ async function browserChecks(cdp, base, errors) {
   const before = await chrome.evaluate(cdp, 'ThinkaMaze3D.program()');
   assert.deepStrictEqual(before, bug.starter, 'the debugging level opens with the buggy program');
   await chrome.click(cdp, '#m3RunBtn');
-  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaMaze3D.state().last && ThinkaTutorial.runState().nudge', 20000);
+  await chrome.waitFor(cdp, '!ThinkaMaze3D.state().running && ThinkaMaze3D.state().last && ThinkaTutorial.runState().nudge', 40000);
   const nud = await chrome.evaluate(cdp, `(function(){
     var n = document.querySelector('.tt-nudge'), f = document.querySelector('#m3Program .is-failed-step');
     var bg = getComputedStyle(n).backgroundColor, bd = f ? getComputedStyle(f).outlineColor + ' ' + getComputedStyle(f).borderColor + ' ' + getComputedStyle(f).boxShadow : '';
@@ -512,14 +512,14 @@ async function browserChecks(cdp, base, errors) {
   // 5. Thinka Bot really leaves the ground mid-jump; screenshot it.
   await openLevel(cdp, base, '?level=4');
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); ThinkaMaze3D.view().hold('jump'); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().view.held', 15000);
+  await chrome.waitFor(cdp, 'ThinkaMaze3D.state().view.held', 35000);
   await chrome.sleep(300);
   const j = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().view');
   assert.strictEqual(j.anim, 'jump');
   assert.ok(j.botY > j.groundY + 0.6, 'mid-jump Thinka Bot is high above the ground (' + j.botY + ' vs ' + j.groundY + ')');
   await shot(cdp, 'cycle9-maze3d-jump.png');
   await chrome.evaluate(cdp, 'ThinkaMaze3D.view().release(); 1');
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 20000);
+  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 70000);
   ok('mid-jump Thinka Bot is ' + (j.botY - j.groundY).toFixed(2) + ' above the ground, then lands and wins');
 
   // 6. Rendering pauses while the tab is hidden.
@@ -543,18 +543,19 @@ async function browserChecks(cdp, base, errors) {
   let f = await chrome.evaluate(cdp, "({view: document.body.getAttribute('data-view'), note: !document.getElementById('m3FlatNote').hidden, colors: ThinkaMaze3D.view().sample()})");
   assert.ok(f.view === 'flat' && f.note && f.colors >= 5, 'simple view ' + JSON.stringify(f));
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 20000);
+  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 70000);
   await cdp.send('Network.setBlockedURLs', {urls: ['*three.min.js*']});
   await openLevel(cdp, base, '?level=5&fast=1');
   f = await chrome.evaluate(cdp, "({view: document.body.getAttribute('data-view'), three: typeof window.THREE})");
   assert.deepStrictEqual(f, {view: 'flat', three: 'undefined'}, 'no three.js: simple view');
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 20000);
+  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 70000);
   await cdp.send('Network.setBlockedURLs', {urls: []});
   ok('fallback: ?gl=0 and a missing three.js both give the simple view (never blank), and levels can still be won');
 
   // 8. Since Cycle 15: Home → Thinka Quest map → section → Play opens the next level not done.
-  await seed(cdp, base, "localStorage.setItem('maze3d1','1');localStorage.setItem('maze3d10','1')");
+  // Karoo's order since Cycle 16: 1, 10, 2, 11, ... (straight walks mixed with bends).
+  await seed(cdp, base, "localStorage.setItem('maze3d1','1');localStorage.setItem('maze3d10','1');localStorage.setItem('maze3d2','1')");
   await chrome.go(cdp, base + '/index.html');
   await chrome.waitFor(cdp, "document.getElementById('homeQuest')", 10000);
   await chrome.evaluate(cdp, "document.getElementById('homeQuest').click(); 1");

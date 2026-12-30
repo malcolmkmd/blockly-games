@@ -55,7 +55,21 @@
     tidepool: {path: 0xFFF0C8, pathHi: 0xFFF8E2, pathSide: 0xE8C98A, grass: 0xF6DFA4, grassHi: 0xFBE9BC, grassSide: 0xD9B26E,
       leaf: 0x4FB98A, leaf2: 0x3FA77A, bush: 0x6ED1A0, water: 0x5BC2D2, waterDeep: 0x45AFC2, soil: 0xC99A5B, lip: 0xFFF0C8},
     depot: {path: 0xE4ECF7, pathHi: 0xF4F7FC, pathSide: 0x9DB3D6, grass: 0xC4D3E6, grassHi: 0xD6E1EF, grassSide: 0x7E93B8,
-      leaf: 0x5FA86E, leaf2: 0x4F9A60, bush: 0x72BC80, soil: 0x6E7F9E, lip: 0xDCE6F3}
+      leaf: 0x5FA86E, leaf2: 0x4F9A60, bush: 0x72BC80, soil: 0x6E7F9E, lip: 0xDCE6F3},
+    // Cycle 16. Firefly Veld: dusk on the veld, glowing fireflies drift over it.
+    firefly: {path: 0xFFE9C2, pathHi: 0xFFF5DE, pathSide: 0xD9AE78, grass: 0x6FAE6A, grassHi: 0x82BF7B, grassSide: 0x4A7A4E,
+      leaf: 0x4F8F55, leaf2: 0x3F7F4A, bush: 0x6AAE68, water: 0x6C7CCB, waterDeep: 0x5867B8, soil: 0x5B4A6E, lip: 0xE9C7A2,
+      fireflies: true, noClouds: true},
+    // Safari Trail: golden grass, flat-topped acacia trees.
+    safari: {path: 0xF8DCA0, pathHi: 0xFFEBC4, pathSide: 0xD9A653, grass: 0xE7BE5E, grassHi: 0xF0CC74, grassSide: 0xA8742E,
+      leaf: 0x6FA34A, leaf2: 0x5E9440, bush: 0x8DB255, trunk: 0x8B5A2B, water: 0x6CC6D6, soil: 0x9C6230, lip: 0xF6DDA6, acacia: true},
+    // Market Lane: warm paving, little stalls with striped awnings.
+    market: {path: 0xF6D2B0, pathHi: 0xFBE4CE, pathSide: 0xC98A5E, grass: 0xBFE3A0, grassHi: 0xD0ECB6, grassSide: 0x8A6A4A,
+      leaf: 0x5FAE5F, leaf2: 0x4F9E55, bush: 0x7CC47A, soil: 0x9C6A4A, lip: 0xF8DDBF, stalls: true},
+    // Space Station: metal decks over the starry dark, crystal plants.
+    space: {path: 0xDDE6F5, pathHi: 0xF2F6FD, pathSide: 0x8C9ACB, grass: 0x5A5FA8, grassHi: 0x6E74BE, grassSide: 0x3B3F7A,
+      leaf: 0x5BD6E0, leaf2: 0xFF8DB0, bush: 0x7FE3EA, water: 0x2A2F6A, waterDeep: 0x1E2256, soil: 0x2F3168, lip: 0x8C9ACB,
+      crystals: true, noClouds: true, noPads: true}
   };
   var look = {};
   function applyLook(lv) {
@@ -417,6 +431,7 @@
     var cols = 1, rows = 1;
     var state = {x: 0, y: 0, h: 0, dir: 0};
     var stars = [], trees = [], flag = null, button = null, bridgeTiles = [], extras = [];
+    var keyObj = null, doors = [], pads = [], flies = [];
 
     function wx(x) { return (x - (cols - 1) / 2) * TILE; }
     function wz(y) { return (y - (rows - 1) / 2) * TILE; }
@@ -428,6 +443,7 @@
       board = new THREE.Group();
       scene.add(board);
       stars = []; trees = []; bridgeTiles = []; extras = []; flag = null; button = null;
+      keyObj = null; doors = []; pads = []; flies = [];
     }
 
     function addTile(group, x, z, top, capHex, sideHex, hiHex) {
@@ -445,7 +461,54 @@
       var g = new THREE.Group();
       g.position.set(x, top, z);
       var kind = seed < 0.55 && !look.shrubs ? 'tree' : 'bush';
-      if (kind === 'tree') {
+      if (look.crystals) kind = 'crystal';
+      else if (look.stalls && kind === 'tree') kind = 'stall';
+      else if (look.acacia && kind === 'tree') kind = 'acacia';
+      if (kind === 'crystal') {
+        // Space Station: a little cluster of glowing crystals.
+        for (var ci2 = 0; ci2 < 3; ci2++) {
+          var cr = new THREE.Mesh(new THREE.ConeGeometry(0.07 + ci2 * 0.015, 0.34 - ci2 * 0.06, 5), pho(ci2 === 1 ? C.leaf2 : C.leaf, 70, {emissive: ci2 === 1 ? 0x3A1020 : 0x0A3036, flatShading: true}));
+          cr.position.set((ci2 - 1) * 0.12, (0.34 - ci2 * 0.06) / 2, ci2 === 1 ? -0.05 : 0.04);
+          cr.rotation.z = (ci2 - 1) * 0.25;
+          g.add(cr);
+        }
+      } else if (kind === 'stall') {
+        // Market Lane: a toy stall with a striped awning and fruit.
+        var table = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.34), lam(C.cream));
+        table.position.y = 0.1;
+        g.add(table);
+        [-0.2, 0.2].forEach(function(px) {
+          var post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 6), lam(C.plum));
+          post.position.set(px, 0.33, -0.14);
+          g.add(post);
+        });
+        for (var aw = 0; aw < 4; aw++) {
+          var strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.4), lam(aw % 2 ? 0xFFFFFF : C.coral));
+          strip.position.set(-0.21 + aw * 0.14, 0.57, -0.04);
+          strip.rotation.x = 0.28;
+          g.add(strip);
+        }
+        [C.sun, C.coral, 0x7ACB72].forEach(function(fc, fi) {
+          var fruit = new THREE.Mesh(sphere, lam(fc));
+          fruit.scale.setScalar(0.06);
+          fruit.position.set(-0.12 + fi * 0.12, 0.25, 0.05);
+          g.add(fruit);
+        });
+      } else if (kind === 'acacia') {
+        // Safari Trail: a thin trunk and a wide, flat crown.
+        var tr = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.5, 6), lam(C.trunk));
+        tr.position.y = 0.25;
+        tr.rotation.z = 0.12;
+        g.add(tr);
+        var top = new THREE.Mesh(lowSphere, lam(C.leaf, {flatShading: true}));
+        top.scale.set(0.38, 0.09, 0.3);
+        top.position.set(0.04, 0.54, 0);
+        g.add(top);
+        var top2 = new THREE.Mesh(lowSphere, lam(C.leaf2, {flatShading: true}));
+        top2.scale.set(0.22, 0.07, 0.18);
+        top2.position.set(-0.06, 0.6, 0.04);
+        g.add(top2);
+      } else if (kind === 'tree') {
         var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 8), lam(C.trunk));
         trunk.position.y = 0.15;
         g.add(trunk);
@@ -596,7 +659,102 @@
       });
     }
 
+    // ---------- Cycle 16: key, doors, warp pads, fireflies ----------
+    var PAD_COLOURS = [0xFF8A3D, 0x4C8DF6];   // pair 1 orange, pair 2 blue
+    function addKey(x, y) {
+      var g = new THREE.Group();
+      g.position.set(wx(x), topY(Number(level.map[y].charAt(x)) || 0), wz(y));
+      var key = new THREE.Group();
+      var gold = pho(C.sun, 90, {emissive: 0x7A5200});
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.042, 8, 18), gold);
+      ring.position.x = -0.16;
+      key.add(ring);
+      var shaft = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.06, 0.06), gold);
+      shaft.position.x = 0.06;
+      key.add(shaft);
+      [0.14, 0.21].forEach(function(tx) {
+        var tooth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.10, 0.06), gold);
+        tooth.position.set(tx, -0.06, 0);
+        key.add(tooth);
+      });
+      key.scale.setScalar(1.15);
+      key.position.y = 0.40;
+      g.add(key);
+      var sh = new THREE.Mesh(blobGeo, blobMat);
+      sh.scale.setScalar(0.32);
+      sh.position.y = 0.006;
+      g.add(sh);
+      g.userData = {cell: [x, y], key: key, taken: false, fly: 0};
+      board.add(g);
+      keyObj = g;
+    }
+    function addDoor(x, y) {
+      var g = new THREE.Group();
+      g.position.set(wx(x), topY(Number(level.map[y].charAt(x)) || 0), wz(y));
+      // Turn the gate across the path it blocks (paths left and right: it faces them).
+      var across = /[0-9]/.test((level.map[y] || '').charAt(x - 1)) || /[0-9]/.test((level.map[y] || '').charAt(x + 1));
+      g.rotation.y = across ? Math.PI / 2 : 0;
+      [-0.38, 0.38].forEach(function(px) {
+        var post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.62, 0.12), lam(C.plum));
+        post.position.set(px, 0.31, 0);
+        g.add(post);
+      });
+      var panel = new THREE.Group();
+      var wood = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.5, 0.08), lam(C.berry));
+      wood.position.y = 0.27;
+      panel.add(wood);
+      var hole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 12), basic(C.sun));
+      hole.rotation.x = Math.PI / 2;
+      hole.position.set(0, 0.3, 0);
+      panel.add(hole);
+      var slot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.08, 0.1), basic(C.sun));
+      slot.position.set(0, 0.24, 0);
+      panel.add(slot);
+      g.add(panel);
+      g.userData = {cell: [x, y], panel: panel, open: 0, opening: false, shake: 0};
+      board.add(g);
+      doors.push(g);
+    }
+    function addPads(list) {
+      list.forEach(function(pair, i) {
+        pair.forEach(function(c) {
+          var g = new THREE.Group();
+          g.position.set(wx(c[0]), topY(Number(level.map[c[1]].charAt(c[0])) || 0), wz(c[1]));
+          var col = PAD_COLOURS[i % PAD_COLOURS.length];
+          var disc = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.05, 28), lam(C.cream));
+          disc.position.y = 0.025;
+          g.add(disc);
+          var glow = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.06, 28), pho(col, 60, {emissive: col, emissiveIntensity: 0.35}));
+          glow.position.y = 0.035;
+          g.add(glow);
+          var swirl = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 24, Math.PI * 1.4), basic(0xFFFFFF));
+          swirl.rotation.x = -Math.PI / 2;
+          swirl.position.y = 0.075;
+          g.add(swirl);
+          g.userData = {cell: c, swirl: swirl, glow: glow, pop: 0, pair: i};
+          board.add(g);
+          pads.push(g);
+        });
+      });
+    }
+    function addFireflies() {
+      var n = Math.min(14, 4 + Math.round((cols + rows) * 0.6));
+      for (var i = 0; i < n; i++) {
+        var f = new THREE.Mesh(sphere, basic(0xFFF3A3, {transparent: true, opacity: 0.9}));
+        f.scale.setScalar(0.035);
+        f.userData = {x: (seeded(i * 7 + 1) - 0.5) * (cols + 1), z: (seeded(i * 11 + 3) - 0.5) * (rows + 1),
+          y: 0.55 + seeded(i * 5) * 0.9, phase: seeded(i * 13) * 6.28};
+        board.add(f);
+        flies.push(f);
+      }
+    }
+    function padAt(cell) {
+      for (var i = 0; i < pads.length; i++) if (pads[i].userData.cell[0] === cell[0] && pads[i].userData.cell[1] === cell[1]) return pads[i];
+      return null;
+    }
+
     function addLilyPads() {
+      if (look.noPads) return;
       level.map.forEach(function(row, y) {
         for (var x = 0; x < row.length; x++) {
           if (row.charAt(x) !== '.') continue;
@@ -713,11 +871,16 @@
       (lv.stars || []).forEach(function(s) { addStar(s[0], s[1]); });
       if (lv.switchAt) addButton(lv.switchAt[0], lv.switchAt[1]);
       if (lv.bridge) addBridge(lv.bridge);
+      (lv.keys || []).forEach(function(k) { addKey(k[0], k[1]); });
+      (lv.doors || []).forEach(function(d) { addDoor(d[0], d[1]); });
+      if (lv.warps) addPads(lv.warps);
+      if (look.fireflies) addFireflies();
       addFlag(lv.goal[0], lv.goal[1]);
       addLilyPads();
       addDiorama();
       clouds.forEach(function(cg, i) {
         cg.position.set(-cols + seeded(i + 7) * cols * 2, 2.3 + seeded(i + 11) * 0.8, wz(0) - 2.2 - i * 0.7);
+        cg.visible = !look.noClouds;
       });
       board.userData.maxH = maxH;
       fitCamera();
@@ -917,6 +1080,15 @@
       });
       bridgeTiles.forEach(function(b) { b.userData.up = false; b.userData.rise = 0; b.position.y = -0.9; });
       if (button) button.userData.cap.position.y = 0.09;
+      if (keyObj) {
+        keyObj.visible = true;
+        keyObj.userData.taken = false;
+        keyObj.userData.fly = 0;
+        keyObj.userData.key.scale.setScalar(1.15);
+        keyObj.userData.key.position.set(0, 0.40, 0);
+      }
+      doors.forEach(function(d) { d.userData.open = 0; d.userData.opening = false; d.userData.shake = 0; d.userData.panel.position.y = 0; d.userData.panel.position.x = 0; });
+      bot.root.scale.setScalar(BOT_SCALE);
       for (var i = 0; i < PMAX; i++) parts[i].life = 0;
       trailLife = 0;
       trail.forEach(function(d) { d.visible = false; });
@@ -940,7 +1112,8 @@
 
     function durFor(ev) {
       var d = {move: 0.5, turn: 0.4, jump: 0.8, bump: 0.75, teeter: 1.0, splash: 1.1, shrug: 0.7,
-        pickup: 0.62, press: 0.95, done: 1.6}[ev.type] || 0.4;
+        pickup: 0.62, press: 0.95, done: 1.6, sense: 0.34}[ev.type] || 0.4;
+      if (ev.warp) d += 0.8;
       return d / speed;
     }
 
@@ -973,16 +1146,62 @@
       return d;
     }
 
+    /** The key floats up into Thinka Bot; the doors open. */
+    function keyFly(a, ev, fl) {
+      if (!keyObj || keyObj.userData.taken) return;
+      keyObj.userData.fly = fl;
+      keyObj.userData.key.position.y = 0.40 + fl * 0.6;
+      keyObj.userData.key.scale.setScalar(1.15 * (1 - fl * 0.85));
+      if (fl >= 1 && !a.fx.gotKey) {
+        a.fx.gotKey = true;
+        keyObj.visible = false;
+        keyObj.userData.taken = true;
+        doors.forEach(function(d) { d.userData.opening = true; });
+        emit(keyObj.position.x, keyObj.position.y + 1, keyObj.position.z, 14, {colors: [C.sun, 0xFFFFFF, 0xFFE08A], up: 1.6, speed: 1.2, life: 0.8, gravity: 2});
+        sfx('star');
+      }
+    }
+    var senseYaw = 0;
+
     function applyClip(a) {
       var ev = a.ev, k = clamp01(a.t / a.dur), f = ev.from, to = ev.to;
       var R = bot.root;
       var fx = wx(f.x), fz = wz(f.y), fy = topY(f.h);
       var fwd = new THREE.Vector3(Math.sin(dirAngle(f.dir)), 0, Math.cos(dirAngle(f.dir)));
       R.rotation.y = dirAngle(f.dir);
-      if (ev.type === 'move') {
+      if (ev.type === 'move' && ev.warp) {
+        // Walk onto the pad, shrink into a sparkle, pop out on the other pad.
+        var wf = ev.warp.from, wt = ev.warp.to, part = 0.5 / (0.5 + 0.8);
+        if (k < part) {
+          var ew = ease(k / part);
+          R.position.set(lerp(fx, wx(wf[0]), ew), lerp(fy, topY(ev.warp.h), ew), lerp(fz, wz(wf[1]), ew));
+          rig.clip('walk', k / part);
+        } else {
+          var q2 = (k - part) / (1 - part);
+          var out2 = q2 < 0.45;
+          R.position.set(out2 ? wx(wf[0]) : wx(wt[0]), (out2 ? topY(ev.warp.h) : topY(to.h)) + Math.sin(q2 * Math.PI) * 0.25, out2 ? wz(wf[1]) : wz(wt[1]));
+          var sc = out2 ? 1 - q2 / 0.45 : (q2 - 0.55) / 0.45;
+          R.scale.setScalar(BOT_SCALE * Math.max(0.02, Math.min(1, sc)));
+          var padA = padAt(wf), padB = padAt(wt);
+          if (padA) padA.userData.pop = 1;
+          if (!a.fx.zap) {
+            a.fx.zap = true;
+            emit(wx(wf[0]), topY(ev.warp.h) + 0.4, wz(wf[1]), 22, {colors: [PAD_COLOURS[ev.warp.pair % 2], 0xFFFFFF, C.sun], up: 2, speed: 1.2, life: 0.7, gravity: 1.5});
+            sfx('whoosh');
+          }
+          if (!out2 && !a.fx.pop) {
+            a.fx.pop = true;
+            if (padB) padB.userData.pop = 1;
+            emit(wx(wt[0]), topY(to.h) + 0.4, wz(wt[1]), 22, {colors: [PAD_COLOURS[ev.warp.pair % 2], 0xFFFFFF, C.sun], up: 2, speed: 1.2, life: 0.7, gravity: 1.5});
+            sfx('snap');
+          }
+        }
+        if (ev.key) keyFly(a, ev, k > 0.85 ? (k - 0.85) / 0.15 : 0);
+      } else if (ev.type === 'move') {
         var e = ease(k);
         R.position.set(lerp(fx, wx(to.x), e), lerp(fy, topY(to.h), e), lerp(fz, wz(to.y), e));
         rig.clip('walk', k);
+        if (ev.key) keyFly(a, ev, clamp01((k - 0.55) / 0.45));
         // A little puff at each footfall.
         [0.02, 0.5].forEach(function(at, i) {
           if (k >= at && !a.fx['step' + i]) {
@@ -1044,7 +1263,23 @@
           rig.rest();
           applyClip(a);
         }
+      } else if (ev.type === 'sense') {
+        // An If looks: Thinka Bot glances that way; a path there sparkles.
+        R.position.set(fx, fy, fz);
+        rig.clip('idle', 0, {dt: 0, t: elapsed});
+        var sideTurn = ev.side === 'left' ? 1 : (ev.side === 'right' ? -1 : 0);
+        senseYaw = sideTurn * 0.55 * Math.sin(clamp01(k) * Math.PI);
+        if (k > 0.3 && !a.fx.look) {
+          a.fx.look = true;
+          var sd = ev.side === 'left' ? (f.dir + 3) % 4 : (ev.side === 'right' ? (f.dir + 1) % 4 : f.dir);
+          var lx = f.x + root.Maze3DLevels.DX[sd], ly = f.y + root.Maze3DLevels.DY[sd];
+          var lc = root.Maze3DLevels.cellAt(level, lx, ly);
+          var ly0 = lc.kind === 'path' ? topY(lc.h) : topY(1);
+          if (ev.yes) emit(wx(lx), ly0 + 0.05, wz(ly), 9, {colors: [0x7CE8A0, 0xFFFFFF, C.sun], flat: true, speed: 0.6, gravity: 0.2, life: 0.5, size: 1.1});
+          else emit(wx(lx), ly0 + 0.3, wz(ly), 4, {colors: [0xFFFFFF], flat: true, speed: 0.3, gravity: -0.2, life: 0.35, size: 0.9});
+        }
       } else if (ev.type === 'bump') {
+        if (ev.door) doors.forEach(function(d) { d.userData.shake = 1; });
         var out = k < 0.3 ? ease(k / 0.3) : 1 - ease((k - 0.3) / 0.7);
         R.position.set(fx + fwd.x * 0.24 * out, fy, fz + fwd.z * 0.24 * out);
         rig.clip('oops', k);
@@ -1113,6 +1348,9 @@
     function finishClip(a) {
       var ev = a.ev, to = ev.to;
       rig.rest();
+      bot.root.scale.setScalar(BOT_SCALE);
+      senseYaw = 0;
+      if (ev.key && keyObj && !keyObj.userData.taken) keyFly(a, ev, 1);
       if (ev.type === 'splash' || ev.type === 'bump' || ev.type === 'teeter' || ev.type === 'shrug') {
         state = {x: ev.from.x, y: ev.from.y, h: ev.from.h, dir: ev.from.dir};
       } else if (to) {
@@ -1199,6 +1437,28 @@
         flag.userData.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.05);
       }
       bot.arrow.material.opacity = 0.82 + Math.sin(t * 4) * 0.14;
+      if (keyObj && !keyObj.userData.taken && keyObj.userData.fly <= 0) {
+        keyObj.userData.key.position.y = 0.40 + Math.sin(t * 2.4) * 0.06;
+        keyObj.userData.key.rotation.y = t * 1.4;
+      }
+      doors.forEach(function(d) {
+        var u = d.userData;
+        if (u.opening && u.open < 1) u.open = Math.min(1, u.open + dt * speed * 1.8);
+        u.panel.position.y = -0.58 * ease(u.open);
+        u.shake = Math.max(0, u.shake - dt * 2.5);
+        u.panel.position.x = Math.sin(t * 60) * 0.025 * u.shake;
+      });
+      pads.forEach(function(g) {
+        var u = g.userData;
+        u.swirl.rotation.z = -t * 2.2 * (u.pair ? -1 : 1);
+        u.pop = Math.max(0, u.pop - dt * 1.6);
+        u.glow.scale.setScalar(1 + Math.sin(t * 3 + u.pair) * 0.05 + u.pop * 0.25);
+      });
+      flies.forEach(function(f) {
+        var u = f.userData;
+        f.position.set(u.x + Math.sin(t * 0.4 + u.phase) * 0.6, u.y + Math.sin(t * 1.3 + u.phase) * 0.12, u.z + Math.cos(t * 0.33 + u.phase) * 0.5);
+        f.material.opacity = 0.35 + 0.6 * Math.max(0, Math.sin(t * 2 + u.phase * 3));
+      });
       bridgeTiles.forEach(function(b) {
         if (!b.userData.up) return;
         b.userData.rise += dt * speed * 1.6;
@@ -1227,7 +1487,7 @@
       var share = kind === 'done' || Math.abs(delta) > 2.2 ? 0 : (kind ? HEAD.moving : HEAD.share);
       var want = Math.max(-HEAD.max, Math.min(HEAD.max, delta * share));
       bot.headYaw += (want - bot.headYaw) * Math.min(1, dt * 6);
-      rig.p.head.y += bot.headYaw;
+      rig.p.head.y += bot.headYaw + (kind === 'sense' ? senseYaw : 0);
     }
 
     // ---------- close-up camera (test hook: compare with the reference turnaround) ----------
@@ -1459,6 +1719,10 @@
           botY: Math.round(p.y * 100) / 100, groundY: Math.round(topY(state.h) * 100) / 100,
           stars: stars.filter(function(s) { return s.visible; }).length,
           bridgeUp: bridgeTiles.some(function(b) { return b.userData.up; }),
+          key: keyObj ? (keyObj.userData.taken ? 'taken' : 'waiting') : null,
+          doors: doors.map(function(d) { return Math.round(d.userData.open * 100) / 100; }),
+          pads: pads.length, look: level ? level.theme : null,
+          draw: {calls: renderer.info.render.calls, tris: renderer.info.render.triangles},
           pixelRatio: renderer.getPixelRatio(),
           fly: fly.on, flyPlays: fly.plays, cam: {pitch: CAM.pitch, yaw: CAM.yaw, fov: CAM.fov},
           headYaw: Math.round(bot.headYaw * 100) / 100, bodyYaw: Math.round(bot.root.rotation.y * 100) / 100,

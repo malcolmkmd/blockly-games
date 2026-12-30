@@ -25,43 +25,45 @@ section fynbos
   concept: Algorithms
   look: fynbos
   lessons: t1w6
-  status: started
+  status: built
   planned: 16
-  sources: Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2, 1 new
+  sources: Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2 (all ported), 1 new later
 
 section tidepool
   name: Tidepool Coast
   concept: Loops
   look: tidepool
   lessons: t1w7
-  status: started
+  status: built
   planned: 20
-  sources: Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5
+  sources: Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported)
 
 section depot
   name: Fix-it Depot
   concept: Debugging
   look: depot
   lessons: t1w8
-  status: started
+  status: built
   planned: 15
-  sources: 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9
+  sources: 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9 (all ported)
 
 section firefly
   name: Firefly Veld
   concept: Conditions
   look: firefly
-  status: planned
+  lessons: t1w6
+  status: started
   planned: 12
-  sources: 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7, new levels
+  sources: 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later
 
 section safari
   name: Safari Trail
   concept: Loops inside loops
   look: safari
-  status: planned
+  lessons: t1w7
+  status: started
   planned: 13
-  sources: 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10, new levels
+  sources: 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later
 
 section robotlab
   name: Robot Lab
@@ -75,14 +77,16 @@ section market
   name: Market Lane
   concept: Variables
   look: market
-  status: planned
+  lessons: t1w6
+  status: started
   planned: 12
-  sources: 2D Stage 7 counting + while (units still empty), Maze Worlds bonus 11 and 13 (keys), new levels
+  sources: Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later
 
 section space
   name: Space Station
   concept: Logic and solvers
   look: space
-  status: planned
+  lessons: t1w6
+  status: started
   planned: 14
-  sources: 2D Stage 8 and / or / not + wall following (1), Stage 9 solvers, Maze Worlds bonus 12, 14, 15 (teleporters), new levels
+  sources: Maze Worlds bonus 14-15 (warp pads, vault) and 2D Stage 8 wall following (ported), Stage 8 and / or / not and Stage 9 solvers (units still empty), new levels later

@@ -1,6 +1,8 @@
 # Tidepool Coast: loops. Spot the moves that come back again and put them
-# in a Repeat block. Phase 2 adds the 2D Stage 2 repeat and Stage 3
-# collecting levels (docs/plans/maze3d-term1-plan.md).
+# in a Repeat block. With the 2D Stage 2 repeat and Stage 3 collecting
+# levels and Maze Worlds 3-5, one for one (Cycle 16). The 2D maze picked up
+# gems by walking over them; here every star needs a Pick up block
+# (docs/plans/maze3d-term1-plan.md).
 
 level 6 tidepool-pond-loop
   title: Pond loop
@@ -26,6 +28,210 @@ level 6 tidepool-pond-loop
     .000. | .^*..
     #.#.# | .....
 
+level 51 tidepool-sandy-stretch
+  title: Sandy stretch
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops
+  ports: 2d:2/repeat/1
+  mission: 🔁 Loop to the flag
+  story: A long, sandy stretch. The same move again and again!
+  blocks: forward left right repeat
+  par: 2
+  solution: 6[F]
+  hints:
+    - How many squares away is the flag?
+    - A Repeat block does the blocks inside it again and again.
+    - [repeat] Put Move forward inside a Repeat.
+  map:
+    #.##..### | .........
+    #0000000. | .>.....F.
+    ..####.#. | .........
+
+level 54 tidepool-beach-corner
+  title: Beach corner
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops turns
+  ports: 2d:2/repeat/4
+  mission: 🔁 Loop, turn, loop again
+  story: A long beach, one corner, then up to the flag.
+  blocks: forward left right repeat
+  par: 5
+  solution: 6[F] L 4[F]
+  hints:
+    - Where does the path bend?
+    - Use one Repeat before the bend and one after it.
+    - [repeat] Repeat Move forward to the bend, then turn left.
+  map:
+    ##.#.###. | .........
+    .#.##.#0. | .......F.
+    ##.####0# | .........
+    ##.####0. | .........
+    ###.#..0# | .........
+    #0000000# | .>.......
+    #.###.##. | .........
+
+level 52 tidepool-up-the-jetty
+  title: Up the jetty
+  grades: 1-3
+  lessons: t1w7
+  concepts: loops
+  ports: 2d:2/repeat/2
+  mission: 🔁 Loop up the jetty
+  story: Thinka Bot looks up a long path. The flag is at the end.
+  blocks: forward left right repeat
+  par: 2
+  solution: 5[F]
+  hints:
+    - Which way is Thinka Bot looking?
+    - Forward is the way it looks. Count the squares.
+    - [repeat] Set the Repeat number to the squares you counted.
+  map:
+    ..### | .....
+    ..0## | ..F..
+    ##0.# | .....
+    ##0## | .....
+    ##0.. | .....
+    #.0.# | .....
+    ##0#. | ..^..
+    ##... | .....
+
+level 55 tidepool-shell-steps
+  title: Shell steps
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops turns
+  ports: 2d:2/repeat/5
+  mission: 🔁 Loop up the steps
+  story: Shell steps go up the beach. Spot the moves that come back.
+  blocks: forward left right repeat
+  par: 5
+  solution: 6[F L F R]
+  hints:
+    - Look at the steps. Which moves come back again?
+    - One step is: move, turn left, move, turn right.
+    - [repeat] Put one step inside a Repeat.
+  map:
+    #.####.## | .........
+    #######0. | .......F.
+    .####.00. | .........
+    ..###00.# | .........
+    #.##00### | .........
+    .##00..#. | .........
+    ..00##... | .........
+    .00.#..## | .>.......
+    ####.##.. | .........
+
+level 66 tidepool-star-zoom
+  title: Star zoom
+  grades: 1-3
+  lessons: t1w7
+  concepts: loops collecting
+  ports: worlds:3
+  mission: ⭐ Loop and pick up stars
+  story: Zoom along the shore and grab both stars.
+  blocks: forward left right pickup repeat
+  par: 5
+  solution: F 2[F P F]
+  hints:
+    - Where are the stars?
+    - Take one step. Then move, pick up, move comes back.
+    - [repeat] After one Move forward, use a Repeat.
+  map:
+    .####### | ........
+    #000000. | .>.*.*F.
+    #.##.### | ........
+
+level 53 tidepool-rock-pool-lap
+  title: Rock pool lap
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops turns
+  ports: 2d:2/repeat/3
+  mission: 🔁 Loop round the rock pool
+  story: Walk round three sides of the rock pool. Every side is the same!
+  blocks: forward left right repeat
+  par: 6
+  solution: 3[F F F F R]
+  hints:
+    - Look at the sides. What is the same?
+    - One side is 4 steps, then a turn.
+    - [repeat] Put one side inside a Repeat.
+  map:
+    ####### | .......
+    .00000. | .......
+    #0##.0. | .......
+    #0#..0# | .......
+    #0#.#0. | .......
+    #0.##0# | .^...F.
+    #..##.# | .......
+
+level 57 tidepool-long-boardwalk
+  title: Long boardwalk
+  grades: 1-3
+  lessons: t1w7
+  concepts: loops
+  ports: 2d:2/repeat/7
+  mission: 🔁 Loop to the flag
+  story: The longest boardwalk on the coast. Save blocks with a loop!
+  blocks: forward left right repeat
+  par: 2
+  solution: 7[F]
+  hints:
+    - How many squares away is the flag?
+    - One Repeat can do all the steps.
+    - [repeat] The flag is 7 squares away.
+  map:
+    .#.##...## | ..........
+    #00000000# | .>......F.
+    ##.###.##. | ..........
+
+level 61 tidepool-two-stars
+  title: Two stars
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops collecting
+  ports: 2d:3/repeat-collect/1
+  mission: ⭐ Loop and pick up stars
+  story: Two stars on the sand, and the same gap between them.
+  blocks: forward left right pickup repeat
+  par: 6
+  solution: 2[F F P] F F
+  hints:
+    - Where are the stars? How far apart are they?
+    - Walk two squares, pick up. That part comes back.
+    - [repeat] Repeat: Move forward, Move forward, Pick up.
+  map:
+    .##.#..## | .........
+    #0000000# | .>.*.*.F.
+    .#..##.## | .........
+
+level 56 tidepool-harbour-wall
+  title: Harbour wall
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops turns
+  ports: 2d:2/repeat/6
+  mission: 🔁 Loop round the harbour
+  story: Walk round the harbour wall. The first part is one square longer.
+  blocks: forward left right repeat
+  par: 8
+  solution: F 3[F F F F F L]
+  hints:
+    - Count the squares on each part. Which part is longer?
+    - Take one step first. Then the three parts are the same.
+    - [repeat] After one Move forward, repeat one part.
+  map:
+    #...#.#.# | .........
+    ..000000# | ..F......
+    .#.##.#0# | .........
+    ...###.0. | .........
+    ##.##.#0# | .........
+    #.#####0. | .........
+    .0000000# | .>.......
+    .#.##.### | .........
+
 level 7 tidepool-stair-tower
   title: Stair tower
   grades: 1-9
@@ -47,3 +253,213 @@ level 7 tidepool-stair-tower
     #.23# | .....
     .12.. | .....
     01.#. | >....
+
+level 58 tidepool-back-to-the-boat
+  title: Back to the boat
+  grades: 1-3
+  lessons: t1w7
+  concepts: loops
+  ports: 2d:2/repeat/8
+  mission: 🔁 Loop back to the boat
+  story: Thinka Bot faces the other way this time. Walk back along the shore.
+  blocks: forward left right repeat
+  par: 2
+  solution: 6[F]
+  hints:
+    - Which way is Thinka Bot looking?
+    - Forward is the way it looks. No turn needed!
+    - [repeat] Count the squares, then set the Repeat number.
+  map:
+    .#.###### | .........
+    #0000000. | .F.....<.
+    ..###..## | .........
+
+level 62 tidepool-corner-stars
+  title: Corner stars
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops collecting turns
+  ports: 2d:3/repeat-collect/2
+  mission: ⭐ Pick up both corner stars
+  story: A star sits on each top corner of the rock pool.
+  blocks: forward left right pickup repeat
+  par: 9
+  solution: 4[F] 2[R P F F F F]
+  hints:
+    - Where are the two stars?
+    - After the first walk up, two parts are the same: turn, pick up, walk.
+    - [repeat] Walk up with a Repeat first.
+  map:
+    #.###.# | .......
+    #00000# | .*...*.
+    #0##.0# | .......
+    #0###0# | .......
+    #0#.#0# | .......
+    #0.##0. | .^...F.
+    ##.#### | .......
+
+level 59 tidepool-lighthouse-path
+  title: Lighthouse path
+  grades: 1-3
+  lessons: t1w7
+  concepts: loops turns
+  ports: 2d:2/repeat/9
+  mission: 🔁 Loop to the lighthouse
+  story: The path along the cliff has one corner.
+  blocks: forward left right repeat
+  par: 5
+  solution: 5[F] L 4[F]
+  hints:
+    - Where does the path bend?
+    - Use one Repeat before the bend and one after it.
+    - [repeat] Count the squares to the bend first.
+  map:
+    #######. | ........
+    ...##.0. | ......F.
+    ..##..0# | ........
+    .#####0# | ........
+    #..#..0# | ........
+    .000000# | .>......
+    #..##### | ........
+
+level 67 tidepool-starfish-steps
+  title: Starfish steps
+  grades: 4-9
+  lessons: t1w7
+  concepts: loops collecting turns
+  ports: worlds:4
+  mission: ⭐ Climb and pick up 3 stars
+  story: Starfish steps lead up to the flag, with three stars to grab.
+  blocks: forward left right pickup repeat
+  par: 12
+  solution: 2[F L F R P F L F R] P F
+  hints:
+    - Which steps have a star?
+    - Two steps make a pattern. Pick up when you stand on a star.
+    - [repeat] Put two steps inside a Repeat.
+  map:
+    #.#.#..# | ........
+    ##.#.00# | .....*F.
+    .###00#. | ....*...
+    ###00##. | ........
+    ##00#... | ..*.....
+    #00##### | .>......
+    #...#.## | ........
+
+level 60 tidepool-dune-steps
+  title: Dune steps
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops turns
+  ports: 2d:2/repeat/10
+  mission: 🔁 Loop up the dune
+  story: Little steps go up the sand dune.
+  blocks: forward left right repeat
+  par: 5
+  solution: 3[F L F R]
+  hints:
+    - Which moves come back again?
+    - One step is: move, turn left, move, turn right.
+    - [repeat] How many steps are there? That is the Repeat number.
+  map:
+    ##.... | ......
+    #..#0# | ....F.
+    .##00# | ......
+    ##00.. | ......
+    .00#.# | .>....
+    #.#### | ......
+
+level 63 tidepool-past-the-flag
+  title: Past the flag
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops collecting
+  ports: 2d:3/repeat-collect/3
+  mission: ⭐ Get the star, then the flag
+  story: The star is past the flag! Walk on, pick it up, then come back.
+  blocks: forward left right pickup repeat
+  par: 7
+  solution: 6[F] P L L 3[F]
+  hints:
+    - Where is the star? Is it before or after the flag?
+    - Walk to the star, pick it up, turn round, walk back.
+    - [repeat] Use a Repeat for each long walk.
+  map:
+    ..#..#### | .........
+    #0000000# | .>..F..*.
+    #.##.#.## | .........
+
+level 68 tidepool-boardwalk-bend
+  title: Boardwalk bend
+  grades: 1-3
+  lessons: t1w7
+  concepts: loops collecting turns
+  ports: worlds:5
+  mission: ⭐ Pick up both stars
+  story: Follow the boardwalk round the bend. Two stars are on the way.
+  blocks: forward left right pickup repeat
+  par: 10
+  solution: 2[F] P 2[F] L 3[F] P F
+  hints:
+    - Where are the stars and the bend?
+    - Repeats help with the walks between the stars.
+    - [repeat] Walk to the first star with a Repeat.
+  map:
+    .###.## | .......
+    #..##0# | .....F.
+    ....#0. | .....*.
+    .##.#0# | .......
+    ###..0. | .......
+    #00000. | .>.*...
+    #..#.## | .......
+
+level 64 tidepool-star-stairs
+  title: Star stairs
+  grades: 4-9
+  lessons: t1w7
+  concepts: loops collecting turns
+  ports: 2d:3/repeat-collect/4
+  mission: ⭐ Loop up the star stairs
+  story: Stars on every other step. Two steps make one pattern.
+  blocks: forward left right pickup repeat
+  par: 10
+  solution: 3[F L F R P F L F R]
+  hints:
+    - Which steps have a star?
+    - One pattern is two steps with a Pick up on the first one.
+    - [repeat] Put two steps and one Pick up inside a Repeat.
+  map:
+    #####.### | .........
+    ##.#.##0# | .......F.
+    .#.#.#00# | ......*..
+    ##.##00## | .........
+    ####00##. | ....*....
+    ..#00.### | .........
+    ..00#.#.# | ..*......
+    #00###### | .>.......
+    .#..##### | .........
+
+level 65 tidepool-star-harbour
+  title: Star harbour
+  grades: 4-9
+  lessons: t1w7
+  concepts: loops collecting turns
+  ports: 2d:3/repeat-collect/5
+  mission: ⭐ Loop round, pick up 6 stars
+  story: Six stars round the harbour. Every side looks the same!
+  blocks: forward left right pickup repeat
+  par: 10
+  solution: F 3[F P F F P F F L]
+  hints:
+    - Look at one side. Where are its stars?
+    - Take one step first. Then each side is the same.
+    - [repeat] One side: move, pick up, move, move, pick up, move, move, turn.
+  map:
+    .####.##. | .........
+    ##000000# | ..F.*.*..
+    ...###.0# | .........
+    ..###.#0. | .......*.
+    ###.#..0# | .........
+    .##.###0# | .......*.
+    #0000000# | .>.*.*...
+    #.#..#### | .........

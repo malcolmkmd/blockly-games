@@ -28,6 +28,14 @@
  * ?gl=0 uses the simple view (as on a laptop without WebGL).
  * ?fly=0 / ?fly=1 turn the fly-over off / on (?fast=1 turns it off).
  * Progress: localStorage maze3d<N> = '1' (the Games page counts these).
+ *
+ * Cycle 16: blocks that hold blocks (Repeat, Repeat until, If path, If /
+ * else) can sit inside each other as deep as the level allows
+ * (Maze3DLevels.maxDepth); an If starts with no way picked, so the child
+ * taps an arrow. The header's level dots open the same way as the picker:
+ * done levels and the next one (a Teacher can open any). New blocks and
+ * new things (keys, warp pads) arrive with a "New block!" / "New thing!"
+ * card on the game screen and a hand on the one thing to tap.
  */
 (function(root) {
   'use strict';
@@ -84,6 +92,16 @@
   }
   function placeInSection(lv) { return sectionList(lv).indexOf(lv) + 1; }
 
+  /**
+   * May this level's dot be opened? Like the level picker (quest.html): the
+   * first level, done levels and the one after a done level; the level on
+   * screen; any level for a Teacher.
+   */
+  function dotOpen(list, i, cur) {
+    if (teacher() || list[i] === cur) return true;
+    return i === 0 || done(list[i].id) || done(list[i - 1].id);
+  }
+
   // ---------- level dots ----------
   /** The section's levels, numbered 1..n (at most 9 dots around the current one). */
   function renderLevels() {
@@ -97,16 +115,22 @@
     list.slice(from, from + 9).forEach(function(lv, k) {
       var n = from + k + 1;
       var i = LEVELS.indexOf(lv);
+      var open = dotOpen(list, from + k, cur);
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'm3-dot' + (lv === cur ? ' is-on' : '') + (done(lv.id) ? ' is-done' : '') +
-          (lv.debug ? ' is-bug' : '');
+          (lv.debug ? ' is-bug' : '') + (open ? '' : ' is-locked');
       b.textContent = String(n);
       b.setAttribute('data-id', String(lv.id));
-      b.title = 'Level ' + n + ': ' + lv.title;
-      b.setAttribute('aria-label', 'Level ' + n + ': ' + lv.title + (done(lv.id) ? ' (done)' : ''));
+      b.title = open ? 'Level ' + n + ': ' + lv.title : 'Level ' + n + ' opens after level ' + (n - 1);
+      b.setAttribute('aria-label', 'Level ' + n + ': ' + lv.title + (done(lv.id) ? ' (done)' : '') + (open ? '' : ' (locked)'));
       if (lv === cur) b.setAttribute('aria-current', 'step');
-      b.addEventListener('click', function() { selectLevel(i); });
+      if (!open) {
+        b.disabled = true;
+        b.setAttribute('aria-disabled', 'true');
+      } else {
+        b.addEventListener('click', function() { selectLevel(i); });
+      }
       box.appendChild(b);
     });
     var sec = M.sectionOf ? M.sectionOf(cur) : null;
@@ -119,10 +143,73 @@
   // ---------- program ----------
   function label(type) { return M.BLOCKS[type] ? M.BLOCKS[type].label : type; }
 
+  var SIDE_ICON = {left: '⬅', ahead: '⬆', right: '➡'};
+  var SIDE_SAY = {left: 'left', ahead: 'ahead', right: 'right'};
+
+  /** "+ Add inside" for one slot of a block (its body, or the else part). */
+  function insideButton(slot) {
+    var tgt = document.createElement('button');
+    tgt.type = 'button';
+    var on = state.target === slot;
+    tgt.className = 'tb-target-btn m3-inside' + (on ? ' is-active' : '');
+    // Short words, so a block's row (and its × button) stays on one line.
+    tgt.textContent = on ? 'Inside ✓' : '+ Inside';
+    tgt.setAttribute('aria-label', on ? 'Adding blocks inside this block' : 'Add blocks inside this block');
+    tgt.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      if (state.running) return;
+      state.target = state.target === slot ? null : slot;
+      renderProgram();
+    });
+    return tgt;
+  }
+
+  /** The three ways an If block can look. None is picked until the child taps one. */
+  function sidePicker(b) {
+    var box = document.createElement('span');
+    box.className = 'm3-sides' + (b.side ? '' : ' needs-pick');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Which way to look');
+    M.SIDES.forEach(function(side) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'm3-side' + (b.side === side ? ' is-on' : '');
+      btn.textContent = SIDE_ICON[side];
+      btn.setAttribute('data-side', side);
+      btn.setAttribute('aria-pressed', b.side === side ? 'true' : 'false');
+      btn.setAttribute('aria-label', 'Path ' + SIDE_SAY[side]);
+      btn.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        if (state.running) return;
+        b.side = side;
+        edited();
+      });
+      box.appendChild(btn);
+    });
+    return box;
+  }
+
+  /** The slot under a block that holds blocks (its body or its else part). */
+  function nestBox(slot) {
+    var nest = document.createElement('div');
+    nest.className = 'tb-nested';
+    if (!slot.length) {
+      var e = document.createElement('span');
+      e.className = 'm3-nest-empty tb-empty';   // a hint, not a block (thinka-blocks skips tb-empty)
+      e.textContent = state.target === slot ? 'Tap blocks to put them in here' : 'Tap “+ Inside” first';
+      nest.appendChild(e);
+    } else {
+      slot.forEach(function(c, j) { nest.appendChild(buildRow(c, slot, j)); });
+    }
+    return nest;
+  }
+
   function buildRow(b, list, idx) {
     var info = M.BLOCKS[b.type] || {cat: 'move', icon: '•'};
     var wrap = document.createElement('div');
-    wrap.className = 'm3-block m3-block--' + b.type;
+    // The shared block look from the start (thinka-blocks only styles a
+    // block's first slot, so blocks in an "else" part need it here too).
+    wrap.className = 'm3-block m3-block--' + b.type + ' tb-block tb-cat--' + info.cat + (b.body ? ' tb-block--c' : '');
     wrap.setAttribute('data-tb-cat', info.cat);
     wrap.setAttribute('data-type', b.type);
     if (T && T.tagRow) T.tagRow(wrap, b);
@@ -160,19 +247,12 @@
       times.className = 'm3-label';
       times.textContent = 'times';
       row.appendChild(times);
-      var tgt = document.createElement('button');
-      tgt.type = 'button';
-      var on = state.target === b.body;
-      tgt.className = 'tb-target-btn m3-inside' + (on ? ' is-active' : '');
-      tgt.textContent = on ? 'Adding inside ✓' : '+ Add inside';
-      tgt.addEventListener('click', function(ev) {
-        ev.stopPropagation();
-        if (state.running) return;
-        state.target = state.target === b.body ? null : b.body;
-        renderProgram();
-      });
-      row.appendChild(tgt);
     }
+    if (b.type === 'if' || b.type === 'ifelse') row.appendChild(sidePicker(b));
+    // "+ Inside" fits on Repeat until's row; Repeat and If keep their × on
+    // the first line and get "+ Inside" on a short line of its own.
+    var ownLine = b.body && b.type !== 'until';
+    if (b.body && !ownLine) row.appendChild(insideButton(b.body));
     var rm = document.createElement('button');
     rm.type = 'button';
     rm.className = 'm3-rm';
@@ -181,26 +261,44 @@
     rm.addEventListener('click', function(ev) {
       ev.stopPropagation();
       if (state.running) return;
-      if (b.body && state.target === b.body) state.target = null;
       list.splice(idx, 1);
+      if (state.target && !depthOfList(state.blocks, state.target, 1)) state.target = null;
       edited();
     });
     row.appendChild(rm);
     wrap.appendChild(row);
-    if (b.body) {
-      var nest = document.createElement('div');
-      nest.className = 'tb-nested';
-      if (!b.body.length) {
-        var e = document.createElement('span');
-        e.className = 'm3-nest-empty';
-        e.textContent = state.target === b.body ? 'Tap blocks to put them in here' : 'Tap “+ Add inside” first';
-        nest.appendChild(e);
-      } else {
-        b.body.forEach(function(c, j) { nest.appendChild(buildRow(c, b.body, j)); });
-      }
-      wrap.appendChild(nest);
+    if (ownLine) {
+      var insideRow = document.createElement('div');
+      insideRow.className = 'm3-inside-row';
+      insideRow.appendChild(insideButton(b.body));
+      wrap.appendChild(insideRow);
+    }
+    if (b.body) wrap.appendChild(nestBox(b.body));
+    if (b.type === 'ifelse') {
+      var elseRow = document.createElement('div');
+      elseRow.className = 'm3-else-row';
+      var word = document.createElement('span');
+      word.className = 'm3-label';
+      word.textContent = 'else';
+      elseRow.appendChild(word);
+      elseRow.appendChild(insideButton(b.other));
+      wrap.appendChild(elseRow);
+      var other = nestBox(b.other);
+      other.classList.add('m3-nest-else');
+      wrap.appendChild(other);
     }
     return wrap;
+  }
+
+  /** How deep a list sits in the program (1 = the main program, 0 = not in it). */
+  function depthOfList(list, slot, d) {
+    if (list === slot) return d;
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      var got = (b.body && depthOfList(b.body, slot, d + 1)) || (b.other && depthOfList(b.other, slot, d + 1));
+      if (got) return got;
+    }
+    return 0;
   }
 
   function renderProgram() {
@@ -227,6 +325,7 @@
     var you = $('m3You');
     if (you) you.textContent = String(n);
     if (T && T.update) T.update();
+    syncSpot();
   }
 
   /** The child changed the program: Thinka Bot walks back to the start. */
@@ -244,10 +343,17 @@
       return;
     }
     var dest = state.target || state.blocks;
-    if (kind === 'repeat') {
-      var rep = {type: 'repeat', count: LIM.repeatDefault, body: []};
-      state.blocks.push(rep);       // a Repeat always goes on the main program
-      state.target = rep.body;
+    var at = state.target ? depthOfList(state.blocks, state.target, 1) : 1;
+    if (!at) { state.target = null; dest = state.blocks; at = 1; }
+    if (M.CONTAINERS[kind]) {
+      // A block that holds blocks goes where the child is adding, if the
+      // level allows that deep (else on the main program), then opens.
+      if (at > M.maxDepth(level())) dest = state.blocks;
+      var box = {type: kind, body: []};
+      if (kind === 'repeat') box.count = LIM.repeatDefault;
+      if (kind === 'ifelse') box.other = [];
+      dest.push(box);
+      state.target = box.body;
     } else {
       dest.push({type: kind});
     }
@@ -301,6 +407,7 @@
     var ok = state.view.flyOver(flyCells(lv), function() {
       document.body.classList.remove('m3-flying');
       if (T && T.update) T.update();
+      handForNew();
     });
     if (ok) document.body.classList.add('m3-flying');
     return ok;
@@ -340,7 +447,7 @@
     renderLevels();
     renderProgram();
     if (state.view) state.view.setLevel(lv);
-    startFly(lv);
+    if (!startFly(lv)) handForNew();
     status('Level ' + lv.id + ': ' + lv.mission[1]);
     try {
       var url = new URL(root.location.href);
@@ -433,6 +540,7 @@
   // ---------- guided flow ----------
   var TEAL = '#1DB7A6', BERRY = '#C5467E', GREEN = '#22A66B', VIOLET = '#8B6CF6';
   function chip(k) { return '#m3Palette [data-add="' + k + '"]'; }
+  var LOGIC = '#4C8DF6', AMBER = '#F2A23A';
   var MECH_BY_KEY = {
     'karoo-round-the-corner': {badge: 'New block!', icon: 'turn', title: 'Turns',
       diagram: [{b: 'Turn right', c: BERRY}, '=', 'spin on the spot'],
@@ -451,7 +559,26 @@
       target: '#m3RunBtn', tip: 'Press Run and watch!'},
     'depot-bridge-home': {badge: 'New block!', icon: 'bolt', title: 'Button',
       diagram: [{b: 'Press button', c: GREEN}, '=', 'bridge up!'],
-      target: chip('press'), tip: 'Tap “Press button”!'}
+      target: chip('press'), tip: 'Tap “Press button”!'},
+    // Cycle 16: the new blocks and things, each with a hand on the one thing to tap.
+    'firefly-until-the-flag': {badge: 'New block!', icon: 'flag', title: 'Repeat until',
+      diagram: [{b: 'Repeat until 🏁', c: VIOLET}, '=', 'keep going to the flag'],
+      target: chip('until'), tip: 'Tap “Repeat until”!', hand: true},
+    'firefly-lantern-path': {badge: 'New block!', icon: 'eye', title: 'If path',
+      diagram: [{b: 'If path ⬅', c: LOGIC}, '=', 'turn only if a path'],
+      target: chip('if'), tip: 'Tap “If path”!', hand: true},
+    'firefly-this-or-that': {badge: 'New block!', icon: 'eye', title: 'If / else',
+      diagram: [{b: 'If path ⬆', c: LOGIC}, 'walk', '·', 'else', 'turn'],
+      target: chip('ifelse'), tip: 'Tap “If / else”!', hand: true},
+    'safari-loop-in-a-loop': {badge: 'New rule!', icon: 'repeat', title: 'Loop in a loop',
+      diagram: [{b: 'Repeat 3', c: VIOLET}, '[', {b: 'Repeat 4', c: VIOLET}, ']'],
+      target: chip('repeat'), tip: 'Tap “Repeat” two times!', hand: true},
+    'market-key-and-door': {badge: 'New thing!', icon: 'key', title: 'Key and door',
+      diagram: ['🔑', '→', 'door opens'],
+      target: function() { return spotOn('keys'); }, tip: 'Walk here first!', hand: true},
+    'market-warp-pads': {badge: 'New thing!', icon: 'spark', title: 'Warp pads',
+      diagram: [{b: 'pad', c: AMBER}, '→', {b: 'pad', c: AMBER}, '= pop out there'],
+      target: function() { return spotOn('warps'); }, tip: 'Step on this pad!', hand: true}
   };
   // The tutorial keys its cards by level number; levels are named in the data.
   var MECHANICS = {};
@@ -460,6 +587,41 @@
     if (lv) MECHANICS[lv.id] = MECH_BY_KEY[k];
   });
 
+
+  // ---------- the "look here" ring on a square of the world (new things) ----------
+  /** Put the ring over the level's key or first warp pad and return it (null if none). */
+  function spotOn(what) {
+    var el = $('m3Spot'), lv = level(), v = state.view;
+    var cell = what === 'keys' ? (lv.keys || [])[0] : ((lv.warps || [])[0] || [])[0];
+    if (!el || !cell || !v || !v.cellRect || (v.flyState && v.flyState().on)) { if (el) el.hidden = true; return null; }
+    var r = v.cellRect(cell[0], cell[1]), host = $('m3StageWrap').getBoundingClientRect();
+    if (!r) { el.hidden = true; return null; }
+    var size = Math.max(54, Math.min(110, Math.max(r.width, r.height)));
+    el.style.left = Math.round(r.left - host.left + r.width / 2 - size / 2) + 'px';
+    el.style.top = Math.round(r.top - host.top + r.height * 0.62 - size / 2) + 'px';
+    el.style.width = el.style.height = Math.round(size) + 'px';
+    el.hidden = false;
+    return el;
+  }
+  /** The ring shows only while its "New thing!" card does. */
+  function syncSpot() {
+    var el = $('m3Spot');
+    if (!el) return;
+    var ms = T && T.mechanicState ? T.mechanicState() : {visible: false};
+    var spec = MECH_BY_KEY[level().key];
+    if (!ms.visible || !spec || typeof spec.target !== 'function') el.hidden = true;
+  }
+  /** A new block or thing: the hand shows the one thing to tap (after the fly-over). */
+  function handForNew() {
+    var spec = MECH_BY_KEY[level().key];
+    if (!spec || !spec.hand || !T || !T.showMe) return;
+    var id = level().id;
+    root.setTimeout(function() {
+      if (level().id !== id || (state.view && state.view.flyState && state.view.flyState().on)) return;
+      if (T.mechanicState && T.mechanicState().visible) T.showMe();
+      syncSpot();
+    }, FAST ? 60 : 450);
+  }
 
   function mountCoach() {
     if (!T || !T.mount) return;
@@ -609,6 +771,7 @@
     wire();
     selectLevel(startLevel());
     mountCoach();
+    handForNew();
   }
 
   root.ThinkaMaze3D = {
@@ -631,6 +794,15 @@
       edited();
     },
     program: function() { return clone(state.blocks); },
+    /** Test hook: the header's level dots, {id, n, open, on, done}. */
+    dots: function() {
+      return Array.prototype.map.call(document.querySelectorAll('#m3Levels .m3-dot'), function(b) {
+        return {id: Number(b.getAttribute('data-id')), n: Number(b.textContent), open: !b.disabled,
+          on: b.classList.contains('is-on'), done: b.classList.contains('is-done')};
+      });
+    },
+    /** Test hook: where taps add blocks now (1 = the main program, 0 = nowhere). */
+    targetDepth: function() { return state.target ? depthOfList(state.blocks, state.target, 1) : 1; },
     view: function() { return state.view; },
     skipFly: skipFly,
     flyCells: function() { return flyCells(level()); },

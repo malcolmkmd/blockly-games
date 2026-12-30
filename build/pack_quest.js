@@ -26,6 +26,12 @@
  *       #### | ....               ground | things, row 0 is the far side
  *       000# | >.F.
  *
+ * Programs (solution, starter): F L R J P B, N[ ... ] Repeat N times,
+ * U[ ... ] Repeat until the flag, ?L[ ... ] / ?A[ ... ] / ?R[ ... ] If
+ * there is a path left / ahead / right, and ?A[ ... | ... ] If ... else.
+ * Things (Cycle 16): K key, D door (locked until the key), 1 1 and 2 2
+ * warp pads (each pair takes Thinka Bot from one pad to the other).
+ *
  * This file only checks the text format (and says which line is wrong).
  * Whether a level can be won is build/quest_check.js's job.
  */
@@ -40,7 +46,7 @@ const OUT = path.join(REPO, 'appengine', 'maze3d', 'quest-data.js');
 
 const SECTION_FIELDS = new Set(['name', 'concept', 'look', 'lessons', 'status', 'planned', 'sources', 'type']);
 const LEVEL_FIELDS = new Set(['title', 'concept', 'grades', 'lessons', 'concepts', 'challenge', 'type', 'mission',
-  'story', 'blocks', 'new', 'par', 'solution', 'starter', 'bugs', 'home', 'goal', 'ports', 'hints', 'map']);
+  'story', 'blocks', 'new', 'par', 'solution', 'starter', 'bugs', 'home', 'goal', 'ports', 'hints', 'map', 'nest']);
 const STATUSES = ['built', 'started', 'planned'];
 const TOKENS = {F: 'forward', L: 'left', R: 'right', J: 'jump', P: 'pickup', B: 'press'};
 const NAMES = new Set(Object.keys(TOKENS).map((k) => TOKENS[k]));
@@ -61,35 +67,60 @@ function numberList(text, err) {
 function words(text) { return String(text || '').split(/[\s,]+/).filter(Boolean); }
 
 /**
- * A program in short form: F L R J P B (or the block names), and
- * N[ ... ] for "Repeat N times". "F F 3[F R] F" -> block objects.
+ * A program in short form: F L R J P B (or the block names), N[ ... ] for
+ * "Repeat N times", U[ ... ] for "Repeat until the flag", ?L[ ... ],
+ * ?A[ ... ], ?R[ ... ] for "If there is a path left / ahead / right" and
+ * ?A[ ... | ... ] for If ... else. "F F 3[F R] U[F ?L[L]]" -> block objects.
  */
+const SIDE_OF = {L: 'left', A: 'ahead', R: 'right'};
 function parseProgram(text, err) {
-  const toks = String(text).replace(/\[/g, ' [ ').replace(/\]/g, ' ] ').split(/\s+/).filter(Boolean);
+  const toks = String(text).replace(/\[/g, ' [ ').replace(/\]/g, ' ] ').replace(/\|/g, ' | ').split(/\s+/).filter(Boolean);
   let i = 0;
-  function list(inside) {
+  // Returns {list, other}: other is the "else" list when a "|" was met.
+  function list(inside, canElse) {
     const out = [];
+    let other = null;
+    let cur = out;
     while (i < toks.length) {
       const t = toks[i];
       if (t === ']') {
         if (!inside) err('a "]" with no "[" before it');
         i++;
-        return out;
+        return {list: out, other: other};
+      }
+      if (t === '|') {
+        i++;
+        if (!canElse || other) err('a "|" (else) only goes once inside ?A[ ... | ... ]');
+        else { other = []; cur = other; }
+        continue;
       }
       if (/^\d+$/.test(t) && toks[i + 1] === '[') {
         i += 2;
-        out.push({type: 'repeat', count: Number(t), body: list(true)});
+        cur.push({type: 'repeat', count: Number(t), body: list(true, false).list});
+        continue;
+      }
+      if (t === 'U' && toks[i + 1] === '[') {
+        i += 2;
+        cur.push({type: 'until', body: list(true, false).list});
+        continue;
+      }
+      const cond = /^\?([LAR])$/.exec(t);
+      if (cond && toks[i + 1] === '[') {
+        i += 2;
+        const got = list(true, true);
+        if (got.other) cur.push({type: 'ifelse', side: SIDE_OF[cond[1]], body: got.list, other: got.other});
+        else cur.push({type: 'if', side: SIDE_OF[cond[1]], body: got.list});
         continue;
       }
       i++;
       const type = TOKENS[t] || (NAMES.has(t) ? t : null);
-      if (!type) { err('"' + t + '" is not a block (use F L R J P B, or N[ ... ] for Repeat)'); continue; }
-      out.push({type: type});
+      if (!type) { err('"' + t + '" is not a block (use F L R J P B, N[ ... ] Repeat, U[ ... ] until, ?L[ ... ] If)'); continue; }
+      cur.push({type: type});
     }
     if (inside) err('a "[" with no "]"');
-    return out;
+    return {list: out, other: other};
   }
-  return list(false);
+  return list(false, false).list;
 }
 
 /** Read one text file into blocks: {kind, args, line, fields: {name: {value, line, lines}}}. */
@@ -125,7 +156,7 @@ function readBlocks(file, kinds, errors) {
 
 /** The map: rows of "ground | things". Returns the level's map fields. */
 function parseMap(rows, err) {
-  const out = {map: [], stars: [], rocks: [], bridge: []};
+  const out = {map: [], stars: [], rocks: [], bridge: [], keys: [], doors: [], pads: {}};
   let width = -1;
   rows.forEach((r, y) => {
     const e = (why) => err(why, r.line);
@@ -153,10 +184,18 @@ function parseMap(rows, err) {
       else if (t === 'B') {
         if (out.switchAt) e('two buttons');
         out.switchAt = [x, y];
-      } else e('unknown thing "' + t + '" (known: > < ^ v Thinka Bot, F flag, * star, R rock, B button)');
+      } else if (t === 'K') out.keys.push([x, y]);
+      else if (t === 'D') out.doors.push([x, y]);
+      else if (t === '1' || t === '2') (out.pads[t] = out.pads[t] || []).push([x, y]);
+      else e('unknown thing "' + t + '" (known: > < ^ v Thinka Bot, F flag, * star, R rock, B button, K key, D door, 1 2 warp pads)');
     }
     out.map.push(row);
   });
+  out.warps = [];
+  for (const k of Object.keys(out.pads).sort()) {
+    if (out.pads[k].length !== 2) err('warp pads come in pairs: ' + out.pads[k].length + ' pad' + (out.pads[k].length === 1 ? '' : 's') + ' marked "' + k + '"', rows[0] && rows[0].line);
+    else out.warps.push(out.pads[k]);
+  }
   return out;
 }
 
@@ -214,6 +253,10 @@ function parseLevels(section, errors, src) {
     if (lv.challenge === 'debug') lv.debug = true;
     if (F.bugs) lv.bugs = Number(v('bugs'));
     if (F.home) lv.home = v('home') === 'yes';
+    if (F.nest) {
+      if (v('nest') !== 'yes') at('nest')('nest is only "yes" (loops may go inside loops)');
+      else lv.nest = true;
+    }
     if (F.hints) {
       lv.hints = F.hints.lines.map((h) => {
         const m = /^-\s+(?:\[([a-z]+)\]\s+)?(.+)$/.exec(h.text);
@@ -238,6 +281,9 @@ function parseLevels(section, errors, src) {
         if (m.rocks.length) lv.rocks = m.rocks;
         if (m.switchAt) lv.switchAt = m.switchAt;
         if (m.bridge.length) lv.bridge = m.bridge;
+        if (m.keys.length) lv.keys = m.keys;
+        if (m.doors.length) lv.doors = m.doors;
+        if (m.warps.length) lv.warps = m.warps;
       }
     } else if (F.map) {
       // Other map types keep their rows as written; their checker reads them.

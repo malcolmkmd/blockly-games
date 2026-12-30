@@ -29,6 +29,21 @@
  * Directions: 0 north (away from you), 1 east, 2 south, 3 west.
  * A walk or a jump can go up or down one half step. A jump goes over the
  * square in front and lands two squares ahead.
+ *
+ * Things on the map (Cycle 16, for the 2D Maze Worlds ports): a key
+ * (lv.keys) is picked up by walking onto it and opens every door
+ * (lv.doors: a door square is in the way until Thinka Bot has the key);
+ * warp pads come in pairs (lv.warps: [[a, b], ...]): stepping onto one
+ * pops Thinka Bot out on the other, still facing the same way.
+ *
+ * Programs (Cycle 16): action blocks, and blocks that hold blocks:
+ *   {type: 'repeat', count, body}      Repeat N times
+ *   {type: 'until', body}              Repeat until the flag (checked
+ *                                      before each pass, like the 2D maze)
+ *   {type: 'if', side, body}           If there is a path left / ahead / right
+ *   {type: 'ifelse', side, body, other}   ... else do `other`
+ * A path is a square Move forward could walk onto right now. How deep
+ * blocks may sit inside each other: maxDepth(lv).
  */
 (function(root) {
   'use strict';
@@ -44,8 +59,15 @@
     jump: {label: 'Jump', icon: '⤴', cat: 'action'},
     pickup: {label: 'Pick up', icon: '★', cat: 'action'},
     press: {label: 'Press button', icon: '◉', cat: 'action'},
-    repeat: {label: 'Repeat', icon: '🔁', cat: 'loop'}
+    repeat: {label: 'Repeat', icon: '🔁', cat: 'loop'},
+    until: {label: 'Repeat until', icon: '🏁', cat: 'loop'},
+    'if': {label: 'If path', icon: '👀', cat: 'logic'},
+    ifelse: {label: 'If path', icon: '🔀', cat: 'logic', elseLabel: 'else'}
   };
+  /** Blocks that hold other blocks. */
+  var CONTAINERS = {repeat: true, until: true, 'if': true, ifelse: true};
+  /** The ways an If block can look (the child taps one). */
+  var SIDES = ['left', 'ahead', 'right'];
 
   // The levels are text files, one per section (quest/<id>.txt), packed at
   // build time into maze3d/quest-data.js (`make quest-levels`), which the
@@ -86,6 +108,7 @@
       if (!b) return;
       n += 1;
       if (b.body) n += countBlocks(b.body);
+      if (b.other) n += countBlocks(b.other);
     });
     return n;
   }
@@ -110,7 +133,20 @@
     }
     if (ch === '#') return {kind: 'tree', h: 2};
     var h = Number(ch);
-    return {kind: 'path', h: h, rock: hasAt(lv.rocks, x, y)};
+    var c = {kind: 'path', h: h, rock: hasAt(lv.rocks, x, y)};
+    if (lv.doors && hasAt(lv.doors, x, y)) c.door = true;
+    return c;
+  }
+
+  /** The other pad of the warp pair at (x, y), or null. */
+  function warpTo(lv, x, y) {
+    var list = lv.warps || [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i][0], b = list[i][1];
+      if (a[0] === x && a[1] === y) return {x: b[0], y: b[1], pair: i};
+      if (b[0] === x && b[1] === y) return {x: a[0], y: a[1], pair: i};
+    }
+    return null;
   }
 
   /**
@@ -118,13 +154,25 @@
    * (build/quest_check.js): the most blocks in a program, the numbers a
    * Repeat block can show (− / + buttons), and a safety cap on steps.
    */
-  var LIMITS = {maxBlocks: 24, repeatMin: 2, repeatMax: 9, repeatDefault: 3, maxSteps: 240, maxRepeat: 12};
+  var LIMITS = {maxBlocks: 24, repeatMin: 2, repeatMax: 9, repeatDefault: 3, maxSteps: 240, maxRepeat: 12, maxDepth: 3};
+
+  /**
+   * How deep blocks may sit inside each other on this level (1 = a block
+   * inside a Repeat, never a Repeat inside a Repeat). Conditions need 2
+   * (an If inside a Repeat until); `nest: yes` levels (loops inside loops)
+   * get 3. The page and the level checker both use this.
+   */
+  function maxDepth(lv) {
+    if (lv && lv.nest) return LIMITS.maxDepth;
+    var p = (lv && lv.palette) || [];
+    return (p.indexOf('until') !== -1 || p.indexOf('if') !== -1 || p.indexOf('ifelse') !== -1) ? 2 : 1;
+  }
   var MAX_STEPS = LIMITS.maxSteps;
   var MAX_REPEAT = LIMITS.maxRepeat;
 
   /** Thinka Bot and the world at the start of a level. */
   function startState(lv) {
-    var st = {x: lv.start[0], y: lv.start[1], dir: lv.start[2], h: 0, bridgeUp: false, stars: {}};
+    var st = {x: lv.start[0], y: lv.start[1], dir: lv.start[2], h: 0, bridgeUp: false, stars: {}, key: false};
     (lv.stars || []).forEach(function(s) { st.stars[cellKey(s[0], s[1])] = true; });
     st.h = cellAt(lv, st, st.x, st.y).h;
     return st;
@@ -142,8 +190,18 @@
     var nx, ny, c;
     function no(reason, tip, ev) { ev.block = b; return {ok: false, reason: reason, tip: tip, ev: ev}; }
     function go(patch, ev) {
-      var next = {x: st.x, y: st.y, h: st.h, dir: st.dir, bridgeUp: st.bridgeUp, stars: st.stars};
+      var next = {x: st.x, y: st.y, h: st.h, dir: st.dir, bridgeUp: st.bridgeUp, stars: st.stars, key: !!st.key};
       for (var k in patch) next[k] = patch[k];
+      // Landing on a square: a key is picked up, a warp pad sends Thinka Bot on.
+      if (ev.type === 'move' || ev.type === 'jump') {
+        if (!next.key && lv.keys && hasAt(lv.keys, next.x, next.y)) { next.key = true; ev.key = [next.x, next.y]; }
+        var w = warpTo(lv, next.x, next.y);
+        if (w) {
+          ev.warp = {from: [next.x, next.y], to: [w.x, w.y], pair: w.pair, h: next.h};
+          next.x = w.x; next.y = w.y; next.h = cellAt(lv, next, w.x, w.y).h;
+          if (!next.key && lv.keys && hasAt(lv.keys, next.x, next.y)) { next.key = true; ev.key = [next.x, next.y]; }
+        }
+      }
       ev.block = b; ev.from = from; ev.to = {x: next.x, y: next.y, h: next.h, dir: next.dir};
       return {ok: true, st: next, ev: ev};
     }
@@ -160,6 +218,9 @@
       }
       if (c.rock) {
         return no('A rock is in the way.', 'Jump over the rock.', {type: 'bump', from: from, to: from, toward: [nx, ny]});
+      }
+      if (c.door && !st.key) {
+        return no('The door is locked.', 'Get the key first.', {type: 'bump', from: from, to: from, toward: [nx, ny], door: true});
       }
       if (Math.abs(c.h - st.h) > 1) {
         return no('That step is too big to walk.', 'Find the small steps, or jump up.',
@@ -183,7 +244,7 @@
         return no('That jump lands in the water. Splash!', 'Jump when only one square of water is in front.',
             {type: 'splash', from: from, to: {x: nx, y: ny, h: -0.6, dir: st.dir}});
       }
-      if (c.kind === 'tree' || c.rock || Math.abs(c.h - st.h) > 1) {
+      if (c.kind === 'tree' || c.rock || (c.door && !st.key) || Math.abs(c.h - st.h) > 1) {
         return no('Thinka Bot cannot land there.', 'Jump onto a free path square at about the same height.',
             {type: 'bump', from: from, to: from, toward: [mx, my]});
       }
@@ -205,6 +266,20 @@
     return no('Thinka Bot does not know that block.', '', {type: 'shrug', from: from, to: from});
   }
 
+  /**
+   * Is there a path on that side (left, ahead or right)? A path is a square
+   * Move forward could walk onto after facing that way: a free path tile
+   * (or raised bridge) no more than one half step up or down, with no rock
+   * and no locked door.
+   */
+  function pathOn(lv, st, side) {
+    var d = side === 'left' ? (st.dir + 3) % 4 : (side === 'right' ? (st.dir + 1) % 4 : st.dir);
+    var c = cellAt(lv, st, st.x + DX[d], st.y + DY[d]);
+    return c.kind === 'path' && !c.rock && !(c.door && !st.key) && Math.abs(c.h - st.h) <= 1;
+  }
+
+  function atFlag(lv, st) { return st.x === lv.goal[0] && st.y === lv.goal[1]; }
+
   /** Is this the end of the level: on the flag with every star picked up? */
   function isWin(lv, st) {
     return st.x === lv.goal[0] && st.y === lv.goal[1] && Object.keys(st.stars).length === 0;
@@ -216,31 +291,48 @@
   }
 
   /**
-   * Run a program through a level. Returns
-   *   {pass, reason, tip, events, blocks, failBlock, end, starsLeft}
-   * events: [{type, block, from, to, ...}] in the order they happen, for the
-   * 3D view to animate. type: move | turn | jump | pickup | press | bump |
-   * teeter | splash (a jump into water) | shrug | done.
+   * Run blocks from a state. The one runner behind simulate() (the page)
+   * and runFrom() (the level checker's solver). Returns
+   *   {st, fail: null | {reason, tip, block}, steps}
+   * and pushes events when `events` is a list.
    */
-  function simulate(lv, program) {
-    var st = startState(lv);
-    var events = [];
+  function runCore(lv, st0, list, events, steps0) {
+    var st = st0;
     var fail = null;
-    var steps = 0;
+    var steps = steps0 || 0;
 
-    function snap() { return {x: st.x, y: st.y, h: st.h, dir: st.dir}; }
+    function snapOf(s) { return {x: s.x, y: s.y, h: s.h, dir: s.dir}; }
+    function stop(reason, tip, b) { fail = {reason: reason, tip: tip, block: b}; }
 
     function step(b) {
       if (fail) return;
-      if (++steps > MAX_STEPS) { fail = {reason: 'That is a lot of steps! Try a smaller plan.', tip: '', block: b}; return; }
-      if (b.type === 'repeat') {
+      if (++steps > MAX_STEPS) { stop('That is a lot of steps! Try a smaller plan.', '', b); return; }
+      var t = b.type;
+      if (t === 'repeat') {
         var n = repeatTimes(b);
         for (var i = 0; i < n && !fail; i++) runList(b.body || []);
         return;
       }
-      var r = act(lv, st, b.type, b);
-      events.push(r.ev);
-      if (!r.ok) { fail = {reason: r.reason, tip: r.tip, block: b}; return; }
+      if (t === 'until') {
+        if (!(b.body || []).length) { stop('Put some blocks inside Repeat until.', 'Tap “+ Inside” first.', b); return; }
+        while (!fail && !atFlag(lv, st)) {
+          if (steps > MAX_STEPS) { stop('Thinka Bot kept going and never reached the flag.', 'Watch where it goes round and round.', b); return; }
+          steps++;
+          runList(b.body);
+        }
+        return;
+      }
+      if (t === 'if' || t === 'ifelse') {
+        if (SIDES.indexOf(b.side) === -1) { stop('Pick a way for the If block.', 'Tap an arrow on the If block.', b); return; }
+        var yes = pathOn(lv, st, b.side);
+        if (events) events.push({type: 'sense', side: b.side, yes: yes, block: b, from: snapOf(st), to: snapOf(st)});
+        if (yes) runList(b.body || []);
+        else if (t === 'ifelse') runList(b.other || []);
+        return;
+      }
+      var r = act(lv, st, t, b);
+      if (events) events.push(r.ev);
+      if (!r.ok) { stop(r.reason, r.tip, b); return; }
       st = r.st;
     }
 
@@ -248,17 +340,43 @@
       for (var i = 0; i < list.length && !fail; i++) step(list[i]);
     }
 
+    runList(list || []);
+    return {st: st, fail: fail, steps: steps};
+  }
+
+  /** For the level checker: run blocks from a state, no events. {ok, st, steps, reason}. */
+  function runFrom(lv, st, list, steps0) {
+    var r = runCore(lv, st, list, null, steps0);
+    return {ok: !r.fail, st: r.st, steps: r.steps, reason: r.fail ? r.fail.reason : ''};
+  }
+
+  /**
+   * Run a program through a level. Returns
+   *   {pass, reason, tip, events, blocks, failBlock, end, starsLeft}
+   * events: [{type, block, from, to, ...}] in the order they happen, for the
+   * 3D view to animate. type: move | turn | jump | pickup | press | bump |
+   * teeter | splash (a jump into water) | shrug | sense (an If looked;
+   * {side, yes}) | done. A move or jump may carry key: [x, y] (picked up)
+   * and warp: {from, to} (a warp pad sent Thinka Bot on).
+   */
+  function simulate(lv, program) {
+    var st = startState(lv);
+    var events = [];
+    function snap() { return {x: st.x, y: st.y, h: st.h, dir: st.dir}; }
+
     var list = program || [];
     var blocks = countBlocks(list);
     if (!blocks) {
       return {pass: false, reason: 'Add some blocks, then press Run.', tip: '', events: [], blocks: 0,
         failBlock: null, end: snap(), starsLeft: Object.keys(st.stars).length, empty: true};
     }
-    runList(list);
+    var run = runCore(lv, st, list, events, 0);
+    st = run.st;
+    var fail = run.fail;
     var left = Object.keys(st.stars).length;
-    var atGoal = st.x === lv.goal[0] && st.y === lv.goal[1];
+    var atGoal = atFlag(lv, st);
     var res = {pass: false, reason: '', tip: '', events: events, blocks: blocks, failBlock: null,
-      end: snap(), starsLeft: left, bridgeUp: st.bridgeUp};
+      end: snap(), starsLeft: left, bridgeUp: st.bridgeUp, key: !!st.key};
     if (fail) {
       res.reason = fail.reason; res.tip = fail.tip; res.failBlock = fail.block;
       return res;
@@ -286,6 +404,24 @@
     return res;
   }
 
+  /** Every block in a program, depth first, with how deep it sits (1 = top). */
+  function eachBlock(list, fn, depth) {
+    depth = depth || 1;
+    (list || []).forEach(function(b) {
+      if (!b) return;
+      fn(b, depth);
+      if (b.body) eachBlock(b.body, fn, depth + 1);
+      if (b.other) eachBlock(b.other, fn, depth + 1);
+    });
+  }
+
+  /** How deep the deepest block sits (0 for an empty program). */
+  function depthOf(list) {
+    var d = 0;
+    eachBlock(list, function(b, k) { if (k > d) d = k; });
+    return d;
+  }
+
   /** Board facts the views and the test need. */
   function describe(lv) {
     var rows = lv.map.length;
@@ -297,6 +433,8 @@
   var api = {
     N: N, E: E, S: S, W: W, DX: DX, DY: DY,
     BLOCKS: BLOCKS,
+    CONTAINERS: CONTAINERS,
+    SIDES: SIDES,
     LEVELS: LEVELS,
     SECTIONS: SECTIONS,
     byKey: function(k) { return BY_KEY[k] || null; },
@@ -308,11 +446,18 @@
     countBlocks: countBlocks,
     cellAt: function(lv, x, y, bridgeUp) { return cellAt(lv, {bridgeUp: !!bridgeUp}, x, y); },
     LIMITS: LIMITS,
+    maxDepth: maxDepth,
     startState: startState,
     act: act,
+    pathOn: pathOn,
+    warpTo: warpTo,
     isWin: isWin,
+    atFlag: atFlag,
     repeatTimes: repeatTimes,
+    runFrom: runFrom,
     simulate: simulate,
+    eachBlock: eachBlock,
+    depthOf: depthOf,
     describe: describe
   };
 

@@ -1,7 +1,8 @@
 # Fix-it Depot: debugging. Somebody left a buggy plan behind: run it, see
 # where Thinka Bot stops, change it. Levels 30-38 are the 2D Maze Stage 1
 # debugging levels, one for one. Then the Cycle 9 fix-it level and the
-# bridge home checkpoint. Phase 2 adds the 2D Stage 2 loop debugging.
+# bridge home checkpoint. Cycle 16 adds the 2D Stage 2 loop debugging
+# (levels 69-72) before the bridge home.
 
 level 30 depot-one-short
   title: One step short
@@ -239,6 +240,106 @@ level 8 depot-fix-the-path
     #2.11 | ....F
     .1#.# | .....
     00..# | >....
+
+level 69 depot-loop-too-short
+  title: Loop too short
+  grades: 1-9
+  lessons: t1w8
+  concepts: debugging loops
+  ports: 2d:2/debug-loops/1
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This loop stops too soon. Run it and fix it!
+  blocks: forward left right repeat
+  par: 2
+  solution: 6[F]
+  starter: 3[F]
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Thinka Bot stops halfway. The loop does not go round enough.
+    - [repeat] Make the Repeat number bigger.
+  map:
+    #.#.#..## | .........
+    #0000000# | .>.....F.
+    .####.#.# | .........
+
+level 70 depot-loop-too-long
+  title: Loop too long
+  grades: 1-9
+  lessons: t1w8
+  concepts: debugging loops
+  ports: 2d:2/debug-loops/2
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This loop keeps going after the flag. Run it and fix it!
+  blocks: forward left right repeat
+  par: 2
+  solution: 4[F]
+  starter: 7[F]
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Thinka Bot walks past the flag and bumps a bush.
+    - [repeat] Make the Repeat number smaller.
+  map:
+    ##.#### | .......
+    .00000# | .>...F.
+    ##..### | .......
+
+level 71 depot-turn-in-the-loop
+  title: Turn in the loop
+  grades: 4-9
+  lessons: t1w8
+  concepts: debugging loops turns
+  ports: 2d:2/debug-loops/3
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: This plan turns after every single step. Run it and watch.
+  blocks: forward left right repeat
+  par: 6
+  solution: 3[F F F F R]
+  starter: 4[F R]
+  bugs: 4
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - Each side has 4 steps before the turn, and there are 3 sides.
+    - [forward] Add Move forward blocks inside the loop, then fix the number.
+  map:
+    ###...# | .......
+    #00000# | .......
+    #0#..0# | .......
+    .0###0# | .......
+    .0.##0# | .......
+    #0###0# | .^...F.
+    #..##.# | .......
+
+level 72 depot-swapped-stairs
+  title: Swapped stairs
+  grades: 1-9
+  lessons: t1w8
+  concepts: debugging loops turns
+  ports: 2d:2/debug-loops/4
+  challenge: debug
+  mission: 🐞 Fix Thinka Bot's plan
+  story: The turns in this zigzag loop are mixed up. Run it and fix it!
+  blocks: forward left right repeat
+  par: 5
+  solution: 6[F L F R]
+  starter: 6[F R F L]
+  bugs: 2
+  hints:
+    - Press Run. Which way does Thinka Bot turn first?
+    - The zigzag turns left first. The two turns have swapped places.
+    - [left] Turn left first, then Turn right.
+  map:
+    ...###### | .........
+    ....#.#0# | .......F.
+    ##.###00# | .........
+    #.###00## | .........
+    .###00#.# | .........
+    ##.00.### | .........
+    ##00#.... | .........
+    #00#.#.## | .>.......
+    ########. | .........
 
 level 9 depot-bridge-home
   title: Bridge home

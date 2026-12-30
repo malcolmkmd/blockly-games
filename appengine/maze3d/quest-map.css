@@ -141,6 +141,23 @@ body[data-look="karoo"] .qm-section::after {
 body[data-look="fynbos"] .qm-section { background: linear-gradient(180deg, #E6F8E8 0%, #BFE9C4 100%); box-shadow: 0 8px 0 #9ED4A6, 0 18px 30px rgba(40, 120, 60, 0.14); }
 body[data-look="tidepool"] .qm-section { background: linear-gradient(180deg, #DDF5FA 0%, #A9E1EC 60%, #FFE6B0 100%); box-shadow: 0 8px 0 #9ED2DC, 0 18px 30px rgba(30, 110, 130, 0.14); }
 body[data-look="depot"] .qm-section { background: linear-gradient(180deg, #EEF3FB 0%, #CFDDF2 100%); box-shadow: 0 8px 0 #AFC2DE, 0 18px 30px rgba(40, 70, 120, 0.14); }
+/* Cycle 16: the new sections' pickers (light enough for dark words; scenery only at the top edge). */
+body[data-look="firefly"] .qm-section { background: linear-gradient(180deg, #E4DEF8 0%, #CFC6F0 55%, #F6D9C6 100%); box-shadow: 0 8px 0 #B3A8DE, 0 18px 30px rgba(70, 60, 140, 0.16); }
+body[data-look="firefly"] .qm-section::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 118'%3E%3Ccircle cx='500' cy='36' r='18' fill='%23FFF3C4'/%3E%3Cpath d='M160 118 C220 96 300 98 360 110 C420 96 500 94 560 104 V118Z' fill='%236FAE6A'/%3E%3Cg fill='%23FFE96B'%3E%3Ccircle cx='240' cy='58' r='4'/%3E%3Ccircle cx='300' cy='40' r='3'/%3E%3Ccircle cx='380' cy='66' r='4'/%3E%3Ccircle cx='430' cy='30' r='3'/%3E%3C/g%3E%3Cg fill='%23FFE96B' opacity='.35'%3E%3Ccircle cx='240' cy='58' r='10'/%3E%3Ccircle cx='380' cy='66' r='10'/%3E%3C/g%3E%3C/svg%3E");
+}
+body[data-look="safari"] .qm-section { background: linear-gradient(180deg, #FFF0C4 0%, #FFE0A0 55%, #F5C77A 100%); box-shadow: 0 8px 0 #E2B166, 0 18px 30px rgba(170, 110, 30, 0.16); }
+body[data-look="safari"] .qm-section::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 118'%3E%3Ccircle cx='496' cy='40' r='24' fill='%23FF8A3D'/%3E%3Cpath d='M150 118 C230 102 330 104 560 110 V118Z' fill='%23E7B84E'/%3E%3Cpath d='M300 112 V70' stroke='%238B5A2B' stroke-width='6'/%3E%3Cellipse cx='300' cy='66' rx='44' ry='11' fill='%235E9E45'/%3E%3Cpath d='M420 112 V84' stroke='%238B5A2B' stroke-width='5'/%3E%3Cellipse cx='420' cy='80' rx='30' ry='8' fill='%236FB352'/%3E%3C/svg%3E");
+}
+body[data-look="market"] .qm-section { background: linear-gradient(180deg, #FFF3DE 0%, #FFE3C2 100%); box-shadow: 0 8px 0 #EBC39A, 0 18px 30px rgba(170, 90, 40, 0.14); }
+body[data-look="market"] .qm-section::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 118'%3E%3Cg%3E%3Cpath d='M220 30 H340 L332 52 H228Z' fill='%23FF6F5C'/%3E%3Cpath d='M244 30 L242 52 M268 30 L268 52 M292 30 L294 52 M316 30 L320 52' stroke='%23FFF3DE' stroke-width='7'/%3E%3Crect x='230' y='52' width='100' height='50' fill='%23FFFFFF' stroke='%233E2549' stroke-width='3'/%3E%3Ccircle cx='256' cy='94' r='7' fill='%23FFC83D'/%3E%3Ccircle cx='280' cy='94' r='7' fill='%23FF8A3D'/%3E%3Ccircle cx='304' cy='94' r='7' fill='%237ACB72'/%3E%3C/g%3E%3Cpath d='M380 40 H480 L474 58 H386Z' fill='%234C8DF6'/%3E%3Crect x='390' y='58' width='80' height='44' fill='%23FFFFFF' stroke='%233E2549' stroke-width='3'/%3E%3C/svg%3E");
+}
+body[data-look="space"] .qm-section { background: linear-gradient(180deg, #DDE2FA 0%, #C3C9F1 60%, #D9D2F5 100%); box-shadow: 0 8px 0 #A7AEE0, 0 18px 30px rgba(40, 50, 130, 0.18); }
+body[data-look="space"] .qm-section::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 118'%3E%3Ccircle cx='470' cy='52' r='26' fill='%23FFC83D'/%3E%3Cellipse cx='470' cy='52' rx='44' ry='10' fill='none' stroke='%23FF8A3D' stroke-width='5'/%3E%3Cg fill='%233E2549'%3E%3Ccircle cx='250' cy='30' r='3'/%3E%3Ccircle cx='330' cy='60' r='2.5'/%3E%3Ccircle cx='380' cy='22' r='3'/%3E%3Ccircle cx='540' cy='96' r='2.5'/%3E%3C/g%3E%3Cpath d='M300 104 C300 80 308 66 312 60 C316 66 324 80 324 104Z' fill='%23FFFFFF' stroke='%233E2549' stroke-width='3'/%3E%3C/svg%3E");
+}
 .qm-section-head { display: flex; align-items: center; gap: 16px; padding: 18px 28px 0; }
 .qm-section-art {
   width: 84px; height: 84px; padding: 5px; border-radius: 50%; background: #FFFFFF;

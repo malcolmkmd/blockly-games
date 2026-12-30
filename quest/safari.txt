@@ -1,0 +1,287 @@
+# Safari Trail: loops inside loops. Spot the big pattern made of small
+# patterns, and win with as few blocks as you can. Levels are the 2D Maze
+# Stage 3 loops inside loops + fewer blocks and Maze Worlds 8-10, one for
+# one (Cycle 16). `nest: yes` lets a Repeat go inside a Repeat.
+# How to write a level: docs/plans/thinka-quest-levels.md.
+
+level 82 safari-loop-in-a-loop
+  title: Loop in a loop
+  concept: New rule: a loop inside a loop
+  grades: 2-9
+  lessons: t1w7
+  concepts: nested-loops
+  ports: 2d:3/nested-loops/1
+  nest: yes
+  mission: 🔁 Put a loop in a loop
+  story: Three sides, each the same: 4 steps and a turn. A loop can go inside a loop!
+  blocks: forward left right repeat
+  par: 4
+  solution: 3[4[F] R]
+  hints:
+    - What is the same on every side?
+    - One side is Repeat 4 Move forward, then a turn.
+    - [repeat] Put one side inside another Repeat.
+  map:
+    .#.#### | .......
+    #00000# | .......
+    #0##.0. | .......
+    #0..#0# | .......
+    #0.#.0. | .......
+    #0#.#0# | .^...F.
+    #####.# | .......
+
+level 83 safari-two-blocks
+  title: Two blocks only
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops efficiency
+  ports: 2d:3/optimise/1
+  nest: yes
+  mission: 🔁 Win with just 2 blocks
+  story: A straight savanna track. Can you do it with only two blocks?
+  blocks: forward left right repeat
+  par: 2
+  solution: 6[F]
+  hints:
+    - How many blocks do you really need?
+    - One Repeat can hold every step.
+    - [repeat] Put Move forward inside a Repeat. Count the squares!
+  map:
+    #.######. | .........
+    .0000000# | .>.....F.
+    ##....##. | .........
+
+level 84 safari-big-lap
+  title: Big lap
+  grades: 2-9
+  lessons: t1w7
+  concepts: nested-loops
+  ports: 2d:3/nested-loops/2
+  nest: yes
+  mission: 🔁 Loop in a loop again
+  story: A big lap round the watering hole. Longer sides, the same idea.
+  blocks: forward left right repeat
+  par: 4
+  solution: 3[6[F] R]
+  hints:
+    - How many steps on each side?
+    - Each side: a Repeat of Move forward, then a turn.
+    - [repeat] Put one side inside a Repeat 3.
+  map:
+    .####...# | .........
+    .0000000# | .........
+    #0#..##0. | .........
+    #0#.###0. | .........
+    #0...##0# | .........
+    .0....#0. | .........
+    .0##...0. | .........
+    .0.####0# | .^.....F.
+    .###.##.# | .........
+
+level 85 safari-acacia-steps
+  title: Acacia steps
+  grades: 1-9
+  lessons: t1w7
+  concepts: loops efficiency
+  ports: 2d:3/optimise/2
+  nest: yes
+  mission: 🔁 Zigzag with few blocks
+  story: The trail zigzags past the acacia trees. Use as few blocks as you can.
+  blocks: forward left right repeat
+  par: 5
+  solution: 6[F L F R]
+  hints:
+    - Which moves come back on every zigzag?
+    - One zigzag is: move, turn left, move, turn right.
+    - [repeat] Put one zigzag inside a Repeat.
+  map:
+    ##..#.##. | .........
+    ###..##0# | .......F.
+    ######00# | .........
+    #####00.# | .........
+    ####00.#. | .........
+    #.#00#.## | .........
+    ##00.##.. | .........
+    #00...#.. | .>.......
+    ##.####.. | .........
+
+level 86 safari-twin-corners
+  title: Twin corners
+  grades: 3-9
+  lessons: t1w7
+  concepts: conditions
+  ports: worlds:8
+  nest: yes
+  mission: 👀 Look both ways
+  story: The trail zigzags: one corner left, one corner right.
+  blocks: forward left right until if
+  par: 6
+  solution: U[F ?L[L] ?R[R]]
+  hints:
+    - Which ways does the trail turn?
+    - Look left and look right after each step.
+    - [if] Use two If blocks inside Repeat until.
+  map:
+    .##....# | ........
+    ###.000# | ......F.
+    ####0... | ........
+    #0000.#. | .>......
+    ..##...# | ........
+
+level 87 safari-zigzag-trail
+  title: Zigzag trail
+  grades: 3-9
+  lessons: t1w7
+  concepts: nested-loops
+  ports: 2d:3/nested-loops/3
+  nest: yes
+  mission: 🔁 Loop the zigzag
+  story: The trail goes across, turns, and goes across again. Spot the big pattern.
+  blocks: forward left right repeat
+  par: 7
+  solution: 2[4[F] L 4[F] R]
+  hints:
+    - Which part of the trail comes twice?
+    - One part: walk 4, turn left, walk 4, turn right.
+    - [repeat] Use a Repeat 4 for each walk.
+  map:
+    .#.#.##...# | ...........
+    #.......#0. | .........F.
+    #.##.#.##0. | ...........
+    .###.##..0# | ...........
+    #...#..##0. | ...........
+    #..##00000. | ...........
+    #...#0##### | ...........
+    .###.0....# | ...........
+    #...#0.#### | ...........
+    #00000#..#. | .>.........
+    #..#.###.#. | ...........
+
+level 88 safari-short-lap
+  title: Short lap
+  grades: 2-9
+  lessons: t1w7
+  concepts: nested-loops efficiency
+  ports: 2d:3/optimise/3
+  nest: yes
+  mission: 🔁 Lap with 4 blocks
+  story: Can you walk this lap with only four blocks?
+  blocks: forward left right repeat
+  par: 4
+  solution: 3[4[F] R]
+  hints:
+    - What is the same on every side?
+    - A loop inside a loop saves blocks.
+    - [repeat] Inside: Repeat 4 Move forward, then Turn right.
+  map:
+    ##.#### | .......
+    .00000. | .......
+    #0#.#0# | .......
+    #0.##0. | .......
+    #0..#0# | .......
+    .0#..0. | .^...F.
+    ##.#### | .......
+
+level 89 safari-forked-path
+  title: Forked path
+  grades: 4-9
+  lessons: t1w7
+  concepts: conditions
+  ports: worlds:9
+  nest: yes
+  mission: 🔀 Walk on, or turn
+  story: When the path ahead ends, Thinka Bot turns. Otherwise it walks on.
+  blocks: forward left right until if ifelse
+  par: 4
+  solution: U[?A[F | R]]
+  hints:
+    - What should happen when the path ahead ends?
+    - If / else: walk if you can, else turn.
+    - [ifelse] If path ahead: Move forward. Else: Turn right.
+  map:
+    ####..# | .......
+    #00000# | .>.....
+    ###0#0. | .......
+    #.#0#0. | .......
+    #####0. | .......
+    .#.000# | ...F...
+    #.#.#.# | .......
+
+level 90 safari-star-lap
+  title: Star lap
+  grades: 4-9
+  lessons: t1w7
+  concepts: nested-loops collecting
+  ports: 2d:3/nested-loops/4
+  nest: yes
+  mission: ⭐ Loop round, grab 5 stars
+  story: Stars sit every three steps round the lap.
+  blocks: forward left right pickup repeat
+  par: 11
+  solution: 2[2[3[F] P] R] 3[F] P 3[F]
+  hints:
+    - Where are the stars? How far apart?
+    - Walk 3, pick up. That comes back again and again.
+    - [repeat] Put Repeat 3 Move forward and Pick up inside a Repeat.
+  map:
+    ######### | .........
+    .0000000. | .*..*..*.
+    #0..#.#0# | .........
+    #0#####0. | .........
+    #0##.#.0# | .*.....*.
+    .0.####0. | .........
+    .0#..#.0# | .........
+    #0##.#.0. | .^.....F.
+    .####.### | .........
+
+level 91 safari-long-lap
+  title: Long lap
+  grades: 3-9
+  lessons: t1w7
+  concepts: nested-loops efficiency
+  ports: 2d:3/optimise/4
+  nest: yes
+  mission: 🔁 Long lap, 4 blocks
+  story: The longest lap on the safari. Four blocks are enough!
+  blocks: forward left right repeat
+  par: 4
+  solution: 3[6[F] R]
+  hints:
+    - How many steps on each side?
+    - Each side: a Repeat of Move forward, then a turn.
+    - [repeat] Put one side inside a Repeat 3.
+  map:
+    .#..#.##. | .........
+    #0000000. | .........
+    #0.##.#0# | .........
+    #0#####0. | .........
+    #0#.##.0. | .........
+    #0#.#.#0. | .........
+    #0##...0# | .........
+    .0.#.##0. | .^.....F.
+    ######### | .........
+
+level 92 safari-deep-bush
+  title: Deep bush
+  grades: 3-9
+  lessons: t1w7
+  concepts: loops collecting turns
+  ports: worlds:10
+  nest: yes
+  mission: ⭐ Find all 3 stars
+  story: The trail winds deep into the bush. Three stars hide on the way.
+  blocks: forward left right pickup repeat
+  par: 17
+  solution: F P 3[F] R 2[F] P 2[F] R 3[F] P R 2[F]
+  hints:
+    - Where are the three stars?
+    - Plan each part of the trail. Repeats help with the long walks.
+    - [pickup] Move onto the first star, then Pick up.
+  map:
+    ..####. | .......
+    #00000# | .>*....
+    ##.#.0# | .......
+    #.0.#0. | ..F..*.
+    ##0.#0# | .......
+    #.0000. | ..*....
+    ###.### | .......

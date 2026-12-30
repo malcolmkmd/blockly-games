@@ -343,6 +343,13 @@ body.tt-mech-on.tt-nudge-on .tt-palette { max-height: calc(var(--tt-palette-max,
   border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 8px solid var(--line);
 }
 .tt-hint-hand.is-below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 8px solid var(--line); }
+/* Beside the block (Cycle 16 review: keeps the neighbouring blocks readable). */
+.tt-hint-hand.is-right::after {
+  left: -8px; top: 50%; bottom: auto; margin-left: 0; margin-top: -7px;
+  border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+  border-left: 0; border-right: 8px solid var(--line);
+}
+.tt-hint-hand.is-right .tt-hint-hand-ico { animation-name: tt-hand-bounce-left; }
 
 /* ---------- Live run: the block running now, and where it stopped ---------- */
 .is-running-step {

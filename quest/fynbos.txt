@@ -1,6 +1,7 @@
 # Fynbos Garden: algorithms. Plan the route first: jump the gaps, hop the
-# rocks, pick up the stars. Phase 2 adds the 2D Stage 2 long sequences
-# (docs/plans/maze3d-term1-plan.md).
+# rocks, pick up the stars. With the 2D Stage 2 long sequences and Maze
+# Worlds 1-2, one for one (Cycle 16), mixed in so straight walks never
+# come several in a row (docs/plans/maze3d-term1-plan.md).
 
 level 3 fynbos-hop-the-gap
   title: Hop the gap
@@ -23,6 +24,26 @@ level 3 fynbos-hop-the-gap
     00.00 | >...F
     .#.#. | .....
 
+level 39 fynbos-long-hedge
+  title: Long hedge
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms sequencing
+  ports: 2d:2/sequence-long/1
+  mission: 🏁 Walk to the flag
+  story: A long hedge runs along the garden path. Count the squares before you start.
+  blocks: forward
+  par: 6
+  solution: F F F F F F
+  hints:
+    - How many squares away is the flag?
+    - Plan it first: one Move forward for each square.
+    - [forward] The flag is 6 squares away.
+  map:
+    ..###..## | .........
+    #0000000# | .>.....F.
+    #####.### | .........
+
 level 4 fynbos-rock-and-steps
   title: Rock and steps
   grades: 1-9
@@ -42,6 +63,116 @@ level 4 fynbos-rock-and-steps
     #..2# | ...F.
     .#.1. | .....
     0000. | >.R..
+
+level 40 fynbos-protea-corner
+  title: Protea corner
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms turns
+  ports: 2d:2/sequence-long/2
+  mission: ↻ Turn and walk to the flag
+  story: The garden path turns once. Plan the whole walk first.
+  blocks: forward left right
+  par: 10
+  solution: F F F F F F L F F F
+  hints:
+    - Where does the path bend?
+    - Walk to the bend. Then turn and walk on.
+    - [left] At the bend, turn left.
+  map:
+    #######.# | .........
+    ...##..0. | .......F.
+    #####..0# | .........
+    ..#.###0# | .........
+    #0000000. | .>.......
+    ####.#..# | .........
+
+level 43 fynbos-five-flowers
+  title: Five flowers
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms sequencing
+  ports: 2d:2/sequence-long/5
+  mission: 🏁 Walk to the flag
+  story: A short garden path. One Move forward for each square!
+  blocks: forward
+  par: 5
+  solution: F F F F F
+  hints:
+    - How many squares away is the flag?
+    - One Move forward goes one square.
+    - [forward] The flag is 5 squares away.
+  map:
+    .###..#. | ........
+    #000000# | .>....F.
+    #...#.## | ........
+
+level 41 fynbos-zigzag-steps
+  title: Zigzag steps
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms turns
+  ports: 2d:2/sequence-long/3
+  mission: ↻ Zigzag to the flag
+  story: The garden path zigzags like a staircase.
+  blocks: forward left right
+  par: 11
+  solution: F L F R F L F R F L F
+  hints:
+    - The path zigzags like stairs. Which way is the first turn?
+    - One zigzag is: move, turn left, move, turn right.
+    - [left] Start with Move forward, then Turn left.
+  map:
+    .####. | ......
+    ..#.0# | ....F.
+    #..00. | ......
+    ..00## | ......
+    #00### | .>....
+    ###.#. | ......
+
+level 42 fynbos-round-the-bed
+  title: Round the flower bed
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms turns
+  ports: 2d:2/sequence-long/4
+  mission: ↻ Walk round the flower bed
+  story: A flower bed is in the way. Walk all the way round it.
+  blocks: forward left right
+  par: 14
+  solution: F F F F R F F F F R F F F F
+  hints:
+    - Where are the two bends?
+    - Walk up, turn, walk across, turn, walk down.
+    - [right] Both bends are right turns.
+  map:
+    ...#### | .......
+    .00000. | .......
+    #0##.0# | .......
+    #0#..0# | .......
+    #0##.0. | .......
+    .0###0# | .^...F.
+    #....## | .......
+
+level 44 fynbos-garden-walk
+  title: Garden walk
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms sequencing
+  ports: 2d:2/sequence-long/6
+  mission: 🏁 Walk to the flag
+  story: The longest straight path in the garden. Count carefully!
+  blocks: forward
+  par: 7
+  solution: F F F F F F F
+  hints:
+    - How many squares away is the flag?
+    - Count the squares first, then add the blocks.
+    - [forward] The flag is 7 squares away.
+  map:
+    ###..##### | ..........
+    #00000000. | .>......F.
+    ##.#.#.#.# | ..........
 
 level 5 fynbos-star-snacks
   title: Star snacks
@@ -63,3 +194,139 @@ level 5 fynbos-star-snacks
     000.# | .*F..
     0#.#. | *....
     0.##. | ^....
+
+level 49 fynbos-one-star
+  title: One star
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms collecting
+  ports: worlds:1
+  mission: ⭐ Pick up the star
+  story: A star sits on the path, right before the flag.
+  blocks: forward pickup
+  par: 3
+  solution: F P F
+  hints:
+    - Where is the star?
+    - Stand on the star, then Pick up.
+    - [pickup] Move onto the star, then Pick up.
+  map:
+    .#### | .....
+    #000. | .>*F.
+    ###.# | .....
+
+level 45 fynbos-up-the-path
+  title: Up the path
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms turns
+  ports: 2d:2/sequence-long/7
+  mission: ↻ Turn and walk to the flag
+  story: A short walk, one bend, then a long way to the flag.
+  blocks: forward left right
+  par: 8
+  solution: F F F L F F F F
+  hints:
+    - Where does the path bend?
+    - Walk to the bend. Then turn and walk on.
+    - [left] At the bend, turn left.
+  map:
+    .##### | ......
+    #.##0. | ....F.
+    ####0. | ......
+    ..#.0# | ......
+    #.##0. | ......
+    .0000# | .>....
+    .#..## | ......
+
+level 50 fynbos-star-corner
+  title: Star corner
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms collecting turns
+  ports: worlds:2
+  mission: ⭐ Pick up both stars
+  story: Two stars wait round the corner. Get both on the way to the flag.
+  blocks: forward left right pickup
+  par: 8
+  solution: F P L F F P R F
+  hints:
+    - Where are the two stars?
+    - Pick up each star when Thinka Bot stands on it.
+    - [pickup] Move onto the first star, then Pick up.
+  map:
+    .##.# | .....
+    ##00# | ..*F.
+    .#0#. | .....
+    .00.. | .>*..
+    #...# | .....
+
+level 46 fynbos-there-and-back
+  title: There and back
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms turns
+  ports: 2d:2/sequence-long/8
+  mission: ↻ Walk there and back
+  story: The path goes across the garden, down, and back again.
+  blocks: forward left right
+  par: 13
+  solution: F F F F R F F F R F F F F
+  hints:
+    - The path goes across, down, then back. Where are the bends?
+    - Count the squares on each part.
+    - [right] Both bends are right turns.
+  map:
+    ..#.#.# | .......
+    #00000# | .>.....
+    ##.##0# | .......
+    #.##.0. | .......
+    #00000# | .F.....
+    .##.### | .......
+
+level 47 fynbos-down-the-steps
+  title: Zigzag back
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms turns
+  ports: 2d:2/sequence-long/9
+  mission: ↻ Zigzag the other way
+  story: This time the zigzag turns the other way first.
+  blocks: forward left right
+  par: 11
+  solution: F R F L F R F L F R F
+  hints:
+    - Which way is the first turn this time?
+    - One zigzag is: move, turn right, move, turn left.
+    - [right] Start with Move forward, then Turn right.
+  map:
+    #####. | ......
+    .00#.# | .>....
+    .#00#. | ......
+    #.#00# | ......
+    ##..0# | ....F.
+    .####. | ......
+
+level 48 fynbos-garden-lap
+  title: Garden lap
+  grades: 1-9
+  lessons: t1w6
+  concepts: algorithms turns
+  ports: 2d:2/sequence-long/10
+  mission: ↻ Walk the garden lap
+  story: A long lap round the garden. Plan every part before you press Run.
+  blocks: forward left right
+  par: 14
+  solution: F F F F R F F F F R F F F F
+  hints:
+    - Where are the bends? Which way do they turn?
+    - Walk across, turn, walk down, turn, walk back.
+    - [right] Both bends are right turns.
+  map:
+    .###.## | .......
+    #00000# | .>.....
+    .....0# | .......
+    .#.##0# | .......
+    .#.##0. | .......
+    .00000. | .F.....
+    ##.#### | .......

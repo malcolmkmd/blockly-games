@@ -1,0 +1,231 @@
+# Firefly Veld: conditions. At dusk the fireflies light the veld, and
+# Thinka Bot learns to keep going until the flag (Repeat until) and to look
+# for a path before it turns (If path, If / else). Levels are the 2D Maze
+# Stage 4 repeat until + if path, Stage 5 if / else and Maze Worlds 6-7,
+# one for one (Cycle 16). Maze Worlds stars were optional bonus pickups;
+# Quest stars must all be picked up, so they are left out where they would
+# fight the level's idea. How to write a level: docs/plans/thinka-quest-levels.md.
+
+level 73 firefly-until-the-flag
+  title: Until the flag
+  concept: New block: Repeat until
+  grades: 1-9
+  lessons: t1w6
+  concepts: loops conditions
+  ports: 2d:4/until/1
+  mission: 🏁 Repeat until the flag
+  story: The fireflies light the way. Keep walking until you reach the flag!
+  blocks: forward left right until
+  new: until
+  par: 2
+  solution: U[F]
+  hints:
+    - Where is the flag?
+    - Repeat until does the blocks inside again and again, until Thinka Bot is on the flag.
+    - [until] Put Move forward inside Repeat until.
+  map:
+    ###..### | ........
+    .000000# | .>....F.
+    ..###### | ........
+
+level 75 firefly-turn-then-loop
+  title: Turn, then loop
+  grades: 1-9
+  lessons: t1w6
+  concepts: loops conditions turns
+  ports: 2d:4/until/3
+  mission: 🏁 Turn, then repeat until the flag
+  story: A short walk to the bend, then a long way to the flag.
+  blocks: forward left right until
+  par: 5
+  solution: F F L U[F]
+  hints:
+    - Where does the path bend?
+    - Walk to the bend and turn first. Then use Repeat until.
+    - [until] After the turn, put Move forward inside Repeat until.
+  map:
+    .#.## | .....
+    ..#0# | ...F.
+    ..#0. | .....
+    ...0. | .....
+    ###0# | .....
+    ..#0# | .....
+    #000# | .>...
+    .#### | .....
+
+level 74 firefly-glow-stairs
+  title: Glow stairs
+  grades: 2-9
+  lessons: t1w6
+  concepts: loops conditions turns
+  ports: 2d:4/until/2
+  mission: 🏁 Zigzag until the flag
+  story: The path zigzags all the way to the flag. How many zigzags? With Repeat until, it does not matter!
+  blocks: forward left right until
+  par: 5
+  solution: U[F L F R]
+  hints:
+    - Which moves come back on every zigzag?
+    - Repeat until keeps going until the flag, however long the path is.
+    - [until] One zigzag is: move, turn left, move, turn right.
+  map:
+    ###.###... | ..........
+    ####.#.#0. | ..........
+    #.##..#00. | ..........
+    #.#.#.00## | ......F...
+    ###..00#.# | ..........
+    ###.00..## | ..........
+    #.#00###.# | ..........
+    #.00.####. | ..>.......
+    .00.#.#### | ..........
+    #.#.###### | ..........
+
+level 76 firefly-lantern-path
+  title: Lantern path
+  concept: New block: If path
+  grades: 3-9
+  lessons: t1w6
+  concepts: conditions
+  ports: worlds:6
+  mission: 👀 Look left, then turn
+  story: Thinka Bot can look for a path! It turns only where the path goes left.
+  blocks: forward left right until if
+  new: if
+  par: 4
+  solution: U[F ?L[L]]
+  hints:
+    - Where does the path turn? Which way?
+    - If path looks to one side. Thinka Bot only turns when there is a path.
+    - [if] Inside Repeat until: Move forward, then an If block.
+  map:
+    ####..# | .......
+    .#0000# | ..F....
+    .....0. | .......
+    .###.0. | .......
+    ##.##0# | .......
+    .00000. | .>.....
+    #.##### | .......
+
+level 77 firefly-left-spiral
+  title: Left spiral
+  grades: 3-9
+  lessons: t1w6
+  concepts: conditions
+  ports: 2d:4/if-path/1
+  mission: 👀 Turn left at every bend
+  story: The path curls round and round, always to the left.
+  blocks: forward left right until if
+  par: 4
+  solution: U[F ?L[L]]
+  hints:
+    - Which way does the path turn every time?
+    - Check for a path on the left after each step.
+    - [if] Pick the left arrow on the If block.
+  map:
+    #...#.. | .......
+    #00000. | .......
+    #0...0# | .......
+    #000#0# | ...F...
+    ..#.#0. | .......
+    #00000. | .>.....
+    ####### | .......
+
+level 78 firefly-glow-corner
+  title: Glow corner
+  grades: 3-9
+  lessons: t1w6
+  concepts: conditions
+  ports: worlds:7
+  mission: 👀 Look right, then turn
+  story: This time the path turns the other way.
+  blocks: forward left right until if
+  par: 4
+  solution: U[F ?R[R]]
+  hints:
+    - Which way does the path turn now?
+    - Check for a path on the right after each step.
+    - [if] Pick the right arrow on the If block.
+  map:
+    .##..#. | .......
+    .00000# | .>.....
+    ####.0. | .......
+    #.#.#0# | .......
+    ##..#0# | .......
+    ..0000# | ..F....
+    ##....# | .......
+
+level 79 firefly-right-hook
+  title: Right hook
+  grades: 4-9
+  lessons: t1w6
+  concepts: conditions
+  ports: 2d:4/if-path/2
+  mission: 👀 Turn right at every bend
+  story: Some paths go nowhere. Only turn where the path goes right.
+  blocks: forward left right until if
+  par: 4
+  solution: U[F ?R[R]]
+  hints:
+    - Which bends does Thinka Bot need?
+    - Look right after each step, and turn only when there is a path.
+    - [if] Inside Repeat until: Move forward, then If path right.
+  map:
+    ####.### | ........
+    ##.#.00# | ........
+    .00000## | .>......
+    ..#.#00. | ........
+    #000.0## | ...F....
+    #0.0.0## | ........
+    .000000# | ........
+    ...##... | ........
+
+level 80 firefly-both-ways
+  title: Both ways
+  grades: 4-9
+  lessons: t1w6
+  concepts: conditions
+  ports: 2d:4/if-path/3
+  mission: 👀 Look left and right
+  story: This path bends left and right. Thinka Bot has to look both ways.
+  blocks: forward left right until if
+  par: 6
+  solution: U[F ?L[L] ?R[R]]
+  hints:
+    - Which ways does the path bend?
+    - Use two If blocks: one looks left, one looks right.
+    - [if] After Move forward, check left, then check right.
+  map:
+    #####.. | .......
+    #0000#. | .......
+    .0.#00. | .......
+    .000#0. | .......
+    ###0.0. | .......
+    .000#0# | .>...F.
+    ...###. | .......
+
+level 81 firefly-this-or-that
+  title: This or that
+  concept: New block: If / else
+  grades: 4-9
+  lessons: t1w6
+  concepts: conditions
+  ports: 2d:5/if-else/1
+  mission: 🔀 Go ahead, or turn
+  story: If the path goes on, walk. If it does not, turn. One block does both!
+  blocks: forward left right until if ifelse
+  new: ifelse
+  par: 4
+  solution: U[?A[F | L]]
+  hints:
+    - What should Thinka Bot do when the path ahead ends?
+    - If / else does one thing, or else the other thing.
+    - [ifelse] If path ahead: Move forward. Else: turn.
+  map:
+    .#.#.#.#. | .........
+    ##00000## | .........
+    ##.0.#.#. | .........
+    #0000000. | .F.......
+    ..0.0#00# | .........
+    #00000#0# | .........
+    ##0#0.00# | ......>..
+    ##..#..## | .........

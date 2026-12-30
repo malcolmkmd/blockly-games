@@ -111,6 +111,8 @@
     if (s.status === 'planned' || !s.levels.length) return 'soon';
     if (!isOpen(s)) return 'closed';
     var list = levelsOf(s.id);
+    // Nothing here for this child's grade yet (Cycle 16): it shows as coming soon.
+    if (!list.length) return 'soon';
     return list.length && list.every(done) ? 'done' : 'open';
   }
 
@@ -201,12 +203,16 @@
   // ---------- one section ----------
   function stoneSpots(n, w, h) {
     var rows = Math.max(1, Math.ceil(n / PER_ROW));
-    var per = Math.min(PER_ROW, n);
+    // Rows as even as they can be (9 levels: 5 and 4, never 8 and a lonely 1).
+    var per = Math.min(PER_ROW, Math.ceil(n / rows));
     var spots = [];
     for (var i = 0; i < n; i++) {
-      var r = Math.floor(i / PER_ROW), c = i % PER_ROW;
-      if (r % 2) c = per - 1 - c;   // snake back
-      var x = per === 1 ? 50 : 8 + c * (84 / (per - 1));
+      var r = Math.floor(i / per), c = i % per;
+      if (r % 2) c = per - 1 - c;   // snake back (a shorter last row still lines up under the one above)
+      // A short trail (a section with only a few levels so far) sits closer
+      // together in the middle instead of stretching across an empty card.
+      var span = Math.min(84, (per - 1) * 22);
+      var x = per === 1 ? 50 : 50 - span / 2 + c * (span / (per - 1));
       var y = rows === 1 ? 50 : 16 + r * (68 / (rows - 1));
       y += (c % 2 ? 5 : -5) * (rows === 1 ? 1.6 : 1);
       spots.push({x: x, y: y});

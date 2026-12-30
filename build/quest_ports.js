@@ -11,6 +11,9 @@
  *   node build/quest_ports.js --port 2d:1/turns/3 --num 30 --key karoo-two-bends
  *                                             print a Quest level block for a
  *                                             2D level (paste into quest/<id>.txt)
+ *       [--stars drop]                        Maze Worlds only: leave out its
+ *                                             optional bonus stars (Quest stars
+ *                                             must all be picked up)
  *
  * Refs: 2d:<stage>/<unit>/<n> (appengine/maze/src/levels.js),
  *       worlds:<n> (Maze Worlds and its bonus levels, appengine/maze-phaser.js).
@@ -63,15 +66,28 @@ const PLAN = {
   '2d:9/general-solver': {section: 'space', phase: 2},
   '2d:9/efficiency': {section: 'space', phase: 2},
 };
+// Cycle 16: the first warp pad level (12) moved to Market Lane, so warp pads
+// arrive there before the key-and-warp relay (13) that needs them.
 const WORLDS_PLAN = {1: 'fynbos', 2: 'fynbos', 3: 'tidepool', 4: 'tidepool', 5: 'tidepool', 6: 'firefly', 7: 'firefly',
-  8: 'safari', 9: 'safari', 10: 'safari', 11: 'market', 12: 'space', 13: 'market', 14: 'space', 15: 'space'};
-/** Units every level of which must be ported by now (phase 1). */
-const DONE = ['2d:1/sequence', '2d:1/turns', '2d:1/debug'];
+  8: 'safari', 9: 'safari', 10: 'safari', 11: 'market', 12: 'market', 13: 'market', 14: 'space', 15: 'space'};
+/**
+ * Units every level of which must be ported by now. Phase 1 (Cycle 15):
+ * Stage 1. Phase 2 (Cycle 16): every other 2D unit that has levels, and
+ * every Maze Worlds level ('worlds:' covers all of them).
+ */
+const DONE = ['2d:1/sequence', '2d:1/turns', '2d:1/debug',
+  '2d:2/sequence-long', '2d:2/repeat', '2d:2/debug-loops', '2d:3/repeat-collect', '2d:3/nested-loops', '2d:3/optimise',
+  '2d:4/until', '2d:4/if-path', '2d:5/if-else', '2d:8/wall-follow', 'worlds:'];
+/** Does a DONE entry cover this 2D level? */
+function inUnit(ref, unit) { return /:$/.test(unit) ? ref.indexOf(unit) === 0 : ref.indexOf(unit + '/') === 0; }
 /** What the 2D blocks need in Quest (phase 2 adds the missing ones). */
 const NEEDS = {
   maze_moveForward: 'Move forward', maze_turn: 'Turn left / right', maze_repeat: 'Repeat',
-  maze_forever: 'Repeat until (new)', maze_if: 'If path (new)', maze_ifElse: 'If / else (new)',
+  maze_forever: 'Repeat until', maze_if: 'If path', maze_ifElse: 'If / else',
 };
+/** The Quest blocks each 2D block becomes. */
+const QUEST_BLOCK = {maze_moveForward: ['forward'], maze_turn: ['left', 'right'], maze_repeat: ['repeat'],
+  maze_forever: ['until'], maze_if: ['if'], maze_ifElse: ['ifelse']};
 
 // ---------------------------------------------------------------------------
 // The 2D levels
@@ -81,6 +97,20 @@ function load2d() {
   vm.createContext(box);
   vm.runInContext(fs.readFileSync(path.join(REPO, 'appengine', 'maze', 'src', 'levels.js'), 'utf8'), box);
   return box.Maze.Levels;
+}
+
+/**
+ * The blocks each Maze Worlds level offers (LEVEL_TOOLBOX in
+ * appengine/maze-phaser.js: turns from 2, repeat until from 3, if-path from
+ * 6, if / else from 9; the bonus levels 11-15 get everything).
+ */
+function worldsBlocks(n) {
+  const b = ['maze_moveForward'];
+  if (n >= 2) b.push('maze_turn');
+  if (n >= 3) b.push('maze_forever');
+  if (n >= 6) b.push('maze_if');
+  if (n >= 9) b.push('maze_ifElse');
+  return b;
 }
 
 function loadWorlds() {
@@ -113,7 +143,7 @@ function inventory() {
   W.CLASSIC_WORLDS_LEVELS.concat(W.BONUS_LEVELS).forEach((lv) => {
     out.push({ref: 'worlds:' + lv.level, source: 'Maze Worlds', unit: lv.level > 10 ? 'bonus' : 'classic',
       unitName: lv.title.replace(/^Level \d+ · /, ''), n: lv.level, section: WORLDS_PLAN[lv.level] || '?', phase: 2,
-      data: lv, blocks: ['maze_moveForward', 'maze_turn'], keys: lv.level > 10});
+      data: lv, blocks: worldsBlocks(lv.level), keys: lv.level > 10});
   });
   return {levels: out, empty: empty};
 }
@@ -190,7 +220,7 @@ function table() {
     const what = (unitKey !== lastUnit ? (l.stage ? 'Stage ' + l.stage + ' ' + l.stageTheme + ' · ' : '') + l.unitName : '″') +
       (l.debug ? ' (fix-it)' : '') + (l.collect ? ' (collect)' : '') + (l.keys ? ' (keys / warps)' : '');
     lastUnit = unitKey;
-    const needs = l.keys ? 'keys, doors, teleporters (new)' : l.blocks.map((b) => NEEDS[b] || b).join(', ') + (l.collect ? ', Pick up' : '');
+    const needs = (l.keys ? 'keys, doors, warp pads, ' : '') + l.blocks.map((b) => NEEDS[b] || b).join(', ') + (l.collect ? ', Pick up' : '');
     const q = ports.get(l.ref);
     const status = q ? 'ported → ' + q.map((k) => '`' + k + '` (' + byKey[k].id + ')').join(', ') : 'to do (phase ' + l.phase + ')';
     lines.push('| `' + l.ref + '` | ' + what + ' | ' + name(l.section) + ' | ' + needs + ' | ' + status + ' |');
@@ -271,12 +301,24 @@ function programFromXml(xml) {
 
 function shortProgram(list) {
   const T = {forward: 'F', left: 'L', right: 'R', jump: 'J', pickup: 'P', press: 'B'};
-  return list.map((b) => b.type === 'repeat' ? b.count + '[' + shortProgram(b.body) + ']' : T[b.type] || b.type).join(' ');
+  const S = {left: 'L', ahead: 'A', right: 'R'};
+  return (list || []).map((b) => b.type === 'repeat' ? b.count + '[' + shortProgram(b.body) + ']' :
+    b.type === 'until' ? 'U[' + shortProgram(b.body) + ']' :
+    b.type === 'if' ? '?' + S[b.side] + '[' + shortProgram(b.body) + ']' :
+    b.type === 'ifelse' ? '?' + S[b.side] + '[' + shortProgram(b.body) + ' | ' + shortProgram(b.other) + ']' :
+    T[b.type] || b.type).join(' ');
 }
 
-/** Crop a 2D map to its path plus a border of bushes and water. */
-function questMap(lv) {
+/**
+ * Crop a 2D map to its path plus a border of bushes and water. `seed` (the
+ * Quest level number) shuffles the bushes and ponds, so two levels ported
+ * from the same 2D map still look different. Maze Worlds tiles: 4 star,
+ * 5 key, 6 door, 7 / 8 warp pads (written 1 1 / 2 2 in Quest).
+ */
+function questMap(lv, seed, opts) {
+  opts = opts || {};
   const g = lv.map || lv.grid;
+  seed = Number(seed) || 0;
   let x0 = 99, y0 = 99, x1 = -1, y1 = -1;
   g.forEach((row, y) => row.forEach((v, x) => {
     if (v) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -287,6 +329,7 @@ function questMap(lv) {
   const rows = [];
   const dir = lv.startDirection != null ? lv.startDirection : (lv.startDir != null ? lv.startDir : 1);
   let start = null, goal = null;
+  const THING = {2: '', 3: 'F', 4: opts.dropStars ? '.' : '*', 5: 'K', 6: 'D', 7: '1', 8: '2'};
   for (let y = y0; y <= y1; y++) {
     let ground = '', things = '';
     for (let x = x0; x <= x1; x++) {
@@ -295,11 +338,11 @@ function questMap(lv) {
         ground += '0';
         if (v === 2) { things += DIR_CH[dir]; start = [x - x0, y - y0]; }
         else if (v === 3) { things += 'F'; goal = [x - x0, y - y0]; }
-        else if (v === 4) things += '*';
+        else if (THING[v]) things += THING[v];
         else things += '.';
       } else {
         // Bushes and little ponds take turns, so the trail stands out.
-        const h = Math.abs(Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233) * 43758.5453) % 1;
+        const h = Math.abs(Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233 + seed * 3.17) * 43758.5453) % 1;
         ground += h < 0.62 ? '#' : '.';
         things += '.';
       }
@@ -310,45 +353,51 @@ function questMap(lv) {
 }
 
 /** A ready-to-paste Quest level block for one 2D level. */
-function portLevel(ref, num, key) {
+function portLevel(ref, num, key, opts) {
+  opts = opts || {};
   const inv = inventory();
   const item = inv.levels.find((l) => l.ref === ref);
   if (!item) throw new Error('no 2D level ' + ref);
   const lv = item.data;
-  const qm = questMap(lv);
-  const turns = item.blocks.indexOf('maze_turn') !== -1;
-  const palette = ['forward'].concat(turns ? ['left', 'right'] : []).concat(item.blocks.indexOf('maze_repeat') !== -1 ? ['repeat'] : [])
-    .concat(item.collect ? ['pickup'] : []);
-  // Find the shortest plain program with the Quest rules.
+  const qm = questMap(lv, num, {dropStars: opts.dropStars});
+  const P = require('./pack_quest.js');
   const R = require(path.join(REPO, 'appengine', 'maze3d', 'levels.js'));
-  const parsed = {};
-  const lines = qm.rows.map((t, i) => ({text: t, line: i}));
-  const m = (function() {
-    const out = {map: [], stars: []};
-    lines.forEach((r, y) => {
-      const [gr, th] = r.text.split('|').map((s) => s.trim());
-      out.map.push(gr);
-      for (let x = 0; x < th.length; x++) {
-        if ('^>v<'.indexOf(th[x]) !== -1) out.start = [x, y, '^>v<'.indexOf(th[x])];
-        if (th[x] === 'F') out.goal = [x, y];
-        if (th[x] === '*') out.stars.push([x, y]);
-      }
-    });
-    return out;
-  })();
-  Object.assign(parsed, {id: num, title: 'x', theme: item.section, mapType: 'grid3d', challenge: 'build', mission: ['x', 'x'],
-    map: m.map, start: m.start, goal: m.goal, palette: palette, par: 24});
-  if (m.stars.length) parsed.stars = m.stars;
+  const errs = [];
+  const text = 'level ' + num + ' ' + key + '\n  title: x\n  grades: 1\n  lessons: t1w5\n  concepts: x\n  mission: x x\n  blocks: forward\n  par: 1\n  map:\n' +
+    qm.rows.map((r) => '    ' + r).join('\n') + '\n';
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'quest-port-'));
+  let m;
+  try {
+    fs.writeFileSync(path.join(tmp, 'sections.txt'), 'section ' + key.split('-')[0] + '\n  name: x\n  concept: x\n  status: started\n');
+    fs.writeFileSync(path.join(tmp, key.split('-')[0] + '.txt'), text);
+    m = P.pack(tmp).levels[0];
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true});
+  }
+  if (!m) throw new Error('could not read the ported map');
+  // The blocks: the 2D level's toolbox, as Quest blocks, plus Pick up when stars stay.
+  let palette = [];
+  item.blocks.forEach((b) => (QUEST_BLOCK[b] || []).forEach((q) => { if (palette.indexOf(q) === -1) palette.push(q); }));
+  if ((m.stars || []).length && palette.indexOf('pickup') === -1) palette.splice(palette.indexOf('right') + 1 || 1, 0, 'pickup');
+  if (opts.palette) palette = opts.palette.split(/[\s,]+/);
+  Object.assign(m, {id: num, title: 'x', theme: item.section, mapType: 'grid3d', challenge: 'build', mission: ['x', 'x'],
+    palette: palette, par: R.LIMITS.maxBlocks});
+  if (opts.nest) m.nest = true;
   const Q = require('./quest_check.js');
-  const found = Q.MAP_TYPES.grid3d.search(parsed, {rules: R}, {});
-  // With Repeat in the palette, the target is the shortest program with loops.
-  const sol = (palette.indexOf('repeat') !== -1 && found.best) ? found.best : (found.plain || []);
+  // With Repeat or conditions, the target is the shortest program with them.
+  const found = Q.MAP_TYPES.grid3d.search(Object.assign({}, m, {par: opts.par || 8}), {rules: R}, {budget: opts.budget || 2000000});
+  const plain = Q.MAP_TYPES.grid3d.search(Object.assign({}, m, {palette: palette.filter((k) => !R.CONTAINERS[k])}), {rules: R}, {});
+  const sol = found.best || plain.plain || [];
   const firstTurn = (sol.find((b) => b.type === 'left' || b.type === 'right') || {}).type;
+  const turns = palette.indexOf('left') !== -1;
   const steps = sol.filter((b) => b.type === 'forward').length;
   let out = 'level ' + num + ' ' + key + '\n  title: \n';
   const week = {karoo: 't1w5', fynbos: 't1w6', tidepool: 't1w7', depot: 't1w8'}[item.section] || '';
-  out += '  grades: 1-3\n' + (week ? '  lessons: ' + week + '\n' : '') + '  concepts: ' +
-    (item.debug ? 'debugging' : (palette.indexOf('repeat') !== -1 ? 'loops' : (turns ? 'sequencing turns' : 'sequencing'))) + '\n  ports: ' + ref + '\n';
+  const concept = item.debug ? 'debugging' : palette.indexOf('if') !== -1 || palette.indexOf('ifelse') !== -1 ? 'conditions' :
+    palette.indexOf('until') !== -1 ? 'loops conditions' : opts.nest ? 'nested-loops' : palette.indexOf('repeat') !== -1 ? 'loops' :
+    item.keys ? 'sequencing' : (turns ? 'sequencing turns' : 'sequencing');
+  out += '  grades: 1-3\n' + (week ? '  lessons: ' + week + '\n' : '') + '  concepts: ' + concept + '\n  ports: ' + ref + '\n';
+  if (opts.nest) out += '  nest: yes\n';
   if (item.debug) {
     const starter = programFromXml(lv.startXml);
     out += '  challenge: debug\n  mission: 🐞 Fix Thinka Bot\'s plan\n  story: \n  blocks: ' + palette.join(' ') + '\n';
@@ -361,10 +410,11 @@ function portLevel(ref, num, key) {
       '    - How many squares away is the flag?\n    - One Move forward goes one square.\n    - [forward] The flag is ' + steps + ' square' + (steps === 1 ? '' : 's') + ' away.\n';
   }
   out += '  map:\n' + qm.rows.map((r) => '    ' + r).join('\n') + '\n';
+  out += '# search: ' + (found.complete ? 'complete' : 'incomplete') + ', plain ' + plain.plainBlocks + ', best ' + found.bestBlocks + '\n';
   return out;
 }
 
-module.exports = {PLAN, DONE, WORLDS_PLAN, inventory, lessonLinks, questData, portsOf, table, writeDoc, docFresh,
+module.exports = {PLAN, DONE, inUnit, worldsBlocks, WORLDS_PLAN, inventory, lessonLinks, questData, portsOf, table, writeDoc, docFresh,
   programFromXml, shortProgram, questMap, portLevel, load2d};
 
 if (require.main === module) {
@@ -376,7 +426,8 @@ if (require.main === module) {
     process.exit(0);
   }
   if (arg('--port')) {
-    process.stdout.write(portLevel(arg('--port'), Number(arg('--num') || 0), arg('--key') || 'section-name'));
+    process.stdout.write(portLevel(arg('--port'), Number(arg('--num') || 0), arg('--key') || 'section-name',
+      {dropStars: arg('--stars') === 'drop', nest: argv.indexOf('--nest') !== -1, palette: arg('--blocks'), par: Number(arg('--par')) || 0}));
     process.exit(0);
   }
   const inv = inventory();

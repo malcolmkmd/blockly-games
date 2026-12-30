@@ -912,7 +912,16 @@
       var spots = [{cls: below ? 'is-below' : '', left: left, top: top}];
       if (!below && rect.bottom + gap + ph <= root.innerHeight - 4) spots.push({cls: 'is-below', left: left, top: rect.bottom + gap});
       if (rect.right + gap + pw <= root.innerWidth - 4) spots.push({cls: 'is-right', left: rect.right + gap, top: sideTop});
-      for (var si = 0; si < spots.length; si++) {
+      // Cycle 16 review: prefer a spot that also leaves the other blocks in
+      // the palette readable ("Tap Repeat until" sat on "Turn left"); if no
+      // spot does, fall back to the first one that keeps headings clear.
+      var sibs = siblingChipRects(t);
+      var pick = -1;
+      for (var sj = 0; sibs.length && sj < spots.length; sj++) {
+        var bx = {left: spots[sj].left, top: spots[sj].top, right: spots[sj].left + pw, bottom: spots[sj].top + ph};
+        if (!coversAny(bx, heads) && !coversAny(bx, sibs)) { pick = sj; break; }
+      }
+      for (var si = Math.max(0, pick); si < spots.length; si++) {
         var sp = spots[si];
         if (!coversAny({left: sp.left, top: sp.top, right: sp.left + pw, bottom: sp.top + ph}, heads)) {
           if (si > 0) {
@@ -950,6 +959,24 @@
       for (var k = 0; k < rs.length; k++) {
         if (rs[k].width > 0 && rs[k].height > 0) out.push(rs[k]);
       }
+    }
+    return out;
+  }
+  /**
+   * The other tappable blocks beside a palette target (their labels must stay
+   * readable under a "Tap this" pill). Empty when the target is not a chip.
+   */
+  function siblingChipRects(t) {
+    var out = [];
+    if (!isElement(t) || !t.closest) return out;
+    var pal = t.closest('.tt-palette, [data-tt-palette]');
+    if (!pal) return out;
+    var list = pal.querySelectorAll('[data-add], button, [role="button"]');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el === t || el.contains(t) || t.contains(el) || !visible(el)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push(r);
     }
     return out;
   }
@@ -1121,6 +1148,29 @@
     // Like the "Tap this" pill: never on a heading's words.
     var heads = headingRects(h);
     var box = function(t2) { return {left: left, top: t2, right: left + hw, bottom: t2 + hh}; };
+    // Cycle 16 review: the other blocks in the palette stay readable too
+    // ("Tap If path" sat on "Turn right"). Try the other side, then beside
+    // the block; keep the old placement when nothing is clear.
+    var sibs = siblingChipRects(t);
+    if (sibs.length && (coversAny(box(top), heads) || coversAny(box(top), sibs))) {
+      var other0 = below ? r.top - hh - gap : r.bottom + gap;
+      var sideT = Math.max(4, Math.min(root.innerHeight - hh - 4, r.top + r.height / 2 - hh / 2));
+      var tries = [{left: left, top: other0, below: !below, side: false},
+        {left: r.right + gap, top: sideT, below: false, side: true}];
+      for (var ti = 0; ti < tries.length; ti++) {
+        var tr = tries[ti], bx = {left: tr.left, top: tr.top, right: tr.left + hw, bottom: tr.top + hh};
+        if (tr.top < 4 || bx.bottom > root.innerHeight - 4 || bx.right > root.innerWidth - 4) continue;
+        if (coversAny(bx, heads) || coversAny(bx, sibs)) continue;
+        h.classList.toggle('is-below', tr.below);
+        h.classList.toggle('is-right', tr.side);
+        this.handIconEl.textContent = tr.side ? '👈' : (tr.below ? '👆' : '👇');
+        h.style.left = Math.round(tr.left) + 'px';
+        h.style.top = Math.round(tr.top) + 'px';
+        h.style.setProperty('--tt-arrow-x', Math.round(tr.side ? 12 : Math.max(12, Math.min(hw - 12, cx - tr.left))) + 'px');
+        return;
+      }
+    }
+    h.classList.remove('is-right');
     if (coversAny(box(top), heads)) {
       var other = below ? r.top - hh - gap : r.bottom + gap;
       if (other >= 4 && other + hh <= root.innerHeight - 4 && !coversAny(box(other), heads)) {

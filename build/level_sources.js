@@ -836,17 +836,6 @@ const maze3d = {
   load() {
     const M = require(path.join(ROOT, 'appengine', 'maze3d', 'levels.js'));
     const Mz = require('./test_maze_levels.js');
-    function flatTypes(list) {
-      const out = [];
-      (list || []).forEach((b) => {
-        if (b.type === 'repeat') {
-          for (let i = 0; i < b.count; i++) out.push.apply(out, flatTypes(b.body));
-        } else {
-          out.push(b.type);
-        }
-      });
-      return out;
-    }
     function original(ref) {
       const m = /^2d:(\d+)\/([a-z-]+)\/(\d+)$/.exec(ref || '');
       return m ? Mz.Levels.resolve(Number(m[1]), m[2], Number(m[3])) : null;
@@ -856,7 +845,9 @@ const maze3d = {
       label: 'Thinka Quest · ' + sec.name,
       levels: M.sectionLevels(sec.id).map((lv) => {
         const res = M.simulate(lv, M.clone(lv.solution));
-        const acts = flatTypes(lv.solution);
+        // The actions the game really runs (Repeat until and If decide as they go; Cycle 16).
+        const acts = res.events.filter((e) => e.block && ['forward', 'left', 'right', 'jump', 'pickup', 'press'].indexOf(e.block.type) !== -1)
+          .map((e) => e.block.type);
         const from = original((lv.ports || [])[0]);
         const entry = {
           id: 'maze3d-' + lv.id,

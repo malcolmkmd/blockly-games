@@ -81,22 +81,21 @@ function initMeteorType_() {
   BlocklyGames.storageName = 'keys';
   const session = window['ThinkaClass'] && window['ThinkaClass']['session'];
   const playerChip = session && session['name']
-    ? '<span style="background:#2A2147;color:#FFE066;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px;">' + BlocklyGames.esc(session['name']) + '</span>'
+    ? '<span style="background:#FFF3CC;color:#4B2C60;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px;border:2px solid #4B2C60;">' + BlocklyGames.esc(session['name']) + '</span>'
     : '';
   document.documentElement.style.cssText = 'height:100%;overflow:hidden;';
-  document.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#1B1530;display:flex;flex-direction:column;font-family:"Bricolage Grotesque","Andika",system-ui,sans-serif;';
+  document.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#FFF8E8;display:flex;flex-direction:column;font-family:"Bricolage Grotesque","Andika",system-ui,sans-serif;';
   document.body.innerHTML =
-    '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#241C35;border-bottom:2px solid #3A2F5E;color:#FBF6EC;box-sizing:border-box;">' +
+    '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#FFFDF8;border-bottom:3px solid #4B2C60;color:#4B2C60;box-sizing:border-box;">' +
       '<div style="display:flex;align-items:center;gap:12px;">' +
-        '<strong style="font-size:20px;letter-spacing:0.01em;color:#FFC233;">☄️ Meteor Type</strong>' +
-        '<span style="font-size:13px;color:#E6DBC6;opacity:0.85;">Key Lab</span>' +
+        '<strong style="font-size:20px;letter-spacing:0.01em;color:#FF6F5C;">Meteor Type</strong>' +
         playerChip +
       '</div>' +
       '<nav style="display:flex;align-items:center;gap:8px;">' +
-        '<a href="' + modeUrl('lessons', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Typing lessons</a>' +
-        '<a href="' + modeUrl('race', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Race</a>' +
-        '<a href="' + modeUrl('code', 1) + '" style="color:#FBF6EC;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#3A2F5E;">Code</a>' +
-        '<a href="games.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:6px 14px;border-radius:10px;background:#FFC233;">← Games</a>' +
+        '<a href="' + modeUrl('lessons', 1) + '" style="color:#4B2C60;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#FFF3CC;border:2px solid #4B2C60;">Typing lessons</a>' +
+        '<a href="' + modeUrl('race', 1) + '" style="color:#4B2C60;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#FFF3CC;border:2px solid #4B2C60;">Race</a>' +
+        '<a href="' + modeUrl('code', 1) + '" style="color:#4B2C60;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:10px;background:#FFF3CC;border:2px solid #4B2C60;">Code</a>' +
+        '<a href="games.html" style="color:#4B2C60;text-decoration:none;font-weight:800;font-size:14px;padding:6px 14px;border-radius:10px;background:#FFC83D;border:2px solid #4B2C60;">← Games</a>' +
       '</nav>' +
     '</header>' +
     '<main id="meteorStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';

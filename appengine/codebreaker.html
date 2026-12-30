@@ -80,6 +80,7 @@
       background: #FFF9E6; border: 2px solid #241C35; border-radius: 12px;
       padding: 8px 10px; font-size: 14px; line-height: 1.35; flex: 0 0 auto;
     }
+    .cb-goal #cbGoalText { display: none; }
     .cb-goal-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
     .cb-goal strong { font-size: 14px; }
     .cb-par { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #FFC233; border: 1.5px solid #241C35; }
@@ -88,25 +89,28 @@
       padding: 6px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 12px;
     }
     .cb-chip {
-      padding: 3px 7px; border-radius: 8px; border: 2px solid #241C35;
-      background: #FFFFFF; color: #241C35; font-size: 11.5px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
+      padding: 6px 10px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-size: 15px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+      min-height: 44px;
     }
+    .cb-chip .cb-ico { font-size: 18px; line-height: 1; }
     .cb-chip--bit { background: #FFF3CC; }
     .cb-chip--dec { background: #DAF5E6; }
     .cb-chip--cip { background: #E0F7F4; }
     .cb-chip--ctrl { background: #FFE6DC; }
     .cb-chip--fn { background: #EFE9FF; }
     .cb-workspace {
-      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+      flex: 1 1 auto; min-height: 92px; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
       padding: 6px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 12px;
     }
     .cb-empty { color: #6B617A; font-size: 13px; text-align: center; padding: 18px 8px; }
     .cb-block {
-      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
-      padding: 5px 8px; border-radius: 10px; border: 2px solid #241C35;
-      background: #FFFFFF; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 8px 10px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; font-size: 16px; font-weight: 800;
     }
+    .cb-block .cb-ico { font-size: 18px; }
     .cb-block--bit { background: #FFF3CC; }
     .cb-block--dec { background: #DAF5E6; }
     .cb-block--cip { background: #E0F7F4; }
@@ -150,14 +154,17 @@
     @media (max-width: 1120px) { .cb-badge { display: none; } }
     /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
     .cb-panel { gap: 6px; }
-    .cb-palette { --tt-chip-min: 132px; gap: 6px; padding: 6px; }
+    .cb-palette { --tt-chip-min: 210px; gap: 6px; padding: 6px; max-height: none !important; }
+    .cb-palette .cb-chip, .cb-palette > button.tb-block {
+      overflow: visible !important; white-space: nowrap !important; min-width: 0;
+    }
     .cb-chip--bit, .cb-block--bit { --tt-accent: #FFC233; }
     .cb-chip--dec, .cb-block--dec { --tt-accent: #1FA463; }
     .cb-chip--cip, .cb-block--cip { --tt-accent: #14B8A6; }
     .cb-chip--ctrl, .cb-block--ctrl { --tt-accent: #FF5A1F; }
     .cb-chip--fn, .cb-block--fn { --tt-accent: #8B6CF6; }
     .cb-workspace { gap: 6px; }
-    .cb-block { font-size: 14px; }
+    .cb-block { font-size: 16px; }
     .cb-actions .cb-btn { min-height: 40px; }
   </style>
   <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
@@ -168,7 +175,7 @@
   <header class="cb-header">
     <a class="cb-back" href="games.html">← Games</a>
     <h1 class="cb-title">Code Breaker</h1>
-    <span class="cb-badge">Gr 6–9 · Binary &amp; Ciphers</span>
+    <span class="cb-badge">Grades 6–9</span>
     <div class="cb-levels" id="cbLevels" role="navigation" aria-label="Code Breaker levels"></div>
     <button type="button" class="cb-btn tb-btn--sun cb-btn--sun" id="cbHintBtn">Hint</button>
   </header>
@@ -186,18 +193,18 @@
       <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
 
       <div class="cb-palette tt-palette" id="cbPalette" aria-label="Coding blocks">
-        <button type="button" class="cb-chip cb-chip--bit" data-add="set_bit">switch a lamp</button>
-        <button type="button" class="cb-chip cb-chip--bit" data-add="flip_bit">flip a lamp</button>
-        <button type="button" class="cb-chip cb-chip--dec" data-add="decode_bin">read the number</button>
-        <button type="button" class="cb-chip cb-chip--dec" data-add="ascii_letter">number → letter</button>
-        <button type="button" class="cb-chip cb-chip--cip" data-add="shift_letter">shift letters forward</button>
-        <button type="button" class="cb-chip cb-chip--cip" data-add="uncaesar">shift letters back</button>
-        <button type="button" class="cb-chip cb-chip--cip" data-add="xor_byte">flip switches (XOR)</button>
-        <button type="button" class="cb-chip cb-chip--cip" data-add="check_parity">even check (parity)</button>
-        <button type="button" class="cb-chip cb-chip--ctrl" data-add="for_each">for each number</button>
-        <button type="button" class="cb-chip cb-chip--ctrl" data-add="if_cond">if …</button>
-        <button type="button" class="cb-chip cb-chip--fn" data-add="define_decodeByte">make Decode Letter</button>
-        <button type="button" class="cb-chip cb-chip--fn" data-add="call_decodeByte">do Decode Letter</button>
+        <button type="button" class="cb-chip cb-chip--bit" data-add="set_bit"><span class="cb-ico" aria-hidden="true">💡</span>switch a lamp</button>
+        <button type="button" class="cb-chip cb-chip--bit" data-add="flip_bit"><span class="cb-ico" aria-hidden="true">🔁</span>flip a lamp</button>
+        <button type="button" class="cb-chip cb-chip--dec" data-add="decode_bin"><span class="cb-ico" aria-hidden="true">🔢</span>read the number</button>
+        <button type="button" class="cb-chip cb-chip--dec" data-add="ascii_letter"><span class="cb-ico" aria-hidden="true">🔤</span>number → letter</button>
+        <button type="button" class="cb-chip cb-chip--cip" data-add="shift_letter"><span class="cb-ico" aria-hidden="true">➡️</span>shift letters forward</button>
+        <button type="button" class="cb-chip cb-chip--cip" data-add="uncaesar"><span class="cb-ico" aria-hidden="true">⬅️</span>shift letters back</button>
+        <button type="button" class="cb-chip cb-chip--cip" data-add="xor_byte"><span class="cb-ico" aria-hidden="true">🔑</span>flip switches</button>
+        <button type="button" class="cb-chip cb-chip--cip" data-add="check_parity"><span class="cb-ico" aria-hidden="true">✅</span>even check</button>
+        <button type="button" class="cb-chip cb-chip--ctrl" data-add="for_each"><span class="cb-ico" aria-hidden="true">📦</span>for each number</button>
+        <button type="button" class="cb-chip cb-chip--ctrl" data-add="if_cond"><span class="cb-ico" aria-hidden="true">❓</span>if …</button>
+        <button type="button" class="cb-chip cb-chip--fn" data-add="define_decodeByte"><span class="cb-ico" aria-hidden="true">🧩</span>make Decode Letter</button>
+        <button type="button" class="cb-chip cb-chip--fn" data-add="call_decodeByte"><span class="cb-ico" aria-hidden="true">▶️</span>do Decode Letter</button>
       </div>
 
       <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">runs from the top down</span></div>
@@ -212,7 +219,7 @@
       </div>
 
       <div class="cb-feedback" id="cbFeedback" role="status" aria-live="polite">
-        Add blocks to crack the code, then press Crack Code!
+        Ready
       </div>
     </section>
 

@@ -508,11 +508,35 @@
     blocks: [],
     targetContainer: null,
     sim: createSim(LEVELS[0]),
+    preview: createSim(LEVELS[0]),
+    ran: false,
     wobble: 0,
     confetti: [],
     dialAngle: 0,
-    pulse: 0
+    pulse: 0,
+    vaultOpen: 0,
+    lampFlip: [0, 0, 0, 0, 0, 0, 0, 0]
   };
+
+  function refreshPreview() {
+    var lv = LEVELS[state.levelIdx];
+    var res = simulate(lv, state.blocks);
+    state.preview = res.sim;
+    if (!state.ran) state.sim = res.sim;
+  }
+
+  function shownSim() {
+    return state.ran ? state.sim : (state.preview || state.sim);
+  }
+
+  function panelsFor(mode) {
+    return {
+      lamps: mode !== 'cipher',
+      dial: mode === 'cipher' || mode === 'vault',
+      packets: mode === 'packet' || mode === 'parity' || mode === 'xor' || mode === 'vault' || mode === 'cipher',
+      vault: true
+    };
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -605,14 +629,17 @@
     state.blocks = deepClone(lv.starter || []);
     state.targetContainer = null;
     state.sim = createSim(lv);
+    state.preview = createSim(lv);
+    state.ran = false;
     state.wobble = 0;
     state.confetti = [];
+    state.vaultOpen = 0;
     if ($('cbGoalTitle')) $('cbGoalTitle').textContent = lv.title;
     if ($('cbGoalText')) $('cbGoalText').textContent = lv.goal;
     if (root.ThinkaTutorial && root.ThinkaTutorial.missionLine) root.ThinkaTutorial.missionLine(lv.mission[0], lv.mission[1], {into: '#cbPanel', desc: '#cbGoalText', id: 'codebreaker'});
     if ($('cbParBadge')) $('cbParBadge').textContent = 'Target: ' + lv.par + ' blocks';
     if ($('cbNextBtn')) $('cbNextBtn').hidden = true;
-    setFeedback('Add blocks to crack the code, then press Crack Code!', '');
+    setFeedback('Ready', '');
     updatePaletteForLevel(lv.id);
     renderLevels();
     renderWorkspace();
@@ -633,6 +660,7 @@
     var b = makeBlock(type);
     var dest = state.targetContainer || state.blocks;
     dest.push(b);
+    state.ran = false;
     renderWorkspace();
     if (window.ThinkaSfx && ThinkaSfx.click) ThinkaSfx.click();
   }
@@ -653,6 +681,17 @@
         row.className = 'cb-block ' + blockClass(b.type);
         if (root.ThinkaTutorial && root.ThinkaTutorial.tagRow) root.ThinkaTutorial.tagRow(row, b);
 
+        var ico = document.createElement('span');
+        ico.className = 'cb-ico';
+        ico.setAttribute('aria-hidden', 'true');
+        ico.textContent = b.type === 'set_bit' ? '💡' : b.type === 'flip_bit' ? '🔁' :
+          b.type === 'decode_bin' ? '🔢' : b.type === 'ascii_letter' ? '🔤' :
+          b.type === 'shift_letter' ? '➡️' : b.type === 'uncaesar' ? '⬅️' :
+          b.type === 'xor_byte' ? '🔑' : b.type === 'check_parity' ? '✅' :
+          b.type === 'for_each' ? '📦' : b.type === 'if_cond' ? '❓' :
+          b.type === 'define_decodeByte' ? '🧩' : '▶️';
+        row.appendChild(ico);
+
         if (b.type === 'set_bit' || b.type === 'flip_bit') {
           row.appendChild(document.createTextNode(b.type === 'set_bit' ? 'switch lamp ' : 'flip lamp '));
           var posSel = document.createElement('select');
@@ -662,7 +701,7 @@
             if (b.pos === p) o.selected = true;
             posSel.appendChild(o);
           });
-          posSel.addEventListener('change', function() { b.pos = parseInt(posSel.value, 10); });
+          posSel.addEventListener('change', function() { b.pos = parseInt(posSel.value, 10); state.ran = false; refreshPreview(); });
           row.appendChild(posSel);
           if (b.type === 'flip_bit') row.appendChild(document.createTextNode(' (on ↔ off)'));
           if (b.type === 'set_bit') {
@@ -674,30 +713,29 @@
               if (b.val === v) o.selected = true;
               vSel.appendChild(o);
             });
-            vSel.addEventListener('change', function() { b.val = parseInt(vSel.value, 10); });
+            vSel.addEventListener('change', function() { b.val = parseInt(vSel.value, 10); state.ran = false; refreshPreview(); });
             row.appendChild(vSel);
           }
         } else if (b.type === 'decode_bin') {
-          row.appendChild(document.createTextNode('read the number (add up the lamps that are on)'));
+          row.appendChild(document.createTextNode('read the number'));
         } else if (b.type === 'ascii_letter') {
-          row.appendChild(document.createTextNode('number → letter (ASCII: 65 is A)'));
+          row.appendChild(document.createTextNode('number → letter'));
         } else if (b.type === 'shift_letter' || b.type === 'uncaesar') {
           row.appendChild(document.createTextNode(b.type === 'shift_letter' ? 'shift letters forward by ' : 'shift letters back by '));
           var inp = document.createElement('input');
           inp.type = 'number'; inp.min = '-25'; inp.max = '25'; inp.style.width = '48px';
           inp.value = String(b.n || 3);
-          inp.addEventListener('change', function() { b.n = parseInt(inp.value, 10) || 0; });
+          inp.addEventListener('change', function() { b.n = parseInt(inp.value, 10) || 0; state.ran = false; refreshPreview(); });
           row.appendChild(inp);
         } else if (b.type === 'xor_byte') {
           row.appendChild(document.createTextNode('flip switches with key '));
           var mInp = document.createElement('input');
           mInp.type = 'number'; mInp.min = '0'; mInp.max = '255'; mInp.style.width = '54px';
           mInp.value = String(b.mask || 15);
-          mInp.addEventListener('change', function() { b.mask = parseInt(mInp.value, 10) || 0; });
+          mInp.addEventListener('change', function() { b.mask = parseInt(mInp.value, 10) || 0; state.ran = false; refreshPreview(); });
           row.appendChild(mInp);
-          row.appendChild(document.createTextNode(' (XOR)'));
         } else if (b.type === 'check_parity') {
-          row.appendChild(document.createTextNode('even check: if the 1s are odd, fix lamp 1 (parity)'));
+          row.appendChild(document.createTextNode('even check'));
         } else if (b.type === 'for_each') {
           row.appendChild(document.createTextNode('for each number in the message'));
         } else if (b.type === 'if_cond') {
@@ -709,7 +747,7 @@
             if (b.cond === k) o.selected = true;
             cSel.appendChild(o);
           });
-          cSel.addEventListener('change', function() { b.cond = cSel.value; });
+          cSel.addEventListener('change', function() { b.cond = cSel.value; state.ran = false; refreshPreview(); });
           row.appendChild(cSel);
         } else if (b.type === 'define_decodeByte') {
           row.appendChild(document.createTextNode('Decode Letter is:'));
@@ -723,6 +761,7 @@
           ev.stopPropagation();
           if (state.targetContainer === b.body) state.targetContainer = null;
           list.splice(idx, 1);
+          state.ran = false;
           renderWorkspace();
         });
         row.appendChild(del);
@@ -759,8 +798,9 @@
     var ws = $('cbWorkspace');
     if (!ws) return;
     ws.innerHTML = '';
+    refreshPreview();
     if (state.blocks.length === 0) {
-      ws.innerHTML = '<div class="cb-empty tt-empty">Tap a block above to add Step 1 and start cracking the code.</div>';
+      ws.innerHTML = '<div class="cb-empty tt-empty"></div>';
       if (root.ThinkaTutorial) root.ThinkaTutorial.update();
       return;
     }
@@ -939,15 +979,18 @@
     if (!state.blocks || state.blocks.length === 0) {
       state.wobble = 1;
       if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(false, lv.id);
-      setFeedback('Add at least one block first, then press Crack Code.', 'retry');
+      setFeedback('Add a block first.', 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
       return;
     }
     var res = simulate(lv, state.blocks);
     if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(res.pass, lv.id);
     state.sim = res.sim;
+    state.preview = res.sim;
+    state.ran = true;
     if (res.pass) {
       state.wobble = 0;
+      state.vaultOpen = 1;
       saveProgress(lv.id, res.bonus);
       renderLevels();
       spawnConfetti();
@@ -959,6 +1002,7 @@
       if (window.ThinkaSynth && ThinkaSynth.playNote) ThinkaSynth.playNote('E5', 0.14);
     } else {
       state.wobble = 1;
+      state.vaultOpen = 0;
       setFeedback('Not yet: ' + res.reason, 'retry');
       if (window.ThinkaSfx && ThinkaSfx.bump) ThinkaSfx.bump();
     }
@@ -971,37 +1015,117 @@
 
     root.ThinkaPhaser.load(function() {
       var texts = {};
-      var lampVals = [];
       var lampPlaces = [];
+      var lampState = [];
       var pktTexts = [];
+      var dialLetters = [];
+      var botImg = null;
+      var lastByte = -1;
+
+      function hideAll(list, vis) {
+        for (var i = 0; i < list.length; i++) list[i].setVisible(vis);
+      }
+
+      function drawLamp(g, x, y, on, scale) {
+        var s = scale || 1;
+        g.fillStyle(0xC9B48A, 1);
+        g.fillRoundedRect(x - 28 * s, y + 28 * s, 56 * s, 16 * s, 6);
+        g.lineStyle(3, 0x4B2C60, 1);
+        g.strokeRoundedRect(x - 28 * s, y + 28 * s, 56 * s, 16 * s, 6);
+        if (on) {
+          g.fillStyle(0xFFC83D, 0.28 + 0.12 * Math.sin(state.pulse * 6));
+          g.fillCircle(x, y, 46 * s);
+        }
+        g.fillStyle(on ? 0xFFE08A : 0xE8E0D2, 1);
+        g.fillCircle(x, y, 30 * s);
+        g.lineStyle(3.5, 0x4B2C60, 1);
+        g.strokeCircle(x, y, 30 * s);
+        g.fillStyle(on ? 0xFFF6C8 : 0xF4EEE4, 1);
+        g.fillEllipse(x - 8 * s, y - 10 * s, 14 * s, 10 * s);
+        g.fillStyle(on ? 0xFF9A3C : 0xB7A898, 1);
+        g.fillRect(x - 4 * s, y + 18 * s, 8 * s, 12 * s);
+      }
+
+      function drawDial(g, cx, cy, r) {
+        g.fillStyle(0x4B2C60, 1);
+        g.fillCircle(cx, cy, r + 18);
+        g.fillStyle(0xFFF3CC, 1);
+        g.fillCircle(cx, cy, r + 8);
+        g.fillStyle(0xFF6F5C, 1);
+        g.fillCircle(cx, cy, r - 18);
+        g.lineStyle(4, 0xFFF8E8, 1);
+        g.strokeCircle(cx, cy, r - 18);
+        g.fillStyle(0xFFC83D, 1);
+        g.fillCircle(cx, cy, r * 0.38);
+        g.lineStyle(3, 0x4B2C60, 1);
+        g.strokeCircle(cx, cy, r * 0.38);
+        g.fillStyle(0x4B2C60, 1);
+        g.fillTriangle(cx, cy - r - 8, cx - 12, cy - r + 16, cx + 12, cy - r + 16);
+      }
+
+      function drawVault(g, x, y, w, h, open, pass, wob) {
+        var ox = x + wob;
+        g.fillStyle(pass ? 0xDAF5E6 : (state.wobble > 0.05 ? 0xEFE9FF : 0xFFFDF8), 1);
+        g.fillRoundedRect(ox, y, w, h, 22);
+        g.lineStyle(4, pass ? 0x1FA463 : 0x4B2C60, 1);
+        g.strokeRoundedRect(ox, y, w, h, 22);
+        var dx = ox + 86;
+        var dy = y + h / 2;
+        g.fillStyle(0x8A8F99, 1);
+        g.fillCircle(dx, dy, 62);
+        g.fillStyle(pass ? 0x1FA463 : 0x5B6170, 1);
+        g.fillCircle(dx, dy, 50);
+        g.lineStyle(4, 0x4B2C60, 1);
+        g.strokeCircle(dx, dy, 50);
+        var swing = open ? 0.9 : 0;
+        g.fillStyle(0xFFC83D, 1);
+        g.fillCircle(dx + Math.sin(swing) * 8, dy, 16);
+        g.lineStyle(5, 0x4B2C60, 1);
+        g.strokeCircle(dx, dy, 16);
+        if (!open) {
+          g.fillStyle(0x4B2C60, 1);
+          g.fillRoundedRect(dx - 8, dy + 8, 16, 18, 4);
+        }
+      }
 
       var scene = {
         key: 'CodeBreakerScene',
+        preload: function() {
+          this.load.image('thinka-bot', 'thinka-art/bot/thinka-bot.png');
+        },
         create: function() {
           this.g = this.add.graphics();
-          var hStyle = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '21px', fontStyle: 'bold', color: '#241C35' };
-          var sStyle = { fontFamily: 'Andika, monospace', fontSize: '18px', fontStyle: 'bold', color: '#241C35' };
-          texts.header = this.add.text(36, 22, 'NUMBER LAMPS (BINARY): ADD UP THE LAMPS THAT ARE ON', hStyle);
-          texts.decPill = this.add.text(975, 22, '', hStyle);
+          var hStyle = { fontFamily: 'Bricolage Grotesque, Andika, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#4B2C60' };
+          var sStyle = { fontFamily: 'Andika, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#4B2C60' };
+          texts.header = this.add.text(48, 28, 'Lamps', hStyle);
+          texts.total = this.add.text(683, 248, '', { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '32px', fontStyle: 'bold', color: '#4B2C60' }).setOrigin(0.5);
+          texts.decPill = this.add.text(1280, 32, '', hStyle).setOrigin(1, 0);
 
           for (var i = 0; i < 8; i++) {
-            var lx = 110 + i * 162;
-            lampPlaces.push(this.add.text(lx, 84, String(BIT_PLACES[i]), { fontFamily: 'Andika, sans-serif', fontSize: '19px', fontStyle: 'bold', color: '#6B617A' }).setOrigin(0.5));
-            lampVals.push(this.add.text(lx, 146, '0', { fontFamily: 'Bricolage Grotesque, monospace', fontSize: '34px', fontStyle: 'bold', color: '#241C35' }).setOrigin(0.5));
+            lampPlaces.push(this.add.text(0, 0, String(BIT_PLACES[i]), { fontFamily: 'Andika, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#4B2C60' }).setOrigin(0.5));
+            lampState.push(this.add.text(0, 0, 'Off', { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#4B2C60' }).setOrigin(0.5));
           }
 
-          texts.dialTitle = this.add.text(260, 248, 'LETTER SHIFT DIAL', hStyle).setOrigin(0.5);
-          texts.dialInfo = this.add.text(260, 415, 'Shift: 0', { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '24px', fontStyle: 'bold', color: '#241C35' }).setOrigin(0.5);
+          texts.dialTitle = this.add.text(250, 300, 'Letter dial', hStyle).setOrigin(0.5);
+          texts.dialInfo = this.add.text(250, 560, 'No shift yet', { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '24px', fontStyle: 'bold', color: '#4B2C60' }).setOrigin(0.5);
+          var abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          for (var a = 0; a < 26; a++) {
+            dialLetters.push(this.add.text(0, 0, abc.charAt(a), { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#4B2C60' }).setOrigin(0.5).setDepth(6));
+          }
 
-          texts.pktTitle = this.add.text(560, 248, 'MESSAGE NUMBERS & EVEN CHECK', hStyle);
+          texts.pktTitle = this.add.text(560, 300, 'Message', hStyle);
           for (var p = 0; p < 6; p++) {
-            pktTexts.push(this.add.text(575 + (p % 3) * 245, 305 + Math.floor(p / 3) * 78, '', sStyle));
+            pktTexts.push(this.add.text(575, 340, '', sStyle));
           }
 
-          texts.vaultTitle = this.add.text(560, 520, 'CODE VAULT', hStyle);
-          texts.targetLine = this.add.text(560, 566, '', { fontFamily: 'monospace', fontSize: '24px', fontStyle: 'bold', color: '#14B8A6' });
-          texts.outputLine = this.add.text(560, 614, '', { fontFamily: 'monospace', fontSize: '24px', fontStyle: 'bold', color: '#241C35' });
-          texts.botCaption = this.add.text(260, 688, 'THINKA CODE BOT · SECRET CODE LAB', { fontFamily: 'Andika, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#6B617A' }).setOrigin(0.5);
+          texts.vaultTitle = this.add.text(760, 430, 'Vault', hStyle);
+          texts.targetLine = this.add.text(760, 478, '', { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '28px', fontStyle: 'bold', color: '#1DB7A6' });
+          texts.outputLine = this.add.text(760, 524, '', { fontFamily: 'Bricolage Grotesque, sans-serif', fontSize: '28px', fontStyle: 'bold', color: '#4B2C60' });
+          texts.botCaption = this.add.text(180, 730, 'Thinka', { fontFamily: 'Andika, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#4B2C60' }).setOrigin(0.5);
+
+          if (this.textures.exists('thinka-bot')) {
+            botImg = this.add.image(180, 640, 'thinka-bot').setDisplaySize(168, 168).setDepth(8);
+          }
         },
         update: function(time, delta) {
           var g = this.g;
@@ -1010,129 +1134,178 @@
           if (state.wobble > 0) state.wobble = Math.max(0, state.wobble - 0.025);
           var wob = Math.sin(state.wobble * 28) * state.wobble * 7;
 
-          var sim = state.sim;
+          var sim = shownSim();
           var lv = sim.level;
+          var show = panelsFor(lv.mode);
+          var lampsOnly = show.lamps && !show.dial && !show.packets;
+          var four = lv.mode === '4bit';
+          var lampCount = four ? 4 : 8;
+          var places = four ? [8, 4, 2, 1] : BIT_PLACES;
 
-          // Smooth dial rotation
           var targetAngle = (sim.dialShift || 0) * (Math.PI * 2 / 26);
           state.dialAngle += (targetAngle - state.dialAngle) * 0.14;
+          if (state.ran && sim.decoded && sim.output === lv.target) {
+            state.vaultOpen = Math.min(1, state.vaultOpen + 0.06);
+          }
 
-          // Paper background
-          g.fillStyle(0xFBF6EC, 1);
+          g.fillStyle(0xFFF8E8, 1);
           g.fillRect(0, 0, 1366, 768);
+          g.fillStyle(0xFFE7B8, 0.55);
+          g.fillEllipse(683, 790, 1500, 180);
 
-          // Top binary register card
-          g.fillStyle(0xFFFFFF, 1);
-          g.fillRoundedRect(22, 14, 1322, 198, 18);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(22, 14, 1322, 198, 18);
+          texts.header.setVisible(show.lamps);
+          texts.total.setVisible(show.lamps);
+          texts.decPill.setVisible(show.lamps);
+          hideAll(lampPlaces, show.lamps);
+          hideAll(lampState, show.lamps);
+          texts.dialTitle.setVisible(show.dial);
+          texts.dialInfo.setVisible(show.dial);
+          hideAll(dialLetters, show.dial);
+          texts.pktTitle.setVisible(show.packets);
+          hideAll(pktTexts, show.packets);
 
-          var chPreview = (sim.activeByte >= 32 && sim.activeByte <= 126) ? (' · letter "' + String.fromCharCode(sim.activeByte) + '"') : '';
-          texts.decPill.setText('Number: ' + sim.activeByte + chPreview);
+          var lampTop = lampsOnly ? 70 : 18;
+          var lampH = lampsOnly ? 280 : 252;
+          if (show.lamps) {
+            g.fillStyle(0xFFFDF8, 1);
+            g.fillRoundedRect(22, lampTop, 1322, lampH, 22);
+            g.lineStyle(4, 0x4B2C60, 1);
+            g.strokeRoundedRect(22, lampTop, 1322, lampH, 22);
+            texts.header.setPosition(48, lampTop + 16);
+            texts.decPill.setPosition(1310, lampTop + 20);
 
-          for (var i = 0; i < 8; i++) {
-            var place = BIT_PLACES[i];
-            var on = (sim.activeByte & place) !== 0;
-            var dimmed = (lv.mode === '4bit' && i < 4);
-            var lx = 110 + i * 162;
-
-            g.fillStyle(dimmed ? 0xF2ECE0 : (on ? 0xFFC233 : 0xFBF6EC), 1);
-            g.fillRoundedRect(lx - 58, 102, 116, 88, 14);
-            g.lineStyle(3, dimmed ? 0xC8BFA8 : 0x241C35, 1);
-            g.strokeRoundedRect(lx - 58, 102, 116, 88, 14);
-
-            if (on && !dimmed) {
-              g.fillStyle(0x14B8A6, 0.35 + 0.15 * Math.sin(state.pulse * 6 + i));
-              g.fillCircle(lx, 146, 36);
+            var onPlaces = [];
+            var startIdx = four ? 0 : 0;
+            for (var i = 0; i < 8; i++) {
+              var visLamp = show.lamps && i < lampCount;
+              lampPlaces[i].setVisible(visLamp);
+              lampState[i].setVisible(visLamp);
+              if (!visLamp) continue;
+              var place = places[i];
+              var on = (sim.activeByte & place) !== 0;
+              if (on) onPlaces.push(place);
+              var lx = four ? (220 + i * 300) : (90 + i * 160);
+              var ly = lampTop + (lampsOnly ? 130 : 112);
+              var scale = lampsOnly ? 1.25 : 1;
+              if (lastByte !== sim.activeByte) {
+                state.lampFlip[i] = 1;
+              }
+              drawLamp(g, lx, ly, on, scale);
+              lampPlaces[i].setPosition(lx, ly - 58 * scale);
+              lampPlaces[i].setText(String(place));
+              lampState[i].setPosition(lx, ly + 62 * scale);
+              lampState[i].setText(on ? 'On' : 'Off');
+              lampState[i].setColor(on ? '#C47A00' : '#8E86A0');
             }
-            lampVals[i].setText(on ? '1' : '0');
-            lampVals[i].setColor(dimmed ? '#B0A695' : '#241C35');
-            lampPlaces[i].setColor(dimmed ? '#C0B7A4' : '#6B617A');
+            lastByte = sim.activeByte;
+            var sum = onPlaces.reduce(function(a, b) { return a + b; }, 0);
+            var sumText = onPlaces.length ? (onPlaces.join(' + ') + ' = ' + sum) : 'All lamps are off';
+            texts.total.setPosition(683, lampTop + lampH - 28);
+            texts.total.setText(sumText);
+            texts.decPill.setText('Makes ' + sim.activeByte);
           }
 
-          // Left card: Rotating Caesar Cipher Dial + Cyber Bot
-          g.fillStyle(0xFFFFFF, 1);
-          g.fillRoundedRect(22, 230, 480, 510, 18);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(22, 230, 480, 510, 18);
+          var bodyTop = show.lamps ? (lampTop + lampH + 16) : 24;
+          var bodyH = 768 - bodyTop - 18;
 
-          var dcx = 260 + wob;
-          var dcy = 415;
-          g.fillStyle(0x241C35, 1);
-          g.fillCircle(dcx, dcy, 128);
-          g.fillStyle(0x14B8A6, 1);
-          g.fillCircle(dcx, dcy, 96);
-          g.lineStyle(3, 0xFBF6EC, 1);
-          g.strokeCircle(dcx, dcy, 96);
-
-          // Tick marks rotating on inner ring
-          for (var k = 0; k < 12; k++) {
-            var ang = state.dialAngle + k * (Math.PI * 2 / 12);
-            var x1 = dcx + Math.cos(ang) * 76;
-            var y1 = dcy + Math.sin(ang) * 76;
-            var x2 = dcx + Math.cos(ang) * 116;
-            var y2 = dcy + Math.sin(ang) * 116;
-            g.lineStyle(4, k === 0 ? 0xFFC233 : 0xFBF6EC, 1);
-            g.lineBetween(x1, y1, x2, y2);
+          if (show.dial) {
+            var dialW = show.packets || show.lamps ? 430 : 520;
+            g.fillStyle(0xFFFDF8, 1);
+            g.fillRoundedRect(22, bodyTop, dialW, bodyH, 22);
+            g.lineStyle(4, 0x4B2C60, 1);
+            g.strokeRoundedRect(22, bodyTop, dialW, bodyH, 22);
+            var dcx = 22 + dialW / 2 + wob;
+            var dcy = bodyTop + bodyH * 0.46;
+            texts.dialTitle.setPosition(dcx, bodyTop + 28);
+            drawDial(g, dcx, dcy, 118);
+            for (var k = 0; k < 26; k++) {
+              var ang = -Math.PI / 2 + state.dialAngle + k * (Math.PI * 2 / 26);
+              dialLetters[k].setPosition(dcx + Math.cos(ang) * 112, dcy + Math.sin(ang) * 112);
+              dialLetters[k].setVisible(true);
+            }
+            texts.dialInfo.setPosition(dcx, bodyTop + bodyH - 36);
+            texts.dialInfo.setText(sim.dialShift === 0 ? 'No shift yet' :
+              ('Shift ' + Math.abs(sim.dialShift) + (sim.dialShift > 0 ? ' forward' : ' back')));
           }
-          g.fillStyle(0xFFC233, 1);
-          g.fillCircle(dcx, dcy, 58);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeCircle(dcx, dcy, 58);
-          texts.dialInfo.setText(sim.dialShift === 0 ? 'Shift: 0' : ('Shift: ' + Math.abs(sim.dialShift) + (sim.dialShift > 0 ? ' forward' : ' back')));
 
-          // Thinka Cyber Bot avatar below dial
-          var bx = 260;
-          var by = 612 + Math.sin(state.pulse * 3) * 4;
-          g.fillStyle(0x14B8A6, 1);
-          g.fillRoundedRect(bx - 42, by - 28, 84, 56, 14);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(bx - 42, by - 28, 84, 56, 14);
-          g.fillStyle(0x241C35, 1);
-          g.fillRoundedRect(bx - 28, by - 14, 56, 26, 8);
-          var eyeCol = (sim.decoded && sim.output === lv.target) ? 0x1FA463 : (state.wobble > 0.05 ? 0x8B6CF6 : 0xFFC233);
-          g.fillStyle(eyeCol, 1);
-          g.fillCircle(bx - 12, by - 1, 6);
-          g.fillCircle(bx + 12, by - 1, 6);
+          var rightX = show.dial ? 470 : (lampsOnly || !show.dial ? 280 : 22);
+          var rightW = 1366 - rightX - 22;
 
-          // Right top card: Signal Packet Stream
-          g.fillStyle(0xFFFFFF, 1);
-          g.fillRoundedRect(524, 230, 820, 250, 18);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(524, 230, 820, 250, 18);
-
-          for (var p = 0; p < 6; p++) {
-            var px = 556 + (p % 3) * 245;
-            var py = 294 + Math.floor(p / 3) * 78;
-            if (p < sim.packetStatus.length) {
-              var ps = sim.packetStatus[p];
-              var pillBg = ps.parityFixed ? 0xDAF5E6 : (ps.odd ? 0xEFE9FF : 0xFBF6EC);
-              var pillBorder = ps.odd ? 0x8B6CF6 : 0x241C35;
-              g.fillStyle(pillBg, 1);
-              g.fillRoundedRect(px, py, 228, 60, 12);
-              g.lineStyle(2.5, pillBorder, 1);
-              g.strokeRoundedRect(px, py, 228, 60, 12);
-              var tag = ps.parityFixed ? 'fixed ✓' : (ps.odd ? 'odd: broken!' : 'even: OK');
-              pktTexts[p].setText(toBin8(ps.cur) + String.fromCharCode(10) + ps.cur + ' · ' + tag);
-            } else if (p === 0 && sim.packetStatus.length === 0) {
-              pktTexts[p].setText(lv.inputText ? ('Input text: "' + lv.inputText + '"') : ('Lamps: ' + toBin8(sim.activeByte)));
-            } else {
-              pktTexts[p].setText('');
+          if (show.packets) {
+            var pktH = Math.min(210, bodyH * 0.42);
+            g.fillStyle(0xFFFDF8, 1);
+            g.fillRoundedRect(rightX, bodyTop, rightW, pktH, 22);
+            g.lineStyle(4, 0x4B2C60, 1);
+            g.strokeRoundedRect(rightX, bodyTop, rightW, pktH, 22);
+            texts.pktTitle.setPosition(rightX + 24, bodyTop + 16);
+            texts.pktTitle.setText(lv.mode === 'cipher' ? 'Secret word' : 'Message');
+            for (var p = 0; p < 6; p++) {
+              var col = p % 3;
+              var row = Math.floor(p / 3);
+              var px = rightX + 24 + col * ((rightW - 48) / 3);
+              var py = bodyTop + 62 + row * 68;
+              pktTexts[p].setPosition(px + 12, py + 10);
+              if (p < sim.packetStatus.length) {
+                var ps = sim.packetStatus[p];
+                var pillBg = ps.parityFixed ? 0xDAF5E6 : (ps.odd && (lv.mode === 'parity' || lv.mode === 'vault') ? 0xEFE9FF : 0xFFF8E8);
+                g.fillStyle(pillBg, 1);
+                g.fillRoundedRect(px, py, (rightW - 64) / 3, 56, 14);
+                g.lineStyle(3, 0x4B2C60, 1);
+                g.strokeRoundedRect(px, py, (rightW - 64) / 3, 56, 14);
+                var tag = '';
+                if (lv.mode === 'parity' || lv.mode === 'vault') {
+                  tag = ps.parityFixed ? '  fixed' : (ps.odd ? '  needs a fix' : '  even');
+                }
+                pktTexts[p].setText(ps.cur + tag);
+                pktTexts[p].setVisible(true);
+              } else if (p === 0 && sim.packetStatus.length === 0) {
+                pktTexts[p].setText(lv.inputText ? lv.inputText : '');
+                pktTexts[p].setFontSize(lv.inputText ? 36 : 20);
+                pktTexts[p].setVisible(!!lv.inputText);
+              } else {
+                pktTexts[p].setText('');
+                pktTexts[p].setVisible(false);
+              }
             }
           }
 
-          // Right bottom card: Vault Terminal
-          var vaultPass = sim.decoded && sim.output === lv.target;
-          g.fillStyle(vaultPass ? 0xDAF5E6 : (state.wobble > 0.05 ? 0xEFE9FF : 0xFFFFFF), 1);
-          g.fillRoundedRect(524 + wob, 500, 820, 240, 18);
-          g.lineStyle(3.5, vaultPass ? 0x1FA463 : (state.wobble > 0.05 ? 0x8B6CF6 : 0x241C35), 1);
-          g.strokeRoundedRect(524 + wob, 500, 820, 240, 18);
+          var vaultY = show.packets ? (bodyTop + Math.min(210, bodyH * 0.42) + 14) : bodyTop;
+          var vaultH = 768 - vaultY - 18;
+          var vaultPass = state.ran && sim.decoded && sim.output === lv.target;
+          drawVault(g, rightX, vaultY, rightW, vaultH, state.vaultOpen > 0.6, vaultPass, wob);
+          texts.vaultTitle.setPosition(rightX + 170, vaultY + 28);
+          texts.targetLine.setPosition(rightX + 170, vaultY + 78);
+          texts.outputLine.setPosition(rightX + 170, vaultY + 124);
+          texts.targetLine.setText('Needs  ' + lv.target);
+          if (state.ran && sim.decoded) {
+            texts.outputLine.setText(vaultPass ? ('Open!  ' + sim.output) : ('Got  ' + sim.output));
+          } else {
+            texts.outputLine.setText('Locked');
+          }
+          texts.outputLine.setColor(vaultPass ? '#1FA463' : (state.wobble > 0.05 ? '#8B6CF6' : '#4B2C60'));
 
-          texts.targetLine.setText('TARGET : ' + lv.target);
-          texts.outputLine.setText('ANSWER : ' + (sim.decoded ? sim.output : '(press Crack Code)'));
-          texts.outputLine.setColor(vaultPass ? '#1FA463' : (state.wobble > 0.05 ? '#8B6CF6' : '#241C35'));
+          var bx = 140;
+          var by = vaultY + vaultH / 2 + Math.sin(state.pulse * 3) * 5;
+          if (show.dial) {
+            bx = 0;
+            by = 0;
+            if (botImg) botImg.setVisible(false);
+            texts.botCaption.setVisible(false);
+          }
+          if (botImg && (lampsOnly || !show.dial)) {
+            botImg.setVisible(true);
+            botImg.setPosition(bx, by);
+            botImg.setDisplaySize(vaultPass ? 188 : 168, vaultPass ? 188 : 168);
+            texts.botCaption.setVisible(true);
+            texts.botCaption.setPosition(bx, by + 100);
+            texts.botCaption.setText(vaultPass ? 'You did it!' : (state.wobble > 0.05 ? 'Try again' : 'Thinka'));
+          } else if (botImg && show.dial) {
+            botImg.setVisible(true);
+            botImg.setPosition(78, bodyTop + 78 + Math.sin(state.pulse * 3) * 4);
+            botImg.setDisplaySize(88, 88);
+            texts.botCaption.setVisible(false);
+          }
 
-          // Confetti
           for (var c = state.confetti.length - 1; c >= 0; c--) {
             var pt = state.confetti[c];
             pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.1; pt.life -= 0.016;
@@ -1148,7 +1321,7 @@
       root.ThinkaPhaser.mount(container, {
         width: 1366,
         height: 768,
-        backgroundColor: '#FBF6EC',
+        backgroundColor: '#FFF8E8',
         scene: scene
       });
     });
@@ -1168,6 +1341,7 @@
     if ($('cbClearBtn')) $('cbClearBtn').addEventListener('click', function() {
       state.blocks = [];
       state.targetContainer = null;
+      state.ran = false;
       renderWorkspace();
     });
     if ($('cbNextBtn')) $('cbNextBtn').addEventListener('click', function() { selectLevel(state.levelIdx + 1); });
@@ -1195,6 +1369,7 @@
     loadSolution: function() {
       state.blocks = deepClone(LEVELS[state.levelIdx].solution);
       state.targetContainer = null;
+      state.ran = false;
       renderWorkspace();
     },
     runProgram: runProgram,

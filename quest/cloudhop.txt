@@ -1,0 +1,222 @@
+# Cloud Hop: a side-view platformer inside Thinka Quest. Thinka Bot walks,
+# turns and jumps across floating steps. Turn by turn, like the 3D worlds:
+# no beat timing. How to write a level: docs/plans/thinka-quest-levels.md.
+# Map: # platform, . air, > < Thinka Bot, F flag, * star. Row 0 is the sky.
+
+level 99 cloudhop-first-steps
+  title: First steps
+  grades: 1-3
+  lessons: t1w6
+  concepts: sequencing
+  type: platform2d
+  mission: 🏁 Walk to the flag
+  story: Thinka Bot is on a cloud path. Walk to the flag!
+  blocks: forward
+  par: 3
+  solution: F F F
+  hints:
+    - How many steps to the flag?
+    - Each Move forward goes one step.
+    - [forward] The flag is 3 steps away.
+  map:
+    ......
+    ......
+    >..F..
+    ######
+
+level 100 cloudhop-turn-back
+  title: Turn back
+  grades: 1-3
+  lessons: t1w6
+  concepts: sequencing turns
+  type: platform2d
+  mission: 🏁 Turn and walk to the flag
+  story: The flag is behind Thinka Bot. Turn around, then walk.
+  blocks: forward left right
+  par: 4
+  solution: L F F F
+  hints:
+    - Which way is the flag?
+    - Turn left to face the flag.
+    - [left] Turn around first.
+  map:
+    ......
+    ......
+    F..>..
+    ######
+
+level 101 cloudhop-little-hop
+  title: Little hop
+  concept: New action: Jump
+  grades: 1-9
+  lessons: t1w6
+  concepts: jump
+  type: platform2d
+  mission: ⤴ Jump the gap
+  story: A gap sits in the cloud path. Jump over it!
+  blocks: jump
+  new: jump
+  par: 2
+  solution: J J
+  hints:
+    - What is between Thinka Bot and the flag?
+    - Jump goes up and over one gap.
+    - [jump] Jump over the gap.
+  map:
+    ........
+    ........
+    >...F...
+    ###.###.
+
+level 102 cloudhop-up-one
+  title: Up one
+  grades: 1-3
+  lessons: t1w6
+  concepts: jump
+  type: platform2d
+  mission: ⤴ Jump up to the flag
+  story: The flag sits on a higher step. Jump up!
+  blocks: forward jump
+  par: 1
+  solution: J
+  hints:
+    - Where is the flag?
+    - Jump can land on the step above.
+    - [jump] Jump up to the flag.
+  map:
+    ..F.....
+    ..##....
+    >.......
+    ####....
+
+level 103 cloudhop-two-gaps
+  title: Two gaps
+  grades: 2-9
+  lessons: t1w6
+  concepts: jump sequencing
+  concept: Two gaps
+  type: platform2d
+  mission: ⤴ Jump both gaps
+  story: Two gaps. Walk, jump, walk, jump.
+  blocks: jump
+  par: 4
+  solution: J J J J
+  hints:
+    - How many gaps do you see?
+    - Walk to each edge, then jump.
+    - [jump] Jump the first gap first.
+  map:
+    ..........
+    ..........
+    >.......F.
+    ###.###.##
+
+level 104 cloudhop-star-step
+  title: Star step
+  grades: 2-9
+  lessons: t1w6
+  concepts: collecting jump
+  type: platform2d
+  mission: ⭐ Pick up the star
+  story: A star sits on the path. Stand on it and pick it up.
+  blocks: forward pickup
+  new: pickup
+  par: 5
+  solution: F F P F F
+  hints:
+    - Where is the star?
+    - Stand on the star, then Pick up.
+    - [pickup] Walk onto the star first.
+  map:
+    ........
+    ........
+    >.*.F...
+    ########
+
+level 105 cloudhop-high-star
+  title: High star
+  grades: 3-9
+  lessons: t1w6
+  concepts: collecting jump
+  type: platform2d
+  mission: ⭐ Jump for the star
+  story: The star is on the high step. Jump up, pick it up, then find the flag.
+  blocks: forward jump pickup
+  par: 3
+  solution: J P F
+  hints:
+    - Where is the star?
+    - Jump onto the high step first.
+    - [jump] Walk, then jump up to the star.
+  map:
+    ..*F....
+    ..##....
+    >.......
+    ####....
+
+level 106 cloudhop-long-walk
+  title: Long walk
+  grades: 2-3
+  lessons: t1w7
+  concepts: loops
+  type: platform2d
+  mission: 🔁 Repeat the walk
+  story: A long cloud path. One Repeat can walk it all.
+  blocks: forward repeat
+  new: repeat
+  par: 2
+  solution: 6[F]
+  hints:
+    - How many steps to the flag?
+    - Repeat can do the same step again and again.
+    - [repeat] Put Move forward inside Repeat.
+  map:
+    ........
+    ........
+    >.....F.
+    ########
+
+level 107 cloudhop-stair-loop
+  title: Stair loop
+  grades: 4-9
+  lessons: t1w7
+  concepts: loops jump
+  type: platform2d
+  mission: 🔁 Jump up the stairs
+  story: Three stairs, each the same. Jump, then walk. Repeat that.
+  blocks: forward jump repeat
+  par: 2
+  solution: 3[J]
+  hints:
+    - What happens at each stair?
+    - Each stair is one jump up.
+    - [repeat] Put Jump inside Repeat.
+  map:
+    ......F...
+    ......#...
+    ....##....
+    ..##......
+    >.........
+    ##........
+
+level 108 cloudhop-cloud-challenge
+  title: Cloud challenge
+  grades: 4-9
+  lessons: t1w6
+  concepts: jump collecting turns
+  concept: Jump and pick up
+  type: platform2d
+  mission: 🏁 Hop, pick up, turn
+  story: Jump the gap, pick up the star, turn, and reach the flag.
+  blocks: forward left right jump pickup
+  par: 5
+  solution: J J F P F
+  hints:
+    - Where are the star and the flag?
+    - Jump the gap, pick up the star, then turn to the flag.
+    - [jump] Jump the gap first.
+  map:
+    ..........
+    ..........
+    >....*F...
+    ###.#####.

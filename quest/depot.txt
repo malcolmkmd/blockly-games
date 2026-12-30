@@ -363,3 +363,69 @@ level 9 depot-bridge-home
     #.#..# | ......
     00===0 | .B***F
     0.#.#. | ^.....
+
+level 117 depot-one-turn
+  title: Other way turn
+  grades: 1-3
+  lessons: t1w8
+  concepts: debugging
+  challenge: debug
+  mission: 🐞 Fix the turn
+  story: The plan turns the other way. Run it, then fix the turn.
+  blocks: forward left right
+  par: 5
+  solution: F F R F F
+  starter: F F L F F
+  hints:
+    - Press Run. Which way does Thinka Bot turn?
+    - The turn goes the other way.
+    - [right] Change the turn to Turn right.
+  map:
+    ##### | .....
+    #000# | .>...
+    ###0# | .....
+    ###0# | ...F.
+    ##.## | .....
+
+level 118 depot-missing-step
+  title: Missing step
+  grades: 2-9
+  lessons: t1w8
+  concepts: debugging sequencing
+  concept: A missing step
+  challenge: debug
+  mission: 🐞 Add the missing step
+  story: The plan is one step short of the flag.
+  blocks: forward
+  par: 4
+  solution: F F F F
+  starter: F F F
+  hints:
+    - Press Run. Where does Thinka Bot stop?
+    - One more step reaches the flag.
+    - [forward] Add one Move forward.
+  map:
+    ###### | ......
+    #00000 | .>...F
+    ###### | ......
+
+level 119 depot-loop-count
+  title: Loop count
+  grades: 4-9
+  lessons: t1w8
+  concepts: debugging loops
+  challenge: debug
+  mission: 🐞 Fix the Repeat number
+  story: The Repeat stops too soon. Change the number.
+  blocks: forward repeat
+  par: 2
+  solution: 5[F]
+  starter: 3[F]
+  hints:
+    - Press Run. Does the Repeat go far enough?
+    - Count the steps to the flag.
+    - [repeat] Make the Repeat number bigger.
+  map:
+    .##### | ......
+    000000 | >....F
+    .##### | ......

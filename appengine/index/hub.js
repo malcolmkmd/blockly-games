@@ -1160,17 +1160,27 @@
     if (window.ThinkaQuestLegacy) {
       window.ThinkaQuestLegacy.run();
     }
-    var open = (data.sections || []).filter(function(s) {
-      return s.status !== 'planned' && s.levels.length && (!gate || gate.isOpen(s.id));
+    var session = window.ThinkaClass && window.ThinkaClass.session;
+    var g = (session && Number(session.grade)) || 0;
+    var M = window.Maze3DLevels;
+    var visible = (M && M.worldsForGrade) ? M.worldsForGrade(g, false) :
+      (data.sections || []).filter(function(s) { return s.status !== 'planned' && s.levels.length; });
+    var open = visible.filter(function(s) {
+      return !gate || gate.isOpen(s.id);
     });
     var doneKey = {};
+    var byKey = {};
     (data.levels || []).forEach(function(lv) {
       doneKey[lv.key] = stored('maze3d', lv.id);
+      byKey[lv.key] = lv;
     });
     var next = null;
     for (var i = 0; i < open.length && !next; i++) {
       for (var j = 0; j < open[i].levels.length; j++) {
-        if (!doneKey[open[i].levels[j]]) {
+        var key = open[i].levels[j];
+        var lv = byKey[key];
+        if (g && lv && lv.grades && lv.grades.length && lv.grades.indexOf(g) === -1) continue;
+        if (!doneKey[key]) {
           next = open[i];
           break;
         }

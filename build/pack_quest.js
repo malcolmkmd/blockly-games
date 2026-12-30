@@ -289,6 +289,41 @@ function parseLevels(section, errors, src) {
         if (m.doors.length) lv.doors = m.doors;
         if (m.warps.length) lv.warps = m.warps;
       }
+    } else if (lv.mapType === 'platform2d') {
+      if (!F.map || !F.map.lines.length) err('a platform2d level needs a map');
+      else {
+        const rows = F.map.lines.map((r) => r.text.replace(/\s+/g, ''));
+        const width = rows[0].length;
+        lv.map = [];
+        lv.stars = [];
+        rows.forEach((row, y) => {
+          if (row.length !== width) err('this row is ' + row.length + ' squares wide, the first row is ' + width, F.map.lines[y].line);
+          let clean = '';
+          for (let x = 0; x < row.length; x++) {
+            const t = row.charAt(x);
+            if (t === '#' || t === '.') clean += t === '#' ? '#' : '.';
+            else if (t === '>' || t === '<') {
+              if (lv.start) err('two Thinka Bot starts', F.map.lines[y].line);
+              lv.start = [x, y, t === '>' ? 1 : 3];
+              clean += '.';
+            } else if (t === 'F') {
+              if (lv.goal) err('two flags', F.map.lines[y].line);
+              lv.goal = [x, y];
+              clean += '.';
+            } else if (t === '*') {
+              lv.stars.push([x, y]);
+              clean += '.';
+            } else {
+              err('unknown platform tile "' + t + '" (known: # platform, . air, > < Thinka Bot, F flag, * star)', F.map.lines[y].line);
+              clean += '.';
+            }
+          }
+          lv.map.push(clean);
+        });
+        if (!lv.start) err('the map has no Thinka Bot (> <)', F.map.line);
+        if (!lv.goal) err('the map has no flag (F)', F.map.line);
+        if (!lv.stars.length) delete lv.stars;
+      }
     } else if (F.map) {
       // Other map types keep their rows as written; their checker reads them.
       lv.map = F.map.lines.map((r) => r.text);

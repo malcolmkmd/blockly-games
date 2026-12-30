@@ -47,6 +47,16 @@ section depot
   planned: 15
   sources: 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9 (all ported)
 
+section cloudhop
+  name: Cloud Hop
+  concept: Jump and turn
+  look: cloudhop
+  lessons: t1w6
+  status: started
+  planned: 12
+  type: platform2d
+  sources: new side-view platformer levels (Cycle 18)
+
 section firefly
   name: Firefly Veld
   concept: Conditions

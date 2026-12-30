@@ -134,7 +134,7 @@
     var g = Number(grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2));
     // Thinka Quest levels (Cycle 17: the 2D maze levels' ports).
     if (g >= 4) return 'maze3d.html?id=tidepool-sandy-stretch&lesson=7';
-    if (g === 3) return 'maze3d.html?id=safari-loop-in-a-loop&lesson=7';
+    if (g === 3) return 'maze3d.html?id=tidepool-two-stars&lesson=7';
     if (g === 2) return 'maze3d.html?id=tidepool-sandy-stretch&lesson=7';
     return 'maze3d.html?id=karoo-long-then-right&lesson=7';
   }

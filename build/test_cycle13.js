@@ -118,15 +118,15 @@ function checkerChecks() {
   assert.strictEqual(out.status, 0, out.stdout + out.stderr);
   assert.match(out.stdout, new RegExp('Checking theme karoo \\(' + LEVELS.filter((l) => l.theme === 'karoo').length + ' of'));
   assert.match(out.stdout, /Self-test: \d+\/\d+ deliberately broken levels caught/);
-  out = runMake(['LEVEL=99']);
+  out = runMake(['LEVEL=999']);
   assert.notStrictEqual(out.status, 0, 'an unknown level fails');
-  assert.match(out.stdout, /no Thinka Quest level matches level 99/);
+  assert.match(out.stdout, /no Thinka Quest level matches level 999/);
   const all = spawnSync(process.execPath, [path.join(__dirname, 'quest_check.js'), '--json'], {encoding: 'utf8'});
   assert.strictEqual(all.status, 0, all.stdout.slice(-2000));
   const rep = JSON.parse(all.stdout);
   assert.strictEqual(rep.results.length, LEVELS.length, 'every level is found from the level data');
   assert.ok(rep.results.every((x) => x.method === 'search' || x.method === 'reference'), 'each level names its proof');
-  ok('level checker: an impossible level fails; self-test ' + self.cases + '/' + self.cases + '; make test-quest LEVEL=3, LEVEL=depot/8, THEME=karoo pass; LEVEL=99 fails clearly; all ' + LEVELS.length + ' levels found and proven');
+  ok('level checker: an impossible level fails; self-test ' + self.cases + '/' + self.cases + '; make test-quest LEVEL=3, LEVEL=depot/8, THEME=karoo pass; LEVEL=999 fails clearly; all ' + LEVELS.length + ' levels found and proven');
 }
 
 // ---------------------------------------------------------------------------

@@ -85,7 +85,7 @@ function memoryStore(init) {
 const LESSON_LINKS = [
   ['appengine/lessons/sequence.js', 5, {1: '2d:1/sequence/1', 2: '2d:2/sequence-long/1', 3: '2d:3/repeat-collect/1', 6: '2d:1/sequence/1'}],
   ['appengine/lessons/algorithm.js', 6, {1: '2d:1/turns/1', 2: '2d:2/sequence-long/6', 4: '2d:4/if-path/1', 6: '2d:1/sequence/1'}],
-  ['appengine/lessons/loops.js', 7, {1: '2d:1/turns/6', 2: '2d:2/repeat/1', 3: '2d:3/nested-loops/1', 4: '2d:2/repeat/1'}],
+  ['appengine/lessons/loops.js', 7, {1: '2d:1/turns/6', 2: '2d:2/repeat/1', 3: '2d:3/repeat-collect/1', 4: '2d:2/repeat/1'}],
 ];
 
 /** Run a lesson file's mazeHref(band, grade) without a browser. */
@@ -373,7 +373,7 @@ function gradeChecks() {
   for (const lv of M.LEVELS) {
     const cond = uses(lv.solution, 'until') || uses(lv.solution, 'if') || uses(lv.solution, 'ifelse');
     if (cond) assert.ok(Math.min.apply(null, lv.grades) >= 4, lv.key + ': conditions (Repeat until, If) start at Grade 4');
-    if (lv.keys && lv.par >= 10) assert.ok(Math.min.apply(null, lv.grades) >= 3, lv.key + ': a long key-and-door level starts at Grade 3');
+    if (lv.keys && lv.par >= 10) assert.ok(Math.min.apply(null, lv.grades) >= 4, lv.key + ': a long key-and-door level starts at Grade 4');
     for (const ref of lv.ports || []) {
       const m = /^2d:(\d+)\//.exec(ref);
       if (m) assert.ok(Math.min.apply(null, lv.grades) >= Number(m[1]), lv.key + ' (' + ref + ') never opens below its 2D stage\'s grade');
@@ -382,9 +382,10 @@ function gradeChecks() {
   const g1 = M.LEVELS.filter((lv) => lv.grades.indexOf(1) !== -1);
   assert.ok(g1.every((lv) => !uses(lv.solution, 'until') && !uses(lv.solution, 'if') && !lv.keys && !lv.warps), 'Grade 1 meets no conditions, keys or warp pads');
   assert.ok(M.forGrade(M.sectionLevels('karoo'), 1).length >= 18 && M.forGrade(M.sectionLevels('firefly'), 3).length === 0, 'Grade 1 has Karoo Trails; Firefly Veld starts at Grade 4');
-  assert.strictEqual(M.sectionLevels('market').length, 3);
-  assert.strictEqual(M.sectionLevels('space').length, 3);
-  ok('grade tags: a port never opens below its 2D stage\'s grade; conditions from Grade 4, long key-and-door levels from Grade 3; Grade 1 has ' + g1.length + ' gentle levels; Market Lane and Space Station keep 3 levels each');
+  assert.ok(M.sectionLevels('market').length >= 3);
+  assert.ok(M.sectionLevels('space').length >= 3);
+  assert.strictEqual(M.byKey('market-key-and-door').grades.join(','), '4,5,6,7,8,9');
+  ok('grade tags: a port never opens below its 2D stage\'s grade; conditions from Grade 4, long key-and-door levels from Grade 4; Grade 1 has ' + g1.length + ' gentle levels; Market Lane and Space Station stay open');
 }
 
 // ---------------------------------------------------------------------------
@@ -516,7 +517,7 @@ async function lessonFlow(cdp, base) {
   assert.ok(s.metric.game === 'quest' && s.metric.level === 'karoo-one-step' && s.metric.stars >= 1, 'the exercise result for the Teacher: ' + JSON.stringify(s.metric));
   await chrome.evaluate(cdp, 'ThinkaTutorial.cancelAutoAdvance && ThinkaTutorial.cancelAutoAdvance(); 1');
   // The last level of the section: "Lesson →".
-  await chrome.evaluate(cdp, "ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.indexOf(ThinkaMaze3D.LEVELS.filter(function(l){return l.key==='karoo-round-the-koppie';})[0])); 1");
+  await chrome.evaluate(cdp, "ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.indexOf(ThinkaMaze3D.LEVELS.filter(function(l){return l.key==='karoo-zigzag-path';})[0])); 1");
   await chrome.sleep(400);
   await chrome.evaluate(cdp, 'ThinkaMaze3D.skipFly(); ThinkaMaze3D.loadSolution(); ThinkaMaze3D.run(); 1');
   await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 25000);
@@ -741,7 +742,7 @@ async function teacherFlow(cdp) {
     await chrome.waitFor(cdp, "!document.getElementById('liveDrawer').hidden && !document.getElementById('liveDrawerQuestSec').hidden", 5000);
     const drawer = await chrome.evaluate(cdp, "({line: document.getElementById('liveDrawerQuest').textContent, secs: document.getElementById('liveDrawerQuestSections').textContent, sh: document.documentElement.scrollHeight})");
     assert.match(drawer.line, new RegExp('^5 of ' + M.LEVELS.length + ' levels done · \\d+ stars$'), 'drawer: Quest levels and stars ' + JSON.stringify(drawer));
-    assert.match(drawer.secs, /Karoo Trails 4 of 22 · Fynbos Garden 1 of 15/);
+    assert.match(drawer.secs, new RegExp('Karoo Trails 4 of ' + M.sectionLevels('karoo').length + ' · Fynbos Garden 1 of ' + M.sectionLevels('fynbos').length));
     await shot(cdp, 'cycle17-teacher-drawer.png');
     await chrome.evaluate(cdp, "document.getElementById('liveDrawerClose').click(); document.getElementById('liveTabActivities').click(); document.getElementById('liveQuest').click(); 1");
     await chrome.waitFor(cdp, "!document.getElementById('liveQuestPanel').hidden && document.querySelector('.live-quest-card[data-section=karoo] .live-quest-kids b')", 8000);
@@ -755,12 +756,12 @@ async function teacherFlow(cdp) {
     const head = lines[0].split(',');
     const amRow = lines.find((l) => /Amahle/.test(l)).split(',');
     assert.strictEqual(amRow[head.indexOf('quest')], '5/' + M.LEVELS.length);
-    assert.strictEqual(amRow[head.indexOf('quest_karoo')], '4/22');
+    assert.strictEqual(amRow[head.indexOf('quest_karoo')], '4/' + M.sectionLevels('karoo').length);
     assert.ok(Number(amRow[head.indexOf('quest_stars')]) >= 5, 'CSV Quest stars');
     await chrome.go(cdp, base + '/report.html?class=' + cls.id);
     await chrome.waitFor(cdp, "document.querySelectorAll('.report-game[data-game=quest]').length >= 1", 10000);
     const rep = await chrome.evaluate(cdp, "document.querySelector('.report-game[data-game=quest]').textContent");
-    assert.match(rep, /Thinka Quest: \d of 3 stars, 5 of 98 levels finished\.$/);
+    assert.match(rep, /Thinka Quest: \d of 3 stars, 5 of 123 levels finished\.$/);
     await chrome.evaluate(cdp, "document.querySelector('.report-game[data-game=quest]').scrollIntoView({block: 'center'}); 1");
     await shot(cdp, 'cycle17-teacher-report.png');
     ok('Teacher: the live board shows a child in Thinka Quest (section and level; "Needs help" after runs that did not work); the drawer lists Quest levels, stars and sections (old 2D levels included); the Quest panel shows children per section; the CSV and the parent report say Thinka Quest; classmates\' shared mazes travel through the class hub');

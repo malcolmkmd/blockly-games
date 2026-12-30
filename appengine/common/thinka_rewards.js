@@ -157,7 +157,7 @@
   // Thinka Quest (Cycle 17) replaced the 2D maze here: its levels are
   // maze3d1..maze3d<QUEST_LEVELS> (common/quest_progress.json; the Quest
   // pages copy old 2D progress onto them, common/quest_legacy.js).
-  var QUEST_LEVELS = 98;
+  var QUEST_LEVELS = 123;
   var EXTRA_GAMES = [
     {id: 'quest', name: 'Thinka Quest', colour: 'var(--ochre)', tracks: [['maze3d', QUEST_LEVELS]]},
     {id: 'bird', name: 'Bird', colour: 'var(--sky)', tracks: [['bird', 10]]},

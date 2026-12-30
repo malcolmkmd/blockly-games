@@ -6,7 +6,7 @@
 level 96 space-double-warp
   title: Double warp
   concept: Two pairs of warp pads
-  grades: 3-9
+  grades: 4-9
   lessons: t1w6
   concepts: sequencing warps collecting
   ports: worlds:14
@@ -80,3 +80,22 @@ level 98 space-follow-the-wall
     ##.0##0# | ........
     #0000#0# | .>......
     .######. | ........
+
+level 123 space-short-warp
+  title: Short warp
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing warps
+  mission: ✨ Warp across
+  story: A wall splits the deck. The warp pads cross it.
+  blocks: forward left right
+  par: 2
+  solution: F F
+  hints:
+    - How can Thinka Bot get past the wall?
+    - Step on a warp pad.
+    - [forward] Walk to the pad.
+  map:
+    ##.#.# | ......
+    000000 | .>1.1F
+    ##.#.# | ......

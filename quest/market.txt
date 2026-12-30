@@ -7,7 +7,7 @@
 level 93 market-key-and-door
   title: Key and door
   concept: New thing: key and door
-  grades: 3-9
+  grades: 4-9
   lessons: t1w6
   concepts: sequencing keys
   ports: worlds:11
@@ -30,7 +30,7 @@ level 93 market-key-and-door
 level 94 market-warp-pads
   title: Warp pads
   concept: New thing: warp pads
-  grades: 3-9
+  grades: 4-9
   lessons: t1w6
   concepts: sequencing warps
   ports: worlds:12
@@ -74,3 +74,42 @@ level 95 market-key-relay
     #.#.##.# | ........
     .###000. | ....1.K.
     #.###### | ........
+
+level 121 market-short-key
+  title: Short key
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing keys
+  mission: 🔑 Grab the key
+  story: The key is close. Walk onto it, then open the door.
+  blocks: forward left right
+  par: 4
+  solution: F F F F
+  hints:
+    - Where are the key and the door?
+    - Walk onto the key, then through the door.
+    - [forward] Walk to the key first.
+  map:
+    ##### | .....
+    00000 | >K.DF
+    ##### | .....
+
+level 122 market-pad-hop
+  title: Pad hop
+  grades: 4-9
+  lessons: t1w6
+  concepts: sequencing warps
+  concept: Warp pads again
+  mission: ✨ Warp to the flag
+  story: Step on the warp pad and pop out by the flag.
+  blocks: forward
+  par: 2
+  solution: F F
+  hints:
+    - Where is the warp pad?
+    - Walk onto the pad.
+    - [forward] The pad is ahead.
+  map:
+    #.#.# | .....
+    00000 | >1.1F
+    #.#.# | .....

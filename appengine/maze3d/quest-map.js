@@ -69,7 +69,11 @@
       '<circle cx="40" cy="96" r="7" fill="#FF8A3D"/><circle cx="56" cy="96" r="7" fill="#FFC83D"/><circle cx="72" cy="96" r="7" fill="#7ACB72"/><circle cx="64" cy="86" r="7" fill="#FF6F5C"/>',
     space: '<rect width="120" height="120" fill="#2A1E52"/><circle cx="34" cy="38" r="14" fill="#8B6CF6"/><ellipse cx="34" cy="38" rx="24" ry="6" fill="none" stroke="#FFC83D" stroke-width="3"/>' +
       '<path d="M78 92 C78 66 86 48 90 42 C94 48 102 66 102 92Z" fill="#FFF6E6"/><circle cx="90" cy="64" r="5" fill="#5BC2D2"/><path d="M78 92 L70 102 L80 98Z M102 92 L110 102 L100 98Z" fill="#FF6F5C"/>' +
-      '<path d="M84 96 L90 112 L96 96Z" fill="#FFC83D"/><circle cx="18" cy="90" r="2" fill="#FFFFFF"/><circle cx="60" cy="20" r="2" fill="#FFFFFF"/><circle cx="56" cy="76" r="1.5" fill="#FFFFFF"/>'
+      '<path d="M84 96 L90 112 L96 96Z" fill="#FFC83D"/><circle cx="18" cy="90" r="2" fill="#FFFFFF"/><circle cx="60" cy="20" r="2" fill="#FFFFFF"/><circle cx="56" cy="76" r="1.5" fill="#FFFFFF"/>',
+    cloudhop: '<rect width="120" height="120" fill="#9FDBF5"/><ellipse cx="28" cy="28" rx="18" ry="8" fill="#FFFFFF"/><ellipse cx="86" cy="22" rx="16" ry="7" fill="#FFFFFF"/>' +
+      '<rect x="8" y="78" width="40" height="18" rx="4" fill="#7ACB72"/><rect x="8" y="90" width="40" height="14" fill="#C9844A"/>' +
+      '<rect x="62" y="58" width="46" height="18" rx="4" fill="#7ACB72"/><rect x="62" y="70" width="46" height="14" fill="#C9844A"/>' +
+      '<circle cx="96" cy="48" r="5" fill="#FFC83D"/>'
   };
 
   function art(id) {
@@ -106,14 +110,26 @@
 
   function isOpen(s) { return s.status !== 'planned' && s.levels.length > 0 && (!G || G.isOpen(s.id)); }
 
-  /** A section's state on the map: soon | closed | done | open. */
+  /** Worlds this child (or Teacher) can see on the map. Hidden worlds are left off. */
+  function visibleSections() {
+    if (M.worldsForGrade) return M.worldsForGrade(grade(), teacher());
+    return M.SECTIONS.filter(function(s) { return s.status !== 'planned' && s.levels.length; });
+  }
+
+  function canSee(s) {
+    if (!s) return false;
+    if (teacher()) return s.status !== 'planned' && s.levels.length > 0;
+    return visibleSections().some(function(x) { return x.id === s.id; });
+  }
+
+  /** A section's state on the map: soon | closed | done | open | hidden. */
   function sectionState(s) {
+    if (!canSee(s)) return 'hidden';
     if (s.status === 'planned' || !s.levels.length) return 'soon';
     if (!isOpen(s)) return 'closed';
     var list = levelsOf(s.id);
-    // Nothing here for this child's grade yet (Cycle 16): it shows as coming soon.
-    if (!list.length) return 'soon';
-    return list.length && list.every(done) ? 'done' : 'open';
+    if (!list.length) return 'hidden';
+    return list.every(done) ? 'done' : 'open';
   }
 
   /** The section to play next: the first open one not finished (else the first open). */
@@ -171,7 +187,7 @@
 
   function paintMap() {
     var host = $('qmStops');
-    var secs = M.SECTIONS;
+    var secs = visibleSections();
     var spots = stopSpots(secs.length);
     var next = nextSection();
     var d = smoothPath(spots, 1300, 640);
@@ -272,7 +288,13 @@
 
   function render() {
     var id = current();
-    var showSection = id && M.SECTIONS.some(function(s) { return s.id === id; });
+    var sec = id && M.SECTIONS.filter(function(s) { return s.id === id; })[0];
+    if (id && sec && !canSee(sec) && !teacher()) {
+      try { root.history.replaceState(null, '', 'quest.html'); } catch (e) { root.location.replace('quest.html'); }
+      id = '';
+      sec = null;
+    }
+    var showSection = !!(id && sec);
     document.body.setAttribute('data-view', showSection ? 'section' : 'map');
     $('qmMap').hidden = !!showSection;
     $('qmSection').hidden = !showSection;
@@ -326,7 +348,8 @@
       return {
         view: document.body.getAttribute('data-view'), section: id || null, grade: grade(), teacher: teacher(),
         next: (nextSection() || {}).id || null,
-        sections: M.SECTIONS.map(function(s) { return {id: s.id, name: s.name, state: sectionState(s), levels: s.levels.length}; }),
+        sections: visibleSections().map(function(s) { return {id: s.id, name: s.name, state: sectionState(s), levels: s.levels.length}; }),
+        hidden: M.SECTIONS.filter(function(s) { return sectionState(s) === 'hidden'; }).map(function(s) { return s.id; }),
         levels: id ? levelsOf(id).map(function(lv, i, all) {
           return {key: lv.key, id: lv.id, done: done(lv), open: unlocked(all, i), stars: stars(lv)};
         }) : [],

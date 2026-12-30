@@ -278,7 +278,8 @@ async function flyChecks(cdp, base) {
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(!f.on && f.plays === 0, 'a reload in the same visit does not replay it ' + JSON.stringify(f));
   // A new level flies; left alone it settles on the play view by itself.
-  await chrome.click(cdp, '#m3Levels .m3-dot:nth-child(9)');
+  // (Since Cycle 16 the dots of levels not reached yet are locked, so the test opens them directly.)
+  await chrome.evaluate(cdp, 'ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.findIndex(function(l){return l.id === 22;})); 1');
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(f.on, 'a level not seen yet flies ' + JSON.stringify(f));
   await chrome.waitFor(cdp, 'ThinkaMaze3D.state().fly.t >= 1.3', 5000);
@@ -287,7 +288,7 @@ async function flyChecks(cdp, base) {
   f = await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly');
   assert.ok(!f.skipped && f.t >= f.dur - 0.05, 'it settled by itself ' + JSON.stringify(f));
   // A tap on a block during the fly-over ends it and still adds the block.
-  await chrome.click(cdp, '#m3Levels .m3-dot:nth-child(4)');
+  await chrome.evaluate(cdp, 'ThinkaMaze3D.selectLevel(ThinkaMaze3D.LEVELS.findIndex(function(l){return l.id === 12;})); 1');
   assert.ok((await chrome.evaluate(cdp, 'ThinkaMaze3D.state().fly')).on);
   const chip = await chrome.evaluate(cdp, "(function(){ var r = document.querySelector('#m3Palette [data-add=\"forward\"]').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()");
   await cdp.send('Input.dispatchMouseEvent', {type: 'mousePressed', x: chip.x, y: chip.y, button: 'left', buttons: 1, clickCount: 1});

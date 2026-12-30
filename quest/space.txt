@@ -1,0 +1,82 @@
+# Space Station: logic and solvers. Warp pads between decks, a vault with a
+# key, and a maze one small If / else plan can walk through. Levels are Maze
+# Worlds bonus levels 14-15 and the 2D Maze Stage 8 wall-following level,
+# one for one (Cycle 16). How to write a level: docs/plans/thinka-quest-levels.md.
+
+level 96 space-double-warp
+  title: Double warp
+  concept: Two pairs of warp pads
+  grades: 1-9
+  lessons: t1w6
+  concepts: sequencing warps collecting
+  ports: worlds:14
+  mission: ✨ Warp twice, get 3 stars
+  story: Hop across three space decks with two pairs of warp pads.
+  blocks: forward left right pickup repeat
+  par: 7
+  solution: F P 2[F F P F]
+  hints:
+    - Where are the stars and the warp pads?
+    - Each pad takes Thinka Bot to the pad of the same colour.
+    - [pickup] Pick up the first star before you warp.
+  map:
+    ..###.## | ........
+    #000.### | .>*1....
+    ...##### | ........
+    ###..#.# | ........
+    .0000### | .1*.2...
+    ..#..##. | ........
+    ##.#000. | ....2*F.
+    ###.#### | ........
+
+level 97 space-grand-vault
+  title: Grand vault
+  concept: Warp pads, key and door
+  grades: 3-9
+  lessons: t1w6
+  concepts: sequencing keys warps
+  ports: worlds:15
+  mission: 🏆 Get the key, open the vault
+  story: The flag is locked in the vault. Use both warp pads and the key.
+  blocks: forward left right repeat
+  par: 9
+  solution: L 2[R F F L F] 4[F]
+  hints:
+    - Where is each warp pad, the key and the door?
+    - Do it in parts: warp, get the key, warp again, open the door.
+    - [forward] Start with the walk to the first warp pad.
+  map:
+    ###.#.## | ........
+    #0#.#00# | .v...1K.
+    .0#.#.0. | ........
+    .0.#.#0# | .1....2.
+    ##.##### | ........
+    #####... | ........
+    .000000. | .2.D..F.
+    #####..# | ........
+
+level 98 space-follow-the-wall
+  title: Follow the wall
+  concept: One plan finds the way
+  grades: 5-9
+  lessons: t1w6
+  concepts: conditions algorithms
+  ports: 2d:8/wall-follow/1
+  mission: 🧱 Follow the wall to the flag
+  story: A tricky space maze. One small plan can find the way through.
+  blocks: forward left right until if ifelse
+  par: 5
+  solution: U[?A[F L | R]]
+  hints:
+    - What should Thinka Bot do at a dead end?
+    - If the way ahead is open, walk. Else, turn.
+    - [ifelse] Use If / else inside Repeat until.
+  map:
+    ##..###. | ........
+    .00.0#0# | ....F...
+    #00.000# | ........
+    #0#0.0.# | ........
+    #000000# | ........
+    ##.0##0# | ........
+    #0000#0# | .>......
+    .######. | ........

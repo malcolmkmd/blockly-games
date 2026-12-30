@@ -106,12 +106,139 @@ function discover(issues, root) {
 
 const GRID3D_FIELDS = new Set(['id', 'title', 'concept', 'story', 'mission', 'map', 'start', 'goal', 'palette', 'par',
   'solution', 'hints', 'stars', 'rocks', 'switchAt', 'bridge', 'home', 'newBlock', 'debug', 'starter', 'bugs',
-  'theme', 'mapType', 'challenge', 'lesson', 'key', 'grades', 'lessons', 'concepts', 'ports']);
+  'theme', 'mapType', 'challenge', 'lesson', 'key', 'grades', 'lessons', 'concepts', 'ports', 'keys', 'doors', 'warps', 'nest']);
 const ACTIONS = ['forward', 'left', 'right', 'jump', 'pickup', 'press'];
 
 function isCell(c) { return Array.isArray(c) && c.length >= 2 && Number.isInteger(c[0]) && Number.isInteger(c[1]); }
 function same(a, b) { return a[0] === b[0] && a[1] === b[1]; }
 function cellText(c) { return '(' + c[0] + ', ' + c[1] + ')'; }
+
+/**
+ * The structured search (Cycle 16): programs with Repeat until, If, If /
+ * else and loops inside loops, as the page builds them. A program is a list
+ * of top-level blocks; each block (an action, or a block holding blocks)
+ * takes Thinka Bot from one state to the next through the game's own
+ * runner (rules.runFrom), so the search walks states in cost buckets
+ * (cost = blocks used) like the Repeat search. Blocks that hold blocks are
+ * grown from smaller ones, up to the room left under the target and the
+ * level's depth. Stops at `budget` work and then says it is incomplete.
+ */
+function structuredSearch(lv, ctx, limit, budget) {
+  const R = ctx.rules, L = R.LIMITS;
+  const acts = lv.palette.filter((k) => ACTIONS.indexOf(k) !== -1);
+  const boxes = lv.palette.filter((k) => (R.CONTAINERS || {})[k]);
+  const deep = R.maxDepth(lv);
+  // A loop inside a loop never needs to run more times than the board is long.
+  const maxCount = Math.min(L.repeatMax, Math.max(lv.map.length, lv.map[0].length));
+  let work = 0, complete = true;
+  const key = (s) => s.x + ',' + s.y + ',' + s.dir + ',' + (s.bridgeUp ? 1 : 0) + (s.key ? 'k' : '') + ',' + Object.keys(s.stars).sort().join('|');
+  // Every block list of exactly `size` blocks at `depth` (1 = top), memoised.
+  const memoSeq = new Map(), memoOne = new Map();
+  function seqs(size, depth) {
+    const k = size + '/' + depth;
+    if (memoSeq.has(k)) return memoSeq.get(k);
+    const out = [];
+    if (size > 0) {
+      for (let first = 1; first <= size; first++) {
+        for (const b of ones(first, depth)) {
+          if (first === size) out.push([b]);
+          else {
+            for (const rest of seqs(size - first, depth)) {
+              const nx = rest[0];
+              // Skip lists that undo themselves (left then right).
+              if ((b.type === 'left' && nx.type === 'right') || (b.type === 'right' && nx.type === 'left')) continue;
+              // Three turns the same way are one turn the other way.
+              if (b.type === nx.type && (b.type === 'left' || b.type === 'right') && rest[1] && rest[1].type === b.type) continue;
+              out.push([b].concat(rest));
+            }
+          }
+          if (out.length > 400000) { complete = false; break; }
+        }
+      }
+    }
+    memoSeq.set(k, out);
+    return out;
+  }
+  // Every single block of exactly `size` blocks (itself plus what it holds).
+  function ones(size, depth) {
+    const k = size + '/' + depth;
+    if (memoOne.has(k)) return memoOne.get(k);
+    const out = [];
+    if (size === 1) acts.forEach((a) => out.push({type: a}));
+    else if (depth < deep + 1) {
+      for (const t of boxes) {
+        if (depth > deep) continue;
+        if (t === 'ifelse') {
+          for (let a = 1; a < size - 1; a++) {
+            for (const body of seqs(a, depth + 1)) {
+              for (const other of seqs(size - 1 - a, depth + 1)) {
+                for (const side of R.SIDES) out.push({type: t, side: side, body: body, other: other});
+              }
+            }
+          }
+        } else {
+          for (const body of seqs(size - 1, depth + 1)) {
+            // Never the shortest: a loop holding only one loop (2[3[F]] is 6[F]), or only turns.
+            if ((t === 'repeat' || t === 'until') && body.length === 1 && body[0].type === 'repeat') continue;
+            if (t === 'repeat' && body.every((x) => x.type === 'left' || x.type === 'right')) continue;
+            // A top-level Repeat tries its counts when it runs; one inside a block lists them.
+            if (t === 'repeat' && depth === 1) out.push({type: t, count: 0, body: body});
+            else if (t === 'repeat') for (let n = L.repeatMin; n <= maxCount; n++) out.push({type: t, count: n, body: body});
+            else if (t === 'until') out.push({type: t, body: body});
+            else for (const side of R.SIDES) out.push({type: t, side: side, body: body});
+          }
+        }
+      }
+    }
+    memoOne.set(k, out);
+    return out;
+  }
+  const start = R.startState(lv);
+  const bestCost = new Map([[key(start), 0]]);
+  const buckets = [[{s: start, prog: [], steps: 0}]];
+  let found = null, foundCost = Infinity;
+  // Total cost T = 1, 2, ...: every state reached for c < T, followed by
+  // every block of exactly T - c blocks. Smaller programs always come first,
+  // and the buckets below T are final when T is tried.
+  for (let T = 1; T <= limit && T < foundCost && complete; T++) {
+    for (let c = 0; c < T && complete; c++) {
+      const size = T - c;
+      if (size > L.maxBlocks) continue;
+      for (const node of buckets[c] || []) {
+        if (bestCost.get(key(node.s)) < c) continue;
+        const push = (st, prog, steps) => {
+          if (steps > L.maxSteps) return;
+          if (R.isWin(lv, st)) { if (T < foundCost) { found = prog; foundCost = T; } return; }
+          const k = key(st);
+          if (bestCost.has(k) && bestCost.get(k) <= T) return;
+          bestCost.set(k, T);
+          (buckets[T] = buckets[T] || []).push({s: st, prog: prog, steps: steps});
+        };
+        for (const b of ones(size, 1)) {
+          if (work > budget) { complete = false; break; }
+          if (b.type === 'repeat') {
+            // Run the body again and again: Repeat 2, 3, ... (pass 1 first).
+            let s = node.s, steps = node.steps;
+            for (let n = 1; n <= L.repeatMax; n++) {
+              work++;
+              const r = R.runFrom(lv, s, b.body, steps);
+              if (!r.ok) break;
+              s = r.st; steps = r.steps;
+              if (n >= L.repeatMin) push(s, node.prog.concat([Object.assign({}, b, {count: n})]), steps);
+            }
+          } else {
+            work++;
+            const r = R.runFrom(lv, node.s, [b], node.steps);
+            if (r.ok) push(r.st, node.prog.concat([b]), r.steps);
+          }
+        }
+        if (!complete || found) break;
+      }
+      if (found && foundCost <= T) break;
+    }
+  }
+  return {found: found ? JSON.parse(JSON.stringify(found)) : null, complete: complete, work: work};
+}
 
 const grid3d = {
   label: 'Thinka Quest 3D grid',
@@ -168,6 +295,33 @@ const grid3d = {
       if (!isCell(b) || tile(b) !== '.') errs.push('bridge square ' + (isCell(b) ? cellText(b) : '?') + ' is not over water');
     }
     if ((lv.bridge || []).length && !lv.switchAt) errs.push('bridge has no button');
+    // Keys, doors and warp pads (Cycle 16): on free path squares, one key for the doors, pads in pairs.
+    const taken = new Map();
+    const claim = (c, what) => {
+      if (!isCell(c)) { errs.push('a ' + what + ' is not [x, y]'); return; }
+      if (!isPath(c)) errs.push(what + ' ' + cellText(c) + ' is not on a path square');
+      if (rock(c)) errs.push(what + ' ' + cellText(c) + ' is under a rock');
+      if (taken.has(c.join())) errs.push(what + ' ' + cellText(c) + ' sits on the ' + taken.get(c.join()));
+      taken.set(c.join(), what);
+    };
+    if (isCell(lv.start)) taken.set(lv.start[0] + ',' + lv.start[1], 'start');
+    (lv.keys || []).forEach((c) => claim(c, 'key'));
+    (lv.doors || []).forEach((c) => {
+      claim(c, 'door');
+      if (isCell(lv.goal) && same(c, lv.goal)) errs.push('a door is on the flag');
+      if ((lv.stars || []).some((st) => same(st, c))) errs.push('a door is on a star');
+    });
+    if ((lv.keys || []).length > 1) errs.push('one key per level (it opens every door)');
+    if ((lv.keys || []).length && !(lv.doors || []).length) errs.push('the key has no door to open');
+    if ((lv.doors || []).length && !(lv.keys || []).length) errs.push('the door has no key, so it can never open');
+    (lv.warps || []).forEach((pair, i) => {
+      if (!Array.isArray(pair) || pair.length !== 2) { errs.push('warp pads come in pairs (pair ' + (i + 1) + ')'); return; }
+      pair.forEach((c) => {
+        claim(c, 'warp pad');
+        if (isCell(lv.goal) && isCell(c) && same(c, lv.goal)) errs.push('a warp pad is on the flag');
+      });
+    });
+    if (lv.nest != null && lv.nest !== true) errs.push('nest must be true (loops inside loops) or left out');
     // Palette: known blocks, no repeats, a chip on the page for each.
     if (!Array.isArray(lv.palette) || !lv.palette.length) errs.push('palette must list the blocks the child gets');
     else {
@@ -191,21 +345,34 @@ const grid3d = {
   /** Problems with a stored program's shape (blocks the child could not build). */
   programErrors(lv, prog, ctx, what) {
     const R = ctx.rules, L = R.LIMITS, errs = [];
+    const deep = R.maxDepth ? R.maxDepth(lv) : 1;
+    const NAMES = {repeat: 'Repeat', until: 'Repeat until', if: 'If', ifelse: 'If / else'};
     if (!Array.isArray(prog)) return [what + ' is not a list of blocks'];
-    (function scan(list, inside) {
+    (function scan(list, depth) {
       for (const b of list) {
         if (!b || typeof b.type !== 'string') { errs.push(what + ' has a block with no type'); continue; }
         if (lv.palette.indexOf(b.type) === -1) errs.push(what + ' uses "' + b.type + '", which is not in the palette');
-        if (b.type === 'repeat') {
-          if (inside) errs.push(what + ' puts a Repeat inside a Repeat (the page cannot build that)');
-          if (!Number.isInteger(b.count) || b.count < L.repeatMin || b.count > L.repeatMax) {
+        const box = R.CONTAINERS ? R.CONTAINERS[b.type] : b.type === 'repeat';
+        if (box) {
+          if (depth > deep) {
+            errs.push(what + ' puts a ' + NAMES[b.type] + ' inside another block' + (deep === 1 ? '' : ' ' + deep + ' deep') +
+              ' (this level allows ' + (deep === 1 ? 'no blocks inside blocks inside loops' : deep + ' levels') + ')');
+          }
+          if (b.type === 'repeat' && (!Number.isInteger(b.count) || b.count < L.repeatMin || b.count > L.repeatMax)) {
             errs.push(what + ' has Repeat ' + b.count + ' (the page allows ' + L.repeatMin + '-' + L.repeatMax + ')');
           }
-          if (!Array.isArray(b.body) || !b.body.length) errs.push(what + ' has an empty Repeat');
-          else scan(b.body, true);
-        } else if (b.body) errs.push(what + ' gives a "' + b.type + '" block a body');
+          if ((b.type === 'if' || b.type === 'ifelse') && (R.SIDES || []).indexOf(b.side) === -1) {
+            errs.push(what + ' has an If with no way picked (left, ahead or right)');
+          }
+          if (!Array.isArray(b.body) || !b.body.length) errs.push(what + ' has an empty ' + NAMES[b.type]);
+          else scan(b.body, depth + 1);
+          if (b.type === 'ifelse') {
+            if (!Array.isArray(b.other) || !b.other.length) errs.push(what + ' has an If / else with nothing in "else"');
+            else scan(b.other, depth + 1);
+          } else if (b.other) errs.push(what + ' gives a "' + b.type + '" block an else part');
+        } else if (b.body || b.other) errs.push(what + ' gives a "' + b.type + '" block a body');
       }
-    })(prog, false);
+    })(prog, 1);
     if (R.countBlocks(prog) > L.maxBlocks) errs.push(what + ' has more than ' + L.maxBlocks + ' blocks');
     return errs;
   },
@@ -233,8 +400,10 @@ const grid3d = {
     const acts = lv.palette.filter((k) => ACTIONS.indexOf(k) !== -1);
     const hasRepeat = lv.palette.indexOf('repeat') !== -1;
     let work = 0;
-    const key = (s) => s.x + ',' + s.y + ',' + s.dir + ',' + (s.bridgeUp ? 1 : 0) + ',' + Object.keys(s.stars).sort().join('|');
+    const key = (s) => s.x + ',' + s.y + ',' + s.dir + ',' + (s.bridgeUp ? 1 : 0) + (s.key ? 'k' : '') + ',' + Object.keys(s.stars).sort().join('|');
     const start = R.startState(lv);
+    const deep = R.maxDepth ? R.maxDepth(lv) : 1;
+    const structured = deep > 1 || lv.palette.some((k) => k === 'until' || k === 'if' || k === 'ifelse');
 
     // 1. Plain breadth-first search (no Repeat), up to the block limit.
     let plain = null;
@@ -270,7 +439,13 @@ const grid3d = {
     // 2. With Repeats: cheapest program up to the target, by cost buckets.
     let best = plain && plain.length <= lv.par ? plain : null;
     let complete = true;
-    if (hasRepeat && (!best || best.length > 1)) {
+    if (structured && (!best || best.length > 1)) {
+      // Conditions, Repeat until or loops inside loops: the structured search.
+      const got = structuredSearch(lv, ctx, best ? best.length - 1 : lv.par, budget);
+      complete = got.complete;
+      work += got.work;
+      if (got.found && (!best || R.countBlocks(got.found) < R.countBlocks(best))) best = got.found;
+    } else if (hasRepeat && (!best || best.length > 1)) {
       const limit = best ? best.length - 1 : lv.par;  // look for anything cheaper than plain
       const bestCost = new Map([[key(start), 0]]);
       const buckets = [[{s: start, prog: [], steps: 0}]];
@@ -344,6 +519,8 @@ const grid3d = {
     const clone = (x) => JSON.parse(JSON.stringify(x));
     const starter = clone(lv.starter);
     const tryProg = (what) => { if (R.simulate(lv, clone(starter)).pass) fixes.push(what); };
+    const kids = (b) => [b.body, b.other].filter(Array.isArray);
+    // Change one block: another action, another Repeat number, another way for an If.
     (function visit(list, pathTxt) {
       list.forEach((b, i) => {
         const where = pathTxt + (i + 1);
@@ -352,23 +529,28 @@ const grid3d = {
             if (n === b.count) continue;
             const old = b.count; b.count = n; tryProg('block ' + where + ': Repeat ' + n); b.count = old;
           }
-          visit(b.body || [], where + '.');
-        } else {
+        } else if (b.type === 'if' || b.type === 'ifelse') {
+          for (const side of R.SIDES || []) {
+            if (side === b.side) continue;
+            const old = b.side; b.side = side; tryProg('block ' + where + ': If path ' + side); b.side = old;
+          }
+        } else if (!(R.CONTAINERS || {})[b.type]) {
           for (const a of acts) {
             if (a === b.type) continue;
             const old = b.type; b.type = a; tryProg('block ' + where + ': ' + a); b.type = old;
           }
         }
+        kids(b).forEach((k, j) => visit(k, where + (j ? 'e.' : '.')));
       });
     })(starter, '');
-    // Take one block away, or add one, at every place (top level and inside Repeats).
+    // Take one block away, or add one, at every place (top level and inside every block).
     (function visit(list, pathTxt) {
       for (let i = 0; i < list.length; i++) {
         const b = list[i];
         list.splice(i, 1);
-        if (countAll(starter)) tryProg('take away block ' + pathTxt + (i + 1));
+        if (R.countBlocks(starter)) tryProg('take away block ' + pathTxt + (i + 1));
         list.splice(i, 0, b);
-        if (b.type === 'repeat') visit(b.body || [], pathTxt + (i + 1) + '.');
+        kids(b).forEach((k, j) => visit(k, pathTxt + (i + 1) + (j ? 'e.' : '.')));
       }
       for (let i = 0; i <= list.length; i++) {
         for (const a of acts) {
@@ -378,7 +560,6 @@ const grid3d = {
         }
       }
     })(starter, '');
-    function countAll(p) { return R.countBlocks(p); }
     return fixes;
   },
 };
@@ -399,7 +580,53 @@ const MAP_TYPES = {
 // Challenge types
 
 function uses(list, type) {
-  return (list || []).some((b) => b.type === type || (b.body && uses(b.body, type)));
+  return (list || []).some((b) => b.type === type || (b.body && uses(b.body, type)) || (b.other && uses(b.other, type)));
+}
+
+/** A straight walk: only Move forward blocks (inside Repeats too). */
+function straightWalk(lv) {
+  let only = true, any = false;
+  (function scan(list) {
+    (list || []).forEach((b) => {
+      if (b.type === 'forward') any = true;
+      else if (b.type === 'repeat') scan(b.body);
+      else only = false;
+    });
+  })(lv.solution);
+  return only && any;
+}
+
+/**
+ * Similar problems never come several in a row (Grades 1-3 decision, 30 Dec
+ * 2026): in every section, for Grades 1-3 and for Grades 4-9, at most
+ * MAX_STRAIGHT straight walks follow each other in the order a child plays.
+ */
+const MAX_STRAIGHT = 2;
+function runChecks(all, issues) {
+  const bySection = new Map();
+  for (const {lv} of all) {
+    if (!bySection.has(lv.theme)) bySection.set(lv.theme, []);
+    bySection.get(lv.theme).push(lv);
+  }
+  for (const [sec, list] of bySection) {
+    for (const band of [[1, 2, 3], [4, 5, 6, 7, 8, 9]]) {
+      for (const g of band) {
+        const mine = list.filter((lv) => !lv.grades || lv.grades.indexOf(g) !== -1);
+        let run = [];
+        let worst = [];
+        for (const lv of mine) {
+          if (straightWalk(lv)) run.push(lv.key);
+          else run = [];
+          if (run.length > worst.length) worst = run.slice();
+        }
+        if (worst.length > MAX_STRAIGHT) {
+          issues.push({where: 'quest/' + sec + '.txt', code: 'straight-run', why: 'Grade ' + g + ' gets ' + worst.length +
+            ' straight walks in a row (' + worst.join(', ') + '); mix them with other levels (at most ' + MAX_STRAIGHT + ' in a row)'});
+          break;
+        }
+      }
+    }
+  }
 }
 
 /** The child builds a program from an empty box. */
@@ -423,7 +650,10 @@ function checkBuild(lv, ctx, map, out) {
   // The independent search.
   const found = map.search(lv, ctx, ctx.opts);
   out.search = {plain: found.plainBlocks, best: found.bestBlocks, complete: found.complete, work: found.work};
-  const show = (p) => p.map((b) => b.type === 'repeat' ? 'Repeat ' + b.count + ' [' + b.body.map((c) => c.type).join(' ') + ']' : b.type).join(', ');
+  const show = (p) => p.map((b) => b.type === 'repeat' ? 'Repeat ' + b.count + ' [' + show(b.body) + ']' :
+    b.type === 'until' ? 'Repeat until [' + show(b.body) + ']' :
+    b.type === 'if' ? 'If ' + b.side + ' [' + show(b.body) + ']' :
+    b.type === 'ifelse' ? 'If ' + b.side + ' [' + show(b.body) + '] else [' + show(b.other) + ']' : b.type).join(', ');
   if (found.best && found.bestBlocks <= lv.par) {
     out.method = 'search';
     out.notes.push('solver found ' + (/^(8|11|18)$/.test(String(found.bestBlocks)) ? 'an ' : 'a ') + found.bestBlocks + '-block win by itself' +
@@ -432,8 +662,10 @@ function checkBuild(lv, ctx, map, out) {
     if (found.complete && found.bestBlocks < lv.par) {
       out.errors.push('the target is too easy: ' + found.bestBlocks + ' blocks win (' + show(found.best) + '), but the target says ' + lv.par);
     }
-    if (found.complete && uses(lv.solution, 'repeat') && found.plainBlocks <= lv.par) {
-      out.errors.push('the Repeat is not needed: ' + found.plainBlocks + ' plain blocks meet the target (' + show(found.plain) + ')');
+    const BOX = {repeat: 'Repeat', until: 'Repeat until', if: 'If', ifelse: 'If / else'};
+    const used = Object.keys(BOX).filter((t) => uses(lv.solution, t));
+    if (found.complete && used.length && found.plainBlocks <= lv.par) {
+      out.errors.push('the ' + BOX[used[0]] + ' is not needed: ' + found.plainBlocks + ' plain blocks meet the target (' + show(found.plain) + ')');
     }
   } else if (found.complete) {
     if (found.plain) {
@@ -453,14 +685,37 @@ function checkBuild(lv, ctx, map, out) {
   if (found.plain && !found.best) out.notes.push('plain moves win in ' + found.plainBlocks);
 }
 
-/** Fewest changes (change, take away, add a block) from one program to another. */
+/**
+ * Fewest changes from one program to another, the way a child edits on the
+ * page: change one block (another action, another Repeat number, another
+ * way for an If), take one block away or add one, inside blocks too. A
+ * block that holds blocks counts each block inside it when it is added or
+ * taken away.
+ */
+function blocksIn(b) {
+  let n = 1;
+  (b.body || []).forEach((c) => { n += blocksIn(c); });
+  (b.other || []).forEach((c) => { n += blocksIn(c); });
+  return n;
+}
+function blockDistance(a, b) {
+  if (a.type !== b.type) return (a.body || b.body) ? blocksIn(a) + blocksIn(b) : 1;
+  let d = 0;
+  if (a.count !== b.count) d++;
+  if (a.side !== b.side) d++;
+  if (a.body || b.body) d += editDistance(a.body || [], b.body || []);
+  if (a.other || b.other) d += editDistance(a.other || [], b.other || []);
+  return d;
+}
 function editDistance(a, b) {
-  const k = (x) => JSON.stringify(x);
   const d = [];
   for (let i = 0; i <= a.length; i++) {
-    d[i] = [i];
-    for (let j = 1; j <= b.length; j++) {
-      d[i][j] = i === 0 ? j : Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (k(a[i - 1]) === k(b[j - 1]) ? 0 : 1));
+    d[i] = [];
+    for (let j = 0; j <= b.length; j++) {
+      if (!i && !j) d[i][j] = 0;
+      else if (!i) d[i][j] = d[i][j - 1] + blocksIn(b[j - 1]);
+      else if (!j) d[i][j] = d[i - 1][j] + blocksIn(a[i - 1]);
+      else d[i][j] = Math.min(d[i - 1][j] + blocksIn(a[i - 1]), d[i][j - 1] + blocksIn(b[j - 1]), d[i - 1][j - 1] + blockDistance(a[i - 1], b[j - 1]));
     }
   }
   return d[a.length][b.length];
@@ -484,7 +739,7 @@ function checkDebug(lv, ctx, map, out) {
     else out.notes.push('solver found ' + fixes.length + ' one-block fix' + (fixes.length === 1 ? '' : 'es') + ' (' + fixes.slice(0, 2).join('; ') + ')');
   }
   if (lv.solution != null && Array.isArray(lv.solution)) {
-    // Changes = blocks changed, taken away or added (top level, a Repeat counts as one).
+    // Changes = blocks changed, taken away or added, inside blocks too.
     const diff = editDistance(lv.starter, lv.solution);
     if (diff !== bugs) out.errors.push('the reference fix makes ' + diff + ' change' + (diff === 1 ? '' : 's') + '; the level says ' + bugs +
         (bugs === 1 ? '' : ' (bugs: ' + bugs + ')'));
@@ -576,6 +831,7 @@ function crossChecks(all, issues, opts) {
     if (keys.has(lv.key)) issues.push({where: file, code: 'duplicate-key', why: 'two levels are called "' + lv.key + '" (levels ' + keys.get(lv.key) + ' and ' + lv.id + '); ?id= links would clash'});
     else keys.set(lv.key, lv.id);
   }
+  runChecks(all, issues);
   if (opts && opts.skipLinks) return;
   // The packed data (quest/*.txt -> maze3d/quest-data.js) must be fresh and loaded first.
   const fresh = require('./pack_quest.js').fresh();
@@ -694,6 +950,39 @@ function selfTest() {
       lv: Object.assign(base(), {challenge: 'debug', debug: true, bugs: 2, starter: [F], solution: [F, F]}), want: /says 2 bugs, but one change already wins|makes 1 change/},
     {name: 'a fine debugging level passes',
       lv: Object.assign(base(), {challenge: 'debug', debug: true, palette: ['forward', 'left', 'right'], starter: [F, L], solution: [F, F]}), want: null},
+    // Cycle 16 mechanics: Repeat until, If path, If / else, loops inside loops, keys and doors, warp pads.
+    {name: 'a Repeat until level is proved by the solver alone',
+      lv: Object.assign(base(), {map: ['000000'], goal: [5, 0], palette: ['forward', 'until'], par: 2, solution: undefined}), want: null, method: 'search'},
+    {name: 'a Repeat until that never reaches the flag is caught',
+      lv: Object.assign(base(), {map: ['0000', '0..0'], goal: [3, 1], palette: ['forward', 'left', 'until'], par: 2, solution: [{type: 'until', body: [L]}]}),
+      want: /does not win/},
+    {name: 'an If with no way picked is caught',
+      lv: Object.assign(base(), {map: ['000'], palette: ['forward', 'until', 'if'], par: 3, solution: [{type: 'until', body: [F, {type: 'if', body: [L]}]}]}),
+      want: /no way picked|does not win/},
+    {name: 'an If path level (turn only where the path turns) is proved by the solver alone',
+      lv: Object.assign(base(), {map: ['000', '#.0', '#.0'], start: [0, 0, 1], goal: [2, 2], palette: ['forward', 'left', 'right', 'until', 'if'], par: 4, solution: undefined}),
+      want: null, method: 'search'},
+    {name: 'an If / else level is proved by the solver alone',
+      lv: Object.assign(base(), {map: ['000', '##0', '000'], start: [0, 0, 1], goal: [0, 2], palette: ['forward', 'left', 'right', 'until', 'ifelse'], par: 4,
+        solution: undefined}), want: null, method: 'search'},
+    {name: 'an If level that does not need its If is caught',
+      lv: Object.assign(base(), {map: ['000'], palette: ['forward', 'until', 'if'], par: 3, solution: [F, F]}), want: /too easy/},
+    {name: 'a loop inside a loop on a level that does not allow it is caught',
+      lv: Object.assign(base(), {map: ['00000'], goal: [4, 0], par: 3, palette: ['forward', 'repeat'],
+        solution: [{type: 'repeat', count: 2, body: [{type: 'repeat', count: 2, body: [F]}]}]}), want: /inside another block/},
+    {name: 'a loops-inside-loops level is proved by the solver alone',
+      lv: Object.assign(base(), {map: ['000', '#.0', '000'], start: [0, 0, 1], goal: [0, 2], nest: true, palette: ['forward', 'right', 'repeat'], par: 4,
+        solution: undefined}), want: null, method: 'search'},
+    {name: 'a door with no key is caught', lv: Object.assign(base(), {map: ['0000'], goal: [3, 0], par: 3, doors: [[2, 0]], solution: [F, F, F]}),
+      want: /door has no key/},
+    {name: 'a key behind its own door (the flag can never be reached) is caught',
+      lv: Object.assign(base(), {map: ['00000'], goal: [4, 0], par: 4, doors: [[1, 0]], keys: [[3, 0]], solution: undefined}), want: /unsolvable/},
+    {name: 'a key-and-door level is proved by the solver alone',
+      lv: Object.assign(base(), {map: ['000', '0..'], start: [0, 0, 1], goal: [2, 0], par: 8, palette: ['forward', 'left', 'right'], doors: [[1, 0]], keys: [[0, 1]],
+        solution: undefined}), want: null, method: 'search'},
+    {name: 'a lone warp pad is caught', lv: Object.assign(base(), {warps: [[[1, 0]]]}), want: /warp pads come in pairs/},
+    {name: 'a warp pad level is proved by the solver alone (the wall is crossed only by warping)',
+      lv: Object.assign(base(), {map: ['00#00'], goal: [4, 0], par: 2, warps: [[[1, 0], [3, 0]]], solution: undefined}), want: null, method: 'search'},
     {name: 'a Repeat count the page cannot show is caught',
       lv: Object.assign(base(), {map: ['00000000000000'], goal: [13, 0], par: 2, palette: ['forward', 'repeat'], solution: [{type: 'repeat', count: 13, body: [F]}]}),
       want: /Repeat 13/},
@@ -735,6 +1024,15 @@ function selfTest() {
   const dupKey = [];
   crossChecks([{lv: {id: 1, key: 'test-a'}, file: 'a'}, {lv: {id: 2, key: 'test-a'}, file: 'b'}], dupKey, {skipLinks: true});
   if (!dupKey.some((i) => i.code === 'duplicate-key')) fails.push('a duplicate level name is not caught');
+  // Similar problems never come several in a row: three straight walks for Grade 1 are caught.
+  const walk = (k, g) => ({lv: {id: k, key: 'test-' + k, theme: 'test', grades: g, solution: [F, F]}, file: 'a'});
+  const turn = (k) => ({lv: {id: k, key: 'test-' + k, theme: 'test', grades: [1, 2, 3], solution: [F, L, F]}, file: 'a'});
+  const runs = [];
+  runChecks([walk(1, [1, 2, 3]), walk(2, [1, 2, 3]), walk(3, [1, 2, 3]), turn(4)], runs);
+  if (!runs.some((i) => i.code === 'straight-run')) fails.push('three straight walks in a row for Grades 1-3 are not caught');
+  const mixed = [];
+  runChecks([walk(1, [1, 2, 3]), walk(2, [1, 2, 3]), turn(3), walk(4, [1, 2, 3]), walk(5, [4, 5])], mixed);
+  if (mixed.length) fails.push('mixed straight walks are wrongly caught: ' + JSON.stringify(mixed));
   // The text format: a typo in a level file is caught by the packer, with its line.
   const P = require('./pack_quest.js');
   const qdir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'quest-pack-'));
@@ -745,6 +1043,25 @@ function selfTest() {
     const bad = P.pack(qdir);
     if (!bad.errors.some((e) => /test\.txt:11: unknown thing "\?"/.test(e))) fails.push('a typo in a level text file is not caught with its line: ' + JSON.stringify(bad.errors));
     fs.writeFileSync(path.join(qdir, 'test.txt'), fs.readFileSync(path.join(qdir, 'test.txt'), 'utf8').replace('>?F', '>.F'));
+    // Cycle 16 syntax: Repeat until, If / else, key, door, warp pads.
+    const extra = [];
+    const prog = P.parseProgram('U[?A[F | L]] 2[3[F] R]', (e) => extra.push(e));
+    if (extra.length || prog[0].type !== 'until' || prog[0].body[0].type !== 'ifelse' || prog[0].body[0].side !== 'ahead' ||
+        prog[0].body[0].other[0].type !== 'left' || prog[1].body[0].type !== 'repeat') {
+      fails.push('the program syntax U[ ?A[ ... | ... ] ] and loops inside loops does not pack: ' + JSON.stringify(prog) + ' ' + extra.join('; '));
+    }
+    fs.writeFileSync(path.join(qdir, 'test.txt'), 'level 1 test-a\n  title: A\n  grades: 1\n  lessons: t1w5\n  concepts: x\n' +
+        '  mission: 🏁 Go\n  blocks: forward\n  par: 2\n  solution: F F\n  map:\n    00000 | >1K1D\n    00000 | ....F\n');
+    const things = P.pack(qdir);
+    const tl = things.levels[0] || {};
+    if (things.errors.length || JSON.stringify(tl.warps) !== '[[[1,0],[3,0]]]' || JSON.stringify(tl.keys) !== '[[2,0]]' || JSON.stringify(tl.doors) !== '[[4,0]]') {
+      fails.push('keys, doors and warp pads do not pack: ' + JSON.stringify(things.errors) + ' ' + JSON.stringify(tl));
+    }
+    fs.writeFileSync(path.join(qdir, 'test.txt'), 'level 1 test-a\n  title: A\n  grades: 1\n  lessons: t1w5\n  concepts: x\n' +
+        '  mission: 🏁 Go\n  blocks: forward\n  par: 2\n  solution: F F\n  map:\n    000 | >1F\n');
+    if (!P.pack(qdir).errors.some((e) => /warp pads come in pairs/.test(e))) fails.push('a lone warp pad in a text file is not caught');
+    fs.writeFileSync(path.join(qdir, 'test.txt'), 'level 1 test-a\n  title: A\n  grades: 1\n  lessons: t1w5\n  concepts: x\n' +
+        '  mission: 🏁 Go\n  blocks: forward\n  par: 2\n  solution: F F\n  map:\n    000 | >.F\n');
     const good = P.pack(qdir);
     if (good.errors.length || good.levels.length !== 1 || JSON.stringify(good.levels[0].start) !== '[0,0,1]') {
       fails.push('a fine level text file does not pack: ' + JSON.stringify(good.errors));
@@ -755,7 +1072,7 @@ function selfTest() {
   } finally {
     fs.rmSync(qdir, {recursive: true, force: true});
   }
-  return {cases: cases.length + 7, fails: fails};
+  return {cases: cases.length + 11, fails: fails};
 }
 
 // ---------------------------------------------------------------------------
@@ -824,6 +1141,6 @@ function main() {
   console.log('test-quest passed');
 }
 
-module.exports = {MAP_TYPES, CHALLENGES, discover, checkLevel, checkAll, selfTest, MARKER};
+module.exports = {MAP_TYPES, CHALLENGES, discover, checkLevel, checkAll, selfTest, runChecks, straightWalk, MAX_STRAIGHT, MARKER};
 
 if (require.main === module) main();

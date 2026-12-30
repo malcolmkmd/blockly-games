@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="google" value="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Thinka Quest: walk, turn, jump and loop with Thinka Bot through a 3D toy world.">
+  <meta name="description" content="Thinka Quest: walk, turn, jump, loop and look for paths with Thinka Bot through a 3D toy world.">
   <title>Thinka Games : Thinka Quest</title>
   <link rel="stylesheet" href="common/common.css?v=signal-paper">
   <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
@@ -18,7 +18,7 @@
   <script src="common/thinka-blocks.js?v=unified1"></script>
   <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
   <link rel="stylesheet" href="common/thinka-blocks.css?v=unified1">
-  <link rel="stylesheet" href="maze3d/maze3d.css?v=cycle15">
+  <link rel="stylesheet" href="maze3d/maze3d.css?v=cycle16">
 </head>
 <body class="m3-page">
 <div class="m3-shell">
@@ -53,6 +53,9 @@
         <button type="button" class="m3-chip" data-add="pickup" data-tb-cat="action"><span class="m3-ico" aria-hidden="true">★</span>Pick up</button>
         <button type="button" class="m3-chip" data-add="press" data-tb-cat="action"><span class="m3-ico" aria-hidden="true">◉</span>Press button</button>
         <button type="button" class="m3-chip" data-add="repeat" data-tb-cat="loop"><span class="m3-ico" aria-hidden="true">🔁</span>Repeat</button>
+        <button type="button" class="m3-chip" data-add="until" data-tb-cat="loop"><span class="m3-ico" aria-hidden="true">🏁</span>Repeat until</button>
+        <button type="button" class="m3-chip" data-add="if" data-tb-cat="logic"><span class="m3-ico" aria-hidden="true">👀</span>If path</button>
+        <button type="button" class="m3-chip" data-add="ifelse" data-tb-cat="logic"><span class="m3-ico" aria-hidden="true">🔀</span>If / else</button>
       </div>
 
       <div class="tt-step-label"><span class="tt-num">2</span>Your program</div>
@@ -72,17 +75,18 @@
         <span class="m3-target" id="m3Target"><span class="m3-target-stars" aria-hidden="true">★★★</span> Target: <b id="m3Par">3</b> blocks · You: <b id="m3You">0</b></span>
       </div>
       <div class="m3-flat-note" id="m3FlatNote" hidden>Simple view on this laptop</div>
+      <div class="m3-spot" id="m3Spot" hidden aria-hidden="true"></div>
     </section>
   </main>
 </div>
 <script src="third-party/three/three.min.js"></script>
-<script src="maze3d/quest-data.js?v=cycle15"></script>
-<script src="maze3d/levels.js?v=cycle15"></script>
+<script src="maze3d/quest-data.js?v=cycle16"></script>
+<script src="maze3d/levels.js?v=cycle16"></script>
 <script src="common/quest_gate.js?v=cycle15"></script>
 <script src="maze3d/bot-model.js?v=cycle14"></script>
 <script src="maze3d/bot.js?v=cycle14"></script>
-<script src="maze3d/world.js?v=cycle14"></script>
-<script src="maze3d/flat.js?v=cycle14"></script>
-<script src="maze3d/game.js?v=cycle15"></script>
+<script src="maze3d/world.js?v=cycle16"></script>
+<script src="maze3d/flat.js?v=cycle16"></script>
+<script src="maze3d/game.js?v=cycle16"></script>
 </body>
 </html>

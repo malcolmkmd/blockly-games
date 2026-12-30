@@ -1,0 +1,76 @@
+# Market Lane: things Thinka Bot carries and uses (keys, warp pads); later
+# variables. Levels are the Maze Worlds bonus levels 11-13, one for one
+# (Cycle 16): K key (walk onto it), D door (opens with the key), 1 1 a pair
+# of warp pads. Their optional bonus stars are left out.
+# How to write a level: docs/plans/thinka-quest-levels.md.
+
+level 93 market-key-and-door
+  title: Key and door
+  concept: New thing: key and door
+  grades: 1-9
+  lessons: t1w6
+  concepts: sequencing keys
+  ports: worlds:11
+  mission: 🔑 Grab the key, open the door
+  story: A locked door stands in front of the flag. The key is at the other end of the market.
+  blocks: forward left right repeat
+  par: 14
+  solution: F 2[F F R] 3[F] R 5[R F L] 2[F]
+  hints:
+    - Where are the key and the door?
+    - Walk onto the key to pick it up. Then the door opens.
+    - [forward] Plan the walk to the key first.
+  map:
+    .#.#..## | ........
+    .0000#0# | .>....F.
+    #.#.0#0# | ......D.
+    #000000. | .K......
+    #.#.###. | ........
+
+level 94 market-warp-pads
+  title: Warp pads
+  concept: New thing: warp pads
+  grades: 1-9
+  lessons: t1w6
+  concepts: sequencing warps
+  ports: worlds:12
+  mission: ✨ Warp across to the flag
+  story: A wall splits the market. Step on a warp pad and pop out on the other pad!
+  blocks: forward left right repeat
+  par: 7
+  solution: F 2[R F F R] F
+  hints:
+    - How can Thinka Bot get past the wall?
+    - Step onto a warp pad to pop out on the other one. It still faces the same way.
+    - [forward] Walk to the first warp pad.
+  map:
+    #.##.... | ........
+    #00..00. | .>....F.
+    .#0##0#. | ........
+    .#0##0## | ..1..1..
+    .#.##..# | ........
+
+level 95 market-key-relay
+  title: Key relay
+  concept: Keys and warp pads together
+  grades: 2-9
+  lessons: t1w6
+  concepts: sequencing keys warps
+  ports: worlds:13
+  mission: 🔑 Warp for the key
+  story: The key is on the far side. Warp there, grab it, warp back, open the door.
+  blocks: forward left right repeat
+  par: 13
+  solution: F 2[R F F L L] 2[F F R] 4[F]
+  hints:
+    - Where is the key? Which pad takes you there?
+    - Warp pads work both ways.
+    - [forward] Warp to the key first.
+  map:
+    .#...#.# | ........
+    #000000# | .>..D.F.
+    ##0##### | ........
+    .#0...#. | ..1.....
+    #.#.##.# | ........
+    .###000. | ....1.K.
+    #.###### | ........

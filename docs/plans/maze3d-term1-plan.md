@@ -1,6 +1,6 @@
 # Thinka Quest (was "Thinka Bot's 3D Maze"): plan, themed sections and the 2D port
 
-Status: **maze3d-replace-2d, phase 1 done (Cycle 15, 29 Dec 2026).** Phases 2 and 3 follow (§0.3).
+Status: **maze3d-replace-2d, phase 1 done (Cycle 15, 29 Dec 2026); phase 2 done (Cycle 16, 30 Dec 2026): every 2D level (89) is ported one for one into 8 sections, 98 Quest levels in all.** Phase 3 follows (§0.3).
 Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-2027-plan.md` (whole school) and `gr4-9-term1-plan.md` (Thinka Studio).
 
 > **Decision (29 Dec 2026, Malcolm 08:00 / 08:06):** drop the 2D maze and put everything in the 3D world. Every 2D level is ported one for one; the 3D world becomes its own part of the offering, **Thinka Quest**, a main component of the learning (like Rodocodo) with many levels in themed learning sections. Name from `decisions['mazeAdventureName']` (default "Thinka Quest"). Files and progress keys keep the `maze3d` name.
@@ -13,10 +13,10 @@ Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-202
 
 - **Home** (`index.html`): a big Thinka Quest tile beside Games, under this week's lesson. It names the world to play next. It is not behind the Games lock (sections are opened by the Teacher instead).
 - **Thinka Quest home** (`quest.html`): the world map. One stop per section along a winding trail, each with its own picture. The next section glows and Thinka Bot waves from it ("Tap!"). Closed sections show a padlock, planned ones are faded with "Soon". A section opens its level picker: numbered stones on a trail, done ones teal with stars, the next one pulsing coral with Thinka Bot, later ones locked until the one before is done (a Teacher in preview sees all), and one big **Play ▶**.
-- **The game** (`maze3d.html`): "← Map" goes back to the section; the header shows the section name and its level dots; winning the last level of a section shows "Map →".
+- **The game** (`maze3d.html`): "← Map" goes back to the section; the header shows the section name and its level dots; winning the last level of a section shows "Map →". Since Cycle 16 the dots open the same way as the picker: done levels and the next one; later dots show a padlock and cannot be tapped (a Teacher in preview can open any; a lesson link with `?id=` still opens its level directly).
 - **Games page** (`games.html`): Thinka Quest is no longer a game card there (20 games in 4 groups).
 - **Teacher Dashboard** (`live.html` → Activities & Reports → **Thinka Quest** → Choose sections): one card per section with Open / Closed (coming-soon sections greyed), "Open Thinka Quest" (Teacher preview) and a note of what children can play. Saved on the class record (`POST /class/api/classes/<id>/quest`, synced to children by `common/class_sync.js` as `ThinkaClass.questSections`) or, on one laptop, in `localStorage.thinkaQuestSections` (`common/quest_gate.js`). Until the Teacher chooses, every section that has levels is open.
-- **Grades:** each level carries `grades`. A signed-in child sees only the levels for their grade in each section (the picker, the header dots and "next level"); a Teacher sees all.
+- **Grades:** each level carries `grades`. A signed-in child sees only the levels for their grade in each section (the picker, the header dots and "next level"); a Teacher sees all. A section with no levels for a child's grade shows as "Soon" for that child.
 
 ### 0.2 Levels as data (built in phase 1)
 
@@ -31,35 +31,43 @@ Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-202
 | Phase | What | Status |
 |---|---|---|
 | **1** | Own home (Home tile, `quest.html` world map + section picker, out of the Games list, Teacher Dashboard section control), levels as packed text data with ids / map type / challenge / grades / lessons / concepts, open by id, checker extended (tags, sections, platform2d refused, debug fixes by add / remove / change), the porting table and coverage test, **Karoo Trails built end to end** (the 2 sequencing levels + 2D Stage 1 sequencing and turning, 20 levels one for one), 2D Stage 1 debugging (9) ported into Fix-it Depot, the other 7 Cycle 9 levels moved into Fynbos Garden, Tidepool Coast and Fix-it Depot, section looks (Karoo, Fynbos, Tidepool, Depot), bot touch-ups | **done (Cycle 15)** |
-| **2** | Port every remaining 2D level one for one (table below), adding what they need, each in the checker in the same build: Repeat until, If path, If / else, nested loops, collecting with Pick up, functions (with inputs), variables, while, and / or / not, keys and doors, teleporters, one program for many mazes (multi-maze solver). Fill Fynbos Garden, Tidepool Coast and Fix-it Depot, then build Firefly Veld, Safari Trail, Robot Lab, Market Lane, Space Station with their looks. Split across cycles. | to do |
+| **2** | Port every remaining 2D level one for one (table below), adding what they need, each in the checker in the same build. **Cycle 16:** all 60 remaining levels ported (89 of 89). New blocks and things, each in `act()` / the runner, the 3D world, the simple view and the checker: **Repeat until, If path (left / ahead / right), If / else, loops inside loops, collecting with Pick up, keys and doors, warp pads**. Fynbos Garden, Tidepool Coast and Fix-it Depot are built; Firefly Veld, Safari Trail, Market Lane and Space Station are started, each with its own look. Functions (with inputs), variables, while, and / or / not and the multi-maze solver were **not needed**: their 2D units (Stage 6, 7, 8 and / or / not, Stage 9) have no levels, so Robot Lab stays "coming soon" and those blocks arrive with new levels in maze3d-more-levels. | **done (Cycle 16)** |
 | **3** | Point every lesson link that opens the 2D maze at its Quest counterpart (table below), redirect old `maze.html?stage=…` URLs, map 2D progress (`maze_g*`), rewards, live board and CSV to Quest, carry over the Maze Maker and Play-Swap where they still exist, retire the 2D maze and its obsolete tests. Keep the no-WebGL view and keep it light. | to do |
 
 New levels beyond the port (and the 2D platformer) are maze3d-more-levels.
 
 ### 0.4 Themed layout for 100+ levels
 
-Each section teaches one concept with its own look. Term 1 worlds first (W5–W8), then the new sections. Planned sizes are in `quest/sections.txt` (136 levels in all); each section is about 12–22 levels, shown as one trail in the picker (8 stones a row). Levels inside a section go from the easiest to the hardest, never several near-identical levels in a row, and each new block arrives with a "New block!" card. Grades 1–3 see the gentle levels of a section; Grades 4–9 see the levels tagged for them (fewer, harder).
+Each section teaches one concept with its own look. Term 1 worlds first (W5–W8), then the new sections. Planned sizes are in `quest/sections.txt` (136 levels in all); each section is about 12–22 levels, shown as one trail in the picker (up to 8 stones a row, rows as even as they can be). Levels inside a section go from the easiest to the hardest, never several near-identical levels in a row (the checker fails a section where any grade gets more than 2 straight walks in a row), and each new block arrives with a "New block!" card on the game screen and a hand on the one block to tap. Grades 1–3 see the gentle levels of a section; Grades 4–9 see the levels tagged for them (fewer, harder).
+
+**Cycle 16 decisions (Grades 1–3, made overnight on 30 Dec 2026; Malcolm is told at 8 AM):**
+
+1. Every section that has levels stays open until a Teacher chooses (unchanged from Cycle 15; now 8 sections).
+2. Karoo Trails keeps its one-for-one port, but the straight walks are mixed with the turning levels (same 22 levels, new order), so a child never gets more than two near-identical straight walks in a row (it was 11 in a row). The same rule holds in every section for Grades 1–3 and 4–9.
+3. The level dots on the game screen lock like the picker: a child can only open done levels and the next one; a Teacher can open any.
+
+**Other Cycle 16 porting choices:** Maze Worlds level 12 (first warp pad) moved from Space Station to Market Lane, so warp pads arrive before the key-and-warp level 13 that needs them. The 2D maze picked gems up by walking over them; in Quest every star needs Pick up, so collecting levels need more blocks (their targets come from the solver). Maze Worlds stars were optional bonus pickups; Quest stars must all be picked up, so a Maze Worlds port keeps them only where Pick up fits the level's idea (levels 1-5, 10, 14) and leaves them out elsewhere (6-9, 11-13, 15). A key is picked up by walking onto it, as in Maze Worlds.
 
 ### 0.5 The porting table (generated)
 
 Every 2D level in the repo, its Quest section and status. Refresh with `node build/quest_ports.js --write-doc` after porting; `build/test_quest_ports.js` fails if this table does not match the level data.
 
 <!-- quest-port-table:start (generated by node build/quest_ports.js --write-doc) -->
-**Sections (world-map order).** Planned levels add up to 136. Built today: 38 levels.
+**Sections (world-map order).** Planned levels add up to 136. Built today: 98 levels.
 
 | # | Section | Concept | Look | Status | Levels now | Planned | Where the levels come from |
 |---|---|---|---|---|---|---|---|
 | 1 | **Karoo Trails** (`karoo`) | Sequencing | karoo | built | 22 | 22 | 2D Stage 1 sequence + turns (20), Quest levels 1-2 |
-| 2 | **Fynbos Garden** (`fynbos`) | Algorithms | fynbos | started | 3 | 16 | Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2, 1 new |
-| 3 | **Tidepool Coast** (`tidepool`) | Loops | tidepool | started | 2 | 20 | Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 |
-| 4 | **Fix-it Depot** (`depot`) | Debugging | depot | started | 11 | 15 | 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9 |
-| 5 | **Firefly Veld** (`firefly`) | Conditions | firefly | planned | 0 | 12 | 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7, new levels |
-| 6 | **Safari Trail** (`safari`) | Loops inside loops | safari | planned | 0 | 13 | 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10, new levels |
+| 2 | **Fynbos Garden** (`fynbos`) | Algorithms | fynbos | built | 15 | 16 | Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2 (all ported), 1 new later |
+| 3 | **Tidepool Coast** (`tidepool`) | Loops | tidepool | built | 20 | 20 | Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported) |
+| 4 | **Fix-it Depot** (`depot`) | Debugging | depot | built | 15 | 15 | 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9 (all ported) |
+| 5 | **Firefly Veld** (`firefly`) | Conditions | firefly | started | 9 | 12 | 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later |
+| 6 | **Safari Trail** (`safari`) | Loops inside loops | safari | started | 11 | 13 | 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later |
 | 7 | **Robot Lab** (`robotlab`) | Functions | robotlab | planned | 0 | 12 | 2D Stage 6 functions and Stage 9 functions with inputs (units still empty), new levels |
-| 8 | **Market Lane** (`market`) | Variables | market | planned | 0 | 12 | 2D Stage 7 counting + while (units still empty), Maze Worlds bonus 11 and 13 (keys), new levels |
-| 9 | **Space Station** (`space`) | Logic and solvers | space | planned | 0 | 14 | 2D Stage 8 and / or / not + wall following (1), Stage 9 solvers, Maze Worlds bonus 12, 14, 15 (teleporters), new levels |
+| 8 | **Market Lane** (`market`) | Variables | market | started | 3 | 12 | Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later |
+| 9 | **Space Station** (`space`) | Logic and solvers | space | started | 3 | 14 | Maze Worlds bonus 14-15 (warp pads, vault) and 2D Stage 8 wall following (ported), Stage 8 and / or / not and Stage 9 solvers (units still empty), new levels later |
 
-**Every 2D level** (89: 29 ported, 60 to do). Status "ported" means a Quest level names it in `ports:`; `node build/test_quest_ports.js` checks this table against the level data.
+**Every 2D level** (89: 89 ported, 0 to do). Status "ported" means a Quest level names it in `ports:`; `node build/test_quest_ports.js` checks this table against the level data.
 
 | 2D level | What it is | Quest section | Needs | Status |
 |---|---|---|---|---|
@@ -92,66 +100,66 @@ Every 2D level in the repo, its Quest section and status. Refresh with `node bui
 | `2d:1/debug/7` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right | ported → `depot-left-or-right` (36) |
 | `2d:1/debug/8` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right | ported → `depot-missing-turns` (37) |
 | `2d:1/debug/9` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right | ported → `depot-swapped-turns` (38) |
-| `2d:2/sequence-long/1` | Stage 2 Repetition · Long sequences | Fynbos Garden | Move forward | to do (phase 2) |
-| `2d:2/sequence-long/2` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `2d:2/sequence-long/3` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `2d:2/sequence-long/4` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `2d:2/sequence-long/5` | ″ | Fynbos Garden | Move forward | to do (phase 2) |
-| `2d:2/sequence-long/6` | ″ | Fynbos Garden | Move forward | to do (phase 2) |
-| `2d:2/sequence-long/7` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `2d:2/sequence-long/8` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `2d:2/sequence-long/9` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `2d:2/sequence-long/10` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `2d:2/repeat/1` | Stage 2 Repetition · Repeat loops | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/2` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/3` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/4` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/5` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/6` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/7` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/8` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/9` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/repeat/10` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/debug-loops/1` | Stage 2 Repetition · Debugging loops (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/debug-loops/2` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/debug-loops/3` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:2/debug-loops/4` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:3/repeat-collect/1` | Stage 3 Loops and collecting · Collecting (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | to do (phase 2) |
-| `2d:3/repeat-collect/2` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | to do (phase 2) |
-| `2d:3/repeat-collect/3` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | to do (phase 2) |
-| `2d:3/repeat-collect/4` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | to do (phase 2) |
-| `2d:3/repeat-collect/5` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | to do (phase 2) |
-| `2d:3/nested-loops/1` | Stage 3 Loops and collecting · Loops inside loops | Safari Trail | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:3/nested-loops/2` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:3/nested-loops/3` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:3/nested-loops/4` | ″ (collect) | Safari Trail | Move forward, Turn left / right, Repeat, Pick up | to do (phase 2) |
-| `2d:3/optimise/1` | Stage 3 Loops and collecting · Fewer blocks | Safari Trail | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:3/optimise/2` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:3/optimise/3` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:3/optimise/4` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | to do (phase 2) |
-| `2d:4/until/1` | Stage 4 If blocks · Repeat until | Firefly Veld | Move forward, Turn left / right, Repeat until (new) | to do (phase 2) |
-| `2d:4/until/2` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until (new) | to do (phase 2) |
-| `2d:4/until/3` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until (new) | to do (phase 2) |
-| `2d:4/if-path/1` | Stage 4 If blocks · If there is a path | Firefly Veld | Move forward, Turn left / right, Repeat until (new), If path (new) | to do (phase 2) |
-| `2d:4/if-path/2` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until (new), If path (new) | to do (phase 2) |
-| `2d:4/if-path/3` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until (new), If path (new) | to do (phase 2) |
-| `2d:5/if-else/1` | Stage 5 Decisions · If / else | Firefly Veld | Move forward, Turn left / right, Repeat until (new), If path (new), If / else (new) | to do (phase 2) |
-| `2d:8/wall-follow/1` | Stage 8 True or false · Wall following | Space Station | Move forward, Turn left / right, Repeat until (new), If path (new), If / else (new) | to do (phase 2) |
-| `worlds:1` | Straight Trail | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:2` | ″ | Fynbos Garden | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:3` | ″ | Tidepool Coast | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:4` | ″ | Tidepool Coast | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:5` | ″ | Tidepool Coast | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:6` | ″ | Firefly Veld | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:7` | ″ | Firefly Veld | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:8` | ″ | Safari Trail | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:9` | ″ | Safari Trail | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:10` | ″ | Safari Trail | Move forward, Turn left / right | to do (phase 2) |
-| `worlds:11` | Key Vault (keys / warps) | Market Lane | keys, doors, teleporters (new) | to do (phase 2) |
-| `worlds:12` | ″ (keys / warps) | Space Station | keys, doors, teleporters (new) | to do (phase 2) |
-| `worlds:13` | ″ (keys / warps) | Market Lane | keys, doors, teleporters (new) | to do (phase 2) |
-| `worlds:14` | ″ (keys / warps) | Space Station | keys, doors, teleporters (new) | to do (phase 2) |
-| `worlds:15` | ″ (keys / warps) | Space Station | keys, doors, teleporters (new) | to do (phase 2) |
+| `2d:2/sequence-long/1` | Stage 2 Repetition · Long sequences | Fynbos Garden | Move forward | ported → `fynbos-long-hedge` (39) |
+| `2d:2/sequence-long/2` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-protea-corner` (40) |
+| `2d:2/sequence-long/3` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-zigzag-steps` (41) |
+| `2d:2/sequence-long/4` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-round-the-bed` (42) |
+| `2d:2/sequence-long/5` | ″ | Fynbos Garden | Move forward | ported → `fynbos-five-flowers` (43) |
+| `2d:2/sequence-long/6` | ″ | Fynbos Garden | Move forward | ported → `fynbos-garden-walk` (44) |
+| `2d:2/sequence-long/7` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-up-the-path` (45) |
+| `2d:2/sequence-long/8` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-there-and-back` (46) |
+| `2d:2/sequence-long/9` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-down-the-steps` (47) |
+| `2d:2/sequence-long/10` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-garden-lap` (48) |
+| `2d:2/repeat/1` | Stage 2 Repetition · Repeat loops | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-sandy-stretch` (51) |
+| `2d:2/repeat/2` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-up-the-jetty` (52) |
+| `2d:2/repeat/3` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-rock-pool-lap` (53) |
+| `2d:2/repeat/4` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-beach-corner` (54) |
+| `2d:2/repeat/5` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-shell-steps` (55) |
+| `2d:2/repeat/6` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-harbour-wall` (56) |
+| `2d:2/repeat/7` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-long-boardwalk` (57) |
+| `2d:2/repeat/8` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-back-to-the-boat` (58) |
+| `2d:2/repeat/9` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-lighthouse-path` (59) |
+| `2d:2/repeat/10` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat | ported → `tidepool-dune-steps` (60) |
+| `2d:2/debug-loops/1` | Stage 2 Repetition · Debugging loops (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | ported → `depot-loop-too-short` (69) |
+| `2d:2/debug-loops/2` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | ported → `depot-loop-too-long` (70) |
+| `2d:2/debug-loops/3` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | ported → `depot-turn-in-the-loop` (71) |
+| `2d:2/debug-loops/4` | ″ (fix-it) | Fix-it Depot | Move forward, Turn left / right, Repeat | ported → `depot-swapped-stairs` (72) |
+| `2d:3/repeat-collect/1` | Stage 3 Loops and collecting · Collecting (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | ported → `tidepool-two-stars` (61) |
+| `2d:3/repeat-collect/2` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | ported → `tidepool-corner-stars` (62) |
+| `2d:3/repeat-collect/3` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | ported → `tidepool-past-the-flag` (63) |
+| `2d:3/repeat-collect/4` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | ported → `tidepool-star-stairs` (64) |
+| `2d:3/repeat-collect/5` | ″ (collect) | Tidepool Coast | Move forward, Turn left / right, Repeat, Pick up | ported → `tidepool-star-harbour` (65) |
+| `2d:3/nested-loops/1` | Stage 3 Loops and collecting · Loops inside loops | Safari Trail | Move forward, Turn left / right, Repeat | ported → `safari-loop-in-a-loop` (82) |
+| `2d:3/nested-loops/2` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | ported → `safari-big-lap` (84) |
+| `2d:3/nested-loops/3` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | ported → `safari-zigzag-trail` (87) |
+| `2d:3/nested-loops/4` | ″ (collect) | Safari Trail | Move forward, Turn left / right, Repeat, Pick up | ported → `safari-star-lap` (90) |
+| `2d:3/optimise/1` | Stage 3 Loops and collecting · Fewer blocks | Safari Trail | Move forward, Turn left / right, Repeat | ported → `safari-two-blocks` (83) |
+| `2d:3/optimise/2` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | ported → `safari-acacia-steps` (85) |
+| `2d:3/optimise/3` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | ported → `safari-short-lap` (88) |
+| `2d:3/optimise/4` | ″ | Safari Trail | Move forward, Turn left / right, Repeat | ported → `safari-long-lap` (91) |
+| `2d:4/until/1` | Stage 4 If blocks · Repeat until | Firefly Veld | Move forward, Turn left / right, Repeat until | ported → `firefly-until-the-flag` (73) |
+| `2d:4/until/2` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until | ported → `firefly-glow-stairs` (74) |
+| `2d:4/until/3` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until | ported → `firefly-turn-then-loop` (75) |
+| `2d:4/if-path/1` | Stage 4 If blocks · If there is a path | Firefly Veld | Move forward, Turn left / right, Repeat until, If path | ported → `firefly-left-spiral` (77) |
+| `2d:4/if-path/2` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until, If path | ported → `firefly-right-hook` (79) |
+| `2d:4/if-path/3` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until, If path | ported → `firefly-both-ways` (80) |
+| `2d:5/if-else/1` | Stage 5 Decisions · If / else | Firefly Veld | Move forward, Turn left / right, Repeat until, If path, If / else | ported → `firefly-this-or-that` (81) |
+| `2d:8/wall-follow/1` | Stage 8 True or false · Wall following | Space Station | Move forward, Turn left / right, Repeat until, If path, If / else | ported → `space-follow-the-wall` (98) |
+| `worlds:1` | Straight Trail | Fynbos Garden | Move forward | ported → `fynbos-one-star` (49) |
+| `worlds:2` | ″ | Fynbos Garden | Move forward, Turn left / right | ported → `fynbos-star-corner` (50) |
+| `worlds:3` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat until | ported → `tidepool-star-zoom` (66) |
+| `worlds:4` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat until | ported → `tidepool-starfish-steps` (67) |
+| `worlds:5` | ″ | Tidepool Coast | Move forward, Turn left / right, Repeat until | ported → `tidepool-boardwalk-bend` (68) |
+| `worlds:6` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until, If path | ported → `firefly-lantern-path` (76) |
+| `worlds:7` | ″ | Firefly Veld | Move forward, Turn left / right, Repeat until, If path | ported → `firefly-glow-corner` (78) |
+| `worlds:8` | ″ | Safari Trail | Move forward, Turn left / right, Repeat until, If path | ported → `safari-twin-corners` (86) |
+| `worlds:9` | ″ | Safari Trail | Move forward, Turn left / right, Repeat until, If path, If / else | ported → `safari-forked-path` (89) |
+| `worlds:10` | ″ | Safari Trail | Move forward, Turn left / right, Repeat until, If path, If / else | ported → `safari-deep-bush` (92) |
+| `worlds:11` | Key Vault (keys / warps) | Market Lane | keys, doors, warp pads, Move forward, Turn left / right, Repeat until, If path, If / else | ported → `market-key-and-door` (93) |
+| `worlds:12` | ″ (keys / warps) | Market Lane | keys, doors, warp pads, Move forward, Turn left / right, Repeat until, If path, If / else | ported → `market-warp-pads` (94) |
+| `worlds:13` | ″ (keys / warps) | Market Lane | keys, doors, warp pads, Move forward, Turn left / right, Repeat until, If path, If / else | ported → `market-key-relay` (95) |
+| `worlds:14` | ″ (keys / warps) | Space Station | keys, doors, warp pads, Move forward, Turn left / right, Repeat until, If path, If / else | ported → `space-double-warp` (96) |
+| `worlds:15` | ″ (keys / warps) | Space Station | keys, doors, warp pads, Move forward, Turn left / right, Repeat until, If path, If / else | ported → `space-grand-vault` (97) |
 
 **2D units with no levels yet** (declared in the 2D curriculum; their Quest sections get new levels instead):
 
@@ -191,19 +199,19 @@ Every 2D level in the repo, its Quest section and status. Refresh with `node bui
 | Lesson file | Who | Opens | Quest counterpart |
 |---|---|---|---|
 | `lessons/algorithm.js:166` (Week 6) | Grade 6+ | `2d:1/sequence/1` | `karoo-one-step` |
-| `lessons/algorithm.js:167` (Week 6) | Grade 4+ | `2d:4/if-path/1` | not ported yet |
-| `lessons/algorithm.js:169` (Week 6) | Grade 2 | `2d:2/sequence-long/6` | not ported yet |
+| `lessons/algorithm.js:167` (Week 6) | Grade 4+ | `2d:4/if-path/1` | `firefly-left-spiral` |
+| `lessons/algorithm.js:169` (Week 6) | Grade 2 | `2d:2/sequence-long/6` | `fynbos-garden-walk` |
 | `lessons/algorithm.js:170` (Week 6) | Grade 1 | `2d:1/turns/1` | `karoo-one-bend` |
-| `lessons/loops.js:135` (Week 7) | Grade 4+ | `2d:2/repeat/1` | not ported yet |
-| `lessons/loops.js:136` (Week 7) | Grade 3 | `2d:3/nested-loops/1` | not ported yet |
-| `lessons/loops.js:137` (Week 7) | Grade 2 | `2d:2/repeat/1` | not ported yet |
+| `lessons/loops.js:135` (Week 7) | Grade 4+ | `2d:2/repeat/1` | `tidepool-sandy-stretch` |
+| `lessons/loops.js:136` (Week 7) | Grade 3 | `2d:3/nested-loops/1` | `safari-loop-in-a-loop` |
+| `lessons/loops.js:137` (Week 7) | Grade 2 | `2d:2/repeat/1` | `tidepool-sandy-stretch` |
 | `lessons/loops.js:138` (Week 7) | Grade 1 | `2d:1/turns/6` | `karoo-long-then-right` |
 | `lessons/outline.js:123` (Week 5) | early finishers | `2d:1/sequence/2` | `karoo-two-steps` |
 | `lessons/outline.js:132` (Week 5) | early finishers | `2d:1/sequence/3` | `karoo-long-walk` |
 | `lessons/outline.js:141` (Week 5) | early finishers | `2d:1/sequence/4` | `karoo-this-way` |
 | `lessons/sequence.js:329` (Week 5) | Grade 6+ | `2d:1/sequence/1` | `karoo-one-step` |
-| `lessons/sequence.js:330` (Week 5) | Grade 3 | `2d:3/repeat-collect/1` | not ported yet |
-| `lessons/sequence.js:331` (Week 5) | Grade 2 | `2d:2/sequence-long/1` | not ported yet |
+| `lessons/sequence.js:330` (Week 5) | Grade 3 | `2d:3/repeat-collect/1` | `tidepool-two-stars` |
+| `lessons/sequence.js:331` (Week 5) | Grade 2 | `2d:2/sequence-long/1` | `fynbos-long-hedge` |
 | `lessons/sequence.js:332` (Week 5) | Grade 1 | `2d:1/sequence/1` | `karoo-one-step` |
 
 **Generated and child-made levels:** the 2D maze has no level generator. Maze Worlds has a Maze Maker (`maze.html?maker=1`) and Play-Swap opens classmates' custom mazes (`maze.html?custom=<id>`). These are made by children, so they are not ported one for one: phase 3 carries the maker and Play-Swap over to Quest only where they still exist.

@@ -2539,20 +2539,36 @@ body.thinka-live .live-drawer-sec h3 {
   min-width: 0;
 }
 
-/* Thinka Quest sections (Cycle 15): one calm card per section, Open or Closed. */
+/* Thinka Quest sections: one calm row per section (Cycle 16: a plain table
+   that uses the panel's height for facts a Teacher needs, instead of a
+   short grid with a large empty area under it). */
 .live-quest-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.live-quest-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+  grid-template-columns: minmax(0, 1.2fr) 64px 196px minmax(0, 1.7fr) 96px;
+  align-items: center;
+  gap: 14px;
+}
+
+.live-quest-head {
+  padding: 0 14px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .live-quest-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   min-width: 0;
-  padding: 12px 14px;
+  min-height: 42px;
+  padding: 3px 14px;
   border: 1px solid var(--ad-line-strong);
   border-radius: 10px;
   background: var(--ad-surface);
@@ -2565,6 +2581,26 @@ body.thinka-live .live-drawer-sec h3 {
 
 .live-quest-card.is-soon {
   opacity: 0.6;
+}
+
+.live-quest-week, .live-quest-levels, .live-quest-new {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.live-quest-levels small {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.live-quest-new {
+  color: var(--ink-2);
+}
+
+.live-quest-dash {
+  color: var(--ink-2);
 }
 
 .live-quest-copy {
@@ -2581,13 +2617,14 @@ body.thinka-live .live-drawer-sec h3 {
 
 .live-quest-copy small {
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .live-quest-toggle {
   flex: none;
+  justify-self: end;
   min-width: 84px;
-  height: 36px;
+  height: 32px;
   margin: 0;
   padding: 0 12px;
   border-radius: 999px;
@@ -2608,6 +2645,8 @@ body.thinka-live .live-drawer-sec h3 {
 
 .live-quest-soon {
   flex: none;
+  justify-self: end;
+  text-align: right;
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 700;
@@ -2620,7 +2659,7 @@ body.thinka-live .live-drawer-sec h3 {
 }
 
 .live-quest-help {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   color: var(--ink-2);
   font-size: 13.5px;
 }

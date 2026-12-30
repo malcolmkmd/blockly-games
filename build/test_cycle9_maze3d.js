@@ -554,7 +554,8 @@ async function browserChecks(cdp, base, errors) {
   ok('fallback: ?gl=0 and a missing three.js both give the simple view (never blank), and levels can still be won');
 
   // 8. Since Cycle 15: Home → Thinka Quest map → section → Play opens the next level not done.
-  await seed(cdp, base, "localStorage.setItem('maze3d1','1');localStorage.setItem('maze3d10','1')");
+  // Karoo's order since Cycle 16: 1, 10, 2, 11, ... (straight walks mixed with bends).
+  await seed(cdp, base, "localStorage.setItem('maze3d1','1');localStorage.setItem('maze3d10','1');localStorage.setItem('maze3d2','1')");
   await chrome.go(cdp, base + '/index.html');
   await chrome.waitFor(cdp, "document.getElementById('homeQuest')", 10000);
   await chrome.evaluate(cdp, "document.getElementById('homeQuest').click(); 1");

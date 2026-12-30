@@ -860,7 +860,7 @@
     var sameBlocks = sameSet(pa.blocks || [], na.blocks || []);
     var newTwist = !!next.introduces && next.introduces !== prev.introduces;
     if (distance <= (o.distance === undefined ? 2 : o.distance) && sameBlocks && !grows && !newTwist) {
-      reasons.push('the same route shape (' + ms1.join(' ') + ' → ' + ms2.join(' ') + ') with no new twist');
+      reasons.push('the same route shape (' + [].concat(ms1).join(' ') + ' → ' + [].concat(ms2).join(' ') + ') with no new twist');
     }
     if (next.introduces && prev.introduces && next.introduces === prev.introduces && !grows) {
       reasons.push('both introduce "' + next.introduces + '" and nothing grows');

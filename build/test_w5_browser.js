@@ -455,6 +455,8 @@ async function playGrade5(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w5_exercise')==='1'", 8000);
   ok('Gr 5 Level 1: blank map is purple "No way through yet", a dragged trail, thorns block it, a detour fixes it (par 13), intro, saved (toast at ' + toast.slot + ')');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   assert.strictEqual(await flush(cdp), true);
   const prog = progressOf(dataDir, 'Thabo');
@@ -612,6 +614,8 @@ async function playGrade8(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w5_exercise')==='1'", 8000);
   ok('Gr 8 Level 1 in the Signal Console map editor: a thorn breaks the switchback, clearing it restores par, intro in code');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   assert.strictEqual(await flush(cdp), true);
   const prog = progressOf(dataDir, 'Kagiso');

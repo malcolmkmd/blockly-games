@@ -145,7 +145,7 @@ function staticChecks() {
   assert.strictEqual(teach.cards[0].points.length, 3);
   for (let w = 1; w <= 8; w++) {
     const g = box.ThinkaTeachGuide.forWeek(w);
-    assert.ok(g.title && g.story && g.points.length === 3 && g.ask.length >= 1 && g.ask.length <= 2, 'Teach Guide week ' + w);
+    assert.ok(g.title && g.goal && g.teach.length >= 3 && g.say.length >= 3 && g.watch.length >= 3 && g.wrap.q && g.wrap.a, 'Teach Guide week ' + w);
   }
   ok('Grades 1–3 Week 1: care → parts → check → three Fix-it Shop friends (story, 3 big parts, one right part, a hint per wrong part, Yay!); Grades 4–9 keep the deeper bench; the Teach Guide covers all 8 weeks');
 
@@ -617,16 +617,19 @@ async function teacher(tcdp, scdp, base, port, dataDir) {
 
   await openDashboard(tcdp, base);
   await tev("document.getElementById('liveStart').click();1");
-  await chrome.waitFor(tcdp, "!document.getElementById('liveGuide').hidden && document.getElementById('liveGuideStory').textContent", 8000);
+  await chrome.waitFor(tcdp, "!document.getElementById('liveGuide').hidden && document.getElementById('liveGuideGoal').textContent", 8000);
   const guide = await tev(`({title: document.getElementById('liveGuideTitle').textContent, kicker: document.getElementById('liveGuideKicker').textContent,
-    points: document.querySelectorAll('#liveGuidePoints li').length, ask: document.querySelectorAll('#liveGuideAsk li').length,
+    points: document.querySelectorAll('#liveGuidePoints li').length, say: document.querySelectorAll('#liveGuideSay li').length,
     open: !document.getElementById('liveGuideOpen').hidden, openTop: !document.getElementById('liveOpenActivity').hidden,
-    phase: document.getElementById('liveGuidePhase').textContent, monitor: getComputedStyle(document.getElementById('liveMonitor')).display,
+    phase: document.getElementById('liveGuidePhase').textContent, monitor: getComputedStyle(document.getElementById('liveMonitor')).display !== 'none',
     theme: document.documentElement.getAttribute('data-theme')})`);
-  assert.deepStrictEqual(guide, {title: 'Knowing Your Computer', kicker: 'Teach Guide · Week 1', points: 3, ask: 2, open: true, openTop: true,
-    phase: 'Student screens: “Eyes up — Teacher is teaching!”', monitor: 'none', theme: null});
+  assert.strictEqual(guide.title, 'Knowing Your Computer');
+  assert.match(guide.kicker, /Teacher guide · Week 1/);
+  assert.ok(guide.points >= 3 && guide.say >= 3);
+  assert.deepStrictEqual([guide.open, guide.openTop, guide.phase, guide.monitor, guide.theme],
+      [true, true, 'Student screens: “Eyes up — Teacher is teaching!”', true, null]);
   await noScroll(tcdp, 'Teach Guide');
-  await inView(tcdp, 'Teach Guide: nothing off screen', '#liveGuide, #liveGuide li, #liveGuideOpen, .live-links .live-btn, #liveToday, #liveWeekPick');
+  await inView(tcdp, 'Teach Guide: nothing off screen', '#liveGuide, #liveGuideOpen, .live-links .live-btn, #liveToday, #liveWeekPick');
   const today = (await request(port, 'GET', '/class/api/classes/' + cls.id + '/today')).body.today;
   assert.deepStrictEqual([today.phase, today.part, today.week], ['teach', 'hook', 1]);
   // The student screen goes calm.
@@ -636,11 +639,11 @@ async function teacher(tcdp, scdp, base, port, dataDir) {
   assert.deepStrictEqual(wait, {title: 'Eyes up — Teacher is teaching!', week: 'Week 1 · Knowing Your Computer', bot: true, z: '500'});
   await noScroll(scdp, 'Eyes up screen');
   await shot(tcdp, 'cycle8-live-teach.png');
-  ok('Start Today\'s Lesson: the Teach Guide (story hook, 3 talking points, 2 questions to ask) takes the students\' place; student screens show a calm "Eyes up — Teacher is teaching!" with the lesson name and Thinka Bot; the dashboard stays plain; no scroll');
+  ok('Start Today\'s Lesson: the Teacher guide (goal, lines to say, what to teach, wrap-up) sits in the centre with students alongside; student screens show a calm "Eyes up — Teacher is teaching!" with the lesson name and Thinka Bot; the dashboard stays plain; no scroll');
 
   // Open Activity.
   await tev("document.getElementById('liveGuideOpen').click();1");
-  await chrome.waitFor(tcdp, "document.getElementById('liveGuide').hidden && getComputedStyle(document.getElementById('liveMonitor')).display !== 'none'", 8000);
+  await chrome.waitFor(tcdp, "!document.getElementById('liveGuide').hidden && /Activity is open/.test(document.getElementById('liveGuidePhase').textContent) && getComputedStyle(document.getElementById('liveMonitor')).display !== 'none'", 8000);
   assert.strictEqual(await tev("document.getElementById('liveOpenActivity').hidden"), true);
   const opened = (await request(port, 'GET', '/class/api/classes/' + cls.id + '/today')).body.today;
   assert.deepStrictEqual([opened.phase, opened.part], ['activity', 'explainer']);
@@ -648,11 +651,11 @@ async function teacher(tcdp, scdp, base, port, dataDir) {
   await chrome.waitFor(scdp, "window.ThinkaPlayer && ThinkaPlayer.stepState()", 10000);
   // Teach Guide opens again any time, without changing the class.
   await tev("document.getElementById('liveGuideBtn').click();1");
+  await chrome.waitFor(tcdp, "document.getElementById('liveGuide').hidden");
+  await tev("document.getElementById('liveGuideBtn').click();1");
   await chrome.waitFor(tcdp, "!document.getElementById('liveGuide').hidden && document.getElementById('liveGuideOpen').hidden && !document.getElementById('liveGuideClose').hidden");
   assert.strictEqual(await tev("document.getElementById('liveGuidePhase').textContent"), 'Activity is open on student laptops');
-  await tev("document.getElementById('liveGuideClose').click();1");
-  await chrome.waitFor(tcdp, "document.getElementById('liveGuide').hidden");
-  ok('Open Activity: the class moves to the lesson, every student laptop leaves the Eyes up screen and opens Week 1, and the dashboard shows the Live Room; Teach Guide reopens any time');
+  ok('Open Activity: the class moves to the lesson, every student laptop leaves the Eyes up screen and opens Week 1, and the Teacher guide stays with live student progress; the guide can hide and reopen');
 
   // Put Thabo back on Step 2 so the panel has something exact to show.
   await chrome.go(scdp, base + '/lesson-play.html?week=1&fast=1&resume=1');

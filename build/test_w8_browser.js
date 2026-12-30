@@ -579,6 +579,8 @@ async function playGrade5(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w8_exercise')==='1'", 8000);
   ok('Gr 5 launch: title colour, win message and a balance tweak; played with the arrow keys; Snap ' + snap.bytes + ' B (' + snap.type + '); Launch v1.0 (toast at ' + toast.slot + ')');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   await noErrors(cdp, 'gr5');
   assert.strictEqual(await flush(cdp), true);
@@ -736,6 +738,8 @@ async function playGrade8(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w8_exercise')==='1'", 10000);
   ok('Gr 8 launch: polish in place, their own console game played inside the safe runner with the arrow keys, Snap, Launch v1.0');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   await noErrors(cdp, 'gr8');
   assert.strictEqual(await flush(cdp), true);

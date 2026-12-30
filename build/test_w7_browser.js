@@ -474,6 +474,8 @@ async function playGrade5(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w7_exercise')==='1'", 8000);
   ok('Gr 5 twist: a spawn every 2 s in bursts, a 2-4-6 wave pattern and their own frame 2; blocks and the rhythm follow; saved (toast at ' + toast.slot + ')');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   assert.strictEqual(await flush(cdp), true);
   const prog = progressOf(dataDir, 'Thabo');
@@ -651,6 +653,8 @@ async function playGrade8(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w7_exercise')==='1'", 8000);
   ok('Gr 8 twist in code: the survey picked the rhythm, the combo twist rewrote twist(), COMBO_X = 3 by hand; the console runs it (toast at ' + toast.slot + ')');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   assert.strictEqual(await flush(cdp), true);
   const prog = progressOf(dataDir, 'Kagiso');

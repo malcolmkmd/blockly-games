@@ -19,11 +19,60 @@
 .xp-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 8px 12px;
   background: var(--paper-1);
   color: var(--ink);
   border-bottom: var(--stroke, 2.5px) solid var(--edge);
+}
+
+.xp-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 228px;
+  flex: none;
+}
+
+.xp-who-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--sun-tint, #FFE8A3);
+  border: 2px solid var(--edge, #243044);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.xp-who-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.xp-who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+body.is-takeaway .xp-dots,
+body.is-takeaway .xp-step-status {
+  visibility: hidden;
+}
+
+.xp-who-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2, #5C564C);
+  white-space: nowrap;
 }
 
 .xp-back,
@@ -66,6 +115,7 @@
   display: flex;
   gap: 8px;
   flex: 1;
+  min-width: 0;
   justify-content: center;
 }
 

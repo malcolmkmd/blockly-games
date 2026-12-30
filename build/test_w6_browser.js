@@ -454,6 +454,8 @@ async function playGrade5(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w6_exercise')==='1'", 8000);
   ok('Gr 5 rules: survive the timer, a chasing rival, freeze, 25 points, no combo; blocks and the W4 target follow; saved (toast at ' + toast.slot + ')');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   assert.strictEqual(await flush(cdp), true);
   const prog = progressOf(dataDir, 'Thabo');
@@ -643,6 +645,8 @@ async function playGrade8(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w6_exercise')==='1'", 8000);
   ok('Gr 8 rules in code: a while loop refused in purple, then score() with 25 points and the double; the preview replays it (toast at ' + toast.slot + ')');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   assert.strictEqual(await flush(cdp), true);
   const prog = progressOf(dataDir, 'Kagiso');

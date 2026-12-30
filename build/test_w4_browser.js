@@ -459,6 +459,8 @@ async function playGrade5(cdp, base, dataDir) {
   ok('Gr 5 sound palette: 16 live previews, Marimba Clicks with Win swapped to Cozy Chimes (toast at ' + toast2.slot + ')');
 
   // The finish screen (Keep going?) with any real badge toasts that fire.
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   await checkToast(cdp, 'gr5 keep going');
 
@@ -610,6 +612,8 @@ async function playGrade8(cdp, base, dataDir) {
   await chrome.waitFor(cdp, "localStorage.getItem('thinkaLesson_t1w4_exercise')==='1'", 8000);
   ok('Gr 8 Market Ledger: =B2*C2, fill down, SUM, AVERAGE, MAX, profit, Rand format and the game balance in Signal OS');
 
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden)", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('thinkaBonus') && !document.getElementById('thinkaBonus').hidden", 6000);
   await checkToast(cdp, 'gr8 keep going');
 

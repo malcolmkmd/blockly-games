@@ -1,0 +1,138 @@
+/* Compact identity strip for lesson screens and games opened from a lesson. */
+.xp-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 280px;
+  flex: none;
+}
+.xp-who-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #FFE8A3;
+  border: 2px solid #243044;
+  font-weight: 800;
+  font-size: 13px;
+}
+.xp-who-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.xp-who-top {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.xp-who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+.xp-who-lesson {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.xp-who-meta {
+  font-size: 16px;
+  font-weight: 700;
+  color: #5C564C;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#thinkaLessonWhoBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background: #FFFDF8;
+  border-bottom: 2.5px solid #243044;
+  font-family: Nunito, sans-serif;
+  color: #243044;
+}
+#thinkaLessonWhoBar #thinkaDone {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#thinkaDone {
+  white-space: nowrap;
+}
+body.is-lesson-game #thinkaStudentBar .who-bar-name,
+body.is-lesson-game #thinkaStudentBar .who-bar-grade {
+  display: none;
+}
+
+/* Arcade identity sits inside the existing game header. */
+header.veld-top > #thinkaLessonWho,
+.thinka-header #thinkaLessonWho {
+  flex: 0 1 auto;
+  max-width: 250px;
+  padding-right: 12px;
+  border-right: 2px solid rgba(36, 48, 68, .22);
+  color: #243044;
+  display: inline-flex;
+  vertical-align: middle;
+}
+header.veld-top #thinkaDone,
+.thinka-header #thinkaDone {
+  flex: none;
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.xp-who-lesson {
+  white-space: pre;
+}
+@media (max-width: 1100px) {
+  header.veld-top.xp-who-host {
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 1101px) {
+  header.veld-top > #thinkaLessonWho {
+    flex: 0 0 auto;
+    max-width: 380px;
+  }
+  header.veld-top.xp-who-host {
+    gap: 12px;
+  }
+  header.veld-top.xp-who-host .hub-tag {
+    display: none;
+  }
+}
+header.veld-top > #thinkaLessonWho .xp-who-name,
+.thinka-header #thinkaLessonWho .xp-who-name {
+  flex: 0 1 auto;
+  max-width: 55%;
+}
+header.veld-top > #thinkaLessonWho .xp-who-lesson,
+.thinka-header #thinkaLessonWho .xp-who-lesson {
+  display: inline-block;
+  min-width: 0;
+  white-space: pre;
+}
+.thinka-header td.xp-who-host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#thinkaLessonWho .xp-who-top {
+  gap: 4px;
+}

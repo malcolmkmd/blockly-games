@@ -457,18 +457,21 @@
 
   function huntTray(item, band, index, total) {
     var part = partById(item.part);
-    var html = '<p class="ws-tray-kicker">Round ' + (index + 1) + ' of ' + total + '</p>';
-    html += '<div class="ws-progress" aria-hidden="true">';
+    var html = '';
     var i;
-    for (i = 0; i < total; i++) {
-      html += '<span class="ws-pip' + (i < index ? ' is-done' : (i === index ? ' is-now' : '')) + '"></span>';
+    if (band !== 'foundation') {
+      html += '<p class="ws-tray-kicker">Round ' + (index + 1) + ' of ' + total + '</p>';
+      html += '<div class="ws-progress" aria-hidden="true">';
+      for (i = 0; i < total; i++) {
+        html += '<span class="ws-pip' + (i < index ? ' is-done' : (i === index ? ' is-now' : '')) + '"></span>';
+      }
+      html += '</div>';
     }
-    html += '</div>';
     if (item.type === 'label' || item.type === 'match') {
       html += chipsHtml([item.part, item.part === 'screen' ? 'keyboard' : 'screen'], band);
-    } else {
+    } else if (band !== 'foundation') {
       html += '<div class="ws-hint-card"><span class="ws-hint-job">' +
-          (band === 'foundation' ? part.young : part.mid) + '</span>' +
+          part.mid + '</span>' +
           '<span class="ws-hint-do">' + part.job + '</span></div>';
       html += '<p class="ws-tray-help">Tap the glowing part on the laptop.</p>';
     }
@@ -932,8 +935,8 @@
         laptopSvg({lid: 1}),
         {
           bot: ctx.robot(),
-          prompt: item.prompt + '<span class="ws-round tk-small">Round ' + (index + 1) +
-              ' of ' + total + '</span>',
+          prompt: item.prompt + (band === 'foundation' ? '' : ('<span class="ws-round tk-small">Round ' + (index + 1) +
+              ' of ' + total + '</span>')),
           tools: tools
         });
     ctx.root.setAttribute('data-round-type', item.type);

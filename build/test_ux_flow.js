@@ -581,9 +581,9 @@ async function facilitator(cdp, base, port, dataDir) {
 
   // Step 1 → 2 → 3.
   await chrome.evaluate(cdp, `(function(){var p=document.getElementById('liveClassPick');p.value=${JSON.stringify(classId)};p.dispatchEvent(new Event('change'));return 1;})()`);
-  await chrome.waitFor(cdp, "document.getElementById('liveStart').getAttribute('aria-disabled') === 'false' && document.querySelectorAll('.live-kid').length === 5");
+  await chrome.waitFor(cdp, "document.querySelectorAll('.live-kid').length === 5 && (!document.getElementById('liveGuideStart').hidden || document.getElementById('liveStart').getAttribute('aria-disabled') === 'false')");
   await chrome.evaluate(cdp, "(function(){var p=document.getElementById('liveWeekPick');p.value='1';p.dispatchEvent(new Event('change'));return 1;})()");
-  await realClick(cdp, '#liveStart');
+  await chrome.evaluate(cdp, "(document.getElementById('liveGuideStart').hidden ? document.getElementById('liveStart') : document.getElementById('liveGuideStart')).click();1");
   await chrome.waitFor(cdp, "!document.getElementById('liveRunning').hidden && document.getElementById('liveStart').hidden");
   const today = (await api(port, 'GET', '/class/api/classes/' + classId + '/today')).today;
   assert.strictEqual(today.week, 1);
@@ -612,11 +612,13 @@ async function facilitator(cdp, base, port, dataDir) {
   await chrome.waitFor(cdp, "!document.getElementById('liveGuide').hidden && !document.getElementById('liveGuideOpen').hidden");
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
   await layoutCheck(cdp, 'live board steps', {
-    within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveRunning', '#livePassAll', '#livePills', '#liveMonitor', '#liveGuide', '#liveSideJoin'],
+    within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveGuideOpen', '#livePassAll', '#livePills', '#liveMonitor', '#liveGuide', '#liveSideJoin'],
     apart: [['.live-bar', '#liveViewToday'], ['#liveLessonCard', '#liveWeeks'],
       ['.live-today-main', '.live-side'], ['.live-kid', '.live-kid']],
     text: ['.live-btn', '.live-tab', '.live-kid strong', '.live-pill', '#liveToday'],
   });
+  assert.deepStrictEqual(await chrome.evaluate(cdp, "['livePause','liveNext','liveOpenActivity'].map(function(id){return document.getElementById(id).hidden;})"),
+      [true, true, true], 'while teaching, the guide has the only Open Activity action');
   await noScroll(cdp, 'Teacher Dashboard');
   await shot(cdp, 'ux-facilitator-steps.png');
   // Focused check: the approved 3-tab Teacher Dashboard.

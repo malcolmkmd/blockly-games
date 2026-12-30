@@ -84,6 +84,7 @@
                 </div>
                 <div class="live-ctl-row">
                   <select id="liveWeekPick" class="live-field" aria-label="Week"></select>
+                  <p class="live-week-name" id="liveWeekName">Knowing Your Computer</p>
                   <button type="button" class="live-btn live-btn--go" id="liveStart">Start Today's Lesson</button>
                   <div class="live-running" id="liveRunning" hidden>
                     <button type="button" class="live-btn live-btn--go" id="liveOpenActivity" hidden>Open Activity</button>
@@ -116,10 +117,10 @@
                 <div>
                   <p class="live-guide-kicker" id="liveGuideKicker">Teacher guide · Week 1</p>
                   <h2 id="liveGuideTitle">Knowing Your Computer</h2>
-                  <p class="live-guide-goal" id="liveGuideGoal"></p>
                 </div>
                 <p class="live-guide-phase" id="liveGuidePhase" role="status">Press Start Today's Lesson to begin.</p>
               </div>
+              <p class="live-guide-goal" id="liveGuideGoal"></p>
               <div class="live-guide-bands" id="liveGuideBands" role="tablist" aria-label="Grade band">
                 <button type="button" class="live-guide-band" data-band="foundation" role="tab" aria-selected="true">Grades 1–3</button>
                 <button type="button" class="live-guide-band" data-band="intermediate" role="tab" aria-selected="false">Grades 4–6</button>
@@ -136,13 +137,15 @@
                 <div class="live-guide-col">
                   <h3>Watch for</h3>
                   <ul class="live-guide-watch" id="liveGuideWatch"></ul>
-                  <div class="live-guide-wrap" id="liveGuideWrap">
-                    <h3>Wrap-up check</h3>
-                    <p class="live-guide-wrap-q" id="liveGuideWrapQ"></p>
-                    <button type="button" class="live-btn live-btn--sm" id="liveGuideAnswerBtn" aria-expanded="false">Show expected answer</button>
-                    <p class="live-guide-wrap-a" id="liveGuideWrapA" hidden></p>
-                  </div>
+                  <h3>If a child is stuck</h3>
+                  <ul class="live-guide-stuck" id="liveGuideStuck"></ul>
                 </div>
+              </div>
+              <div class="live-guide-wrap" id="liveGuideWrap">
+                <h3>Wrap-up check</h3>
+                <p class="live-guide-wrap-q" id="liveGuideWrapQ"></p>
+                <button type="button" class="live-btn live-btn--sm" id="liveGuideAnswerBtn" aria-expanded="false">Show expected answer</button>
+                <p class="live-guide-wrap-a" id="liveGuideWrapA" hidden></p>
               </div>
               <!-- Kept for older checks that still look for story / ask lists. -->
               <p class="live-guide-story" id="liveGuideStory" hidden></p>

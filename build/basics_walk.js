@@ -36,14 +36,34 @@ async function pass(chrome, cdp, opts) {
   const options = opts || {};
   const ev = (x) => chrome.evaluate(cdp, x);
   await chrome.waitFor(cdp, taught(SCENE + " === 'care' && document.querySelector('.kc-care')"), options.timeout || 10000);
-  await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
-  await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
+  const youngCare = await ev("document.querySelectorAll('.kc-care').length === 1 && !document.getElementById('kcCareCount')");
+  if (youngCare) {
+    for (let i = 0; i < 4; i++) {
+      await chrome.waitFor(cdp, SCENE + " === 'care' && document.querySelector('.kc-care')", 6000);
+      await ev("document.querySelector('.kc-care').click();1");
+      await chrome.sleep(220);
+    }
+  } else {
+    await ev("document.querySelectorAll('.kc-care').forEach(function(b){b.click();});1");
+    await chrome.waitFor(cdp, "!document.getElementById('kcNextParts').disabled");
+  }
   if (options.until === 'care') return;
-  await ev("document.getElementById('kcNextParts').click();1");
-  await chrome.waitFor(cdp, taught(SCENE + " === 'parts' && document.querySelector('.kc-pill')"), 8000);
-  await ev("document.querySelectorAll('.kc-pill').forEach(function(b){b.click();});1");
-  await chrome.waitFor(cdp, "!document.getElementById('kcReady').disabled");
-  await ev("document.getElementById('kcReady').click();1");
+  if (!youngCare) {
+    await ev("document.getElementById('kcNextParts').click();1");
+  }
+  await chrome.waitFor(cdp, taught(SCENE + " === 'parts' && (document.querySelector('.kc-pill') || document.querySelector('.kc-care'))"), 8000);
+  const youngParts = await ev("!document.querySelector('.kc-pill') && !!document.querySelector('.kc-care')");
+  if (youngParts) {
+    for (let i = 0; i < 5; i++) {
+      await chrome.waitFor(cdp, SCENE + " === 'parts' && document.querySelector('.kc-care')", 6000);
+      await ev("document.querySelector('.kc-care').click();1");
+      await chrome.sleep(220);
+    }
+  } else {
+    await ev("document.querySelectorAll('.kc-pill').forEach(function(b){b.click();});1");
+    await chrome.waitFor(cdp, "!document.getElementById('kcReady').disabled");
+    await ev("document.getElementById('kcReady').click();1");
+  }
   if (await ev("!!document.querySelector('.kc-flow-card')")) {
     await ev("document.querySelectorAll('.kc-flow-card').forEach(function(b){b.click();});1");
     await chrome.waitFor(cdp, "!document.getElementById('kcReady').disabled");

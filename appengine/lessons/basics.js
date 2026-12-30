@@ -454,7 +454,23 @@
 
   var TEACH_KICKER = 'Week 1 · Let’s learn';
 
-  function teachCare() {
+  function teachCare(band) {
+    if (bandOf({band: band}) === 'foundation') {
+      return {
+        kicker: TEACH_KICKER,
+        cards: [
+          {title: 'This is a computer', lead: 'It follows our instructions.',
+            art: artImg('screen', '', 'A laptop computer'),
+            points: [{icon: icon('keyboard'), text: 'We tell it what to do'}]}
+        ].concat(CARE.map(function(item) {
+          return {title: item.title, lead: item.say,
+            art: (root.ThinkaCareAnim ? ThinkaCareAnim.picture(item.id, item.title) : artImg(item.id, '', item.title)),
+            play: item.id,
+            points: [{icon: icon(item.id), text: item.title}]};
+        })),
+        go: 'Try it!'
+      };
+    }
     return {
       kicker: TEACH_KICKER,
       cards: [
@@ -484,6 +500,21 @@
 
   function teachParts(band) {
     var b = band === 'senior' || band === 'intermediate' ? band : 'foundation';
+    if (b === 'foundation') {
+      return {
+        kicker: TEACH_KICKER,
+        cards: partsFor(b).map(function(id) {
+          return {
+            title: PART_WORDS[id][0],
+            lead: PART_WORDS[id][1],
+            art: root.ThinkaCareAnim ? ThinkaCareAnim.picture(id, PART_WORDS[id][0]) : artImg(id, '', PART_WORDS[id][0]),
+            play: id,
+            points: [{icon: icon(id), text: PART_WORDS[id][0]}]
+          };
+        }),
+        go: 'Try it!'
+      };
+    }
     var cards = [{
       title: 'A laptop has parts',
       lead: 'Each part has a job.',
@@ -554,7 +585,19 @@
     };
   }
 
-  function teachHunt() {
+  function teachHunt(band) {
+    if (bandOf({band: band}) === 'foundation') {
+      return {
+        kicker: 'Week 1 · Workshop Hunt',
+        cards: [{
+          title: 'Tap the part',
+          lead: 'Look, then tap.',
+          art: root.ThinkaCareAnim ? ThinkaCareAnim.picture('screen', 'Tap the part') : '',
+          points: [{icon: icon('screen'), text: 'Tap the part'}]
+        }],
+        go: 'Start the hunt'
+      };
+    }
     return {
       kicker: 'Week 1 · Workshop Hunt',
       cards: [{
@@ -590,7 +633,87 @@
   // Step 1: Care cards. Big pictures, tiny captions, tap to see what
   // happens (bounce, sparkle, Thinka Bot cheers).
 
+  function playArt(host, id) {
+    if (root.ThinkaCareAnim) {
+      ThinkaCareAnim.play(host, id);
+    }
+  }
+
+  function setupCareYoung(ctx) {
+    var saved = ctx.saved || {};
+    var seen = (saved.seen || []).slice();
+    var index = Math.min(seen.length, CARE.length - 1);
+    var st = root.ThinkaPlayer && ThinkaPlayer.stepState ? ThinkaPlayer.stepState() : null;
+    enterBasics();
+    if (ctx.reviewing || (st && st.reviewing)) {
+      index = Math.max(0, Math.min(CARE.length - 1, ((st && st.sub) ? 0 : 0) + (Number((root.history.state || {}).sub) || 1) - 1));
+    } else if (seen.length >= CARE.length) {
+      index = CARE.length - 1;
+    } else {
+      index = seen.length;
+    }
+    function paint() {
+      var item = CARE[index];
+      var art = root.ThinkaCareAnim ? ThinkaCareAnim.picture(item.id, item.title) : artImg(item.id, 'kc-care-art');
+      ctx.root.innerHTML = shell(0, item.title,
+          '<button type="button" class="kc-care kc-care--one kc-target" data-care="' + item.id + '" aria-pressed="' +
+            (seen.indexOf(item.id) !== -1 ? 'true' : 'false') + '">' +
+            '<span class="kc-care-frame kc-play-host" data-play="' + item.id + '">' + art + '</span>' +
+            '<span class="kc-care-say">' + esc(item.say) + '</span>' +
+          '</button>',
+          ctx.reviewing ? '<button type="button" class="kc-cta kc-cta--big" id="kcNextParts">Next →</button>' : '');
+      mountBot(document.getElementById('kcBot'), 'wave');
+      bindHelp(ctx);
+      if (ctx.setSub) {
+        ctx.setSub(index + 1, CARE.length, item.title);
+      }
+      var btn = ctx.root.querySelector('.kc-care');
+      var host = ctx.root.querySelector('.kc-play-host');
+      btn.addEventListener('click', function() {
+        if (ctx.reviewing) {
+          playArt(host, item.id);
+          return;
+        }
+        playArt(host, item.id);
+        sfx('snap');
+        botPose('cheer');
+        say(item.say, 'ok');
+        btn.classList.add('is-seen', 'is-pop');
+        if (seen.indexOf(item.id) === -1) {
+          seen.push(item.id);
+          ctx.recordAttempt(true);
+        }
+        ctx.saveAnswer({seen: seen.slice(), summary: 'Care: ' + item.title, reviewIndex: index});
+        later(ctx, 900, function() {
+          if (index < CARE.length - 1) {
+            index++;
+            paint();
+            return;
+          }
+          sfx('whoosh');
+          ctx.advance();
+        });
+      });
+      var next = document.getElementById('kcNextParts');
+      if (next) {
+        next.addEventListener('click', function() {
+          if (index < CARE.length - 1) {
+            index++;
+            paint();
+          } else {
+            ctx.advance();
+          }
+        });
+      }
+    }
+    paint();
+  }
+
   function setupCare(ctx) {
+    if (bandOf(ctx) === 'foundation') {
+      setupCareYoung(ctx);
+      return;
+    }
     var saved = ctx.saved || {};
     var seen = {};
     var count = 0;
@@ -855,8 +978,72 @@
     return {total: steps.length, count: count};
   }
 
+  function setupPartsYoung(ctx) {
+    var list = partsFor('foundation');
+    var saved = ctx.saved || {};
+    var found = (saved.found || []).slice();
+    var index = ctx.reviewing ? Math.max(0, found.length - 1) : Math.min(found.length, list.length - 1);
+    enterBasics();
+    function paint() {
+      var id = list[index];
+      var words = PART_WORDS[id];
+      var art = root.ThinkaCareAnim ? ThinkaCareAnim.picture(id, words[0]) : artImg(id, 'kc-care-art');
+      ctx.root.innerHTML = shell(1, words[0],
+          '<button type="button" class="kc-care kc-care--one kc-target" data-part="' + id + '">' +
+            '<span class="kc-care-frame kc-play-host">' + art + '</span>' +
+            '<span class="kc-care-say">' + esc(words[1]) + '</span>' +
+          '</button>',
+          ctx.reviewing ? '<button type="button" class="kc-cta kc-cta--big" id="kcReady">Next →</button>' : '');
+      mountBot(document.getElementById('kcBot'), 'point');
+      bindHelp(ctx);
+      if (ctx.setSub) {
+        ctx.setSub(index + 1, list.length, words[0]);
+      }
+      var host = ctx.root.querySelector('.kc-play-host');
+      ctx.root.querySelector('.kc-care').addEventListener('click', function() {
+        playArt(host, id);
+        sfx('star');
+        botPose('cheer');
+        say(words[1], 'ok');
+        if (ctx.reviewing) {
+          return;
+        }
+        if (found.indexOf(id) === -1) {
+          found.push(id);
+          ctx.recordAttempt(true);
+        }
+        ctx.saveAnswer({found: found.slice(), summary: 'Part: ' + words[0]});
+        later(ctx, 900, function() {
+          if (index < list.length - 1) {
+            index++;
+            paint();
+            return;
+          }
+          sfx('whoosh');
+          ctx.advance();
+        });
+      });
+      var ready = document.getElementById('kcReady');
+      if (ready) {
+        ready.addEventListener('click', function() {
+          if (index < list.length - 1) {
+            index++;
+            paint();
+          } else {
+            ctx.advance();
+          }
+        });
+      }
+    }
+    paint();
+  }
+
   function setupParts(ctx) {
     var band = bandOf(ctx);
+    if (band === 'foundation') {
+      setupPartsYoung(ctx);
+      return;
+    }
     var thinks = band !== 'foundation';
     var saved = ctx.saved || {};
     var flowSeen = (saved.flow || []).slice();
@@ -1038,7 +1225,10 @@
       document.getElementById('kcRetry').className = 'kc-retry';
       setPrompt(q.ask);
       setSub('', '');
-      setCount('Question ' + (index + 1) + ' of ' + list.length);
+      setCount(band === 'foundation' ? '' : ('Question ' + (index + 1) + ' of ' + list.length));
+      if (ctx.setSub) {
+        ctx.setSub(index + 1, list.length, q.ask);
+      }
       document.getElementById('kcCheck').setAttribute('data-question', String(index + 1));
       botPose('think');
     }

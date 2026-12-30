@@ -713,9 +713,9 @@
       return;
     }
     bar.innerHTML = '<span class="xp-review-eye" aria-hidden="true">👀</span>' +
-        '<span class="xp-review-text"><b>Looking back at Step ' + (state.index + 1) + '</b>' +
-        '<small>Your answers are saved.</small></span>' +
-        '<button type="button" class="xp-review-go" id="xpReviewBack">Back to Step ' + (state.reached + 1) + ' →</button>';
+        '<span class="xp-review-text"><b>Looking back' + (state.subLabel ? (': ' + state.subLabel) : (' at Step ' + (state.index + 1))) + '</b>' +
+        '<small>Your answer is saved. This look does not change your progress.</small></span>' +
+        '<button type="button" class="xp-review-go" id="xpReviewBack">Back to where I was →</button>';
   }
 
   /** Jump to a step: done steps (review), or any step in Teacher walkthrough. */
@@ -794,7 +794,8 @@
   }
 
   function historyEntry() {
-    return {xp: 1, week: state.week, part: state.part || 'explainer', index: state.index};
+    return {xp: 1, week: state.week, part: state.part || 'explainer', index: state.index,
+      sub: state.sub || 0};
   }
 
   function syncHistory() {
@@ -812,7 +813,12 @@
         root.history.pushState(entry, '');
       } else if (entry.index > now.index) {
         root.history.pushState(entry, '');
-      } else if (entry.index !== now.index) {
+      } else if (entry.index === now.index && !now.sub && entry.sub) {
+        // The first sub-step is the scene itself, not an extra Back step.
+        root.history.replaceState(entry, '');
+      } else if (entry.index === now.index && (entry.sub || 0) > (now.sub || 0)) {
+        root.history.pushState(entry, '');
+      } else if (entry.index !== now.index || (entry.sub || 0) !== (now.sub || 0)) {
         root.history.replaceState(entry, '');
       }
     } catch (err) {
@@ -835,7 +841,21 @@
         }
         return;
       }
-      if (at.index === state.index || at.index < 0 || at.index >= state.scenes.length ||
+      if (at.index === state.index) {
+        if ((at.sub || 0) !== (state.sub || 0)) {
+          popping = true;
+          try {
+            state.reviewing = !state.walkthrough && ((at.sub || 0) < (state.subReached || 0) || state.index < state.reached);
+            state.sub = at.sub || 0;
+            state.subReview = true;
+            runScene();
+          } finally {
+            popping = false;
+          }
+        }
+        return;
+      }
+      if (at.index < 0 || at.index >= state.scenes.length ||
           (!state.walkthrough && at.index > state.reached)) {
         return;
       }
@@ -892,6 +912,8 @@
         band: state.band,
         grade: state.grade || 0,
         answers: state.answers || {},
+        sub: state.sub || 0,
+        subReached: state.subReached || 0,
         at: nowSec()
       }));
     } catch (err) {
@@ -1257,14 +1279,14 @@
       '<div class="xp-teach-top">' +
         (teach.mode === 'intro' ? '<a class="xp-teach-back" href="lessons.html">← Lessons</a>' : '') +
         '<span class="xp-teach-kicker">' + esc(beat.kicker || 'Let’s learn') + '</span>' +
-        (total > 1 ? '<span class="xp-teach-count">' + (teach.card + 1) + ' of ' + total + '</span>' : '') +
+        (total > 1 && state && state.band !== 'foundation' ? '<span class="xp-teach-count">' + (teach.card + 1) + ' of ' + total + '</span>' : '') +
       '</div>' +
       '<div class="xp-teach-body">' +
         '<div class="xp-teach-bot" id="xpTeachBot" aria-hidden="true"></div>' +
         '<div class="xp-teach-main">' +
           '<h2 class="xp-teach-title" id="xpTeachTitle">' + esc(card.title) + '</h2>' +
           (card.lead ? '<p class="xp-teach-lead">' + esc(card.lead) + '</p>' : '') +
-          (card.art ? '<div class="xp-teach-art" aria-hidden="true">' + card.art + '</div>' : '') +
+          (card.art ? '<button type="button" class="xp-teach-art kc-play-host" data-play="' + esc(card.play || '') + '" aria-label="Tap the picture">' + card.art + '</button>' : '') +
           (points.length ? '<ol class="xp-teach-points' + (card.flow ? ' is-flow' : '') +
             '" style="--n:' + points.length + '">' + points.map(function(p) {
               return '<li class="xp-teach-point"><span class="xp-teach-ic" aria-hidden="true">' +
@@ -1291,6 +1313,20 @@
     var goBtn = $('xpTeachGo');
     if (goBtn) {
       goBtn.focus();
+    }
+    var artBtn = layer.querySelector('.xp-teach-art');
+    if (artBtn) {
+      artBtn.addEventListener('click', function() {
+        if (root.ThinkaCareAnim) {
+          ThinkaCareAnim.play(artBtn, card.play || '');
+        }
+        if (root.ThinkaSfx) {
+          ThinkaSfx.play('tap');
+        }
+        if (root.ThinkaBot) {
+          ThinkaBot.setPose($('xpTeachBotSvg'), 'cheer');
+        }
+      });
     }
   }
 
@@ -1498,6 +1534,12 @@
     paintHelp();
     persistExplainer(false);
     persistLive('working');
+    if (!state.subReview) {
+      state.sub = 0;
+      state.subReached = 0;
+      state.subLabel = '';
+    }
+    state.subReview = false;
     if (teach.open) {
       teach.onGo = null;
       closeTeach();
@@ -1535,6 +1577,23 @@
       stepLabel: stepLabel(sceneNow, state.index),
       /** This step's saved answers (restored on resume and review). */
       saved: (state.answers && state.answers[sceneNow.id]) || null,
+      setSub: function(n, total, label) {
+        if (!state) {
+          return;
+        }
+        state.sub = Number(n) || 0;
+        state.subTotal = Number(total) || 0;
+        state.subLabel = label || '';
+        if (!state.reviewing && state.sub > (state.subReached || 0)) {
+          state.subReached = state.sub;
+        }
+        saveResume();
+        syncHistory();
+        paintSteppers();
+        if (root.ThinkaLessonWho && ThinkaLessonWho.paint) {
+          ThinkaLessonWho.paint();
+        }
+      },
       /** Save this step's answers: {summary: 'short words', ...anything}. */
       saveAnswer: function(data) {
         if (!state || !sceneNow.id) {
@@ -2064,6 +2123,7 @@
         total: state.scenes.length,
         part: state.part || 'explainer',
         reviewing: !!state.reviewing,
+        sub: state.subLabel || '',
         walkthrough: !!state.walkthrough,
         scene: (state.scenes[state.index] || {}).id || '',
         label: stepLabel(state.scenes[state.index], state.index),

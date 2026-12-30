@@ -4,9 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 /**
- * Compact identity strip on lesson screens: avatar, name, grade, week and
- * step. Read-only. Unsigned testing and Teacher walkthrough get a plain
- * label. Long names shrink instead of overflowing at 1366x768.
+ * Compact identity strip on lesson screens and games opened from a lesson:
+ * avatar, name, grade, lesson name and step. Read-only. Unsigned testing
+ * and Teacher walkthrough get a plain label. Long names shrink instead of
+ * overflowing at 1366x768. The child's "I'm done" control stays available.
  */
 (function(root) {
   function session() {
@@ -44,17 +45,38 @@
     return {name: 'Trying', grade: grade || 2, kind: 'try'};
   }
 
+  function weekNow() {
+    return Number(query('week') || query('lesson')) || 1;
+  }
+
+  function fromLesson() {
+    var path = String(root.location && root.location.pathname || '');
+    if (/lesson-play\.html/.test(path)) {
+      return true;
+    }
+    return !!(query('lesson') || query('week'));
+  }
+
   function stepWords() {
-    var week = Number(query('week')) || 1;
+    var week = weekNow();
     var take = root.document.getElementById('thinkaTakeaway');
     if (take && !take.hidden) {
       return 'Week ' + week + ' done';
     }
+    var teach = root.document.getElementById('xpTeach');
+    if (teach && !teach.hidden) {
+      var card = teach.getAttribute('data-card') || '1';
+      return 'Week ' + week + ' · Learn ' + card;
+    }
     if (root.ThinkaPlayer && ThinkaPlayer.stepState) {
       var st = ThinkaPlayer.stepState();
       if (st && st.total) {
-        return 'Week ' + week + ' · Step ' + st.index + ' of ' + st.total;
+        var extra = st.sub ? (' · ' + st.sub) : '';
+        return 'Week ' + week + ' · Step ' + st.index + ' of ' + st.total + extra;
       }
+    }
+    if (query('lesson') || (!/lesson-play\.html/.test(String(root.location.pathname || '')) && query('week'))) {
+      return 'Week ' + week + ' · Game';
     }
     return 'Week ' + week;
   }
@@ -69,18 +91,46 @@
 
   function visibleBar() {
     var doc = root.document;
+    var teach = doc.getElementById('xpTeach');
+    if (shown(teach)) {
+      var top = teach.querySelector('.xp-teach-top');
+      if (top) {
+        return top;
+      }
+    }
     var bar = doc.querySelector('.xp-bar');
     if (shown(bar)) {
       return bar;
     }
+    var path = String(root.location && root.location.pathname || '');
+    if (/\/arcade\.html$/.test(path)) {
+      var arcade = doc.querySelectorAll('header.veld-top, .thinka-header > tbody > tr > td:first-child, .thinka-header > tr > td:first-child');
+      for (var j = 0; j < arcade.length; j++) {
+        if (shown(arcade[j])) {
+          return arcade[j];
+        }
+      }
+    }
     var headers = doc.querySelectorAll(
-        'header.kc-hud, header.bn-hud, header.kl-hud, header.pr-hud, header.sc-head');
+        'header.kc-hud, header.bn-hud, header.kl-hud, header.pr-hud, header.sc-head, header.game-hud, .game-top, #gameHud');
     for (var i = 0; i < headers.length; i++) {
       if (shown(headers[i])) {
         return headers[i];
       }
     }
     return bar;
+  }
+
+  function gameBar() {
+    var el = root.document.getElementById('thinkaLessonWhoBar');
+    if (el) {
+      return el;
+    }
+    el = root.document.createElement('div');
+    el.id = 'thinkaLessonWhoBar';
+    el.setAttribute('role', 'status');
+    root.document.body.insertBefore(el, root.document.body.firstChild);
+    return el;
   }
 
   function host(bar) {
@@ -96,7 +146,10 @@
         var back = bar.firstElementChild;
         if (back && (back.tagName === 'A' || /back/.test(back.className))) {
           bar.insertBefore(el, back.nextSibling);
-        } else if (bar.classList && bar.classList.contains('sc-head')) {
+        } else if (bar.tagName === 'TD' && bar.closest('.thinka-header')) {
+          var titleBlock = bar.querySelector('h1');
+          bar.insertBefore(el, titleBlock ? titleBlock.nextSibling : null);
+        } else if (bar.classList && (bar.classList.contains('sc-head') || bar.classList.contains('xp-teach-top'))) {
           bar.appendChild(el);
         } else {
           bar.insertBefore(el, back);
@@ -108,19 +161,55 @@
     return el;
   }
 
+  var savedDone = null;
+  function keepDone() {
+    var done = root.document.getElementById('thinkaDone');
+    var chip = root.document.getElementById('thinkaStudentBar');
+    var whoEl = root.document.getElementById('thinkaLessonWho');
+    var bar = whoEl && whoEl.parentNode;
+    // A lesson sub-step can replace the whole header that held this button.
+    if (!done && savedDone && !savedDone.isConnected && session() && chip && chip.isConnected && bar) {
+      done = savedDone;
+    }
+    if (!done) {
+      if (!session()) {
+        savedDone = null;
+      }
+      return;
+    }
+    savedDone = done;
+    if (chip) {
+      chip.hidden = false;
+      chip.classList.add('is-done-only');
+    }
+    if (bar && done.parentNode !== bar) {
+      bar.appendChild(done);
+    }
+  }
+
   function paint() {
     if (!root.document || !root.document.body) {
       return;
     }
+    if (!fromLesson() && !/lesson-play\.html/.test(String(root.location.pathname || ''))) {
+      return;
+    }
+    root.document.body.classList.add('is-lesson-game');
     var info = who();
     var bar = visibleBar();
+    if (!bar && fromLesson()) {
+      bar = gameBar();
+    }
     var el = host(bar);
     var grade = info.grade ? ('Grade ' + info.grade) : 'Grade';
     var meta = grade + ' · ' + stepWords();
-    var week = Number(query('week')) || 1;
+    var week = weekNow();
     var lesson = root.ThinkaLessons && root.ThinkaLessons.lessonByWeek ?
         root.ThinkaLessons.lessonByWeek(week) : null;
     var lessonName = lesson ? (lesson.concept || lesson.title || '') : '';
+    if (!lessonName && root.ThinkaTeachGuide) {
+      lessonName = (ThinkaTeachGuide.forWeek(week, 'foundation') || {}).title || '';
+    }
     var key = [info.name, meta, info.kind, lessonName].join('|');
     if (el.getAttribute('data-painted') !== key) {
       el.innerHTML =
@@ -135,7 +224,7 @@
       el.setAttribute('data-kind', info.kind);
       el.setAttribute('data-painted', key);
     }
-    if (bar && !bar.classList.contains('xp-who-host')) {
+    if (bar && bar.classList && !bar.classList.contains('xp-who-host')) {
       bar.classList.add('xp-who-host');
     }
     var previous = root.document.querySelectorAll('.xp-who-host');
@@ -144,10 +233,15 @@
         previous[i].classList.remove('xp-who-host');
       }
     }
-    var chip = root.document.getElementById('thinkaStudentBar');
-    if (chip && !chip.hidden) {
-      chip.hidden = true;
+    var fallback = root.document.getElementById('thinkaLessonWhoBar');
+    if (fallback && bar && bar !== fallback && fallback.parentNode) {
+      var done = root.document.getElementById('thinkaDone');
+      if (done && done.parentNode === fallback) {
+        bar.appendChild(done);
+      }
+      fallback.parentNode.removeChild(fallback);
     }
+    keepDone();
   }
 
   function start() {

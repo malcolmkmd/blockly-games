@@ -59,7 +59,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.15;
 }
 
@@ -69,7 +69,7 @@ body.is-takeaway .xp-step-status {
 }
 
 .xp-who-meta {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink-2, #5C564C);
   white-space: nowrap;
@@ -769,12 +769,14 @@ body.xp-teach-open {
   gap: 14px;
 }
 
+.xp-teach-card .xp-who { max-width: 240px; }
 .xp-teach-title {
   margin: 0;
   font-family: var(--f-display);
   font-weight: 800;
   font-size: 36px;
-  line-height: 1.1;
+  line-height: 1.4;
+  overflow: visible;
 }
 
 .xp-teach-lead {
@@ -788,6 +790,14 @@ body.xp-teach-open {
 .xp-teach-art {
   display: flex;
   justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.xp-teach-art .kc-play-art {
+  width: 280px;
+  max-height: 200px;
 }
 
 .xp-teach-art svg {

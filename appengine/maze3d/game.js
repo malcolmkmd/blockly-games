@@ -522,7 +522,7 @@
     renderProgram();
     if (state.view) state.view.setLevel(lv);
     if (!startFly(lv)) handForNew();
-    status('Level ' + (state.made ? 1 : lv.id) + ': ' + lv.mission[1]);
+    status('Level ' + (state.made ? 1 : placeInSection(lv)) + ': ' + lv.mission[1]);
     state.opened = Date.now();
     state.runs = 0;
     saveLive({stuckCount: 0, needsHelp: false, stars: 0});

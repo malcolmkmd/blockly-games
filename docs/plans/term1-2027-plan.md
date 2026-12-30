@@ -81,9 +81,11 @@ Keys gets **randomised word pools** per run (§b) that include South African nam
 ### Week 5: Sequencing · *Karoo Trails* · module `sequence` (exists: restyle and renumber)
 Builds on W2–4: dragging blocks and pressing Run are now automatic, so attention goes to *order*. The existing five scenes (`meet`, `arrows`, `order`, `program`, `bug` in `lessons/sequence.js`) stay. They are reskinned to Karoo (path stones, a windpump charger) with the new Thinka Bot, and the `bug` scene previews W8.
 
+> Cycle 17: the 2D maze is retired. Every 2D level named below is now a Thinka Quest level, and the lesson links open those ports (`maze3d.html?id=…&lesson=5`; see `maze3d-term1-plan.md` §0.5–0.6). The table keeps the original 2D names for history.
+
 | Grade | Exercise target (link set through the new `grades` override) | Challenge |
 |---|---|---|
-| 1 | `maze.html?stage=1&unit=sequence&level=1` → levels 1–5 | Sequencing bonus trail (generated) |
+| 1 | 2D Stage 1 `sequence` levels 1–5 (now Karoo Trails, from `karoo-one-step`) | Sequencing bonus trail (generated) |
 | 2 | Stage 2 `sequence-long` 1–5 | `sequence-long` 6–7 |
 | 3 | Stage 3 `repeat-collect` 1–5 (sequence + collect) | bonus trail with collectibles |
 | 4 | Stage 1 `turns` 6–10 as a fast track, then stage 2 `sequence-long` 6–10 | Turtle 1 |

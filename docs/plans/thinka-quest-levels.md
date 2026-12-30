@@ -64,6 +64,10 @@ Lines starting with `#` in column 1 are comments; map rows are indented. Directi
 
 **Porting a 2D level:** `node build/quest_ports.js --port 2d:2/repeat/1 --num 39 --key tidepool-first-loop` prints a ready level block (cropped map with bushes and ponds shuffled by the level number, palette from the 2D toolbox, the shortest program as the solution and target, hint stubs; `--nest` for loops inside loops, `--stars drop` for Maze Worlds' optional stars, `--blocks "forward left right repeat"` to choose the palette). Paste it into the section file, write the title, story and hints, run `make quest-levels`, then `node build/quest_ports.js --write-doc` to refresh the porting table. `build/test_quest_ports.js` checks the port is one for one.
 
+## Child-made levels (Maze Maker, Cycle 17)
+
+`quest-maker.html` builds small grid3d levels (path, bush, water, stars, Thinka Bot, flag). `appengine/maze3d/maker.js` turns a made maze into a level and checks it with **the same rules** as this checker: the data checks and the solver live in `appengine/maze3d/check-core.js`, which `build/quest_check.js` requires too. A made maze can be shared only when it passes, and the game checks it again before anyone plays it. A new tile or block the maker offers must be in `check-core.js` (and so in the checker) first.
+
 ## Check it
 
 ```

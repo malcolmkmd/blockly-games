@@ -34,19 +34,19 @@ Index.html.start = function(ij) {
     </div>
   </header>
 
-  <section class="thinka-featured thinka-featured--maze" id="thinkaFeatured">
+  <section class="thinka-featured thinka-featured--arcade" id="thinkaFeatured">
     <div class="thinka-featured-art">
-      <img id="featuredArt" src="index/art/maze.svg" width="240" height="240" alt="">
+      <img id="featuredArt" src="index/art/arcade.svg" width="240" height="240" alt="">
     </div>
     <div class="thinka-featured-copy">
       <p class="thinka-featured-kicker" id="featuredKicker">Let's play</p>
-      <h1 class="thinka-featured-title" id="featuredName">${BlocklyGames.getMsg('Games.maze', true)}</h1>
-      <p class="thinka-featured-blurb" id="featuredBlurb">Help the explorer find the path. Loops are your superpower!</p>
+      <h1 class="thinka-featured-title" id="featuredName">${BlocklyGames.getMsg('Games.arcade', true)}</h1>
+      <p class="thinka-featured-blurb" id="featuredBlurb">Aim, drag and type. Beat the high score.</p>
       <div class="thinka-featured-progress">
         <span class="thinka-stars" id="stars-featured"></span>
         <span class="thinka-card-progress-label" id="progress-label-featured"></span>
       </div>
-      <a class="thinka-play" id="thinkaPlayNow" href="maze${suffix}?lang=${ij.lang}">
+      <a class="thinka-play" id="thinkaPlayNow" href="arcade${suffix}?lang=${ij.lang}">
         <span id="thinkaPlayNowLabel">Start playing</span>
       </a>
     </div>
@@ -58,7 +58,6 @@ Index.html.start = function(ij) {
     ${Index.html.appLink_(ij, 'reboot', 'Games.reboot', 'Two parts. Wake two old computers up.')}
     ${Index.html.appLink_(ij, 'keys', 'Games.keys', 'Type to learn. Race. Then code words.')}
     ${Index.html.appLink_(ij, 'puzzle', 'Games.puzzle', 'Snap the pieces. That is coding!')}
-    ${Index.html.appLink_(ij, 'maze', 'Games.maze', 'Find the path. Loops are magic.')}
     ${Index.html.appLink_(ij, 'bird', 'Games.bird', 'Fly home: if this, then do that.')}
     ${Index.html.appLink_(ij, 'turtle', 'Games.turtle', 'Draw wild pictures with loops.')}
     ${Index.html.appLink_(ij, 'movie', 'Games.movie', 'Make a film with maths.')}

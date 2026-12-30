@@ -15,8 +15,9 @@
  *                                             optional bonus stars (Quest stars
  *                                             must all be picked up)
  *
- * Refs: 2d:<stage>/<unit>/<n> (appengine/maze/src/levels.js),
- *       worlds:<n> (Maze Worlds and its bonus levels, appengine/maze-phaser.js).
+ * Refs: 2d:<stage>/<unit>/<n> (was appengine/maze/src/levels.js),
+ *       worlds:<n> (Maze Worlds and its bonus levels, was appengine/maze-phaser.js).
+ * Since Cycle 17 the 2D maze is retired: both live frozen in build/maze2d/.
  * A Quest level names what it ports with `ports: 2d:1/sequence/3`.
  * build/test_quest_ports.js fails if a port points at nothing, if a level is
  * ported twice, if the table in the plan is stale (so a level marked ported
@@ -92,17 +93,14 @@ const QUEST_BLOCK = {maze_moveForward: ['forward'], maze_turn: ['left', 'right']
 // ---------------------------------------------------------------------------
 // The 2D levels
 
-function load2d() {
-  const box = {goog: {provide(name) { let o = box; for (const p of name.split('.')) { o[p] = o[p] || {}; o = o[p]; } }, require() {}}};
-  vm.createContext(box);
-  vm.runInContext(fs.readFileSync(path.join(REPO, 'appengine', 'maze', 'src', 'levels.js'), 'utf8'), box);
-  return box.Maze.Levels;
-}
+// The retired 2D maze's frozen level data (build/maze2d/, Cycle 17).
+const ARCHIVE = require('./maze2d/load.js');
+function load2d() { return ARCHIVE.levels(); }
 
 /**
- * The blocks each Maze Worlds level offers (LEVEL_TOOLBOX in
- * appengine/maze-phaser.js: turns from 2, repeat until from 3, if-path from
- * 6, if / else from 9; the bonus levels 11-15 get everything).
+ * The blocks each Maze Worlds level offered (LEVEL_TOOLBOX in the old
+ * Maze Worlds: turns from 2, repeat until from 3, if-path from 6, if / else
+ * from 9; the bonus levels 11-15 got everything).
  */
 function worldsBlocks(n) {
   const b = ['maze_moveForward'];
@@ -113,13 +111,7 @@ function worldsBlocks(n) {
   return b;
 }
 
-function loadWorlds() {
-  const box = {console: console, localStorage: {getItem() { return null; }, setItem() {}, removeItem() {}}};
-  box.window = box;
-  vm.createContext(box);
-  vm.runInContext(fs.readFileSync(path.join(REPO, 'appengine', 'maze-phaser.js'), 'utf8'), box);
-  return box.ThinkaMazePhaser;
-}
+function loadWorlds() { return ARCHIVE.worlds(); }
 
 /** Every 2D level: [{ref, source, unit, unitName, stage, n, section, phase, blocks, debug, collect}]. */
 function inventory() {
@@ -148,20 +140,25 @@ function inventory() {
   return {levels: out, empty: empty};
 }
 
-/** Lesson links that open a 2D maze level (phase 3 points them at Quest). */
+/**
+ * Lesson links into Thinka Quest (Cycle 17, phase 3: they opened 2D maze
+ * levels; each now opens that level's Quest port by its stable name).
+ * Any link still pointing at maze.html is listed with `old: true`.
+ */
 function lessonLinks() {
   const dir = path.join(REPO, 'appengine', 'lessons');
   const out = [];
   for (const name of fs.readdirSync(dir).filter((n) => /\.js$/.test(n)).sort()) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
-    const re = /maze\.html\?stage=(\d+)&unit=([a-z-]+)&level=(\d+)(?:&lesson=(\d+))?/g;
+    const re = /maze3d\.html\?id=([a-z0-9-]+)(?:&lesson=(\d+))?|maze\.html\?stage=(\d+)&unit=([a-z-]+)&level=(\d+)(?:&lesson=(\d+))?/g;
     let m;
     while ((m = re.exec(text))) {
       const line = text.slice(0, m.index).split('\n').length;
       const ctx = text.split('\n')[line - 1];
       const grade = /g\s*(>=|===)\s*(\d+)/.exec(ctx);
-      out.push({file: 'lessons/' + name, line: line, ref: '2d:' + m[1] + '/' + m[2] + '/' + m[3], week: m[4] ? Number(m[4]) : null,
-        who: grade ? 'Grade ' + (grade[1] === '>=' ? grade[2] + '+' : grade[2]) : (/earlyHref/.test(ctx) ? 'early finishers' : 'Grade 1')});
+      const who = grade ? 'Grade ' + (grade[1] === '>=' ? grade[2] + '+' : grade[2]) : (/earlyHref/.test(ctx) ? 'early finishers' : 'Grade 1');
+      if (m[1]) out.push({file: 'lessons/' + name, line: line, key: m[1], week: m[2] ? Number(m[2]) : null, who: who});
+      else out.push({file: 'lessons/' + name, line: line, old: true, ref: '2d:' + m[3] + '/' + m[4] + '/' + m[5], week: m[6] ? Number(m[6]) : null, who: who});
     }
   }
   return out;
@@ -236,16 +233,26 @@ function table() {
     lines.push('| ' + lv.id + ' ' + lv.title + ' | `' + lv.key + '` | ' + name(lv.theme) + ' |');
   });
   // 5. Lesson links.
-  lines.push('', '**Lesson links into the 2D maze** (phase 3 points each at its Quest counterpart):', '');
-  lines.push('| Lesson file | Who | Opens | Quest counterpart |', '|---|---|---|---|');
+  lines.push('', '**Lesson links into Thinka Quest** (Cycle 17: each opened a 2D maze level; it now opens that level\'s port ' +
+    'directly, with `&lesson=N` for the way back to the lesson):', '');
+  lines.push('| Lesson file | Who | Opens | Was (2D maze) |', '|---|---|---|---|');
   for (const ln of lessonLinks()) {
-    const q = ports.get(ln.ref);
-    lines.push('| `' + ln.file + ':' + ln.line + '` (Week ' + (ln.week || '?') + ') | ' + ln.who + ' | `' + ln.ref + '` | ' +
-      (q ? '`' + q.join('`, `') + '`' : 'not ported yet') + ' |');
+    if (ln.old) {
+      const q = ports.get(ln.ref);
+      lines.push('| `' + ln.file + ':' + ln.line + '` (Week ' + (ln.week || '?') + ') | ' + ln.who + ' | still the 2D maze | `' + ln.ref + '`' +
+        (q ? ' (port: `' + q.join('`, `') + '`)' : '') + ' |');
+      continue;
+    }
+    const lv = byKey[ln.key];
+    lines.push('| `' + ln.file + ':' + ln.line + '` (Week ' + (ln.week || '?') + ') | ' + ln.who + ' | `' + ln.key + '`' +
+      (lv ? ' (' + lv.id + ')' : ' (no such level)') + ' | ' + (lv && lv.ports && lv.ports.length ? '`' + lv.ports.join('`, `') + '`' : 'new') + ' |');
   }
-  lines.push('', '**Generated and child-made levels:** the 2D maze has no level generator. Maze Worlds has a Maze Maker ' +
-    '(`maze.html?maker=1`) and Play-Swap opens classmates\' custom mazes (`maze.html?custom=<id>`). These are made by ' +
-    'children, so they are not ported one for one: phase 3 carries the maker and Play-Swap over to Quest only where they still exist.');
+  lines.push('', '**Old links and child-made levels (Cycle 17):** `maze.html` only redirects now (`common/quest_legacy.js`): ' +
+    '`?stage=S&unit=U&level=N` opens that level\'s port, `?level=N` a Maze Worlds port, `?maker=1` the Thinka Quest Maze Maker ' +
+    '(`quest-maker.html`) and `?custom=<id>` a child-made maze in Thinka Quest. The 2D maze had no level generator; its Maze ' +
+    'Maker and Play-Swap mazes are carried over as the Quest Maze Maker and its friends\' mazes (each made level passes the ' +
+    'same checker rules before it can be shared). Old 2D progress and stars move to the ported levels on the child\'s laptop, ' +
+    'and the class hub counts them too.');
   return lines.join('\n');
 }
 

@@ -68,12 +68,18 @@
     return 1;
   }
 
+  // Week 5's exercise levels in Thinka Quest: karoo-one-step, karoo-two-steps,
+  // karoo-long-walk (Cycle 17; before that the 2D maze's Stage 1 sequence
+  // levels 1-3, whose old keys still count until they are migrated).
+  var W5_QUEST = [10, 11, 12];
+
   function markExercise(band) {
     var need = levelsFor(band);
     var i;
     try {
       for (i = 1; i <= need; i++) {
-        if (!window.localStorage.getItem('maze_g1_sequence' + i)) {
+        if (window.localStorage.getItem('maze3d' + W5_QUEST[i - 1]) !== '1' &&
+            !window.localStorage.getItem('maze_g1_sequence' + i)) {
           return;
         }
       }

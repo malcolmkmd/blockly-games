@@ -132,10 +132,11 @@
 
   function mazeHref(band, grade) {
     var g = Number(grade) || (band === 'senior' ? 8 : (band === 'intermediate' ? 5 : 2));
-    if (g >= 4) return 'maze.html?stage=2&unit=repeat&level=1&lesson=7';
-    if (g === 3) return 'maze.html?stage=3&unit=nested-loops&level=1&lesson=7';
-    if (g === 2) return 'maze.html?stage=2&unit=repeat&level=1&lesson=7';
-    return 'maze.html?stage=1&unit=turns&level=6&lesson=7';
+    // Thinka Quest levels (Cycle 17: the 2D maze levels' ports).
+    if (g >= 4) return 'maze3d.html?id=tidepool-sandy-stretch&lesson=7';
+    if (g === 3) return 'maze3d.html?id=safari-loop-in-a-loop&lesson=7';
+    if (g === 2) return 'maze3d.html?id=tidepool-sandy-stretch&lesson=7';
+    return 'maze3d.html?id=karoo-long-then-right&lesson=7';
   }
 
   function exercise(band, grade) {
@@ -172,7 +173,7 @@
       },
       {
         id: 'tideplay',
-        caption: cap(band, 'Tide trail', 'Open the loop maze', 'Now try the maze.'),
+        caption: cap(band, 'Tide trail', 'Open Thinka Quest', 'Now try Thinka Quest.'),
         setup: function(ctx) {
           ctx.root.innerHTML = stage(ctx.robot(), 'The tide trail is ready.',
             lightArt(3) + '<a class="tk-btn tk-btn--go" id="trPlay" href="' + href + '">Play</a>');
@@ -256,7 +257,7 @@
   var origLpScenes = scenes;
   scenes = function(band) { return enhanceListW7(origLpScenes(band), band, false); };
   var origLpEx = exercise;
-  exercise = function(band) { return enhanceListW7(origLpEx(band), band, true); };
+  exercise = function(band, grade) { return enhanceListW7(origLpEx(band, grade), band, true); };
 
   root.ThinkaModules = root.ThinkaModules || {};
   root.ThinkaModules.loops = {id: 'loops', scenes: scenes, exercise: exercise};

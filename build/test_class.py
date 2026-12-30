@@ -132,16 +132,27 @@ def test_store(path):
   check('report shows the explainer and not Thabo',
         by_name['Amahle K']['lessons'].get('t1w1_explainer') and
         'Thabo' not in by_name)
-  # Maze level 1 counts as the foundation exercise even without the flag.
+  # Cycle 17: the 2D maze is retired. Its old level 1 (maze_g1_sequence1)
+  # still counts, as its Thinka Quest port (karoo-one-step, level 10): Week
+  # 5's exercise even without the flag, and Thinka Quest progress.
   store.put_progress(changed['token'], {
       'maze_g1_sequence1': '<xml id="a"/>',
-      'thinkaLesson_t1w5_exercise': '1',
+      'maze_g1_sequence1_stars': '3',
   })
   report = store.report(created['id'], catalog)
   by_name = {row['displayName']: row for row in report['students']}
-  check('maze level 1 counts as the week 5 exercise for grade 2',
-        by_name['Amahle K']['lessons'].get('t1w5_exercise') and
-        by_name['Amahle K']['games']['maze'] >= 1)
+  check('old 2D maze level 1 counts as the week 5 exercise for grade 2',
+        by_name['Amahle K']['lessons'].get('t1w5_exercise'))
+  quest = by_name['Amahle K']['quest']
+  check('old 2D maze level 1 shows as Thinka Quest progress (levels and stars)',
+        'maze' not in by_name['Amahle K']['games'] and by_name['Amahle K']['games']['quest'] == 1 and
+        quest['done'] == 1 and quest['stars'] == 3 and quest['sections'][0]['id'] == 'karoo' and
+        quest['sections'][0]['done'] == 1)
+  store.put_progress(changed['token'], {'maze3d10': '1', 'maze3d1': '1', 'thinkaLesson_t1w5_exercise': '1'})
+  report = store.report(created['id'], catalog)
+  by_name = {row['displayName']: row for row in report['students']}
+  check('a Quest level and its own 2D original count once',
+        by_name['Amahle K']['games']['quest'] == 2 and by_name['Amahle K']['quest']['done'] == 2)
   csv_text = store.export_csv(catalog, created['id'])
   check('csv export names Amahle', 'Amahle' in csv_text and 't1w1_explainer' in csv_text.split('\n')[0])
   header = csv_text.split('\n')[0]

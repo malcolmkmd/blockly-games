@@ -41,7 +41,6 @@ REQUIRED = [
     GAMES + 'lessons/w7-phaser.js',
     GAMES + 'lessons/w8-phaser.js',
     GAMES + 'puzzle-phaser.js',
-    GAMES + 'maze-phaser.js',
     GAMES + 'drone-phaser.js',
     GAMES + 'artbot-phaser.js',
     GAMES + 'botarena-phaser.js',
@@ -112,6 +111,16 @@ REQUIRED = [
     GAMES + 'maze3d/quest-map.js',
     GAMES + 'maze3d/quest-map.css',
     GAMES + 'common/quest_gate.js',
+    # Cycle 17: the 2D maze is retired; maze.html only redirects to Quest,
+    # old progress moves over, and the Maze Maker lives in Thinka Quest.
+    GAMES + 'maze.html',
+    GAMES + 'common/quest_legacy.js',
+    GAMES + 'common/quest_progress.json',
+    GAMES + 'quest-maker.html',
+    GAMES + 'maze3d/check-core.js',
+    GAMES + 'maze3d/maker.js',
+    GAMES + 'maze3d/maker-page.js',
+    GAMES + 'maze3d/quest-maker.css',
 ] + [GAMES + 'thinka-art/g1w1/part-%s.png' % p for p in
      ('laptop', 'camera', 'keyboard', 'mouse', 'speaker', 'power', 'mic', 'trackpad')] + [
     # Week 1 Bright Toybox pictures (lessons/basics.js, the Fix-it Shop).

@@ -6,7 +6,7 @@
 level 96 space-double-warp
   title: Double warp
   concept: Two pairs of warp pads
-  grades: 1-9
+  grades: 3-9
   lessons: t1w6
   concepts: sequencing warps collecting
   ports: worlds:14
@@ -32,7 +32,7 @@ level 96 space-double-warp
 level 97 space-grand-vault
   title: Grand vault
   concept: Warp pads, key and door
-  grades: 3-9
+  grades: 4-9
   lessons: t1w6
   concepts: sequencing keys warps
   ports: worlds:15
@@ -58,7 +58,7 @@ level 97 space-grand-vault
 level 98 space-follow-the-wall
   title: Follow the wall
   concept: One plan finds the way
-  grades: 5-9
+  grades: 8-9
   lessons: t1w6
   concepts: conditions algorithms
   ports: 2d:8/wall-follow/1

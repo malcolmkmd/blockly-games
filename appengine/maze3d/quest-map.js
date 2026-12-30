@@ -310,6 +310,8 @@
   }
 
   function init() {
+    // Old 2D maze progress shows on the map as Quest progress (Cycle 17; safe to repeat).
+    if (root.ThinkaQuestLegacy) root.ThinkaQuestLegacy.run();
     wire();
     render();
     // A signed-in child's grade and the class's open sections can arrive a moment later.

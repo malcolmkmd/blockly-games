@@ -324,8 +324,8 @@ async function hubState(cdp) {
       open: document.body.getAttribute('data-hub-open'),
       lock: shown('hubLock'),
       games: shown('hubGames'),
-      // One group shows at a time; Maze can be opened when the games are shown.
-      maze: !!document.getElementById('card-maze') && shown('hubGames'),
+      // One group shows at a time; Laser Vault can be opened when the games are shown.
+      vault: !!document.getElementById('card-laservault') && shown('hubGames'),
       chip: (document.getElementById('hubOpenChip') || {}).textContent || '',
       start: document.getElementById('thinkaPlayNow') ? document.getElementById('thinkaPlayNow').getAttribute('href') || '' : '',
       startVisible: shown('thinkaPlayNow'),
@@ -411,7 +411,7 @@ function loadRewards(seed) {
 function pureChecks() {
   const progress = {
     bird1: 'a', bird2: 'a', bird3: 'a', bird4: 'a', bird5: 'a', bird6: 'a', bird7: 'a', bird8: 'a', bird9: 'a', bird10: 'a',
-    maze_g1_sequence1: 'x', maze_g1_sequence2: 'x', 'pond-duck3': 'x', keys_code2: 'x', puzzle1: 'x',
+    maze3d1: '1', maze3d10: '1', 'pond-duck3': 'x', keys_code2: 'x', puzzle1: 'x',
     thinkaGame_race: JSON.stringify({races: 3, best: 1}),
     thinkaBonus_t1w1: JSON.stringify({rounds: 4, xp: 12}), thinkaBonus_t1w2: JSON.stringify({rounds: 7, xp: 20}),
   };
@@ -428,11 +428,12 @@ function pureChecks() {
   assert.deepStrictEqual(js, server, 'the browser and the class hub agree on extra-game stars, trophies and points');
   const byId = {};
   js.forEach((g) => { byId[g.id] = g; });
-  assert.deepStrictEqual(['maze', 'bird', 'turtle', 'movie', 'music', 'pond', 'keys', 'arcade', 'race', 'reboot', 'puzzle', 'bonus']
+  assert.deepStrictEqual(['quest', 'bird', 'turtle', 'movie', 'music', 'pond', 'keys', 'arcade', 'race', 'reboot', 'puzzle', 'bonus']
       .every((id) => byId[id]), true, 'every extra game has a reward track');
   assert.strictEqual(byId.bird.stars, 3);
   assert.strictEqual(byId.bird.trophy, true, 'all Bird levels is a trophy');
-  assert.strictEqual(byId.maze.stars, 1, 'one Maze level is the first star');
+  assert.ok(!byId.maze, 'the retired 2D maze has no reward track (Cycle 17)');
+  assert.strictEqual(byId.quest.stars, 1, 'Thinka Quest levels earn the first star');
   assert.strictEqual(byId.race.stars, 2, 'three races of five is past half');
   assert.strictEqual(byId.bonus.done, 10, 'bonus challenges cap at ten');
   assert.strictEqual(byId.bonus.points, 0, 'bonus already scores through bonus points');
@@ -486,7 +487,7 @@ function pureChecks() {
     assert.ok(line.split(/\s+/).length <= 30, 'short: ' + line);
   });
   assert.strictEqual(copy.gameLine(byId.bird), 'Bird: all 3 stars and a trophy, every level finished.');
-  assert.strictEqual(copy.gameLine(byId.maze), 'Maze: 1 of 3 stars, 2 of 74 levels finished.');
+  assert.strictEqual(copy.gameLine(byId.quest), 'Thinka Quest: 1 of 3 stars, 2 of 98 levels finished.');
   assert.match(copy.extraGamesSentence('Amahle', js), /^Amahle earned \d+ stars and \d+ trophies? in \d+ extra games/);
   ok('parent copy for extra games is plain, warm and short, with no acronyms or abbreviations');
 }
@@ -772,7 +773,7 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   assert.match(s.start, /^lesson-play\.html\?week=1&band=foundation&grade=2/, 'this week\'s lesson is the open path');
   // Extra-game progress for the boards and the report (as if played on another day).
   await chrome.evaluate(cdp, "(function(){for(var i=1;i<=10;i++)localStorage.setItem('bird'+i,'<xml/>');" +
-    "['maze_g1_sequence1','maze_g1_sequence2','maze_g1_sequence3'].forEach(function(k){localStorage.setItem(k,'<xml/>');});" +
+    "['maze3d10','maze3d11','maze3d12'].forEach(function(k){localStorage.setItem(k,'1');});" +
     "localStorage.setItem('thinkaGame_race',JSON.stringify({races:2,best:2}));return 1;})()");
   assert.strictEqual(await flush(cdp), true);
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
@@ -822,7 +823,7 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   s = await hubState(cdp);
   assert.strictEqual(s.lock, true, 'the lock card shows');
   assert.strictEqual(s.games, false, 'the other games are hidden');
-  assert.strictEqual(s.maze, false, 'Maze cannot be opened from the Games page');
+  assert.strictEqual(s.vault, false, 'Laser Vault cannot be opened from the Games page');
   assert.match(await chrome.evaluate(cdp, "document.getElementById('hubLockTitle').textContent"), /Lesson first/);
   assert.match(await chrome.evaluate(cdp, "document.getElementById('gamesLessonGo').getAttribute('href')"),
       /^lesson-play\.html\?week=1&band=foundation&grade=2/, 'the locked Games page sends the child to this week\'s lesson');
@@ -853,7 +854,7 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   assert.strictEqual(s.open, 'code');
   assert.strictEqual(s.lock, false);
   assert.strictEqual(s.games, true);
-  assert.strictEqual(s.maze, true, 'Maze is open now');
+  assert.strictEqual(s.vault, true, 'Laser Vault is open now');
   assert.match(s.chip, /Teacher pass · games open/);
   assert.strictEqual(await flush(cdp), true);
   assert.strictEqual(studentOf(dataDir, 'Amahle').progress.thinkaHubPass_t1w1, '1', 'the pass follows the child to the class hub');
@@ -1283,9 +1284,9 @@ async function report(cdp, base, dataDir, ids) {
   assert.strictEqual(info.head, 'Extra-curricular games and challenges');
   assert.match(info.text, /Amahle earned 5 stars and 1 trophy in 3 extra games after finishing the weekly lessons\./);
   assert.match(info.text, /Bird: all 3 stars and a trophy, every level finished\./);
-  assert.match(info.text, /Maze: 1 of 3 stars, 3 of 74 levels finished\./);
+  assert.match(info.text, /Thinka Quest: 1 of 3 stars, 3 of 98 levels finished\./);
   assert.match(info.text, /Race: 1 of 3 stars, 2 of 5 races finished\./);
-  assert.deepStrictEqual(info.games, ['maze', 'bird', 'race']);
+  assert.deepStrictEqual(info.games, ['quest', 'bird', 'race']);
   assert.doesNotMatch(info.text, /\b[A-Z]{2,}\b/, 'no acronyms in the extra games box');
   const plain = info.page.replace(/^thinka\./, '').replace(/Print this child \(2 pages\)/, '');
   assert.doesNotMatch(plain, /\b(Gr|e\.g\.|etc\.|WPM|CAT)\b/, 'no abbreviations on the page');

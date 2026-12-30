@@ -6,9 +6,10 @@
 'use strict';
 
 (function() {
-  var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'maze', 'bird', 'turtle',
+  // Cycle 17: the 2D maze is retired (Thinka Quest has its own Home tile).
+  var APPS = ['race', 'arcade', 'reboot', 'keys', 'puzzle', 'bird', 'turtle',
               'botfactory', 'movie', 'music', 'robosoccer', 'laservault', 'pixelpet', 'farmbot', 'rhythmrunner', 'trafficboss', 'codebreaker', 'pond-tutor', 'pond-duck'];
-  var START_ORDER = ['maze', 'arcade', 'keys', 'reboot', 'puzzle', 'bird',
+  var START_ORDER = ['arcade', 'keys', 'reboot', 'puzzle', 'bird',
                      'turtle', 'movie', 'music', 'pond-tutor', 'pond-duck'];
   var MAX_LEVEL = 10;
   var ARCADE_STORAGE = [
@@ -22,21 +23,6 @@
     {name: 'keys_lessons', levels: 8},
     {name: 'keys_race', levels: 5},
     {name: 'keys_code', levels: 6}
-  ];
-  var MAZE_STORAGE = [
-    {name: 'maze_g1_sequence', levels: 10},
-    {name: 'maze_g1_turns', levels: 10},
-    {name: 'maze_g1_debug', levels: 9},
-    {name: 'maze_g2_sequence-long', levels: 10},
-    {name: 'maze_g2_repeat', levels: 10},
-    {name: 'maze_g2_debug-loops', levels: 4},
-    {name: 'maze_g3_repeat-collect', levels: 5},
-    {name: 'maze_g3_nested-loops', levels: 4},
-    {name: 'maze_g3_optimise', levels: 4},
-    {name: 'maze_g4_until', levels: 3},
-    {name: 'maze_g4_if-path', levels: 3},
-    {name: 'maze_g5_if-else', levels: 1},
-    {name: 'maze_g8_wall-follow', levels: 1}
   ];
   var LANGS = [
     'am', 'ar', 'be', 'be-tarask', 'bg', 'bn', 'br', 'ca', 'cs', 'da', 'de',
@@ -93,9 +79,6 @@
     }
     if (app === 'reboot') {
       return [{name: app, levels: 10}];
-    }
-    if (app === 'maze') {
-      return MAZE_STORAGE;
     }
     if (app === 'keys') {
       return KEYS_STORAGE;
@@ -208,7 +191,7 @@
         return app;
       }
     }
-    return 'maze';
+    return 'arcade';
   }
 
   function decorateFeatured(levelsDone) {
@@ -1152,7 +1135,7 @@
       home.setAttribute('href', withLang('games.html'));
     }
     if (state) {
-      state.textContent = locked ? 'Open after this week\'s lesson' : '20 games in 4 groups';
+      state.textContent = locked ? 'Open after this week\'s lesson' : '19 games in 4 groups';
     }
     if (lessonGo) {
       lessonGo.setAttribute('href', playHref());
@@ -1172,6 +1155,11 @@
       return;
     }
     tile.setAttribute('href', withLang('quest.html'));
+    // Old 2D maze progress becomes Thinka Quest progress (Cycle 17; safe to
+    // repeat: it writes only what is new and never lowers stars).
+    if (window.ThinkaQuestLegacy) {
+      window.ThinkaQuestLegacy.run();
+    }
     var open = (data.sections || []).filter(function(s) {
       return s.status !== 'planned' && s.levels.length && (!gate || gate.isOpen(s.id));
     });

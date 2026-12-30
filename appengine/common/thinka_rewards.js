@@ -154,12 +154,12 @@
   // points as EXTRA_GAMES in build/class_store.py (tracks mirror
   // common/progress_catalog.json). Stars: first level, half, all levels.
   // Three stars is a trophy.
-  var MAZE_TRACKS = [['maze_g1_sequence', 10], ['maze_g1_turns', 10], ['maze_g1_debug', 9],
-    ['maze_g2_sequence-long', 10], ['maze_g2_repeat', 10], ['maze_g2_debug-loops', 4],
-    ['maze_g3_repeat-collect', 5], ['maze_g3_nested-loops', 4], ['maze_g3_optimise', 4],
-    ['maze_g4_until', 3], ['maze_g4_if-path', 3], ['maze_g5_if-else', 1], ['maze_g8_wall-follow', 1]];
+  // Thinka Quest (Cycle 17) replaced the 2D maze here: its levels are
+  // maze3d1..maze3d<QUEST_LEVELS> (common/quest_progress.json; the Quest
+  // pages copy old 2D progress onto them, common/quest_legacy.js).
+  var QUEST_LEVELS = 98;
   var EXTRA_GAMES = [
-    {id: 'maze', name: 'Maze', colour: 'var(--ochre)', tracks: MAZE_TRACKS},
+    {id: 'quest', name: 'Thinka Quest', colour: 'var(--ochre)', tracks: [['maze3d', QUEST_LEVELS]]},
     {id: 'bird', name: 'Bird', colour: 'var(--sky)', tracks: [['bird', 10]]},
     {id: 'turtle', name: 'Turtle', colour: 'var(--fyn)', tracks: [['turtle', 10]]},
     {id: 'movie', name: 'Movie', colour: 'var(--pro)', tracks: [['movie', 10]]},

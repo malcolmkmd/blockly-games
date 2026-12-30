@@ -261,7 +261,7 @@
   }
 
   // -------------------------------------------------------------------
-  // Extra-curricular games outside the weekly lesson (Maze, Bird, Keys …).
+  // Extra-curricular games outside the weekly lesson (Thinka Quest, Bird, Keys …).
   // games: [{id, name, done, total, stars, trophy}] from the class hub.
 
   var GAME_UNITS = {race: ['race', 'races'], bonus: ['challenge', 'challenges']};

@@ -289,10 +289,10 @@ test('explainer has no narration and the hub links it', () => {
   assert.match(hub, /thinkaLesson_t1w/);
   const player = read('appengine/lessons/player.js');
   assert.match(player, /thinkaLesson_t1w/);
-  const mazeMain = read('appengine/maze/src/main.js');
-  assert.match(mazeMain, /thinkaLesson_t1w/);
-  const explain = read('appengine/maze/src/explain.js');
-  assert.match(explain, /lesson/);
+  // Cycle 17: lesson maze links open Thinka Quest, which marks the lesson's exercise.
+  const quest = read('appengine/maze3d/game.js');
+  assert.match(quest, /thinkaLesson_t1w/);
+  assert.match(quest, /lesson-play\.html\?week=/);
   const arcade = read('appengine/arcade/src/main.js');
   assert.match(arcade, /getIntegerParamFromUrl\('lesson'/);
 });

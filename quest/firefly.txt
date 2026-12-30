@@ -9,7 +9,7 @@
 level 73 firefly-until-the-flag
   title: Until the flag
   concept: New block: Repeat until
-  grades: 1-9
+  grades: 4-9
   lessons: t1w6
   concepts: loops conditions
   ports: 2d:4/until/1
@@ -30,7 +30,7 @@ level 73 firefly-until-the-flag
 
 level 75 firefly-turn-then-loop
   title: Turn, then loop
-  grades: 1-9
+  grades: 4-9
   lessons: t1w6
   concepts: loops conditions turns
   ports: 2d:4/until/3
@@ -55,7 +55,7 @@ level 75 firefly-turn-then-loop
 
 level 74 firefly-glow-stairs
   title: Glow stairs
-  grades: 2-9
+  grades: 4-9
   lessons: t1w6
   concepts: loops conditions turns
   ports: 2d:4/until/2
@@ -83,7 +83,7 @@ level 74 firefly-glow-stairs
 level 76 firefly-lantern-path
   title: Lantern path
   concept: New block: If path
-  grades: 3-9
+  grades: 4-9
   lessons: t1w6
   concepts: conditions
   ports: worlds:6
@@ -108,7 +108,7 @@ level 76 firefly-lantern-path
 
 level 77 firefly-left-spiral
   title: Left spiral
-  grades: 3-9
+  grades: 4-9
   lessons: t1w6
   concepts: conditions
   ports: 2d:4/if-path/1
@@ -132,7 +132,7 @@ level 77 firefly-left-spiral
 
 level 78 firefly-glow-corner
   title: Glow corner
-  grades: 3-9
+  grades: 4-9
   lessons: t1w6
   concepts: conditions
   ports: worlds:7
@@ -206,7 +206,7 @@ level 80 firefly-both-ways
 level 81 firefly-this-or-that
   title: This or that
   concept: New block: If / else
-  grades: 4-9
+  grades: 5-9
   lessons: t1w6
   concepts: conditions
   ports: 2d:5/if-else/1

@@ -410,6 +410,25 @@ def handle(method, path, query, raw, store=None, headers=None):
       if err:
         return _error(400, err)
       return _json(200, {'ok': True, 'bot': row})
+    if path == '/class/api/mazes' and method == 'GET':
+      token = _first(query, 'token')
+      if token:
+        rows = store.list_mazes_for_token(token)
+        if rows is None:
+          return _error(401, 'sign-in')
+        return _json(200, {'ok': True, 'mazes': rows})
+      rows = store.list_mazes(_first(query, 'classId'))
+      if rows is None:
+        return _error(404, 'That class is not on this laptop.')
+      return _json(200, {'ok': True, 'mazes': rows})
+    if path == '/class/api/mazes' and method == 'POST':
+      body = _read_json(raw)
+      row, err = store.add_maze(body.get('token') or '', body.get('maze') or {})
+      if err == 'sign-in':
+        return _error(401, err)
+      if err:
+        return _error(400, err)
+      return _json(200, {'ok': True, 'maze': row})
     if path == '/class/api/patterns' and method == 'GET':
       token = ''
       class_id = ''

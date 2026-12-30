@@ -182,7 +182,7 @@ function portChecks() {
   const doc = read('docs/plans/maze3d-term1-plan.md');
   assert.match(doc, /\| `2d:1\/turns\/3` \| .* \| Karoo Trails \| .* \| ported → `karoo-two-bends` \(22\) \|/);
   assert.match(doc, /\| `2d:2\/repeat\/1` \| .* \| Tidepool Coast \| .* \| (to do \(phase 2\)|ported → .*) \|/);
-  assert.match(doc, /Lesson links into the 2D maze/);
+  assert.match(doc, /Lesson links into Thinka Quest/);  // Cycle 17: they open Quest levels now
   ok('porting coverage: ' + base.ported + ' of ' + base.total + ' 2D levels ported one for one, ' + base.pending.length + ' listed as pending; a missing or wrong port fails; the plan table is current');
 }
 

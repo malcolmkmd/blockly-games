@@ -60,7 +60,7 @@ const MIME = {
   '.jpg': 'image/jpeg', '.gif': 'image/gif', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain'
 };
 const GAMES15 = ['farmbot', 'codebreaker', 'trafficboss', 'pixelpet', 'rhythmrunner', 'botfactory', 'robosoccer',
-  'laservault', 'beatlab', 'movie2', 'maze', 'drone', 'artbot', 'botarena', 'puzzle'];
+  'laservault', 'beatlab', 'movie2', 'drone', 'artbot', 'botarena', 'puzzle'];  // Maze Worlds retired (Cycle 17)
 
 // Mission lines start with a doing word.
 const VERBS = ('Add Aim Answer Bounce Build Celebrate Charge Check Clap Clear Climb Code Dash Design Dip Dodge Double Draw ' +
@@ -103,8 +103,6 @@ function allMissions() {
   const M = req('movie2').MISSIONS;
   ['A', 'B', 'C'].forEach((t) => M[t].forEach((m, i) => out.push({game: 'movie2', n: t + (i + 1), tier: t, idx: i,
     young: t === 'A', mission: json(m.mission || null)})));
-  const maze = literal('appengine/maze-phaser.js', 'LEVEL_MISSIONS', '\n  };');
-  for (let n = 1; n <= 15; n++) out.push({game: 'maze', n, young: n <= 5, mission: maze[n] || null});
   literal('appengine/drone-phaser.js', 'LEVELS', '\n  ];').forEach((lv) => out.push({game: 'drone', n: lv.level, young: false, mission: lv.mission || null}));
   const art = literal('appengine/artbot-phaser.js', 'ART_MISSIONS', '\n  };');
   for (let n = 1; n <= 10; n++) out.push({game: 'artbot', n, young: false, mission: art[n] || null});
@@ -179,7 +177,7 @@ function missionDataChecks() {
   }
   for (const g of GAMES15) assert.ok(perGame[g] > 0, g + ' has missions');
   const young = all.filter((L) => L.young).length;
-  ok('all 15 games: ' + all.length + ' levels each have one mission [icon, text], verb first; ' + young +
+  ok('all 14 games: ' + all.length + ' levels each have one mission [icon, text], verb first; ' + young +
       ' Grade R-3 levels ≤ 6 words, the rest ≤ 10 (' + GAMES15.map((g) => g + ' ' + perGame[g]).join(', ') + ')');
 
   for (const g of GAMES15) {
@@ -375,7 +373,6 @@ function assertHelp(h, tag, expect) {
 }
 
 const READY = {
-  maze: 'window.ThinkaMazePhaser && ThinkaMazePhaser.current && ThinkaMazePhaser.current.getState().ready',
   drone: 'window.ThinkaDronePhaser && ThinkaDronePhaser.current && ThinkaDronePhaser.current.getState().ready',
   artbot: 'window.ThinkaArtBotPhaser && ThinkaArtBotPhaser.current && ThinkaArtBotPhaser.current.getState().ready',
   botarena: 'window.ThinkaBotArenaPhaser && ThinkaBotArenaPhaser.current && ThinkaBotArenaPhaser.current.getState().ready',
@@ -398,7 +395,6 @@ function levelPlan(L) {
     return {page: 'movie2.html', ready: '!!window.ThinkaMovie2 && document.querySelectorAll("#m2MissionDots button").length > 2',
       go: 'ThinkaMovie2.setTier(' + JSON.stringify(L.tier) + '); ThinkaMovie2.selectMission(' + L.idx + ')'};
   }
-  if (g === 'maze') return {page: 'maze.html?level=1', ready: READY.maze, go: 'document.querySelector(\'[data-mw-level="' + L.n + '"]\').click()'};
   if (g === 'drone') return {page: 'bird.html?level=' + L.n, ready: READY.drone};
   if (g === 'artbot') return {page: 'turtle.html?level=' + L.n, ready: READY.artbot};
   if (g === 'botarena') return {page: 'pond-tutor.html?level=' + L.n, ready: READY.botarena};
@@ -409,7 +405,6 @@ function levelPlan(L) {
 const SHOT_AT = {
   'farmbot 3': ['cycle6-mission-farmbot.png', 'cycle6-help-newblock-farmbot.png'],
   'farmbot 12': ['cycle6-mission-farmbot-l12.png'],
-  'maze 12': ['cycle6-mission-maze-l12.png', 'cycle6-help-newrule-maze.png'],
   'beatlab 2': ['cycle6-mission-beatlab-gr1.png'],
   'artbot 3': ['cycle6-mission-artbot.png'],
   'botfactory 1': [null, 'cycle6-help-tutorial-botfactory.png']
@@ -520,14 +515,9 @@ async function browserChecks(base, all) {
     await chrome.sleep(700);
     let free = await chrome.evaluate(cdp, '({q: !!document.querySelector(".tt-qbtn:not([hidden])"), m: ThinkaTutorial.missionState()})');
     assert.ok(!free.q && free.m.visible && /movie/i.test(free.m.text), 'Movie 2 Free Studio: no "?", a free-play mission ' + JSON.stringify(free));
-    await chrome.go(cdp, base + '/maze.html?autoadvance=0');
-    await chrome.waitFor(cdp, READY.maze + ' && !!document.querySelector(".tt-qbtn")', 20000);
-    await chrome.sleep(500);
-    await chrome.evaluate(cdp, "document.getElementById('mwMakerToggle').click()");
-    await chrome.sleep(900);
-    free = await chrome.evaluate(cdp, '({q: !!document.querySelector(".tt-qbtn:not([hidden])"), m: ThinkaTutorial.missionState()})');
-    assert.ok(!free.q && free.m.visible && /maze/i.test(free.m.text), 'Maze Maker: no "?", a maker mission ' + JSON.stringify(free));
-    ok('"?" hides in Movie 2 Free Studio and Maze Maker (the mission line still says what to do)');
+    // (Maze Worlds' Maze Maker was checked here too until Cycle 17; the Thinka
+    // Quest Maze Maker has no tutorial card: its status line says what is next.)
+    ok('"?" hides in Movie 2 Free Studio (the mission line still says what to do)');
 
     const outside = requests.filter((u) => !u.startsWith(base) && !/^(data|blob|about):/.test(u));
     assert.deepStrictEqual(outside, [], 'every request stays local');

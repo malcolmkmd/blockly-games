@@ -205,15 +205,24 @@
   });
   poll();
   setInterval(poll, 4000);
-    function loadLocalMazes() {
-    try {
-      var raw = window.localStorage && localStorage.getItem('thinka_playswap_mazes');
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
-      }
-    } catch (e) {}
-    return [];
+  // Mazes children made in the Thinka Quest Maze Maker on this laptop
+  // (Cycle 17; it replaced Maze Worlds' Maze Maker, whose old Play-Swap
+  // mazes still show and open in Thinka Quest).
+  function loadLocalMazes() {
+    var out = [];
+    ['thinkaQuestMade', 'thinka_playswap_mazes'].forEach(function(key) {
+      try {
+        var raw = window.localStorage && localStorage.getItem(key);
+        var arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr)) {
+          arr.forEach(function(m) {
+            if (m && m.id) out.push({id: key === 'thinka_playswap_mazes' ? 'old-' + String(m.id).replace(/[^a-z0-9-]/gi, '').toLowerCase().slice(0, 36) : m.id,
+              title: m.title, author: m.author});
+          });
+        }
+      } catch (e) {}
+    });
+    return out;
   }
 
   function renderPublishedMazes() {
@@ -226,11 +235,12 @@
     }
     var items = list.slice(0, 4).map(function(m) {
       return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-top:6px;background:#FFFFFF;border:2px solid #E6DBC6;border-radius:10px;">' +
-        '<div><strong style="color:#241C35;font-size:14px;">' + esc(m.title) + '</strong><div style="font-size:12px;color:#5B5170;">By ' + esc(m.author || 'Classmate') + ' · ' + esc(m.world || 'safari') + ' · ' + (m.steps || 1) + ' steps</div></div>' +
-        '<a class="ps-btn" href="maze.html?custom=' + encodeURIComponent(m.id) + '" style="text-decoration:none;white-space:nowrap;">Play Maze →</a>' +
+        '<div><strong style="color:#241C35;font-size:14px;">' + esc(m.title || 'A maze') + '</strong><div style="font-size:12px;color:#5B5170;">By ' + esc(m.author || 'a classmate') + '</div></div>' +
+        '<a class="ps-btn" href="maze3d.html?custom=' + encodeURIComponent(m.id) + '" style="text-decoration:none;white-space:nowrap;">Play maze →</a>' +
       '</div>';
     }).join('');
-    shelf.innerHTML = '<div style="font-size:12px;font-weight:800;color:#FF5A1F;letter-spacing:0.04em;text-transform:uppercase;">Published Maze Maker Mazes (' + list.length + ')</div>' + items;
+    shelf.innerHTML = '<div style="font-size:12px;font-weight:800;color:#FF5A1F;letter-spacing:0.04em;text-transform:uppercase;">Thinka Quest mazes (' + list.length + ')' +
+      ' · <a href="quest-maker.html" style="color:#FF5A1F;">Maze Maker</a></div>' + items;
   }
 
   renderPublishedMazes();

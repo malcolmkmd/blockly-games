@@ -207,7 +207,7 @@ const PAGES = [
   {name: 'Games page (locked)', url: '/games.html', setup: 'locked', home: true,
     ready: "document.body.getAttribute('data-hub') === 'locked' && !document.getElementById('hubLock').hidden"},
   {name: 'Games page (unlocked)', url: '/games.html', setup: 'unlocked', home: true,
-    ready: "document.body.getAttribute('data-hub') && document.body.getAttribute('data-hub') !== 'locked' && document.getElementById('card-maze').getAttribute('data-state')"},
+    ready: "document.body.getAttribute('data-hub') && document.body.getAttribute('data-hub') !== 'locked' && document.getElementById('card-laservault').getAttribute('data-state')"},
   {name: 'Lessons', url: '/lessons.html', ready: "document.querySelector('.lesson-back')", home: true},
   ...LESSON_PAGES,
   {name: 'Leaderboard', url: '/leaderboard.html', ready: "document.getElementById('boardBack')", home: true},
@@ -224,7 +224,10 @@ const PAGES = [
   {name: 'Reboot', url: '/reboot.html', games: true, ready: GAMES_SEL},
   {name: 'Race', url: '/race.html', games: true, ready: "document.querySelector('.race-home')"},
   {name: 'Puzzle', url: '/puzzle.html', games: true, ready: GAMES_SEL, game: true},
-  {name: 'Maze Worlds', url: '/maze.html', games: true, ready: GAMES_SEL, game: true},
+  // Cycle 17: the 2D maze is retired (maze.html redirects to Thinka Quest);
+  // the Maze Maker lives in Thinka Quest and goes back to its map.
+  {name: 'Thinka Quest map', url: '/quest.html', home: true, ready: "document.querySelector('.qm-stop')"},
+  {name: 'Maze Maker (Thinka Quest)', url: '/quest-maker.html', map: true, ready: "document.querySelector('.mk-cell')"},
   {name: 'Sky Drone (Bird)', url: '/bird.html?level=1', games: true, ready: GAMES_SEL, game: true},
   {name: 'Art Bot (Turtle)', url: '/turtle.html?level=1', games: true, ready: GAMES_SEL, game: true},
   {name: 'Bot Arena Tutor (Pond Tutor)', url: '/pond-tutor.html?level=1', games: true, ready: GAMES_SEL, game: true},
@@ -336,7 +339,8 @@ async function auditPage(cdp, port, base, events, page) {
   }
 
   let homeLink = null;
-  const back = page.games ? {label: 'Games', file: 'games'} : (page.home ? {label: 'Home', file: 'index'} : null);
+  const back = page.games ? {label: 'Games', file: 'games'} : (page.map ? {label: 'Map', file: 'quest'} :
+      (page.home ? {label: 'Home', file: 'index'} : null));
   if (back) {
     homeLink = inv.links.find((l) => new RegExp('^←\\s*' + back.label + '$').test(l.text) &&
         new RegExp('/' + back.file + '\\.html$').test(l.abs.split('?')[0]));
@@ -423,7 +427,7 @@ function staticAudit() {
   for (const p of ['lesson-play', 'live', 'class', 'report', 'projector', 'teacher', 'facilitator', 'playswap', 'leaderboard', 'lessons']) {
     assert.ok(stay.test('/' + p + '.html'), p + '.html is never pulled into the explainer');
   }
-  for (const p of ['index', 'maze', 'arcade', 'keys']) {
+  for (const p of ['index', 'maze3d', 'arcade', 'keys']) {
     assert.ok(!stay.test('/' + p + '.html'), p + '.html still follows the class into the explainer');
   }
   ok('class_sync explainer redirect skips report, projector, teacher, facilitator, playswap, leaderboard and lessons pages');
@@ -499,13 +503,10 @@ async function hubChecks(cdp, base) {
   }
   ok('Sky Drone, Art Bot and Bot Arena level pills keep ?lang=');
 
-  // The fallbacks still work behind the scenes.
-  await chrome.go(cdp, base + '/maze.html?phaser=0');
-  await chrome.waitFor(cdp, "!!(document.getElementById('svgMaze') || document.getElementById('mazeSelect'))", 10000);
-  await chrome.sleep(500);
-  assert.strictEqual(await chrome.evaluate(cdp, "!!document.getElementById('mazeWorldsShell')"), false,
-      '?phaser=0 still opens the legacy Maze');
-  ok('?phaser=0 still opens the legacy games (kept for tests and accessibility), with no button to get there');
+  // The 2D maze's ?phaser=0 fallback went with it (Cycle 17): old links redirect.
+  await chrome.go(cdp, base + '/maze.html?phaser=0&stage=1&unit=turns&level=3');
+  await chrome.waitFor(cdp, "/maze3d\\.html$/.test(location.pathname) && /id=karoo-two-bends/.test(location.search)", 15000);
+  ok('an old maze.html?phaser=0 link opens its Thinka Quest level; no button anywhere leads to a legacy game');
 }
 
 async function main() {

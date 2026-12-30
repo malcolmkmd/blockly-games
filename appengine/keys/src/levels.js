@@ -119,7 +119,7 @@ Keys.Levels.MODES = {
     title: 'Code',
     blurb: 'Type the words that make programs go.',
     kicker: 'Hack',
-    help: 'These are coding words you will see in Maze Worlds and Sky Drone Rescue. Type them exactly — brackets and quotes count. They are short on purpose.',
+    help: 'These are coding words you will see in Thinka Quest and Sky Drone Rescue. Type them exactly — brackets and quotes count. They are short on purpose.',
     levels: [
       {
         title: 'If',

@@ -243,7 +243,7 @@ level 8 depot-fix-the-path
 
 level 69 depot-loop-too-short
   title: Loop too short
-  grades: 1-9
+  grades: 2-9
   lessons: t1w8
   concepts: debugging loops
   ports: 2d:2/debug-loops/1
@@ -265,7 +265,7 @@ level 69 depot-loop-too-short
 
 level 70 depot-loop-too-long
   title: Loop too long
-  grades: 1-9
+  grades: 2-9
   lessons: t1w8
   concepts: debugging loops
   ports: 2d:2/debug-loops/2
@@ -314,7 +314,7 @@ level 71 depot-turn-in-the-loop
 
 level 72 depot-swapped-stairs
   title: Swapped stairs
-  grades: 1-9
+  grades: 2-9
   lessons: t1w8
   concepts: debugging loops turns
   ports: 2d:2/debug-loops/4

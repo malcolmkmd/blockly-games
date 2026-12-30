@@ -30,6 +30,15 @@ body.qm-page {
   margin: 0; display: flex; align-items: center; gap: 10px;
   font-family: var(--f-display); font-weight: 900; font-size: 34px; letter-spacing: -0.01em;
 }
+.qm-maker {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px 0 12px;
+  border-radius: 18px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 800; font-size: 19px;
+  border: 2px solid var(--line); box-shadow: var(--shadow-btn); white-space: nowrap;
+}
+.qm-maker:active { transform: translateY(3px); box-shadow: var(--shadow-press); }
+.qm-maker:focus-visible { outline: 4px solid var(--toy-coral); outline-offset: 4px; }
+body[data-view="section"] .qm-maker { display: none; }
+.qm-teacher:not([hidden]) + .qm-maker { margin-left: 12px; }
 .qm-teacher {
   margin-left: auto; padding: 8px 14px; border-radius: 999px; background: var(--toy-violet-bg);
   color: var(--toy-plum); font-weight: 800; font-size: 15px; border: 2px solid var(--toy-violet-line);

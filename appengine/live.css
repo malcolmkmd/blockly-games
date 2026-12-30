@@ -2551,7 +2551,7 @@ body.thinka-live .live-drawer-sec h3 {
 
 .live-quest-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 64px 196px minmax(0, 1.7fr) 96px;
+  grid-template-columns: minmax(0, 1.15fr) 64px 186px 170px minmax(0, 1.5fr) 96px;
   align-items: center;
   gap: 14px;
 }
@@ -2583,13 +2583,13 @@ body.thinka-live .live-drawer-sec h3 {
   opacity: 0.6;
 }
 
-.live-quest-week, .live-quest-levels, .live-quest-new {
+.live-quest-week, .live-quest-levels, .live-quest-kids, .live-quest-new {
   min-width: 0;
   font-size: 14px;
   color: var(--ink);
 }
 
-.live-quest-levels small {
+.live-quest-levels small, .live-quest-kids small {
   color: var(--ink-2);
   font-size: 12.5px;
   white-space: nowrap;
@@ -2672,4 +2672,17 @@ body.thinka-live .live-drawer-sec h3 {
 .live-tiles--4 .live-tile {
   min-height: 124px;
   padding: 12px 14px;
+}
+
+/* Thinka Quest in the student drawer (Cycle 17). */
+.live-drawer-quest {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.live-drawer-quest-secs {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
 }

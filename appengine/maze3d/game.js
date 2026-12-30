@@ -29,6 +29,17 @@
  * ?fly=0 / ?fly=1 turn the fly-over off / on (?fast=1 turns it off).
  * Progress: localStorage maze3d<N> = '1' (the Games page counts these).
  *
+ * Cycle 17 (the 2D maze is retired): ?lesson=N marks a visit from a lesson
+ * (the lesson's old 2D maze link now opens its Quest port): the header says
+ * "← Lesson" and goes back to that lesson, a win marks the lesson's
+ * exercise done, and the last level's button says "Lesson →". The page
+ * tells the Teacher's live board where the child is (ThinkaMetrics: section,
+ * level, runs that did not work yet). Old 2D maze progress is copied onto
+ * the ported levels first (common/quest_legacy.js). ?custom=<id> plays a
+ * maze made in the Maze Maker (quest-maker.html, maze3d/maker.js), checked
+ * again by the level checker's rules before it opens; its progress is kept
+ * apart from the Quest levels.
+ *
  * Cycle 16: blocks that hold blocks (Repeat, Repeat until, If path, If /
  * else) can sit inside each other as deep as the level allows
  * (Maze3DLevels.maxDepth); an If starts with no way picked, so the child
@@ -51,19 +62,71 @@
   var NO_GL = /[?&]gl=0\b/.test(QS);
   var FLY_PARAM = (/[?&]fly=([01])\b/.exec(QS) || [])[1];
   var FLY_KEY = 'thinkaQuestFlown';
+  var LESSON = Number((/[?&]lesson=(\d{1,2})\b/.exec(QS) || [])[1]) || 0;
+  var CUSTOM = (/[?&]custom=([A-Za-z0-9_-]{1,80})/.exec(QS) || [])[1] || '';
+  var FROM_MAKER = /[?&]from=maker\b/.test(QS);
 
-  var state = {idx: 0, blocks: [], target: null, running: false, dirty: false, view: null, last: null, flownHere: {}};
+  var state = {idx: 0, blocks: [], target: null, running: false, dirty: false, view: null, last: null, flownHere: {},
+    made: null, opened: 0, runs: 0, liveAt: 0};
 
   function $(id) { return document.getElementById(id); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  function level() { return LEVELS[state.idx]; }
+  /** The level on screen: a Quest level, or a maze made in the Maze Maker. */
+  function level() { return state.made ? state.made.lv : LEVELS[state.idx]; }
 
   function done(id) {
+    if (state.made && id === state.made.lv.id) return false;
     try { return root.localStorage.getItem(APP + id) === '1'; } catch (e) { return false; }
   }
 
   function saveDone(id) {
+    if (state.made) return;
     try { root.localStorage.setItem(APP + id, '1'); } catch (e) {}
+  }
+
+  /**
+   * The lesson this visit came from (?lesson=N): the exact lesson page that
+   * opened it (kept for this tab, so a reload still finds it), or else that
+   * week's exercise page.
+   */
+  function lessonHref() {
+    var key = 'thinkaQuestLessonBack_' + LESSON;
+    var back = '';
+    try {
+      var ref = String(document.referrer || '');
+      var m = /\/(lesson-play\.html\?[^#]*)$/.exec(ref);
+      if (m && ref.indexOf(root.location.origin + '/') === 0 && new RegExp('[?&]week=' + LESSON + '(&|$)').test(m[1])) {
+        back = m[1];
+        root.sessionStorage.setItem(key, back);
+      } else {
+        back = root.sessionStorage.getItem(key) || '';
+      }
+    } catch (e) { back = ''; }
+    return back || 'lesson-play.html?week=' + LESSON + '&part=exercise';
+  }
+
+  // ---------- the Teacher's live board (Cycle 17) ----------
+  /** "Thinka Quest · Karoo Trails 3" for the live board. */
+  function whereWords(lv) {
+    if (state.made) return 'Thinka Quest · Maze Maker';
+    var sec = M.sectionOf ? M.sectionOf(lv) : null;
+    return 'Thinka Quest · ' + (sec ? sec.name : 'Level') + ' ' + placeInSection(lv);
+  }
+  function saveLive(extra) {
+    var TM = root.ThinkaMetrics;
+    if (!TM || !TM.saveLive) return;
+    var lv = level();
+    var sec = !state.made && M.sectionOf ? M.sectionOf(lv) : null;
+    var info = {week: LESSON, part: LESSON ? 'exercise' : 'quest', scene: whereWords(lv), sceneIndex: 0, sceneTotal: 0,
+      status: 'working', label: 'Thinka Quest · ' + (state.made ? 'Maze Maker: ' + lv.title : (sec ? sec.name : '')),
+      level: state.made ? '' : placeInSection(lv) + ': ' + lv.title};
+    for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) info[k] = extra[k];
+    try { TM.saveLive(info); } catch (e) {}
+    state.liveAt = Date.now();
+  }
+  /** Still here and working (a program edit), at most every 20 seconds. */
+  function touchLive() {
+    if (Date.now() - state.liveAt > 20000) saveLive({});
   }
 
   function status(text) {
@@ -83,6 +146,7 @@
   /** The levels of this level's section that this child plays, in order. */
   function sectionList(lv) {
     lv = lv || level();
+    if (state.made) return [state.made.lv];
     var list = M.sectionLevels ? M.sectionLevels(lv.theme) : LEVELS;
     if (!teacher() && M.forGrade) {
       var mine = M.forGrade(list, grade());
@@ -133,11 +197,18 @@
       }
       box.appendChild(b);
     });
-    var sec = M.sectionOf ? M.sectionOf(cur) : null;
+    var sec = !state.made && M.sectionOf ? M.sectionOf(cur) : null;
     var back = document.querySelector('.m3-back');
-    if (back && sec) back.setAttribute('href', 'quest.html?section=' + sec.id);
+    if (back) {
+      // The way back: the Maze Maker, the lesson this visit came from, or the section's map.
+      if (state.made) { back.setAttribute('href', 'quest-maker.html'); back.textContent = '← Maze Maker'; }
+      else if (LESSON) { back.setAttribute('href', lessonHref()); back.textContent = '← Lesson'; }
+      else if (sec) back.setAttribute('href', 'quest.html?section=' + sec.id);
+      back.setAttribute('data-way', state.made ? 'maker' : (LESSON ? 'lesson' : 'map'));
+    }
     var name = $('m3Section');
-    if (name && sec) name.textContent = sec.name;
+    // A made maze shows its own name (the back link already says Maze Maker).
+    if (name && (sec || state.made)) name.textContent = state.made ? cur.title : sec.name;
   }
 
   // ---------- program ----------
@@ -334,6 +405,7 @@
     if (state.dirty && state.view) state.view.reset();
     state.dirty = false;
     renderProgram();
+    touchLive();
   }
 
   function addBlock(kind) {
@@ -428,7 +500,7 @@
     state.blocks = clone(lv.starter || []);
     state.target = null;
     // A level in a section the Teacher closed: back to the map (never for a Teacher).
-    if (root.ThinkaQuestGate && !root.ThinkaQuestGate.isOpen(lv.theme)) {
+    if (!state.made && root.ThinkaQuestGate && !root.ThinkaQuestGate.isOpen(lv.theme)) {
       try { root.location.replace('quest.html'); } catch (e) {}
       return;
     }
@@ -439,6 +511,8 @@
     if (story) story.textContent = lv.story;
     var par = $('m3Par');
     if (par) par.textContent = String(lv.par);
+    var parWord = $('m3ParWord');
+    if (parWord) parWord.textContent = lv.par === 1 ? 'block' : 'blocks';
     if (T && T.missionLine) T.missionLine(lv.mission[0], lv.mission[1], {into: '#m3Panel', desc: '#m3Story', id: APP});
     document.body.setAttribute('data-level', String(lv.id));
     document.body.classList.toggle('m3-debug-level', !!lv.debug);
@@ -448,8 +522,11 @@
     renderProgram();
     if (state.view) state.view.setLevel(lv);
     if (!startFly(lv)) handForNew();
-    status('Level ' + lv.id + ': ' + lv.mission[1]);
-    try {
+    status('Level ' + (state.made ? 1 : lv.id) + ': ' + lv.mission[1]);
+    state.opened = Date.now();
+    state.runs = 0;
+    saveLive({stuckCount: 0, needsHelp: false, stars: 0});
+    if (!state.made) try {
       var url = new URL(root.location.href);
       url.searchParams.delete('level');
       url.searchParams.set('id', lv.key);
@@ -476,6 +553,7 @@
     renderProgram();
     var res = M.simulate(lv, state.blocks);
     state.last = res;
+    state.runs++;
     if (T && T.noteRun) T.noteRun(res.pass, lv.id);
     if (res.empty) {
       if (T && T.showFailureNudge) T.showFailureNudge({container: '#m3Program', message: res.reason, tip: 'Start with the first step.'});
@@ -504,10 +582,33 @@
     if (lv !== level()) return;
     var box = $('m3Program');
     if (box) Array.prototype.forEach.call(box.querySelectorAll('.is-running-step'), function(e) { e.classList.remove('is-running-step'); });
+    if (res.pass && state.made) {
+      if (T && T.win) T.win();
+      var who = state.made.rec && state.made.rec.author;
+      status('You did it!');
+      saveLive({stuckCount: 0, needsHelp: false});
+      if (T && T.showWinAutoAdvance) {
+        T.showWinAutoAdvance({
+          level: lv.key, nextLevel: null, isFinal: true, blocks: res.blocks, par: lv.par, app: APP + '-made', host: '#m3StageWrap',
+          cheer: FROM_MAKER ? 'Your maze works!' : (who ? 'You solved ' + who + '’s maze!' : 'You solved it!'),
+          finalNote: FROM_MAKER ? 'Change it, or share it with a friend.' : 'Make a maze for a friend next!',
+          finalLabel: 'Maze Maker →',
+          onWhatsNext: function() { root.location.href = 'quest-maker.html'; }
+        });
+      }
+      return;
+    }
     if (res.pass) {
       saveDone(lv.id);
       renderLevels();
       if (T && T.win) T.win();
+      if (LESSON) {
+        // A level from a lesson counts as that lesson's exercise (as the 2D maze did).
+        try {
+          var lk = 'thinkaLesson_t1w' + LESSON + '_exercise';
+          if (root.localStorage.getItem(lk) !== '1') root.localStorage.setItem(lk, '1');
+        } catch (e) {}
+      }
       // Next: the next level in this section; the last one goes back to the map.
       var list = sectionList(lv);
       var at = list.indexOf(lv);
@@ -521,13 +622,28 @@
           level: lv.id, nextLevel: last ? null : nextLv.id, isFinal: last,
           blocks: res.blocks, par: lv.par, app: APP, host: '#m3StageWrap',
           cheer: last ? (sec ? sec.name + ' done!' : 'You beat every level!') : 'Yay! Level ' + n + ' done!',
-          finalNote: lv.home ? 'Thinka Bot is home! Pick a new world on the map.' : 'Pick a new world on the map.',
-          finalLabel: 'Map →',
-          onWhatsNext: function() { root.location.href = 'quest.html' + (sec ? '?section=' + sec.id : ''); },
+          finalNote: LESSON ? 'Now back to your lesson.' : (lv.home ? 'Thinka Bot is home! Pick a new world on the map.' : 'Pick a new world on the map.'),
+          finalLabel: LESSON ? 'Lesson →' : 'Map →',
+          onWhatsNext: function() { root.location.href = LESSON ? lessonHref() : 'quest.html' + (sec ? '?section=' + sec.id : ''); },
           onNext: function() { selectLevel(LEVELS.indexOf(nextLv)); }
         });
       }
+      var got = 0;
+      try { got = Number((JSON.parse(root.localStorage.getItem('thinkaBestStars_' + APP) || '{}'))[lv.id]) || 1; } catch (e) { got = 1; }
+      if (LESSON && root.ThinkaMetrics && root.ThinkaMetrics.exerciseDone) {
+        // The lesson's exercise result for the Teacher's reports (like the 2D maze's).
+        try {
+          root.ThinkaMetrics.exerciseDone({week: LESSON, attempts: state.runs, stars: got, game: 'quest', level: lv.key,
+            timeSec: state.opened ? Math.max(0, Math.round((Date.now() - state.opened) / 1000)) : 0,
+            scene: whereWords(lv), finishedLesson: true, accuracy: 100});
+        } catch (e) {}
+      }
+      saveLive({stuckCount: 0, needsHelp: false, stars: got, status: LESSON ? 'done' : 'working'});
     } else {
+      // A run that did not work yet: three in a row and the live board says "Needs help".
+      var TMx = root.ThinkaMetrics;
+      var cur = TMx && TMx.read ? (TMx.read(TMx.LIVE_KEY) || {}) : {};
+      saveLive({stuckCount: (Number(cur.stuckCount) || 0) + 1});
       if (T && T.showFailureNudge) {
         // Fix-it levels: the stop is a clue, the bug is usually a little earlier.
         var tip = lv.debug ? 'Look at the blocks just before the purple one.' : res.tip;
@@ -765,13 +881,46 @@
   }
 
   function init() {
+    // Old 2D maze progress becomes Quest progress (safe to repeat; never lowers stars).
+    if (root.ThinkaQuestLegacy) root.ThinkaQuestLegacy.run();
     markYoung();
     root.setTimeout(markYoung, 1500);
+    if (CUSTOM) {
+      openMade(function(ok) {
+        if (!ok) { try { root.location.replace('quest-maker.html'); } catch (e) {} return; }
+        start();
+      });
+      return;
+    }
+    start();
+  }
+
+  function start() {
     mountView();
     wire();
-    selectLevel(startLevel());
+    selectLevel(state.made ? 0 : startLevel());
     mountCoach();
     handForNew();
+  }
+
+  /**
+   * ?custom=<id>: a maze from the Maze Maker (this laptop, the class, or an
+   * old Maze Worlds one). It must pass the level checker's rules again
+   * (maze3d/maker.js check()) before anyone plays it.
+   */
+  function openMade(next) {
+    var K = root.ThinkaQuestMaker;
+    if (!K) { next(false); return; }
+    function tryOpen() {
+      var rec = K.find(CUSTOM);
+      var res = rec ? K.check(rec) : null;
+      if (!res || !res.ok) return false;
+      state.made = {lv: res.level, rec: rec};
+      document.body.classList.add('m3-made');
+      return true;
+    }
+    if (tryOpen()) { next(true); return; }
+    K.loadFriends(function() { next(tryOpen()); });
   }
 
   root.ThinkaMaze3D = {
@@ -808,7 +957,7 @@
     flyCells: function() { return flyCells(level()); },
     state: function() {
       var v = state.view && state.view.debug ? state.view.debug() : {mode: 'none'};
-      return {level: level().id, key: level().key, section: level().theme, place: placeInSection(level()),
+      return {level: level().id, key: level().key, lesson: LESSON, made: !!state.made, par: level().par, section: level().theme, place: placeInSection(level()),
         sectionLevels: sectionList(level()).map(function(lv) { return lv.id; }),
         idx: state.idx, running: state.running, blocks: M.countBlocks(state.blocks),
         program: clone(state.blocks), last: state.last ? {pass: state.last.pass, reason: state.last.reason} : null,

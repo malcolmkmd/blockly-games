@@ -824,6 +824,37 @@
     return facts;
   }
 
+  /**
+   * How far the class has got in each section (Cycle 17: the class hub's
+   * Thinka Quest progress, including levels done in the old 2D maze):
+   * {sectionId: {kids, levels}} for sections someone has played.
+   */
+  function questPlayed() {
+    var out = {};
+    ((lastReport && lastReport.students) || []).forEach(function(student) {
+      ((student.quest && student.quest.sections) || []).forEach(function(sec) {
+        if (!sec.done) return;
+        var row = out[sec.id] || (out[sec.id] = {kids: 0, levels: 0});
+        row.kids++;
+        row.levels += sec.done;
+      });
+    });
+    return out;
+  }
+
+  /** "Thinka Quest: 12 of 98 levels · 30 stars" for the student drawer. */
+  function questWordsFor(student) {
+    var q = student.quest;
+    if (!q || !q.total) return {line: '', sections: ''};
+    if (!q.done) return {line: 'Not started yet.', sections: ''};
+    return {
+      line: q.done + ' of ' + q.total + ' levels done · ' + q.stars + ' star' + (q.stars === 1 ? '' : 's'),
+      sections: (q.sections || []).filter(function(sec) { return sec.done; }).map(function(sec) {
+        return sec.name + ' ' + sec.done + ' of ' + sec.total;
+      }).join(' · ')
+    };
+  }
+
   function paintQuest() {
     var host = $('liveQuestGrid');
     var data = window.ThinkaQuestData;
@@ -835,7 +866,8 @@
     }
     var facts = questFacts(data);
     html += '<div class="live-quest-row live-quest-head" aria-hidden="true"><span>Section</span><span>Week</span>' +
-        '<span>Levels</span><span>New in this section</span><span></span></div>';
+        '<span>Levels</span><span>Children</span><span>New in this section</span><span></span></div>';
+    var played = questPlayed();
     data.sections.forEach(function(s) {
       var soon = s.status === 'planned' || !s.levels.length;
       var open = !soon && list.indexOf(s.id) !== -1;
@@ -848,6 +880,8 @@
           '<span class="live-quest-week">' + (weeks || '<span class="live-quest-dash">—</span>') + '</span>' +
           '<span class="live-quest-levels">' + (soon ? '<span class="live-quest-dash">—</span>' :
             '<b>' + s.levels.length + '</b> <small>Gr 1–3: ' + f.young + ' · Gr 4–9: ' + f.old + '</small>') + '</span>' +
+          '<span class="live-quest-kids">' + (soon || !played[s.id] ? '<span class="live-quest-dash">—</span>' :
+            '<b>' + played[s.id].kids + '</b> <small>playing · ' + played[s.id].levels + ' level' + (played[s.id].levels === 1 ? '' : 's') + ' done</small>') + '</span>' +
           '<span class="live-quest-new">' + (soon ? 'New levels later' : (f.words.length ? f.words.join(', ') : 'Mixes what children know')) + '</span>' +
           (soon ? '<span class="live-quest-soon">Coming soon</span>' :
             '<button type="button" class="live-quest-toggle" data-section="' + s.id + '" aria-pressed="' + (open ? 'true' : 'false') +
@@ -1284,7 +1318,9 @@
         host.appendChild(grid);
       }
     }
-    paintSteps();    paintSteps();
+    paintSteps();
+    // Thinka Quest progress per section (Cycle 17) follows the live report.
+    paintQuest();
     var drawer = $('liveDrawer');
     if (drawer && !drawer.hidden && drawer.getAttribute('data-student')) {
       var sid = drawer.getAttribute('data-student');
@@ -1410,6 +1446,12 @@
         (stuck ? 'Tried ' + stuck + ' times on this step' : '');
     tries.classList.toggle('is-stuck', !!live.needsHelp);
     $('liveDrawerAnswers').textContent = live.answers ? 'Answers so far: ' + live.answers : '';
+    var quest = questWordsFor(student);
+    if ($('liveDrawerQuest')) {
+      $('liveDrawerQuest').textContent = quest.line;
+      $('liveDrawerQuestSections').textContent = quest.sections;
+      $('liveDrawerQuestSec').hidden = !quest.line;
+    }
     $('liveDrawerResume').innerHTML = Object.keys(resume).sort().map(function(wk) {
       var r = resume[wk];
       return '<li>Week ' + esc(wk) + ' left at Step ' + esc(r.step) + (r.total ? ' of ' + esc(r.total) : '') +

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="toybox">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Thinka Quest Maze Maker: build a maze for Thinka Bot, test it, and share it with a friend.">
+  <title>Thinka Games : Maze Maker</title>
+  <link rel="stylesheet" href="common/common.css?v=signal-paper">
+  <link rel="stylesheet" href="maze3d/quest-map.css?v=cycle17">
+  <link rel="stylesheet" href="maze3d/quest-maker.css?v=cycle17">
+  <script src="common/class_sync_core.js?v=thinka-class"></script>
+  <script src="common/class_sync.js?v=thinka-class"></script>
+</head>
+<body class="qm-page mk-page">
+<div class="qm-shell">
+  <header class="qm-header">
+    <a class="qm-back" id="mkBack" href="quest.html">← Map</a>
+    <h1 class="qm-title">
+      <svg class="qm-logo" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+        <rect x="4" y="4" width="32" height="32" rx="7" fill="#9BE07A" stroke="#3E2549" stroke-width="2.5"/>
+        <path d="M10 28V12h10v10h10" fill="none" stroke="#FFE28A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="30" cy="22" r="3.6" fill="#FF6F5C" stroke="#3E2549" stroke-width="1.5"/>
+      </svg>
+      <span>Maze Maker</span>
+    </h1>
+  </header>
+
+  <main class="mk-main">
+    <!-- Left: brushes, a name, Test and Share. No instructions here: the
+         board shows what to do (a glowing brush, a one-line status). -->
+    <section class="mk-tools" aria-label="Build your maze">
+      <div class="mk-brushes" id="mkBrushes" role="group" aria-label="Brushes">
+        <button type="button" class="mk-brush" data-brush="path" aria-pressed="false"><span class="mk-tile mk-tile--path"></span><b>Path</b></button>
+        <button type="button" class="mk-brush" data-brush="bush" aria-pressed="false"><span class="mk-tile mk-tile--bush"></span><b>Bush</b></button>
+        <button type="button" class="mk-brush" data-brush="water" aria-pressed="false"><span class="mk-tile mk-tile--water"></span><b>Water</b></button>
+        <button type="button" class="mk-brush" data-brush="star" aria-pressed="false"><span class="mk-tile mk-tile--path"><i class="mk-star"></i></span><b>Star</b></button>
+        <button type="button" class="mk-brush" data-brush="bot" aria-pressed="false"><span class="mk-tile mk-tile--path"><i class="mk-bot" data-dir="1"></i></span><b>Thinka Bot</b></button>
+        <button type="button" class="mk-brush" data-brush="flag" aria-pressed="false"><span class="mk-tile mk-tile--path"><i class="mk-flag"></i></span><b>Flag</b></button>
+      </div>
+      <label class="mk-name"><span>Name</span>
+        <input id="mkTitle" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="My maze">
+      </label>
+      <div class="mk-actions">
+        <button type="button" class="mk-test" id="mkTest">Test <span aria-hidden="true">▶</span></button>
+        <button type="button" class="mk-share" id="mkShare">Share</button>
+      </div>
+    </section>
+
+    <!-- The board: tap or drag to paint. -->
+    <section class="mk-stage" aria-label="Your maze">
+      <div class="mk-board" id="mkBoard" role="grid" aria-label="Maze board"></div>
+      <p class="mk-status" id="mkStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Right: mazes to play (classmates', this laptop's, old ones). -->
+    <section class="mk-friends" aria-labelledby="mkFriendsTitle">
+      <h2 id="mkFriendsTitle">Friends' mazes</h2>
+      <ol class="mk-list" id="mkList"></ol>
+    </section>
+  </main>
+</div>
+<script src="maze3d/quest-data.js?v=cycle17"></script>
+<script src="maze3d/levels.js?v=cycle17"></script>
+<script src="maze3d/check-core.js?v=cycle17"></script>
+<script src="maze3d/maker.js?v=cycle17"></script>
+<script src="maze3d/maker-page.js?v=cycle17"></script>
+</body>
+</html>

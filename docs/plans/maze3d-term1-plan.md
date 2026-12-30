@@ -1,6 +1,6 @@
 # Thinka Quest (was "Thinka Bot's 3D Maze"): plan, themed sections and the 2D port
 
-Status: **maze3d-replace-2d, phase 1 done (Cycle 15, 29 Dec 2026); phase 2 done (Cycle 16, 30 Dec 2026): every 2D level (89) is ported one for one into 8 sections, 98 Quest levels in all.** Phase 3 follows (§0.3).
+Status: **maze3d-replace-2d is done.** Phase 1 (Cycle 15, 29 Dec 2026): own home, levels as data, Karoo Trails. Phase 2 (Cycle 16, 30 Dec 2026): every 2D level (89) ported one for one into 8 sections, 98 Quest levels. Phase 3 (Cycle 17, 30 Dec 2026): lessons, old links, progress, rewards, the Teacher live board, reports and CSV, the Maze Maker and Play-Swap mazes all moved to Thinka Quest, and the 2D maze retired (§0.3). New levels and the 2D platformer are maze3d-more-levels.
 Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-2027-plan.md` (whole school) and `gr4-9-term1-plan.md` (Thinka Studio).
 
 > **Decision (29 Dec 2026, Malcolm 08:00 / 08:06):** drop the 2D maze and put everything in the 3D world. Every 2D level is ported one for one; the 3D world becomes its own part of the offering, **Thinka Quest**, a main component of the learning (like Rodocodo) with many levels in themed learning sections. Name from `decisions['mazeAdventureName']` (default "Thinka Quest"). Files and progress keys keep the `maze3d` name.
@@ -32,9 +32,19 @@ Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-202
 |---|---|---|
 | **1** | Own home (Home tile, `quest.html` world map + section picker, out of the Games list, Teacher Dashboard section control), levels as packed text data with ids / map type / challenge / grades / lessons / concepts, open by id, checker extended (tags, sections, platform2d refused, debug fixes by add / remove / change), the porting table and coverage test, **Karoo Trails built end to end** (the 2 sequencing levels + 2D Stage 1 sequencing and turning, 20 levels one for one), 2D Stage 1 debugging (9) ported into Fix-it Depot, the other 7 Cycle 9 levels moved into Fynbos Garden, Tidepool Coast and Fix-it Depot, section looks (Karoo, Fynbos, Tidepool, Depot), bot touch-ups | **done (Cycle 15)** |
 | **2** | Port every remaining 2D level one for one (table below), adding what they need, each in the checker in the same build. **Cycle 16:** all 60 remaining levels ported (89 of 89). New blocks and things, each in `act()` / the runner, the 3D world, the simple view and the checker: **Repeat until, If path (left / ahead / right), If / else, loops inside loops, collecting with Pick up, keys and doors, warp pads**. Fynbos Garden, Tidepool Coast and Fix-it Depot are built; Firefly Veld, Safari Trail, Market Lane and Space Station are started, each with its own look. Functions (with inputs), variables, while, and / or / not and the multi-maze solver were **not needed**: their 2D units (Stage 6, 7, 8 and / or / not, Stage 9) have no levels, so Robot Lab stays "coming soon" and those blocks arrive with new levels in maze3d-more-levels. | **done (Cycle 16)** |
-| **3** | Point every lesson link that opens the 2D maze at its Quest counterpart (table below), redirect old `maze.html?stage=…` URLs, map 2D progress (`maze_g*`), rewards, live board and CSV to Quest, carry over the Maze Maker and Play-Swap where they still exist, retire the 2D maze and its obsolete tests. Keep the no-WebGL view and keep it light. | to do |
+| **3** | Point every lesson link that opens the 2D maze at its Quest counterpart (table below), redirect old `maze.html?stage=…` URLs, map 2D progress (`maze_g*`), rewards, live board and CSV to Quest, carry over the Maze Maker and Play-Swap where they still exist, retire the 2D maze and its obsolete tests. Keep the no-WebGL view and keep it light. **Cycle 17:** see §0.6. | **done (Cycle 17)** |
 
 New levels beyond the port (and the 2D platformer) are maze3d-more-levels.
+
+### 0.6 Phase 3 (Cycle 17): Thinka Quest everywhere, the 2D maze retired
+
+- **Lessons.** The 15 lesson links that opened a 2D maze level (Weeks 5-7, Grades 1-3 tracks, plus the outline's early-finisher links) open that level's Quest port by its stable name with `&lesson=N` (table in §0.5). On the Quest page the header says **"← Lesson"** and goes back to the exact lesson page that opened it (kept per tab, so a reload still finds it; otherwise that week's exercise page); a win marks the lesson's exercise (`thinkaLesson_t1wN_exercise`) and saves the exercise result for the Teacher's reports; the last level of a section says **"Lesson →"**. Turtle (Week 6, Grade 3) and the Grades 4-9 game-building lessons are unchanged. The Week 5-7 exercise wrappers now pass the child's grade through (they dropped it, so every Grade 1-3 child got Grade 2's link).
+- **Old links.** `maze.html` is only a redirect (`common/quest_legacy.js`): `?stage=S&unit=U&level=N` → that level's port, a stage alone → its first unit, `?level=N` / `?mwlevel=N` → Maze Worlds level N's port, `?world=` → that world's first level, `?maker=1` → the Maze Maker, `?custom=<id>` → that maze in Quest, anything else → the world map; `&lesson=N` is kept. Without JavaScript it goes to the map.
+- **Progress.** On Home, the world map and the game, `ThinkaQuestLegacy.run()` copies 2D progress onto the ported levels: a 2D level done (`maze_g<S>_<U><N>`, or a Maze Worlds star in `thinka_maze_worlds_stars`) marks its Quest level done (`maze3d<id>`) and its stars go into `thinkaBestStars_maze3d` (at least 1, never lowered). It removes nothing, writes only what changes (through `setItem`, so a signed-in child's class copy syncs) and a second run does nothing.
+- **Class hub, rewards, live board, reports, CSV.** `make quest-levels` also writes `appengine/common/quest_progress.json` (the level numbers per section and the 2D keys each port replaces). The class hub counts Thinka Quest (old 2D levels and stars included) in the report (`students[].quest`: levels, stars, sections), Week 5's exercise and the CSV (`quest`, `quest_stars`, `quest_<section>`); rewards and boards have a **Thinka Quest** game instead of Maze (points from the Quest levels' own keys, the same in the browser and on the hub). The Quest page tells the live board where the child is ("Thinka Quest · Karoo Trails 3", "Needs help" after three runs that did not reach the flag); the student drawer shows Quest levels, stars and sections; the Thinka Quest panel has a **Children** column (how many are playing each section and how many levels they finished).
+- **Maze Maker and Play-Swap mazes** (Maze Worlds had both; there was no level generator). `quest-maker.html` (a **"Make a maze"** button on the map): six big brushes (path, bush, water, star, Thinka Bot (tap again to turn), flag), tap or drag to paint, a one-line status that says whether Thinka Bot can do it. **Test ▶** plays it in Thinka Quest (`maze3d.html?custom=draft`, its progress kept apart). **Share** works only when the maze passes the checker's rules: `appengine/maze3d/check-core.js` holds the data checks and the solver that `build/quest_check.js` and the maker both use, so a made maze is proven exactly like every level (and checked again before anyone plays it). Shared mazes stay on the laptop and go to classmates through `/class/api/mazes` (one per child, same class only, shape cleaned on the hub); the Play-Swap page lists them; old Maze Worlds Play-Swap mazes convert to Quest boards and still open from their old links.
+- **Retired.** The 2D maze code, art and sounds (`appengine/maze/`, `maze-phaser.js`), its Games card, its build target, its level test (`test_maze_levels.js`) and its parts of older tests are gone; the shared Blockly skin moved to `common/thinka-skin.*`. Its level data lives frozen in `build/maze2d/` (never served or packed) only for the porting proof (`build/test_quest_ports.js`).
+- **Grade tags (Cycle 16 review).** A port never opens below its 2D stage's grade (the 2D maze tagged Stage S for Grade S: `maze_g4_if-path`): Fynbos long sequences and Tidepool loops from Grade 2, collecting and loops inside loops from Grade 3, Repeat until and If path from Grade 4, If / else from Grade 5, wall following from Grade 8. Maze Worlds bonus levels by concept and size: key and door, warp pads and the double warp from Grade 3; the 13-block key relay and the grand vault from Grade 4. 47 levels changed; Grade 1 keeps 42 gentle levels (sequencing, turns, simple fixes, a few jumps, stars and the two Cycle 9 loop levels) and never meets conditions, keys or warp pads.
 
 ### 0.4 Themed layout for 100+ levels
 
@@ -196,27 +206,27 @@ Every 2D level in the repo, its Quest section and status. Refresh with `node bui
 | 8 Fix the path | `depot-fix-the-path` | Fix-it Depot |
 | 9 Bridge home | `depot-bridge-home` | Fix-it Depot |
 
-**Lesson links into the 2D maze** (phase 3 points each at its Quest counterpart):
+**Lesson links into Thinka Quest** (Cycle 17: each opened a 2D maze level; it now opens that level's port directly, with `&lesson=N` for the way back to the lesson):
 
-| Lesson file | Who | Opens | Quest counterpart |
+| Lesson file | Who | Opens | Was (2D maze) |
 |---|---|---|---|
-| `lessons/algorithm.js:166` (Week 6) | Grade 6+ | `2d:1/sequence/1` | `karoo-one-step` |
-| `lessons/algorithm.js:167` (Week 6) | Grade 4+ | `2d:4/if-path/1` | `firefly-left-spiral` |
-| `lessons/algorithm.js:169` (Week 6) | Grade 2 | `2d:2/sequence-long/6` | `fynbos-garden-walk` |
-| `lessons/algorithm.js:170` (Week 6) | Grade 1 | `2d:1/turns/1` | `karoo-one-bend` |
-| `lessons/loops.js:135` (Week 7) | Grade 4+ | `2d:2/repeat/1` | `tidepool-sandy-stretch` |
-| `lessons/loops.js:136` (Week 7) | Grade 3 | `2d:3/nested-loops/1` | `safari-loop-in-a-loop` |
-| `lessons/loops.js:137` (Week 7) | Grade 2 | `2d:2/repeat/1` | `tidepool-sandy-stretch` |
-| `lessons/loops.js:138` (Week 7) | Grade 1 | `2d:1/turns/6` | `karoo-long-then-right` |
-| `lessons/outline.js:123` (Week 5) | early finishers | `2d:1/sequence/2` | `karoo-two-steps` |
-| `lessons/outline.js:132` (Week 5) | early finishers | `2d:1/sequence/3` | `karoo-long-walk` |
-| `lessons/outline.js:141` (Week 5) | early finishers | `2d:1/sequence/4` | `karoo-this-way` |
-| `lessons/sequence.js:329` (Week 5) | Grade 6+ | `2d:1/sequence/1` | `karoo-one-step` |
-| `lessons/sequence.js:330` (Week 5) | Grade 3 | `2d:3/repeat-collect/1` | `tidepool-two-stars` |
-| `lessons/sequence.js:331` (Week 5) | Grade 2 | `2d:2/sequence-long/1` | `fynbos-long-hedge` |
-| `lessons/sequence.js:332` (Week 5) | Grade 1 | `2d:1/sequence/1` | `karoo-one-step` |
+| `lessons/algorithm.js:167` (Week 6) | Grade 6+ | `karoo-one-step` (10) | `2d:1/sequence/1` |
+| `lessons/algorithm.js:168` (Week 6) | Grade 4+ | `firefly-left-spiral` (77) | `2d:4/if-path/1` |
+| `lessons/algorithm.js:170` (Week 6) | Grade 2 | `fynbos-garden-walk` (44) | `2d:2/sequence-long/6` |
+| `lessons/algorithm.js:171` (Week 6) | Grade 1 | `karoo-one-bend` (20) | `2d:1/turns/1` |
+| `lessons/loops.js:136` (Week 7) | Grade 4+ | `tidepool-sandy-stretch` (51) | `2d:2/repeat/1` |
+| `lessons/loops.js:137` (Week 7) | Grade 3 | `safari-loop-in-a-loop` (82) | `2d:3/nested-loops/1` |
+| `lessons/loops.js:138` (Week 7) | Grade 2 | `tidepool-sandy-stretch` (51) | `2d:2/repeat/1` |
+| `lessons/loops.js:139` (Week 7) | Grade 1 | `karoo-long-then-right` (25) | `2d:1/turns/6` |
+| `lessons/outline.js:123` (Week 5) | early finishers | `karoo-two-steps` (11) | `2d:1/sequence/2` |
+| `lessons/outline.js:132` (Week 5) | early finishers | `karoo-long-walk` (12) | `2d:1/sequence/3` |
+| `lessons/outline.js:141` (Week 5) | early finishers | `karoo-this-way` (13) | `2d:1/sequence/4` |
+| `lessons/sequence.js:332` (Week 5) | Grade 6+ | `karoo-one-step` (10) | `2d:1/sequence/1` |
+| `lessons/sequence.js:333` (Week 5) | Grade 3 | `tidepool-two-stars` (61) | `2d:3/repeat-collect/1` |
+| `lessons/sequence.js:334` (Week 5) | Grade 2 | `fynbos-long-hedge` (39) | `2d:2/sequence-long/1` |
+| `lessons/sequence.js:335` (Week 5) | Grade 1 | `karoo-one-step` (10) | `2d:1/sequence/1` |
 
-**Generated and child-made levels:** the 2D maze has no level generator. Maze Worlds has a Maze Maker (`maze.html?maker=1`) and Play-Swap opens classmates' custom mazes (`maze.html?custom=<id>`). These are made by children, so they are not ported one for one: phase 3 carries the maker and Play-Swap over to Quest only where they still exist.
+**Old links and child-made levels (Cycle 17):** `maze.html` only redirects now (`common/quest_legacy.js`): `?stage=S&unit=U&level=N` opens that level's port, `?level=N` a Maze Worlds port, `?maker=1` the Thinka Quest Maze Maker (`quest-maker.html`) and `?custom=<id>` a child-made maze in Thinka Quest. The 2D maze had no level generator; its Maze Maker and Play-Swap mazes are carried over as the Quest Maze Maker and its friends' mazes (each made level passes the same checker rules before it can be shared). Old 2D progress and stars move to the ported levels on the child's laptop, and the class hub counts them too.
 <!-- quest-port-table:end -->
 
 ---
@@ -263,9 +273,9 @@ The same world, the same blocks. Bands differ in level length, how much help sho
 
 ## 5. How it relates to the existing Term 1 lessons
 
-Lessons still link to the 2D maze until phase 3. Since Cycle 15 Thinka Quest has its own home (§0.1): a Home tile and `quest.html`, not a Games page card, with sections opened by the Teacher.
+Since Cycle 17 lessons link to Thinka Quest levels (§0.6); the 2D maze is retired. Since Cycle 15 Thinka Quest has its own home (§0.1): a Home tile and `quest.html`, not a Games page card, with sections opened by the Teacher.
 
-- **Grades 1–3** do W5–W8 inside the lesson player, with exercises that link into the 2D Blockly Maze stages (`term1-2027-plan.md` per-grade table).
+- **Grades 1–3** do W5–W8 inside the lesson player, with exercises that link into Thinka Quest levels (the ports of the 2D maze levels they used to open).
 - **Grades 4–6** build their own game, a cart, one piece a week (Thinka Studio). Each exercise has a few puzzles first (Karoo trails, Fynbos garden bot, tide puzzles), then the cart step.
 - **Grades 7–9** do deeper code (Relay Station, Signal Console), and Grades 8–9 also have the CAT Desk.
 
@@ -289,7 +299,7 @@ Grades 1–3 rule for that work and for every new level: one thing at a time, fe
    - *Grades 7–9:* should it stay **beside** only (recommended), or become a "design a level / peek at the code" extension?
    - **My suggestion:** Grades 1–3 get the 3D Maze wherever they now get the 2D Maze (that is what the migration does). Grades 4–6 use it for the puzzle half of each exercise and keep the Studio cart. The senior track stays as it is.
 2. **Blocks:** the slice uses the shared Thinka code blocks (the tap/drag puzzle blocks used by 10 games and the W5–W8 lessons). It does not use a Blockly workspace. Keep it that way, or move it to Blockly to match the 2D Maze?
-3. **2D Maze Worlds:** decided, it goes (§5.1). Until phase 3 lands, its card stays on the Games page; Thinka Quest left the Games page in Cycle 15.
+3. **2D Maze Worlds:** decided, it went (§5.1): retired in Cycle 17 with the rest of the 2D maze.
 4. **Week gating:** answered in Cycle 15 by Teacher section control (§0.1); every level carries its lesson weeks (`lessons: t1w5`) for after-lesson suggestions (bonus-sequence).
 5. **School laptops:** the 3D view needs WebGL. There is a "simple view" fallback and the game pauses when the tab is hidden, but it needs a test on the real classroom laptops before any lesson depends on it.
 6. **Content budget:** about 6 levels × 4 weeks × 3 bands is roughly 70 levels, about 6–8 build days including tuning and tests.

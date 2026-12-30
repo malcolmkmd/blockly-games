@@ -14,8 +14,8 @@
  *     green Run button stays fully on screen, and palette blocks and program
  *     rows are at least 38px tall.
  *
- * Pass B adds the five Blockly-side games (Maze Worlds, Sky Drone Rescue,
- * Art Bot Studio, Bot Arena Tutor, Puzzle Warm-Up). For each at 1366x768:
+ * Pass B adds the Blockly-side games (Sky Drone Rescue, Art Bot Studio,
+ * Bot Arena Tutor, Puzzle Warm-Up; Maze Worlds until Cycle 17 retired it). For each at 1366x768:
  *   - the page loads the tutorial files and nothing off this laptop;
  *   - Level 1 (Round 1) mounts the coach strip and no Blockly help pop-up
  *     covers it;
@@ -29,11 +29,11 @@
  * Pass 2 (guided flow, Rodocodo-style) adds, across Wave 3-4 and Classic:
  *   - auto-proceed: a win shows the card (stars, cheer, 2.8 s countdown bar,
  *     one "Next level" button; "What's next →" on the final card, Cycle 4) and opens the next level by itself (Traffic Boss,
- *     Maze Worlds, Sky Drone, Puzzle), keeping ?lang=; Replay / Reset / a level
+ *     Sky Drone, Puzzle), keeping ?lang=; Replay / Reset / a level
  *     pill cancel it; ?autoadvance=0 shows the card with no timer; the final
  *     level celebrates without a countdown;
  *   - "New block!" / "New rule!" cards on later levels (Farm Bot, Code
- *     Breaker, Maze Worlds, Sky Drone, Art Bot, Bot Arena Tutor, Puzzle):
+ *     Breaker, Sky Drone, Art Bot, Bot Arena Tutor, Puzzle):
  *     44-68px, tiny picture, spotlight on the new block, "Show me", put away by
  *     adding a block or pressing Run, no jargon, zero page scroll;
  *   - live run: the running block gets .is-running-step (Blockly blocks glow
@@ -334,10 +334,6 @@ async function testGame(cdp, base, game, tier) {
 // passed: JS true once the game itself counts Level 1 as done.
 // levelUrl: page for level N (null = in-page levels via levelClick).
 const BLOCKLY_GAMES = [
-  {name: 'Maze Worlds', page: 'maze.html', blockly: true, run: 'mwRunBtn',
-    ready: 'window.ThinkaMazePhaser && ThinkaMazePhaser.current && ThinkaMazePhaser.current.getState().ready',
-    passed: 'ThinkaMazePhaser.current.getState().won === true',
-    levelUrl: 'maze.html?level=%d', levels: 10, hide: {click: '[data-mw-level="2"]'}},
   {name: 'Sky Drone Rescue', page: 'bird.html', blockly: true, run: 'drRunBtn',
     ready: 'window.ThinkaDronePhaser && ThinkaDronePhaser.current && ThinkaDronePhaser.current.getState().ready',
     passed: 'ThinkaDronePhaser.current.getState().drone.won === true',
@@ -713,20 +709,8 @@ async function gotoGuided(cdp, base, page, ready) {
   await chrome.sleep(900);
 }
 
-const MAZE_READY = 'window.ThinkaMazePhaser && ThinkaMazePhaser.current && ThinkaMazePhaser.current.getState().ready && !!document.querySelector(".blocklySvg .blocklyMainBackground")';
 const DRONE_READY = 'window.ThinkaDronePhaser && ThinkaDronePhaser.current && ThinkaDronePhaser.current.getState().ready';
 const TB_READY = 'window.ThinkaTrafficBoss && !!document.querySelector("canvas")';
-const MAZE_L1_WIN = '<xml><block type="maze_moveForward" x="70" y="70"><next><block type="maze_moveForward"></block></next></block></xml>';
-const MAZE_L10_WIN = '<xml><block type="maze_forever" x="40" y="40"><statement name="DO"><block type="maze_ifElse"><field name="DIR">isPathForward</field>' +
-  '<statement name="DO"><block type="maze_moveForward"></block></statement><statement name="ELSE"><block type="maze_turn"><field name="DIR">turnRight</field></block></statement></block></statement></block></xml>';
-const MAZE_L2_BUMP = '<xml><block type="maze_moveForward" x="70" y="70"><next><block type="maze_moveForward"></block></next></block></xml>';
-
-async function mazeRun(cdp, xml) {
-  await chrome.evaluate(cdp, 'ThinkaBlocklyBridge.setCode(' + JSON.stringify(xml) + ')');
-  await chrome.sleep(350);
-  await chrome.evaluate(cdp, "document.getElementById('mwRunBtn').click()");
-}
-
 async function tbWin(cdp, levelIdx) {
   await chrome.evaluate(cdp, 'ThinkaTrafficBoss.selectLevel(' + levelIdx + ')');
   await chrome.sleep(200);
@@ -737,7 +721,7 @@ async function tbWin(cdp, levelIdx) {
   await chrome.sleep(200);
 }
 
-/** A: Rodocodo auto-proceed in a Wave 3-4 game (Traffic Boss) and a Classic game (Maze Worlds, Sky Drone). */
+/** A: Rodocodo auto-proceed in a Wave 3-4 game (Traffic Boss) and a Classic game (Sky Drone). */
 async function testAutoProceed(cdp, base) {
   // Traffic Boss: Level 1 win -> countdown -> Level 2 on its own.
   await gotoGuided(cdp, base, 'trafficboss.html', TB_READY);
@@ -794,72 +778,6 @@ async function testAutoProceed(cdp, base) {
   await chrome.sleep(3300);
   assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaTrafficBoss.getState().levelIdx'), 0, 'Traffic Boss ?autoadvance=0: stays on Level 1');
   ok('Traffic Boss: Replay / level pill cancel the timer, Next level is instant, final level has no countdown, ?autoadvance=0 keeps the card without a timer');
-
-  // Maze Worlds: Level 1 win -> countdown -> Level 2 (keeps ?lang=, new turn blocks).
-  await gotoGuided(cdp, base, 'maze.html?level=1&lang=en', MAZE_READY);
-  await mazeRun(cdp, MAZE_L1_WIN);
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 8000);
-  c = await winCard(cdp);
-  assertCountdownCard(c, 'Maze Worlds L1');
-  assert.ok(/Level 1/.test(c.text), 'Maze Worlds L1: plain-English cheer names the level: ' + c.text);
-  assert.ok(await chrome.evaluate(cdp, 'ThinkaMazePhaser.current.getState().won === true'), 'Maze Worlds L1: the game counts the win');
-  await shot(cdp, 'guided-maze-win-countdown.png');
-  await chrome.waitFor(cdp, 'ThinkaMazePhaser.current.getState().level === 2', 5000);
-  await chrome.sleep(500);
-  const after = await chrome.evaluate(cdp, `({search: location.search, turn: !!ThinkaTutorial.blockly.flyoutSvg('maze_turn'), prog: JSON.stringify(ThinkaBlocklyBridge.program().map(function(s){return s.map(function(n){return n.type;});})), mech: ThinkaTutorial.mechanicState().visible})`);
-  assert.ok(/level=2/.test(after.search) && /lang=en/.test(after.search), 'Maze Worlds: the next level keeps ?lang= (' + after.search + ')');
-  assert.ok(after.turn && after.mech, 'Maze Worlds L2: the turn blocks arrive with their "New block!" card');
-  assert.strictEqual(after.prog, '[["maze_moveForward"]]', 'Maze Worlds L2: starts from a fresh "move forward"');
-  ok('Maze Worlds: Level 1 win shows the countdown card, then opens Level 2 by itself (keeps ?lang=, brings the new blocks)');
-
-  // Replay, Reset and a pill tap cancel; ?autoadvance=0 shows the card without a timer.
-  await gotoGuided(cdp, base, 'maze.html?level=1', MAZE_READY);
-  await mazeRun(cdp, MAZE_L1_WIN);
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 8000);
-  await chrome.evaluate(cdp, `document.querySelector('.tt-win [data-tt-action="replay"]').click()`);
-  await chrome.sleep(3300);
-  c = await winCard(cdp);
-  assert.ok(!c.open && c.cancelled && !c.advanced, 'Maze Worlds: Replay cancels the countdown ' + JSON.stringify(c));
-  assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaMazePhaser.current.getState().level'), 1, 'Maze Worlds: Replay stays on Level 1');
-  await mazeRun(cdp, MAZE_L1_WIN);
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 8000);
-  await chrome.evaluate(cdp, "document.getElementById('mwResetBtn').click()");
-  await chrome.sleep(3300);
-  c = await winCard(cdp);
-  assert.ok(!c.open && !c.advanced, 'Maze Worlds: Reset cancels the countdown ' + JSON.stringify(c));
-  assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaMazePhaser.current.getState().level'), 1, 'Maze Worlds: Reset stays on Level 1');
-  await mazeRun(cdp, MAZE_L1_WIN);
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 8000);
-  await chrome.evaluate(cdp, `document.querySelector('[data-mw-level="5"]').click()`);
-  await chrome.sleep(3300);
-  c = await winCard(cdp);
-  assert.ok(!c.open && !c.advanced, 'Maze Worlds: a level pill tap cancels the countdown');
-  assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaMazePhaser.current.getState().level'), 5, 'Maze Worlds: the tapped level opens');
-
-  await gotoGuided(cdp, base, 'maze.html?level=1&autoadvance=0', MAZE_READY);
-  await mazeRun(cdp, MAZE_L1_WIN);
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 8000);
-  c = await winCard(cdp);
-  assert.ok(c.open && !c.active && !c.bar && c.nextShown, 'Maze Worlds ?autoadvance=0: card without a countdown ' + JSON.stringify(c));
-  await chrome.sleep(3300);
-  assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaMazePhaser.current.getState().level'), 1, 'Maze Worlds ?autoadvance=0: stays on Level 1');
-  await chrome.evaluate(cdp, `document.querySelector('.tt-win [data-tt-action="next"]').click()`);
-  await chrome.sleep(400);
-  assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaMazePhaser.current.getState().level'), 2, 'Maze Worlds: "Next level" still works with ?autoadvance=0');
-
-  // Final level (10): full celebration, no countdown, no auto-advance.
-  await gotoGuided(cdp, base, 'maze.html?level=10', MAZE_READY);
-  await mazeRun(cdp, MAZE_L10_WIN);
-  await chrome.waitFor(cdp, 'ThinkaTutorial.autoAdvanceState().open', 12000);
-  c = await winCard(cdp);
-  assert.ok(c.open && c.isFinal && !c.active && !c.bar, 'Maze Worlds L10: final celebration without a countdown ' + JSON.stringify(c));
-  // Cycle 4: the main trail's last card has one button to the gold bonus levels.
-  assert.ok(c.nextShown && !c.replayShown && /Bonus levels →/.test(c.text), 'Maze Worlds L10: one "Bonus levels →" button ' + JSON.stringify(c));
-  assert.ok(c.starsOn >= 1 && c.sh <= c.ch, 'Maze Worlds L10: stars, zero scroll');
-  await shot(cdp, 'guided-maze-final.png');
-  await chrome.sleep(3300);
-  assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaMazePhaser.current.getState().level'), 10, 'Maze Worlds L10: does not move past the last level');
-  ok('Maze Worlds: Replay / Reset / level pill cancel the timer, ?autoadvance=0 keeps the card without a timer, Level 10 celebrates with no auto-advance');
 
   // Sky Drone (a page per level): auto-advance loads ?level=2 and keeps ?lang=.
   await gotoGuided(cdp, base, 'bird.html?level=1&lang=en', DRONE_READY);
@@ -947,30 +865,10 @@ async function testMechanics(cdp, base) {
   }
   ok('Farm Bot + Code Breaker: "New block!" cards (44-68px, picture, spotlight, Show me) on later levels; adding the block or Run puts them away');
 
-  // Maze Worlds (Classic): turn, repeat until, pattern, if-path left/right, if-else, keys, warp pads.
-  for (const lv of [2, 3, 4, 6, 7, 8, 9, 11, 12]) {
-    await gotoGuided(cdp, base, 'maze.html?' + (lv > 10 ? 'mwlevel=' : 'level=') + lv, MAZE_READY);
-    const m = await mechCard(cdp);
-    const flyoutSpot = lv <= 10;
-    assertMechCard(m, 'Maze Worlds L' + lv, flyoutSpot);
-    if (flyoutSpot) assert.ok(m.svgSpot, 'Maze Worlds L' + lv + ': the spotlight is on the new block in the flyout');
-    const strip = await coach(cdp);
-    assert.ok(!strip.active && !strip.strip, 'Maze Worlds L' + lv + ': the Level 1 coach stays away');
-    if (lv === 9) await shot(cdp, 'guided-maze-l9-mech.png');
-  }
-  await gotoGuided(cdp, base, 'maze.html?level=2', MAZE_READY);
-  await tapShowMe(cdp, 'Maze Worlds L2');
-  await dragFlyoutBlock(cdp, 'maze_turn', 'turnLeft');
-  let s = await chrome.evaluate(cdp, '({m: ThinkaTutorial.mechanicState(), spots: document.querySelectorAll(".tt-spotlight").length, n: ThinkaBlocklyBridge.blockCount()})');
-  assert.ok(s.n === 2 && !s.m.visible && s.m.dismissedBy === 'edit' && s.spots === 0, 'Maze Worlds L2: dragging the new block in puts the card away ' + JSON.stringify(s));
-  await gotoGuided(cdp, base, 'maze.html?level=3', MAZE_READY);
-  await chrome.evaluate(cdp, "document.getElementById('mwRunBtn').click()");
-  await chrome.sleep(300);
-  s = await chrome.evaluate(cdp, 'ThinkaTutorial.mechanicState()');
-  assert.ok(!s.visible && s.dismissedBy === 'run', 'Maze Worlds L3: pressing Run puts the card away ' + JSON.stringify(s));
-  ok('Maze Worlds: "New block!" / "New rule!" cards on levels 2, 3, 4, 6, 7, 8, 9, 11, 12 with a flyout spotlight; Show me, drag-in and Run all work');
-
   // Sky Drone (Classic): no-crate check, in-between angles, x / y checks, else if, and.
+  // (Maze Worlds was checked here too until Cycle 17 retired the 2D maze;
+  // Thinka Quest's own cards are covered by test_cycle9/13/16.)
+  let s;
   for (const lv of [2, 3, 4, 5, 6, 8]) {
     await gotoGuided(cdp, base, 'bird.html?level=' + lv, DRONE_READY);
     assertMechCard(await mechCard(cdp), 'Sky Drone L' + lv, true);
@@ -1026,28 +924,6 @@ async function testLiveRun(cdp, base) {
   assertNudge(n, 'Traffic Boss L2');
   assert.strictEqual(await chrome.evaluate(cdp, 'JSON.stringify(ThinkaTrafficBoss.getState().blocks)'), before, 'Traffic Boss: the child\'s blocks stay after a miss');
   ok('Traffic Boss: live run highlight (runState().runningStep ' + live.step + '), then a jacaranda "why + try this" nudge; blocks kept');
-
-  // Maze Worlds: Blockly blocks glow sun/orange as they run; bump -> nudge on the block.
-  await gotoGuided(cdp, base, 'maze.html?level=2', MAZE_READY);
-  await mazeRun(cdp, MAZE_L2_BUMP);
-  const mlive = await sampleRun(cdp, '#mwBlocklySlot', 2500);
-  assert.ok(mlive && mlive.svg && mlive.step >= 0, 'Maze Worlds: the running Blockly block is highlighted ' + JSON.stringify(mlive));
-  assert.ok(/rgb\(255, 140, 40\)/.test(mlive.stroke), 'Maze Worlds: the running block glows sun/orange (' + mlive.stroke + ')');
-  await chrome.waitFor(cdp, '!!ThinkaTutorial.runState().nudge', 6000);
-  n = await nudgeState(cdp);
-  assertNudge(n, 'Maze Worlds L2', /wall/i);
-  assert.ok(n.failed === 1 && n.run.failedStep >= 0, 'Maze Worlds: the block where it bumped is marked in jacaranda ' + JSON.stringify(n.run));
-  assert.strictEqual(await chrome.evaluate(cdp, 'ThinkaBlocklyBridge.blockCount()'), 2, 'Maze Worlds: the child\'s blocks stay after a miss');
-  await shot(cdp, 'guided-maze-nudge.png');
-  await chrome.evaluate(cdp, `ThinkaBlocklyBridge.setCode('<xml><block type="maze_moveForward" x="70" y="70"></block></xml>')`);
-  await chrome.sleep(700);
-  n = await nudgeState(cdp);
-  assert.ok(!n.shown && !n.run.nudge && n.failed === 0, 'Maze Worlds: changing the blocks clears the nudge');
-  // Stopped before the flag.
-  await mazeRun(cdp, '<xml><block type="maze_moveForward" x="70" y="70"></block></xml>');
-  await chrome.waitFor(cdp, '!!ThinkaTutorial.runState().nudge', 6000);
-  assertNudge(await nudgeState(cdp), 'Maze Worlds L2 short', /stopped before the flag/i);
-  ok('Maze Worlds: Blockly blocks glow while they run (runState + .is-running-step), bump / short runs give jacaranda nudges, blocks kept, edits clear the nudge');
 
   // Sky Drone: missed -> check the flight angle.
   await gotoGuided(cdp, base, 'bird.html?level=1&autoadvance=0', DRONE_READY);

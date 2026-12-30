@@ -27,9 +27,9 @@
       max-width: 100vw; max-height: 100vh; overflow: hidden;
     }
     .bf-header {
-      display: flex; align-items: center; gap: 10px; padding: 8px 14px;
-      background: #FFFFFF; border-bottom: 3px solid #241C35;
-      height: 54px; flex: 0 0 54px;
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+      background: #FFF8E8; border-bottom: 3px solid #241C35;
+      min-height: 52px; height: auto; flex: 0 0 auto; flex-wrap: nowrap;
     }
     .bf-back {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
@@ -82,22 +82,28 @@
       background: #FFF3CC; border: 2px solid #241C35; border-radius: 12px;
       padding: 8px 10px; flex: 0 0 auto;
     }
+    body.tt-direct .bf-order { display: none !important; }
     .bf-order-kicker {
       font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
       color: #5B5170; margin: 0 0 2px;
     }
     .bf-order-text { font-size: 14px; font-weight: 800; margin: 0; line-height: 1.25; }
     .bf-palette {
-      display: flex; flex-wrap: wrap; gap: 5px; padding: 6px;
-      background: #FBF6EC; border: 2px solid #E6DBC6; border-radius: 12px;
-      flex: 0 0 auto; max-height: 175px; overflow-y: auto;
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 8px;
+      background: #FFF8E8; border: 2px solid #241C35; border-radius: 14px;
+      flex: 0 0 auto; max-height: 210px; overflow-y: auto;
     }
     .bf-blk {
-      padding: 6px 9px; border-radius: 10px; border: 2px solid #241C35;
-      font-size: 12px; font-weight: 800; cursor: pointer; background: #FFFFFF;
-      color: #241C35; box-shadow: 0 2px 0 #241C35; display: inline-flex;
-      align-items: center; gap: 4px; min-height: 32px;
+      padding: 8px 12px; border-radius: 12px; border: 2px solid #241C35;
+      font-size: 16px; font-weight: 800; cursor: pointer; background: #FFFFFF;
+      color: #241C35; box-shadow: 0 3px 0 #241C35; display: inline-flex;
+      align-items: center; gap: 6px; min-height: 46px; white-space: nowrap;
     }
+    .bf-swatch {
+      width: 18px; height: 18px; border-radius: 5px; border: 2px solid #241C35;
+      display: inline-block; flex: 0 0 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+    }
+    .bf-swatch--empty { background: repeating-linear-gradient(45deg, #F2EADB, #F2EADB 4px, #FFFFFF 4px, #FFFFFF 8px); }
     .bf-blk--paint { background: #FFE3D6; }
     .bf-blk--part { background: #DDF0FE; }
     .bf-blk--belt { background: #DAF5E6; }
@@ -112,9 +118,9 @@
       border-radius: 12px;
     }
     .bf-step {
-      display: flex; align-items: center; gap: 5px; padding: 5px 8px;
-      background: #FFFFFF; border: 2px solid #241C35; border-radius: 10px;
-      font-size: 12px; font-weight: 700; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 7px; padding: 8px 10px;
+      background: #FFFFFF; border: 2px solid #241C35; border-radius: 12px;
+      font-size: 16px; font-weight: 700; flex-wrap: wrap; min-height: 46px;
     }
     .bf-step--ctrl { background: #ECE6FF; border-color: #8B6CF6; }
     .bf-step select {
@@ -139,10 +145,7 @@
       border: 3px solid #241C35; border-radius: 14px; padding: 8px 12px;
       box-shadow: 0 3px 0 #241C35; flex: 0 0 auto;
     }
-    .bf-stats {
-      margin-left: auto; font-size: 12px; font-weight: 800; color: #5B5170;
-      display: flex; gap: 10px;
-    }
+    .bf-stats { display: none; }
     .bf-feedback {
       display: flex; align-items: center; gap: 10px; padding: 7px 12px;
       border-radius: 12px; border: 2px solid #241C35; background: #FFFFFF;
@@ -156,8 +159,7 @@
       justify-content: center; font-size: 15px; flex: 0 0 28px;
     }
   
-    .bf-header { min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
-    .bf-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
+    .bf-levels { display: flex; flex-wrap: nowrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; overflow: hidden; }
     .bf-lvl-btn, .bf-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
     @media (max-width: 1120px) { .bf-badge { display: none; } }
     /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
@@ -201,11 +203,12 @@
       <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
       <div class="bf-palette tt-palette" id="bfPalette" aria-label="Block palette"></div>
       <div class="bf-prog-head tt-step-label">
-        <span class="tt-num">2</span>Your steps <span class="tt-step-sub">(<span id="bfBlockCount">0</span> blocks)</span>
+        <span class="tt-num">2</span>Your steps
         <div class="tt-step-extra">
-          <button type="button" class="bf-btn" id="bfClearBtn" style="padding:3px 8px;font-size:11px;">Clear</button>
+          <button type="button" class="bf-btn" id="bfClearBtn" style="padding:4px 10px;font-size:14px;">Clear</button>
         </div>
       </div>
+      <span id="bfBlockCount" hidden>0</span>
       <div class="bf-program tt-program" id="bfProgram" aria-label="Program sequence"></div>
     </section>
 
@@ -216,7 +219,7 @@
       <div class="bf-controls">
         <button type="button" class="bf-btn bf-btn--go tt-run" id="bfRunBtn">▶ Run Belt</button>
         <button type="button" class="bf-btn bf-btn--sun" id="bfSaveBotBtn" hidden>Save to My Bots</button>
-        <div class="bf-stats">
+        <div class="bf-stats" hidden>
           <span id="bfStarsStat">Stars: 0 / 36</span>
           <span id="bfParStat"></span>
         </div>

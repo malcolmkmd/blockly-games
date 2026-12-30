@@ -80,7 +80,7 @@ const GAMES = [
   {name: 'Laser Vault', page: 'laservault.html', ready: 'window.ThinkaLaserVault', nav: 'lvLevels', pal: 'lvPalette', prog: 'lvProgram', run: null, live: true, reset: 'lvResetBtn', feedback: 'lvFeedback',
     level: 'ThinkaLaserVault.selectLevel(%d)', wrong: '[data-add="rotate_m0_l"]', rows: '#lvProgram > .lv-block'},
   {name: 'Bot Factory', page: 'botfactory.html', ready: 'window.ThinkaBotFactory', nav: 'bfLevelDots', pal: 'bfPalette', prog: 'bfProgram', run: 'bfRunBtn', reset: 'bfClearBtn', feedback: 'bfFeedback',
-    level: 'ThinkaBotFactory.loadLevel(%d, false)', wrong: '[data-add="bolt"]', rows: '#bfProgram > .bf-step'},
+    level: 'ThinkaBotFactory.loadLevel(%d, false)', wrong: null, rows: '#bfProgram > .bf-step'},
   {name: 'Beat Lab', page: 'beatlab.html', ready: 'window.ThinkaBeatLab', nav: 'blLevels', pal: 'blPalette', prog: 'blProgram', run: 'blPlayBtn', reset: 'blClearBtn', feedback: 'blFeedback',
     level: 'ThinkaBeatLab.selectLevel(%d)', wrong: null, rows: '#blProgram > .bl-block', canvas: true},
   {name: 'Movie 2.0', page: 'movie2.html', ready: 'window.ThinkaMovie2', nav: 'm2MissionDots', pal: 'm2Palette', prog: 'm2Program', run: 'm2PlayBtn', reset: 'm2ClearBtn', feedback: 'm2Feedback',

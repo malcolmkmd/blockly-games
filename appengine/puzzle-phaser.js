@@ -42,41 +42,49 @@
         {
           id: 'lion',
           label: 'Lion',
-          sub: '4 legs · Savanna',
+          sub: '',
           icon: 'lion',
+          art: 'pz-lion',
           color: 0xFFC233,
-          targetLabel: '4 legs · Loud roar',
-          targetSub: 'Lives in a pride on the savanna',
-          hint: 'Think of the big cat with a golden mane and 4 strong legs!'
+          targetLabel: 'Loud roar',
+          targetSub: 'Savanna pride',
+          scene: 'savanna',
+          hint: 'Think of the big cat with a fluffy mane and 4 strong legs!'
         },
         {
           id: 'penguin',
           label: 'African Penguin',
-          sub: '2 flippers · Coast',
+          sub: '',
           icon: 'penguin',
+          art: 'pz-penguin',
           color: 0x3FA9F5,
-          targetLabel: '2 flippers · Swims fast',
-          targetSub: 'Waddles on Boulders Beach',
+          targetLabel: 'Swims fast',
+          targetSub: 'Rocky beach',
+          scene: 'beach',
           hint: 'Which black-and-white bird loves swimming near Cape Town?'
         },
         {
           id: 'pangolin',
           label: 'Pangolin',
-          sub: 'Scales · Shy hero',
+          sub: '',
           icon: 'pangolin',
+          art: 'pz-pangolin',
           color: 0x14B8A6,
-          targetLabel: 'Tough scales · Eats ants',
-          targetSub: 'Rolls into a tight armoured ball',
+          targetLabel: 'Rolls in a ball',
+          targetSub: 'Eats ants',
+          scene: 'scales',
           hint: 'This shy South African mammal wears shiny scales for armour!'
         },
         {
           id: 'ostrich',
           label: 'Ostrich',
-          sub: '2 long legs · Karoo',
+          sub: '',
           icon: 'ostrich',
+          art: 'pz-ostrich',
           color: 0x8B6CF6,
-          targetLabel: '2 long legs · Fastest bird',
-          targetSub: 'Sprints across the dry Karoo',
+          targetLabel: 'Fastest bird',
+          targetSub: 'Dry Karoo',
+          scene: 'karoo',
           hint: 'Look for the tall bird with 2 super-long running legs!'
         }
       ]
@@ -100,41 +108,45 @@
         {
           id: 'camera',
           label: 'Camera',
-          sub: 'Webcam lens',
+          sub: '',
           sprite: 'part-camera',
           color: 0x3FA9F5,
-          targetLabel: 'Sees you & takes photos',
-          targetSub: 'Captures pictures and video',
+          targetLabel: 'Sees you',
+          targetSub: 'Takes photos',
+          scene: 'see',
           hint: 'Which part has a round glass lens that sees your face?'
         },
         {
           id: 'mic',
           label: 'Microphone',
-          sub: 'Voice pickup',
+          sub: '',
           sprite: 'part-mic',
           color: 0x8B6CF6,
-          targetLabel: 'Listens to your voice',
-          targetSub: 'Records talking and singing',
+          targetLabel: 'Hears you',
+          targetSub: 'Listens in',
+          scene: 'hear',
           hint: 'Which part hears your voice when you speak to the computer?'
         },
         {
           id: 'keyboard',
           label: 'Keyboard',
-          sub: 'Letter keys',
+          sub: '',
           sprite: 'part-keyboard',
           color: 0xFF5A1F,
-          targetLabel: 'Types letters & code',
-          targetSub: 'Press keys to write words',
+          targetLabel: 'Types letters',
+          targetSub: 'Press the keys',
+          scene: 'type',
           hint: 'Which part is covered in letter and number keys?'
         },
         {
           id: 'speaker',
           label: 'Speaker',
-          sub: 'Sound waves',
+          sub: '',
           sprite: 'part-speaker',
           color: 0x1FA463,
-          targetLabel: 'Plays music & beeps',
-          targetSub: 'Sends sound out to your ears',
+          targetLabel: 'Plays sound',
+          targetSub: 'Music and beeps',
+          scene: 'sound',
           hint: 'Which part lets you hear music and game sounds?'
         }
       ]
@@ -158,41 +170,49 @@
         {
           id: 'light-sensor',
           label: 'Light Sensor',
-          sub: 'Bright or dark',
+          sub: '',
           icon: 'sensor',
+          art: 'pz-sensor',
           color: 0xFFC233,
-          targetLabel: 'Spots bright & dark',
-          targetSub: 'Tells the robot when lights turn on',
+          targetLabel: 'Spots light',
+          targetSub: 'Bright or dark',
+          scene: 'light',
           hint: 'A sensor checks the world — which one measures sunshine and shade?'
         },
         {
           id: 'wheel-motor',
           label: 'Wheel Motor',
-          sub: 'Spinning gear',
+          sub: '',
           icon: 'motor',
+          art: 'pz-motor',
           color: 0xFF5A1F,
-          targetLabel: 'Spins to drive forward',
-          targetSub: 'Turns electricity into movement',
+          targetLabel: 'Makes it roll',
+          targetSub: 'Spins the wheels',
+          scene: 'roll',
           hint: 'Which spinning part makes the robot roll across the floor?'
         },
         {
           id: 'battery',
           label: 'Battery Pack',
-          sub: 'Stored energy',
+          sub: '',
           icon: 'battery',
+          art: 'pz-battery',
           color: 0x1FA463,
-          targetLabel: 'Powers the whole robot',
-          targetSub: 'Stores energy so the bot wakes up',
+          targetLabel: 'Gives power',
+          targetSub: 'Wakes the bot',
+          scene: 'power',
           hint: 'Without stored power, the robot cannot turn on!'
         },
         {
           id: 'screen',
           label: 'LED Screen',
-          sub: 'Glowing display',
+          sub: '',
           icon: 'screen',
+          art: 'pz-screen',
           color: 0x3FA9F5,
-          targetLabel: 'Shows messages & scores',
-          targetSub: 'Lights up pictures and text',
+          targetLabel: 'Shows pictures',
+          targetSub: 'Lights up',
+          scene: 'show',
           hint: 'Which part glows to show you words, smiles, and stars?'
         }
       ]
@@ -232,9 +252,9 @@
         {id: 'io-cam', label: 'Camera', sub: 'Sees pictures', bin: 'input', sprite: 'part-camera', color: 0x3FA9F5, hint: 'A camera takes light IN so the computer can see — that is an Input!'},
         {id: 'io-spk', label: 'Speaker', sub: 'Plays sound', bin: 'output', sprite: 'part-speaker', color: 0x1FA463, hint: 'A speaker sends sound OUT to your ears — that is an Output!'},
         {id: 'io-mic', label: 'Microphone', sub: 'Hears voice', bin: 'input', sprite: 'part-mic', color: 0x8B6CF6, hint: 'A microphone listens and brings your voice IN — Input!'},
-        {id: 'io-motor', label: 'Wheel Motor', sub: 'Drives wheels', bin: 'output', icon: 'motor', color: 0xFF5A1F, hint: 'A motor makes the robot move OUT in the world — Output!'},
-        {id: 'io-sensor', label: 'Light Sensor', sub: 'Measures light', bin: 'input', icon: 'sensor', color: 0xFFC233, hint: 'A sensor checks the world and sends info IN — Input!'},
-        {id: 'io-screen', label: 'LED Screen', sub: 'Shows pictures', bin: 'output', icon: 'screen', color: 0x14B8A6, hint: 'A screen shines pictures OUT to your eyes — Output!'}
+        {id: 'io-motor', label: 'Wheel Motor', sub: '', bin: 'output', icon: 'motor', art: 'pz-motor', color: 0xFF5A1F, hint: 'A motor makes the robot move OUT in the world — Output!'},
+        {id: 'io-sensor', label: 'Light Sensor', sub: '', bin: 'input', icon: 'sensor', art: 'pz-sensor', color: 0xFFC233, hint: 'A sensor checks the world and sends info IN — Input!'},
+        {id: 'io-screen', label: 'LED Screen', sub: '', bin: 'output', icon: 'screen', art: 'pz-screen', color: 0x14B8A6, hint: 'A screen shines pictures OUT to your eyes — Output!'}
       ]
     },
     {
@@ -404,6 +424,98 @@
     } else {
       g.fillStyle(accent || 0x14B8A6, 1);
       g.fillCircle(cx, cy, 18);
+    }
+  }
+
+  function artKey(it) {
+    if (it.art) return it.art;
+    if (it.sprite) return it.sprite;
+    return '';
+  }
+
+  function addArt(scene, parent, it, x, y, size) {
+    var key = artKey(it);
+    if (key && scene.textures.exists(key)) {
+      var img = scene.add.image(x, y, key).setDisplaySize(size, size);
+      parent.add(img);
+      return img;
+    }
+    var g = scene.add.graphics();
+    drawVectorIcon(g, it.icon, x, y, it.color);
+    parent.add(g);
+    return g;
+  }
+
+  function drawClueScene(scene, parent, kind, x, y) {
+    var g = scene.add.graphics();
+    if (kind === 'savanna') {
+      g.fillStyle(0xFFE08A, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0xFFC233, 1); g.fillCircle(x + 24, y - 12, 10);
+      g.fillStyle(0xC9772B, 1); g.fillRect(x - 46, y + 10, 92, 18);
+      g.fillStyle(0x1FA463, 1); g.fillTriangle(x - 28, y + 10, x - 16, y - 8, x - 4, y + 10);
+    } else if (kind === 'beach') {
+      g.fillStyle(0xDDF0FE, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0x3FA9F5, 1); g.fillEllipse(x, y + 8, 70, 18);
+      g.fillStyle(0xF2EADB, 1); g.fillEllipse(x, y + 18, 80, 14);
+    } else if (kind === 'scales') {
+      g.fillStyle(0xF6E4D0, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0xC9772B, 1); g.fillCircle(x, y, 18);
+      g.lineStyle(3, 0x241C35, 1); g.strokeCircle(x, y, 18);
+    } else if (kind === 'karoo') {
+      g.fillStyle(0xF6E4D0, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.lineStyle(4, 0x5B5170, 1);
+      g.lineBetween(x - 10, y - 6, x - 16, y + 18);
+      g.lineBetween(x + 8, y - 6, x + 16, y + 18);
+      g.fillStyle(0xFFC233, 1); g.fillCircle(x + 26, y - 14, 8);
+    } else if (kind === 'see') {
+      g.fillStyle(0xDDF0FE, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0x241C35, 1); g.fillCircle(x, y, 14);
+      g.fillStyle(0x3FA9F5, 1); g.fillCircle(x, y, 8);
+    } else if (kind === 'hear') {
+      g.fillStyle(0xECE6FF, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.lineStyle(4, 0x8B6CF6, 1); g.strokeCircle(x, y, 12); g.strokeCircle(x, y, 20);
+    } else if (kind === 'type') {
+      g.fillStyle(0xFFE3D6, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0xFFFFFF, 1); g.fillRoundedRect(x - 28, y - 12, 56, 24, 6);
+    } else if (kind === 'sound') {
+      g.fillStyle(0xDAF5E6, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0x1FA463, 1); g.fillCircle(x - 6, y, 12);
+      g.lineStyle(3, 0x1FA463, 1); g.strokeCircle(x + 10, y, 10);
+    } else if (kind === 'light') {
+      g.fillStyle(0xFFF3CC, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0xFFC233, 1); g.fillCircle(x, y, 14);
+    } else if (kind === 'roll') {
+      g.fillStyle(0xFFE3D6, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0x241C35, 1); g.fillCircle(x, y, 16);
+      g.fillStyle(0xFFC233, 1); g.fillCircle(x, y, 6);
+    } else if (kind === 'power') {
+      g.fillStyle(0xDAF5E6, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0x1FA463, 1); g.fillRoundedRect(x - 18, y - 12, 36, 24, 6);
+    } else if (kind === 'show') {
+      g.fillStyle(0xDDF0FE, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+      g.fillStyle(0x3FA9F5, 1); g.fillRoundedRect(x - 20, y - 14, 40, 28, 6);
+    } else {
+      g.fillStyle(0xFFF3CC, 1); g.fillRoundedRect(x - 46, y - 28, 92, 56, 12);
+    }
+    parent.add(g);
+  }
+
+  function playMatchLife(scene, cardObj) {
+    if (!scene || !cardObj || !cardObj.art) return;
+    var id = cardObj.id;
+    if (id === 'pangolin') {
+      scene.tweens.add({targets: cardObj.art, angle: 360, scaleX: 0.72, scaleY: 0.72, duration: 420, yoyo: true, ease: 'Back.easeOut'});
+    } else if (id === 'ostrich') {
+      scene.tweens.add({targets: cardObj.container, x: cardObj.container.x + 18, duration: 120, yoyo: true, repeat: 3});
+    } else if (id === 'penguin') {
+      scene.tweens.add({targets: cardObj.art, angle: 12, duration: 140, yoyo: true, repeat: 3});
+    } else if (id === 'lion') {
+      scene.tweens.add({targets: cardObj.art, scaleX: 1.12, scaleY: 1.12, duration: 160, yoyo: true, repeat: 1});
+    } else {
+      scene.tweens.add({targets: cardObj.art, y: cardObj.art.y - 8, duration: 140, yoyo: true});
+    }
+    if (root.ThinkaSfx && root.ThinkaSfx.play) {
+      try { root.ThinkaSfx.play(id === 'lion' ? 'whoosh' : 'snap'); } catch (e) {}
     }
   }
 
@@ -632,13 +744,15 @@
             targets: cardObj.container,
             x: slotObj.snapX,
             y: slotObj.snapY,
-            scale: 0.86,
-            duration: 240,
+            scale: 0.48,
+            duration: 280,
             ease: 'Back.easeOut'
           });
         } else {
-          cardObj.container.setPosition(slotObj.snapX, slotObj.snapY).setScale(0.86);
+          cardObj.container.setPosition(slotObj.snapX, slotObj.snapY).setScale(0.48);
         }
+        cardObj.container.setPosition(slotObj.snapX, slotObj.snapY);
+        playMatchLife(scene, cardObj);
         cheerBot('Yes! ' + cardObj.item.label + ' snaps right in!');
         if (roundProgressText) {
           roundProgressText.setText('Matched: ' + state.matchedCount + ' / ' + state.totalCount);
@@ -747,40 +861,32 @@
       var items = round.items;
       // Deterministic non-trivial shuffle for target slots so items don't sit directly across
       var order = [2, 0, 3, 1];
-      var cardW = 300;
-      var cardH = 104;
-      var slotW = 540;
-      var slotH = 104;
-      var startY = 236;
-      var rowGap = 118;
+      var cardW = 360;
+      var cardH = 118;
+      var slotW = 560;
+      var slotH = 118;
+      var startY = 214;
+      var rowGap = 126;
+      var pieceX = 230;
+      var clueX = 980;
 
-      // Column headers
-      roundLayer.add(scene.add.text(250, 174, 'PIECES', {
-        fontFamily: FONTS.display, fontSize: '16px', fontStyle: '800', color: CSS.ink2
-      }).setOrigin(0.5));
-      roundLayer.add(scene.add.text(920, 174, 'CLUES', {
-        fontFamily: FONTS.display, fontSize: '16px', fontStyle: '800', color: CSS.ink2
-      }).setOrigin(0.5));
-
-      // Target slots on right
       order.forEach(function(itemIdx, rowIdx) {
         var it = items[itemIdx];
-        var sx = 920;
+        var sx = clueX;
         var sy = startY + rowIdx * rowGap;
-        var bg = scene.add.rectangle(sx, sy, slotW, slotH, C.paper1, 1).setStrokeStyle(3, C.ink3);
+        var bg = scene.add.rectangle(sx, sy, slotW, slotH, C.paper1, 1).setStrokeStyle(4, C.ink);
         bg.setInteractive({useHandCursor: true});
-        var notch = scene.add.circle(sx - slotW / 2, sy, 16, C.paper2).setStrokeStyle(3, C.ink3);
-        var title = scene.add.text(sx - slotW / 2 + 34, sy - 18, it.targetLabel, {
-          fontFamily: FONTS.display, fontSize: '21px', fontStyle: '800', color: CSS.ink
+        var notch = scene.add.circle(sx - slotW / 2, sy, 16, C.paper2).setStrokeStyle(3, C.ink);
+        var sceneHost = scene.add.container(sx - slotW / 2 + 62, sy);
+        drawClueScene(scene, sceneHost, it.scene, 0, 0);
+        var title = scene.add.text(sx - slotW / 2 + 124, sy - 16, it.targetLabel, {
+          fontFamily: FONTS.display, fontSize: '24px', fontStyle: '800', color: CSS.ink
         }).setOrigin(0, 0.5);
-        var sub = scene.add.text(sx - slotW / 2 + 34, sy + 18, it.targetSub, {
-          fontFamily: FONTS.text, fontSize: '16px', fontStyle: '600', color: CSS.ink2
+        var sub = scene.add.text(sx - slotW / 2 + 124, sy + 18, it.targetSub || '', {
+          fontFamily: FONTS.text, fontSize: '18px', fontStyle: '700', color: CSS.ink2
         }).setOrigin(0, 0.5);
-        var snapZone = scene.add.rectangle(sx + slotW / 2 - 84, sy, 144, 72, C.paper2, 0.9).setStrokeStyle(2, C.ink3);
-        var snapLbl = scene.add.text(sx + slotW / 2 - 84, sy, 'SNAP HERE', {
-          fontFamily: FONTS.display, fontSize: '13px', fontStyle: '800', color: CSS.ink3
-        }).setOrigin(0.5);
-        roundLayer.add([bg, notch, title, sub, snapZone, snapLbl]);
+        var snapZone = scene.add.rectangle(sx + slotW / 2 - 78, sy, 132, 96, C.paper2, 0.95).setStrokeStyle(3, C.ink3);
+        roundLayer.add([bg, notch, sceneHost, title, sub, snapZone]);
 
         var slotObj = {
           id: it.id,
@@ -790,7 +896,7 @@
           y: sy,
           w: slotW,
           h: slotH,
-          snapX: sx + slotW / 2 - 84,
+          snapX: sx + slotW / 2 - 92,
           snapY: sy,
           bg: bg,
           filled: false
@@ -806,30 +912,18 @@
 
       // Draggable/tappable cards on left
       items.forEach(function(it, idx) {
-        var cx = 250;
+        var cx = pieceX;
         var cy = startY + idx * rowGap;
         var container = scene.add.container(cx, cy).setDepth(30);
-        var bg = scene.add.rectangle(0, 0, cardW, cardH, C.paper1, 1).setStrokeStyle(3, it.color || C.ember);
-        var tab = scene.add.circle(cardW / 2, 0, 15, it.color || C.ember).setStrokeStyle(3, C.ink);
-        var badge = scene.add.circle(-cardW / 2 + 52, 0, 34, it.color || C.sun, 0.18);
-        container.add([bg, tab, badge]);
+        var bg = scene.add.rectangle(0, 0, cardW, cardH, C.paper1, 1).setStrokeStyle(4, it.color || C.ember);
+        var tab = scene.add.circle(cardW / 2, 0, 16, it.color || C.ember).setStrokeStyle(3, C.ink);
+        container.add([bg, tab]);
+        var art = addArt(scene, container, it, -cardW / 2 + 62, 0, 88);
 
-        if (it.sprite && scene.textures.exists(it.sprite)) {
-          var img = scene.add.image(-cardW / 2 + 52, 0, it.sprite).setDisplaySize(56, 56);
-          container.add(img);
-        } else {
-          var g = scene.add.graphics();
-          drawVectorIcon(g, it.icon, -cardW / 2 + 52, 0, it.color);
-          container.add(g);
-        }
-
-        var lbl = scene.add.text(-cardW / 2 + 100, -14, it.label, {
-          fontFamily: FONTS.display, fontSize: '21px', fontStyle: '800', color: CSS.ink
+        var lbl = scene.add.text(-cardW / 2 + 118, 0, it.label, {
+          fontFamily: FONTS.display, fontSize: '24px', fontStyle: '800', color: CSS.ink
         }).setOrigin(0, 0.5);
-        var sub = scene.add.text(-cardW / 2 + 100, 18, it.sub, {
-          fontFamily: FONTS.text, fontSize: '15px', fontStyle: '600', color: CSS.ink2
-        }).setOrigin(0, 0.5);
-        container.add([lbl, sub]);
+        container.add(lbl);
 
         container.setSize(cardW, cardH);
         container.setInteractive({useHandCursor: true, draggable: true});
@@ -842,6 +936,7 @@
           item: it,
           container: container,
           bg: bg,
+          art: art && art.setDisplaySize ? art : null,
           homeX: cx,
           homeY: cy,
           w: cardW,
@@ -858,6 +953,7 @@
           state.selectedCardId = cardObj.id;
           bg.setFillStyle(C.sunTint, 1).setStrokeStyle(5, C.ember);
           container.setDepth(50);
+          if (!TP.reduced()) scene.tweens.add({targets: container, y: cy - 10, duration: 120, yoyo: true});
           cheerBot('Now tap or drop "' + it.label + '" onto its matching clue!');
         });
 
@@ -927,18 +1023,9 @@
         var container = scene.add.container(cx, cy).setDepth(30);
         var bg = scene.add.rectangle(0, 0, cardW, cardH, C.paper1, 1).setStrokeStyle(3, it.color || C.ink);
         container.add(bg);
-        if (it.sprite && scene.textures.exists(it.sprite)) {
-          container.add(scene.add.image(-cardW / 2 + 38, 0, it.sprite).setDisplaySize(44, 44));
-        } else {
-          var g = scene.add.graphics();
-          drawVectorIcon(g, it.icon, -cardW / 2 + 38, 0, it.color);
-          container.add(g);
-        }
-        container.add(scene.add.text(-cardW / 2 + 74, -12, it.label, {
-          fontFamily: FONTS.display, fontSize: '19px', fontStyle: '800', color: CSS.ink
-        }).setOrigin(0, 0.5));
-        container.add(scene.add.text(-cardW / 2 + 74, 14, it.sub, {
-          fontFamily: FONTS.text, fontSize: '14px', fontStyle: '600', color: CSS.ink2
+        addArt(scene, container, it, -cardW / 2 + 40, 0, 52);
+        container.add(scene.add.text(-cardW / 2 + 74, 0, it.label, {
+          fontFamily: FONTS.display, fontSize: '18px', fontStyle: '800', color: CSS.ink
         }).setOrigin(0, 0.5));
         container.setSize(cardW, cardH);
         container.setInteractive({useHandCursor: true, draggable: true});
@@ -1102,7 +1189,7 @@
       if (roundProgressText) {
         roundProgressText.setText((round.mode === 'sort' ? 'Sorted: 0 / ' : (round.mode === 'speed' ? 'Right: 0 / ' : 'Matched: 0 / ')) + state.totalCount);
       }
-      cheerBot(round.prompt);
+      cheerBot(round.mission[1]);
 
       if (round.mode === 'match') {
         buildMatchRound(sceneRef, round);
@@ -1198,6 +1285,14 @@
           this.load.image('part-mic', 'thinka-art/g1w1/part-mic.png');
           this.load.image('part-keyboard', 'thinka-art/g1w1/part-keyboard.png');
           this.load.image('part-speaker', 'thinka-art/g1w1/part-speaker.png');
+          this.load.image('pz-lion', 'thinka-art/puzzle/lion.png');
+          this.load.image('pz-penguin', 'thinka-art/puzzle/penguin.png');
+          this.load.image('pz-pangolin', 'thinka-art/puzzle/pangolin.png');
+          this.load.image('pz-ostrich', 'thinka-art/puzzle/ostrich.png');
+          this.load.image('pz-sensor', 'thinka-art/puzzle/sensor.png');
+          this.load.image('pz-motor', 'thinka-art/puzzle/motor.png');
+          this.load.image('pz-battery', 'thinka-art/puzzle/battery.png');
+          this.load.image('pz-screen', 'thinka-art/puzzle/screen.png');
         },
         create: function() {
           sceneRef = this;
@@ -1212,28 +1307,27 @@
           }
 
           // Top Thinka Bot coach bar
-          this.add.rectangle(W / 2, 82, W - 48, 118, C.paper1, 1).setStrokeStyle(3, C.paper3);
+          this.add.rectangle(W / 2, 70, W - 36, 96, C.paper1, 1).setStrokeStyle(3, C.ink);
           if (this.textures.exists('thinka-bot')) {
-            botImg = this.add.image(96, 112, 'thinka-bot').setDisplaySize(96, 96).setDepth(10);
+            botImg = this.add.image(78, 70, 'thinka-bot').setDisplaySize(78, 78).setDepth(10);
           } else {
-            botImg = this.add.circle(96, 112, 38, C.tide).setStrokeStyle(3, C.ink).setDepth(10);
+            botImg = this.add.circle(78, 70, 32, C.tide).setStrokeStyle(3, C.ink).setDepth(10);
           }
 
-          headerBadge = this.add.text(164, 52, ROUNDS[0].title, {
-            fontFamily: FONTS.display, fontSize: '24px', fontStyle: '800', color: CSS.ink
+          headerBadge = this.add.text(132, 52, ROUNDS[0].title, {
+            fontFamily: FONTS.display, fontSize: '22px', fontStyle: '800', color: CSS.ink
           }).setOrigin(0, 0.5);
 
-          botSpeech = this.add.text(164, 92, ROUNDS[0].prompt, {
+          botSpeech = this.add.text(132, 84, ROUNDS[0].prompt, {
             fontFamily: FONTS.text, fontSize: '18px', fontStyle: '700', color: CSS.ink2,
-            wordWrap: {width: 820}
+            wordWrap: {width: 860}
           }).setOrigin(0, 0.5);
 
-          // Progress & Stars pill on right of coach bar
-          this.add.rectangle(1168, 82, 300, 74, C.paper2, 1).setStrokeStyle(3, C.paper3);
-          roundProgressText = this.add.text(1168, 66, 'Matched: 0 / 4', {
-            fontFamily: FONTS.display, fontSize: '19px', fontStyle: '800', color: CSS.ink
+          this.add.rectangle(1228, 70, 200, 64, C.paper2, 1).setStrokeStyle(3, C.ink);
+          roundProgressText = this.add.text(1228, 56, 'Matched: 0 / 4', {
+            fontFamily: FONTS.display, fontSize: '16px', fontStyle: '800', color: CSS.ink
           }).setOrigin(0.5);
-          starsText = this.add.text(1168, 98, '★ ' + progress.stars + ' Stars', {
+          starsText = this.add.text(1228, 84, '★ ' + progress.stars, {
             fontFamily: FONTS.display, fontSize: '18px', fontStyle: '800', color: CSS.ember
           }).setOrigin(0.5);
 
@@ -1279,21 +1373,21 @@
     document.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#FBF6EC;display:flex;flex-direction:column;font-family:"Bricolage Grotesque","Andika",system-ui,sans-serif;';
 
     var roundBtns = ROUNDS.map(function(r, idx) {
-      return '<button type="button" data-puz-round="' + idx + '" style="min-height:36px;padding:4px 11px;border-radius:10px;border:2px solid #3A2F5E;background:#2A2147;color:#FBF6EC;font-weight:800;font-size:13px;cursor:pointer;">' +
+      return '<button type="button" data-puz-round="' + idx + '" style="min-height:36px;padding:4px 10px;border-radius:12px;border:2px solid #241C35;background:#FFFFFF;color:#241C35;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;">' +
         r.num + '. ' + esc(r.shortTitle) + '</button>';
     }).join('');
 
     document.body.innerHTML =
-      '<header style="height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#241C35;border-bottom:3px solid #FF5A1F;color:#FBF6EC;box-sizing:border-box;gap:10px;">' +
-        '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">' +
-          '<a href="games.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:13px;padding:6px 12px;border-radius:10px;background:#FFC233;">← Games</a>' +
-          '<strong style="font-size:18px;color:#FBF6EC;">🧩 Puzzle Warm-Up</strong>' +
+      '<header style="height:56px;min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#FFF8E8;border-bottom:3px solid #241C35;color:#241C35;box-sizing:border-box;gap:8px;overflow:hidden;">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+          '<a href="games.html" style="color:#241C35;text-decoration:none;font-weight:800;font-size:14px;padding:7px 12px;border-radius:12px;background:#FFC233;border:2px solid #241C35;">← Games</a>' +
+          '<strong style="font-size:18px;color:#241C35;">Puzzle Warm-Up</strong>' +
           playerChip +
         '</div>' +
-        '<nav id="puzzleRoundNav" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">' + roundBtns + '</nav>' +
-        '<button type="button" id="pzHintBtn" style="flex-shrink:0;min-height:36px;padding:4px 14px;border-radius:10px;border:2px solid #FFC233;background:#FFF3CC;color:#241C35;font-weight:800;font-size:14px;cursor:pointer;">💡 Hint</button>' +
+        '<nav id="puzzleRoundNav" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;">' + roundBtns + '</nav>' +
+        '<button type="button" id="pzHintBtn" style="flex-shrink:0;min-height:38px;padding:4px 14px;border-radius:12px;border:2px solid #241C35;background:#FFF3CC;color:#241C35;font-weight:800;font-size:15px;cursor:pointer;">Hint</button>' +
       '</header>' +
-      '<div id="pzMissionBar" style="flex:0 0 auto;display:flex;align-items:center;padding:8px 16px 0;box-sizing:border-box;"></div>' +
+      '<div id="pzMissionBar" style="flex:0 0 auto;display:flex;align-items:center;padding:4px 16px 0;box-sizing:border-box;"></div>' +
       '<main id="puzzlePhaserStage" style="flex:1;min-height:0;width:100%;position:relative;overflow:hidden;"></main>';
 
     var host = document.getElementById('puzzlePhaserStage');
@@ -1304,8 +1398,9 @@
         var r = ROUNDS[idx];
         var done = st && st.completedMap && st.completedMap[r.id];
         var active = st && st.roundIdx === idx;
-        btn.style.background = active ? '#FF5A1F' : (done ? '#1FA463' : '#2A2147');
-        btn.style.borderColor = active ? '#FFC233' : (done ? '#DAF5E6' : '#3A2F5E');
+        btn.style.background = active ? '#FF5A1F' : (done ? '#1FA463' : '#FFFFFF');
+        btn.style.color = active || done ? '#FFFFFF' : '#241C35';
+        btn.style.borderColor = '#241C35';
         btn.textContent = r.num + '. ' + r.shortTitle + (done ? ' ★' : '');
       });
       // One-line mission for the round (Cycle 6).

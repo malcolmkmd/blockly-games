@@ -92,6 +92,9 @@ REQUIRED = [
     TOP + 'server/class_store.py',
     GAMES + 'common/walkthrough.js',
     GAMES + 'lessons/teach-guide.js',
+    GAMES + 'lessons/takeaway.js',
+    GAMES + 'lessons/takeaway.css',
+    GAMES + 'lessons/identity.js',
     # Thinka Bot's 3D Maze (Cycle 9) and its bundled three.js.
     GAMES + 'third-party/three/three.min.js',
     GAMES + 'third-party/three/LICENSE',

@@ -425,9 +425,9 @@ async function dashboard(cdp) {
     const none = await ev(`({title: document.getElementById('liveEmptyTitle').textContent, text: document.getElementById('liveEmptyText').textContent,
       form: !document.getElementById('liveNewForm').hidden, cancel: !document.getElementById('liveNewCancel').hidden,
       cards: !document.getElementById('liveClassCards').hidden, day: document.getElementById('liveNewDay').value,
-      cue: document.querySelectorAll('#cueList li').length, boxH: Math.round(document.getElementById('liveEmptyState').getBoundingClientRect().height)})`);
+      cueHidden: document.getElementById('cuePanel').hidden, boxH: Math.round(document.getElementById('liveEmptyState').getBoundingClientRect().height)})`);
     assert.deepStrictEqual(none, {title: 'Create your first class', text: 'Type the class name and pick its day. You add the children next.',
-      form: true, cancel: false, cards: false, day: 'Tuesday', cue: 3, boxH: none.boxH});
+      form: true, cancel: false, cards: false, day: 'Tuesday', cueHidden: true, boxH: none.boxH});
     assert.ok(none.boxH < 200, 'the empty state is a compact card, not a page of white (' + none.boxH + 'px)');
     await noScroll(cdp, 'dashboard, no classes');
     await inView(cdp, 'dashboard, no classes: all on screen', '.live-bar .live-btn, .live-tab, #liveEmptyState, #liveNewName, #liveNewCreate');
@@ -493,10 +493,9 @@ async function dashboard(cdp) {
     assert.deepStrictEqual(cards, ['Thursday Juniors | No children yet | Week 1 · Thursday', 'Tuesday Club | Grade 5 · 1 child | Week 1 · Tuesday', 'ADD:+Add class']);
     const pick = await ev(`({title: document.getElementById('liveEmptyTitle').textContent, text: document.getElementById('liveEmptyText').textContent,
       form: !document.getElementById('liveNewForm').hidden, h: Math.round(document.getElementById('liveEmptyState').getBoundingClientRect().height),
-      cue: document.querySelectorAll('#cueList li').length, cueH: Math.round(document.getElementById('cuePanel').getBoundingClientRect().height)})`);
-    assert.deepStrictEqual([pick.title, pick.text, pick.form, pick.cue], ["Pick today's class", 'Tap a class to open it.', false, 3]);
+      cue: document.getElementById('liveGuide').hidden, cueH: Math.round((document.getElementById('liveEmptyState') || {}).getBoundingClientRect ? document.getElementById('liveEmptyState').getBoundingClientRect().height : 0)})`);
+    assert.deepStrictEqual([pick.title, pick.text, pick.form, pick.cue], ["Pick today's class", 'Tap a class to open it.', false, true]);
     assert.ok(pick.h < 220, 'class cards box is compact (' + pick.h + 'px)');
-    assert.ok(pick.cueH < 420, 'the cue card is as tall as its cues (' + pick.cueH + 'px)');
     await noScroll(cdp, 'class cards');
     await inView(cdp, 'class cards on screen', '.live-bar .live-btn, .live-tab, .live-class-card, #liveEmptyState');
     await textFits(cdp, 'class card text fits', '.live-class-name, .live-class-meta, .live-class-week');
@@ -516,7 +515,7 @@ async function dashboard(cdp) {
     await realClick(cdp, '#liveClassCards .live-class-card:nth-child(2)');
     await chrome.waitFor(cdp, "!document.getElementById('liveMonitor').hidden && document.getElementById('liveEmptyState').hidden && document.getElementById('liveClassPick').selectedOptions[0].textContent === 'Tuesday Club' && document.querySelectorAll('.live-kid').length === 1", 8000);
     assert.strictEqual(await ev("sessionStorage.getItem('thinkaLiveClass')") !== '', true);
-    ok('two classes, none open: Today\'s Class shows each class as a card (name, children and grade, week and day) plus Add class (opens the form in place, Cancel closes it); Start lights the cards up; a card opens the class; compact, no scroll, nothing cut off; the cue card is no taller than its cues');
+    ok('two classes, none open: Today\'s Class shows each class as a card (name, children and grade, week and day) plus Add class (opens the form in place, Cancel closes it); Start lights the cards up; a card opens the class; compact, no scroll, nothing cut off');
 
     // Activities: pick a class in place.
     await ev("sessionStorage.removeItem('thinkaLiveClass');location.reload();1");

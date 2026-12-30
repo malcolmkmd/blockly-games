@@ -87,7 +87,7 @@
                   <button type="button" class="live-btn live-btn--go" id="liveStart">Start Today's Lesson</button>
                   <div class="live-running" id="liveRunning" hidden>
                     <button type="button" class="live-btn live-btn--go" id="liveOpenActivity" hidden>Open Activity</button>
-                    <button type="button" class="live-btn" id="liveGuideBtn" aria-expanded="false" aria-controls="liveGuide">Teach Guide</button>
+                    <button type="button" class="live-btn" id="liveGuideBtn" aria-expanded="false" aria-controls="liveGuide">Teacher guide</button>
                     <button type="button" class="live-btn" id="livePause">Pause everyone</button>
                     <button type="button" class="live-btn" id="liveNext">Next part</button>
                   </div>
@@ -108,50 +108,52 @@
               </section>
             </div>
 
-            <!-- Teach Guide: Start Today's Lesson opens it. Students wait on
+            <!-- Teacher guide: today's lesson is the centre of Today's Class,
+                 before, during and after teaching. Students wait on
                  "Eyes up — Teacher is teaching!" until Open Activity. -->
             <section class="live-card live-guide" id="liveGuide" hidden aria-labelledby="liveGuideTitle">
               <div class="live-guide-head">
                 <div>
-                  <p class="live-guide-kicker" id="liveGuideKicker">Teach Guide · Week 1</p>
+                  <p class="live-guide-kicker" id="liveGuideKicker">Teacher guide · Week 1</p>
                   <h2 id="liveGuideTitle">Knowing Your Computer</h2>
+                  <p class="live-guide-goal" id="liveGuideGoal"></p>
                 </div>
-                <p class="live-guide-phase" id="liveGuidePhase" role="status">Student screens: “Eyes up — Teacher is teaching!”</p>
+                <p class="live-guide-phase" id="liveGuidePhase" role="status">Press Start Today's Lesson to begin.</p>
               </div>
+              <div class="live-guide-bands" id="liveGuideBands" role="tablist" aria-label="Grade band">
+                <button type="button" class="live-guide-band" data-band="foundation" role="tab" aria-selected="true">Grades 1–3</button>
+                <button type="button" class="live-guide-band" data-band="intermediate" role="tab" aria-selected="false">Grades 4–6</button>
+                <button type="button" class="live-guide-band" data-band="senior" role="tab" aria-selected="false">Grades 7–9</button>
+              </div>
+              <ol class="live-guide-flow" id="liveGuideFlow"></ol>
               <div class="live-guide-body">
                 <div class="live-guide-col">
-                  <h3>Story hook</h3>
-                  <p class="live-guide-story" id="liveGuideStory"></p>
-                  <h3>Talking points</h3>
+                  <h3>Say this</h3>
+                  <ol class="live-guide-say" id="liveGuideSay"></ol>
+                  <h3>What to teach</h3>
                   <ul class="live-guide-points" id="liveGuidePoints"></ul>
                 </div>
-                <div class="live-guide-col live-guide-ask">
-                  <h3>Ask the class</h3>
-                  <ol id="liveGuideAsk"></ol>
+                <div class="live-guide-col">
+                  <h3>Watch for</h3>
+                  <ul class="live-guide-watch" id="liveGuideWatch"></ul>
+                  <div class="live-guide-wrap" id="liveGuideWrap">
+                    <h3>Wrap-up check</h3>
+                    <p class="live-guide-wrap-q" id="liveGuideWrapQ"></p>
+                    <button type="button" class="live-btn live-btn--sm" id="liveGuideAnswerBtn" aria-expanded="false">Show expected answer</button>
+                    <p class="live-guide-wrap-a" id="liveGuideWrapA" hidden></p>
+                  </div>
                 </div>
               </div>
+              <!-- Kept for older checks that still look for story / ask lists. -->
+              <p class="live-guide-story" id="liveGuideStory" hidden></p>
+              <ol id="liveGuideAsk" hidden></ol>
               <div class="live-guide-foot">
-                <button type="button" class="live-btn live-btn--go live-btn--big" id="liveGuideOpen">Open Activity</button>
-                <button type="button" class="live-btn" id="liveGuideClose" hidden>Back to Live Room</button>
-                <span class="live-note" id="liveGuideNote">Students start when you press Open Activity.</span>
+                <button type="button" class="live-btn live-btn--go live-btn--big" id="liveGuideStart">Start Today's Lesson</button>
+                <button type="button" class="live-btn live-btn--go live-btn--big" id="liveGuideOpen" hidden>Open Activity</button>
+                <button type="button" class="live-btn" id="liveGuideClose" hidden>See students full width</button>
+                <span class="live-note" id="liveGuideNote">Teach from this guide, then open the activity.</span>
               </div>
             </section>
-
-            <div class="live-card live-students" id="liveMonitor">
-              <div class="live-students-head">
-                <h2>Students</h2>
-                <span class="live-online-count" id="liveOnlineCount"></span>
-                <div class="live-pills" id="livePills" role="group" aria-label="Filter students by status"></div>
-                <div class="live-students-right">
-                  <button type="button" class="live-btn" id="livePassAll" aria-pressed="false">Games pass for all</button>
-                </div>
-              </div>
-              <div class="live-lanes" id="liveLanes"></div>
-              <div class="live-students-foot">
-                <button type="button" class="live-btn live-btn--quiet live-btn--sm" id="liveEditKids">+ Add or edit children</button>
-                <span class="live-students-tip">Tap a child to see their progress or give a games pass.</span>
-              </div>
-            </div>
 
             <!-- No class open yet: the classes themselves, as cards that open
                  the class, plus Add class. With no classes, the inline form
@@ -194,8 +196,24 @@
               </div>
             </div>
 
-            <div class="live-card cue-panel" id="cuePanel">
-              <h2 id="cueTitle">Cue card</h2>
+            <div class="live-card live-students" id="liveMonitor">
+              <div class="live-students-head">
+                <h2>Students</h2>
+                <span class="live-online-count" id="liveOnlineCount"></span>
+                <div class="live-pills" id="livePills" role="group" aria-label="Filter students by status"></div>
+                <div class="live-students-right">
+                  <button type="button" class="live-btn" id="livePassAll" aria-pressed="false">Games pass for all</button>
+                </div>
+              </div>
+              <div class="live-lanes" id="liveLanes"></div>
+              <div class="live-students-foot">
+                <button type="button" class="live-btn live-btn--quiet live-btn--sm" id="liveEditKids">+ Add or edit children</button>
+                <span class="live-students-tip">Tap a child to see their progress or give a games pass.</span>
+              </div>
+            </div>
+
+            <div class="live-card cue-panel" id="cuePanel" hidden>
+              <h2 id="cueTitle">Teacher guide</h2>
               <ol id="cueList"></ol>
               <div class="live-patterns-wrap" id="livePatternsWrap" hidden>
                 <h3>Firefly patterns</h3>
@@ -204,7 +222,7 @@
             </div>
 
             <div class="live-side-foot">
-              <button type="button" class="live-btn live-btn--quiet live-btn--sm" id="liveCueLink">Print cue card</button>
+              <button type="button" class="live-btn live-btn--quiet live-btn--sm" id="liveCueLink">Print teacher guide</button>
               <span class="live-term-meta" id="liveTermMeta">Term 1</span>
             </div>
           </aside>

@@ -19,11 +19,60 @@
 .xp-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 8px 12px;
   background: var(--paper-1);
   color: var(--ink);
   border-bottom: var(--stroke, 2.5px) solid var(--edge);
+}
+
+.xp-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 270px;
+  flex: none;
+}
+
+.xp-who-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--sun-tint, #FFE8A3);
+  border: 2px solid var(--edge, #243044);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.xp-who-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.xp-who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+body.is-takeaway .xp-dots,
+body.is-takeaway .xp-step-status {
+  visibility: hidden;
+}
+
+.xp-who-meta {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2, #5C564C);
+  white-space: nowrap;
 }
 
 .xp-back,
@@ -66,6 +115,7 @@
   display: flex;
   gap: 8px;
   flex: 1;
+  min-width: 0;
   justify-content: center;
 }
 
@@ -1340,4 +1390,163 @@ body.xp-teach-open .xp-guide {
 /* Teacher walkthrough badge. */
 .xp-preview.is-walk b {
   background: var(--sky-tint);
+}
+
+/* Full-screen lessons have their own header. Put the same identity strip there
+   and remove repeated progress text so the header still fits at 1366x768. */
+header.xp-who-host:not(.xp-bar) {
+  box-sizing: border-box;
+}
+header.xp-who-host:not(.xp-bar) .xp-who {
+  color: var(--ink);
+  font-family: var(--f-text, inherit);
+}
+header.xp-who-host:not(.xp-bar) .xp-step-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+header.kc-hud.xp-who-host .kc-title,
+header.bn-hud.xp-who-host .bn-title,
+header.kl-hud.xp-who-host .pr-title,
+header.pr-hud.xp-who-host .pr-title {
+  min-width: 0;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+header.kc-hud.xp-who-host {
+  gap: 10px;
+}
+header.xp-who-host:not(.xp-bar):not(.sc-head) .xp-who {
+  padding-right: 12px;
+  border-right: 2px solid rgba(36, 48, 68, .22);
+}
+
+/* Practice and other lessons use the shared header. Keep the child's identity
+   readable and leave room for every numbered step at laptop widths. */
+.xp-who-top {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.xp-who-lesson {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font-size: 14px;
+  font-weight: 700;
+}
+html[data-theme] .xp-bar.xp-who-host .xp-who-lesson,
+header.sc-head.xp-who-host .xp-who-lesson {
+  display: inline-block;
+}
+html[data-theme] body.xp-page .xp-bar.xp-who-host {
+  gap: 6px;
+  flex: none;
+}
+html[data-theme] body.xp-page .xp-bar.xp-who-host .xp-who {
+  max-width: 350px;
+  padding-right: 8px;
+  border-right: 2px solid rgba(36, 48, 68, .22);
+}
+html[data-theme] body.xp-page .xp-bar.xp-who-host .xp-who-name {
+  flex: 0 1 auto;
+  max-width: 120px;
+}
+html body.xp-page header.xp-who-host > #thinkaStudentBar .who-bar-name {
+  display: none;
+}
+html body.xp-page header.xp-who-host > #thinkaStudentBar {
+  flex: none;
+  margin-left: auto;
+  width: auto;
+}
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-back,
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-replay,
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-help,
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-guide,
+html[data-theme] body.xp-page .xp-bar.xp-who-host #thinkaDone {
+  flex: none;
+  padding-left: 10px;
+  padding-right: 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+html body.xp-page .xp-bar.xp-who-host > .xp-dots.xp-stepper {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 3px;
+  padding: 3px 0;
+  justify-content: safe center;
+}
+html body.xp-page .xp-bar.xp-who-host .xp-dots .xp-step-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+html body.xp-page .xp-bar.xp-who-host .xp-dots .xp-step-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+html body.xp-page .xp-bar.xp-who-host .xp-dots .xp-step-list {
+  gap: 3px;
+}
+html body.xp-page .xp-bar.xp-who-host .xp-dots .xp-dot.xp-step {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 27px;
+  width: auto;
+  height: 28px;
+  padding: 0 2px;
+  font-size: 14px;
+}
+html body.xp-page .xp-bar.xp-who-host .xp-dots .xp-step i {
+  width: auto;
+  min-width: 18px;
+  text-align: center;
+}
+html body.xp-page .xp-bar.xp-who-host .xp-dots .xp-step-nav {
+  width: 24px;
+  height: 28px;
+}
+/* Keep the original slim header height so the lesson below still fits. */
+html[data-theme] body.xp-page header.xp-who-host:is(.bn-hud, .kl-hud, .pr-hud) .xp-who-av {
+  width: 32px;
+  height: 32px;
+}
+html[data-theme] body.xp-page header.xp-who-host:is(.bn-hud, .kl-hud, .pr-hud) .xp-who-name,
+html[data-theme] body.xp-page header.xp-who-host:is(.bn-hud, .kl-hud, .pr-hud) .xp-who-meta {
+  line-height: 1.1;
+}
+
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-back,
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-replay,
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-help,
+html[data-theme] body.xp-page .xp-bar.xp-who-host > .xp-guide {
+  margin: 0;
+}
+html[data-theme] body.xp-page .xp-bar.xp-who-host > #thinkaStudentBar {
+  padding: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+html[data-theme] body.xp-page .xp-bar.xp-who-host #thinkaDone {
+  box-sizing: border-box;
+  min-height: 0;
+  height: 48px;
+  margin: 0;
 }

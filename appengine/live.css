@@ -465,10 +465,18 @@ select.live-field {
    Tab 1: Today's Class. */
 .live-today {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 272px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.7fr);
   gap: 16px;
   height: 100%;
   min-height: 0;
+}
+
+body.live-guide-wide .live-today {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.live-guide-wide .live-side {
+  display: none;
 }
 
 .live-today-main {
@@ -480,7 +488,7 @@ select.live-field {
 
 .live-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
   gap: 12px;
   flex: none;
 }
@@ -520,6 +528,24 @@ select.live-field {
 
 .live-lesson-state.is-running {
   color: #136B41;
+}
+#liveLessonCard .live-lesson-state.is-running {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: left;
+  margin-left: 0;
+}
+#liveLessonCard .live-ctl-head.is-running > span:first-child {
+  display: none;
+}
+/* While the guide is open, its own close button replaces this duplicate. */
+body.live-guide-on #liveGuideBtn {
+  display: none;
+}
+#liveLessonCard .live-running .live-btn {
+  padding: 0 9px;
+  font-size: 13px;
 }
 
 .live-weeks-note {
@@ -896,13 +922,23 @@ select.live-field {
 .live-side {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-height: 0;
+  overflow: hidden;
 }
 
 .live-join-card {
-  padding: 12px 14px;
+  padding: 8px 10px;
   flex: none;
+}
+
+.live-side .live-qr {
+  width: 72px;
+  height: 72px;
+}
+
+.live-side .live-join-code {
+  font-size: 22px;
 }
 
 .live-join-card[hidden] {
@@ -1706,9 +1742,16 @@ select.live-field {
   .live-today {
     display: block;
   }
+  .live-guide,
   .cue-panel {
     overflow: visible;
     border: 0;
+  }
+  .live-side,
+  .live-controls,
+  .live-guide-foot,
+  .live-guide-bands {
+    display: none !important;
   }
 }
 
@@ -2000,14 +2043,15 @@ body.thinka-live .live-sec-title:first-child {
   font-size: 17px;
 }
 
-/* Teach Guide: calm and plain, readable from a step away. */
+/* Teacher guide: the centre of Today's Class, readable from a step away. */
 .live-guide {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 22px;
+  gap: 8px;
+  padding: 12px 16px 10px;
+  overflow: hidden;
 }
 
 .live-guide[hidden] {
@@ -2032,8 +2076,63 @@ body.thinka-live .live-sec-title:first-child {
 
 .live-guide h2 {
   margin: 2px 0 0;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.15;
+}
+
+.live-guide-goal {
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.live-guide-bands {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.live-guide-band {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 999px;
+  background: var(--ad-surface);
+  font: 700 13px/1 var(--f-text);
+  cursor: pointer;
+}
+
+.live-guide-band[aria-selected="true"] {
+  background: var(--ad-subtle);
+  border-color: var(--ink);
+}
+
+.live-guide-flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: none;
+}
+
+.live-guide-flow li {
+  padding: 5px 8px;
+  border: 1px solid var(--ad-line);
+  border-radius: 10px;
+  background: var(--ad-subtle);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.live-guide-flow strong {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 
 body.thinka-live .live-guide h3 {
@@ -2065,9 +2164,9 @@ body.thinka-live .live-guide h3 {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 22px;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 14px;
+  overflow: auto;
 }
 
 .live-guide-story {
@@ -2076,60 +2175,103 @@ body.thinka-live .live-guide h3 {
   line-height: 1.45;
 }
 
-.live-guide-points {
-  margin: 0;
+.live-guide-points,
+.live-guide-watch,
+.live-guide-say {
+  margin: 0 0 10px;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
-.live-guide-points li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
+.live-guide-say {
+  list-style: decimal;
+  padding-left: 22px;
+}
+
+.live-guide-points li,
+.live-guide-watch li,
+.live-guide-say li {
+  padding: 5px 8px;
   border: 1px solid var(--ad-line);
   border-radius: 10px;
   background: var(--ad-surface);
-  font-size: 16px;
-  line-height: 1.35;
+  font-size: 13px;
+  line-height: 1.25;
 }
 
-.live-guide-points li i {
-  flex: none;
-  font-style: normal;
-  font-size: 24px;
+.live-guide-say li {
+  font-weight: 700;
 }
 
-.live-guide-ask {
-  padding: 14px 16px;
+.live-guide-wrap {
+  padding: 10px 12px;
   border: 1px solid var(--ad-line);
   border-radius: 12px;
   background: var(--ad-subtle);
 }
 
-.live-guide-ask ol {
-  margin: 0;
-  padding-left: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-size: 18px;
-  line-height: 1.4;
-  font-weight: 600;
+.live-guide-wrap-q {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.live-guide-wrap-a {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 .live-guide-foot {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: none;
 }
 
-/* While the guide is up, it takes the students' place (Live Room after). */
-body.live-guide-on #liveMonitor {
+.live-side .live-students {
+  flex: 1;
+  min-height: 0;
+}
+
+.live-side .live-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.live-side .live-kid {
+  min-height: 52px;
+  padding: 6px 8px;
+}
+
+.live-side .live-lanes {
+  padding: 8px 10px;
+}
+
+.live-side .live-students-head {
+  padding: 8px 10px;
+}
+
+.live-side .live-students-tip {
   display: none;
+}
+
+.live-side .live-students-head {
+  flex-wrap: wrap;
+}
+
+.live-side .live-pills {
+  width: 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.live-side .live-students-head {
+  flex-wrap: wrap;
 }
 
 /* Student panel (drawer): exact step, answers, per-lesson reset. */
@@ -2508,9 +2650,8 @@ body.thinka-live .live-drawer-sec h3 {
   display: none;
 }
 
-/* The cue card is as tall as its cues, not a tall blank column. */
-.cue-panel {
-  flex: 0 1 auto;
+.cue-panel[hidden] {
+  display: none !important;
 }
 
 .live-side-foot {

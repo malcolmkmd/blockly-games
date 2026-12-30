@@ -1,0 +1,105 @@
+.tk-take {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(36, 28, 53, 0.45);
+}
+
+.tk-take[hidden] {
+  display: none;
+}
+
+.tk-take-card {
+  width: min(720px, 100%);
+  padding: 22px 24px 20px;
+  border: 2.5px solid #243044;
+  border-radius: 22px;
+  background: #FFFDF8;
+  text-align: center;
+  box-shadow: 0 8px 0 #243044;
+}
+
+.tk-take-bot {
+  width: 92px;
+  height: 112px;
+  margin: 0 auto 4px;
+}
+
+.tk-take-kicker {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #6B6178;
+}
+
+.tk-take-card h2 {
+  margin: 6px 0 10px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.tk-take-ask {
+  margin: 0 0 14px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.tk-take-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tk-take-choice {
+  min-height: 72px;
+  padding: 10px;
+  border: 2.5px solid #243044;
+  border-radius: 16px;
+  background: #FFF;
+  font: 800 18px/1.25 Nunito, sans-serif;
+  cursor: pointer;
+}
+
+.tk-take-choices.is-young .tk-take-choice {
+  min-height: 148px;
+  font-size: 20px;
+}
+
+.tk-take-pic {
+  display: block;
+  width: 88px;
+  height: 74px;
+  margin: 0 auto 6px;
+}
+
+.tk-take-choice.is-picked {
+  outline: 4px solid #F6C445;
+  outline-offset: 2px;
+}
+
+.tk-take-choice.is-right {
+  background: #E3F4EA;
+}
+
+.tk-take-choice.is-wrong {
+  background: #F3E8FF;
+}
+
+.tk-take-hint {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+body[data-band="foundation"] .tk-take-ask,
+body[data-grade="1"] .tk-take-ask,
+body[data-grade="2"] .tk-take-ask,
+body[data-grade="3"] .tk-take-ask {
+  font-size: 24px;
+}

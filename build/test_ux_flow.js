@@ -610,11 +610,9 @@ async function facilitator(cdp, base, port, dataDir) {
   // place (students wait on "Eyes up"); the Teacher can still look at who is
   // signed in without opening the activity.
   await chrome.waitFor(cdp, "!document.getElementById('liveGuide').hidden && !document.getElementById('liveGuideOpen').hidden");
-  await chrome.evaluate(cdp, "document.getElementById('liveGuideClose').click();1");
-  await chrome.waitFor(cdp, "document.getElementById('liveGuide').hidden && getComputedStyle(document.getElementById('liveMonitor')).display !== 'none'");
   await chrome.evaluate(cdp, 'scrollTo(0,0);1');
   await layoutCheck(cdp, 'live board steps', {
-    within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveRunning', '#livePassAll', '#livePills', '#liveMonitor', '#cuePanel', '#liveSideJoin'],
+    within: ['.live-bar', '#liveLessonCard', '#liveWeeks', '#liveRunning', '#livePassAll', '#livePills', '#liveMonitor', '#liveGuide', '#liveSideJoin'],
     apart: [['.live-bar', '#liveViewToday'], ['#liveLessonCard', '#liveWeeks'],
       ['.live-today-main', '.live-side'], ['.live-kid', '.live-kid']],
     text: ['.live-btn', '.live-tab', '.live-kid strong', '.live-pill', '#liveToday'],
@@ -629,7 +627,7 @@ async function facilitator(cdp, base, port, dataDir) {
     return {
       names: names,
       top: ['liveClassPick', 'liveJoinBtn', 'liveProjector', 'liveLock'].every(function(id){ return vis(document.getElementById(id)); }),
-      cue: vis(document.getElementById('cuePanel')),
+      cue: vis(document.getElementById('liveGuide')),
       startSeparate: !!document.getElementById('liveStart'),
       scroll: document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1,
       passwords: document.querySelectorAll('input[type=password]').length,
@@ -641,7 +639,7 @@ async function facilitator(cdp, base, port, dataDir) {
   })()`);
   assert.deepStrictEqual(tabs.names, ["Today's Class", 'Activities & Reports', 'Settings'], 'three tabs in the top bar');
   assert.strictEqual(tabs.top, true, 'class picker, Join link & QR, Projector and Lock are in the top bar');
-  assert.strictEqual(tabs.cue, true, 'the cue card stays on Today\'s Class');
+  assert.strictEqual(tabs.cue, true, 'the Teacher guide stays on Today\'s Class');
   assert.strictEqual(tabs.startSeparate, true, 'Start Today\'s Lesson stays its own button');
   assert.strictEqual(tabs.scroll, true, 'Today\'s Class fits 1366×768 with no scrolling');
   assert.strictEqual(tabs.passwords, 0, 'no password fields on the dashboard');
@@ -649,8 +647,8 @@ async function facilitator(cdp, base, port, dataDir) {
   assert.strictEqual(tabs.dangerInSettings, true, 'Clear data and Reset all student progress sit in Settings → Reset student progress');
   assert.strictEqual(tabs.dangerOutside, 0, 'danger actions are not on the other tabs');
   assert.strictEqual(tabs.facilitator, false, 'the dashboard says Teacher, never facilitator');
-  ok('3-tab Teacher Dashboard: Today\'s Class | Activities & Reports | Settings, cue card on Today\'s Class, zero scroll at 1366×768, no password fields, Reset student progress inside Settings');
-  ok('Start Today\'s Lesson starts Week 1 for the class; Today\'s Class shows the lesson, open weeks, students and cue card with no clipping, overlap or scrolling at 1366×768');
+  ok('3-tab Teacher Dashboard: Today\'s Class | Activities & Reports | Settings, Teacher guide on Today\'s Class, zero scroll at 1366×768, no password fields, Reset student progress inside Settings');
+  ok('Start Today\'s Lesson starts Week 1 for the class; Today\'s Class shows the lesson, open weeks, students and Teacher guide with no clipping, overlap or scrolling at 1366×768');
 
   // Settings: Class & children (was class.html).
   await realClick(cdp, '#liveTabSettings');
@@ -742,7 +740,7 @@ async function facilitator(cdp, base, port, dataDir) {
     if (panel) {
       await chrome.waitFor(cdp, `!document.getElementById(${JSON.stringify(panel)}).hidden`, 6000);
     } else {
-      await chrome.waitFor(cdp, "document.getElementById('cuePanel').classList.contains('is-attention')", 6000);
+      await chrome.waitFor(cdp, "document.getElementById('liveGuide') && !document.getElementById('liveGuide').hidden", 6000);
     }
   }
   await go(cdp, base + '/live.html');
@@ -972,6 +970,8 @@ async function studentHub(cdp, base, port, dataDir, ids) {
   await chrome.evaluate(cdp, "localStorage.setItem('thinkaLesson_t1w1_explainer','1');localStorage.setItem('thinkaLesson_t1w1_exercise','1');1");
   assert.strictEqual(await flush(cdp), true);
   await go(cdp, base + '/' + behind.start.replace(/&lang=[^&]*/, '') + '&fast=1');
+  await chrome.waitFor(cdp, "(document.getElementById('thinkaTakeaway') && !document.getElementById('thinkaTakeaway').hidden) || (document.getElementById('bonusNext') && /Week 2/.test(document.getElementById('bonusNext').textContent))", 8000);
+  await chrome.evaluate(cdp, "window.ThinkaTakeaway && ThinkaTakeaway.pass && ThinkaTakeaway.pass(); 1");
   await chrome.waitFor(cdp, "document.getElementById('bonusNext') && /Week 2/.test(document.getElementById('bonusNext').textContent)", 8000);
   assert.strictEqual(await chrome.evaluate(cdp, "!!document.getElementById('bonusKeep')"), false, 'no Keep going detour while catching up');
   await chrome.waitFor(cdp, "/[?&]week=2(&|$)/.test(location.search) && location.pathname.indexOf('lesson-play.html') !== -1", 8000);

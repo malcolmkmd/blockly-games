@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="google" value="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Rhythm Runner — reactive beat-synced auto-runner coding game for Grades 1–5.">
+  <meta name="description" content="Rhythm Runner — a 3D beat platformer where your code is the song, for Grades 1–9.">
   <title>Thinka Games : Rhythm Runner</title>
   <link rel="stylesheet" href="common/common.css?v=signal-paper">
   <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
@@ -25,134 +25,119 @@
       background: #FBF6EC; color: #241C35;
       font-family: "Andika", "Thinka Nunito", "Segoe UI", system-ui, sans-serif;
     }
-    .rr-shell {
-      display: flex; flex-direction: column; width: 100vw; height: 100vh;
-      max-width: 100vw; max-height: 100vh; overflow: hidden;
-    }
+    .rr-shell { display: flex; flex-direction: column; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; overflow: hidden; }
     .rr-header {
-      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
       background: #FFFFFF; border-bottom: 3px solid #241C35;
-      height: 54px; flex: 0 0 54px;
+      min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap;
     }
     .rr-back {
       display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
       background: #FBF6EC; color: #241C35; border: 2px solid #241C35;
-      border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 13px;
+      border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px;
       box-shadow: 0 2px 0 #241C35; white-space: nowrap;
     }
     .rr-title {
       font-family: "Bricolage Grotesque", "Thinka Nunito", system-ui, sans-serif;
-      font-size: 19px; font-weight: 800; margin: 0; white-space: nowrap;
+      font-size: 20px; font-weight: 800; margin: 0; white-space: nowrap;
     }
     .rr-badge {
-      padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      padding: 4px 9px; border-radius: 999px; font-size: 13px; font-weight: 800;
       background: #FFE8DC; border: 2px solid #241C35; color: #241C35; white-space: nowrap;
     }
-    .rr-levels {
-      display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center;
-      overflow: hidden;
-    }
-    .rr-dot {
-      width: 26px; height: 26px; border-radius: 50%; border: 2px solid #241C35;
-      background: #FBF6EC; color: #241C35; font-size: 12px; font-weight: 800;
+    .rr-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
+    .rr-dot, .rr-levels button {
+      width: 28px; height: 28px; min-width: 28px; border-radius: 50%; border: 2px solid #241C35;
+      background: #FBF6EC; color: #241C35; font-size: 13px; font-weight: 800;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;
     }
     .rr-dot.active { background: #FF5A1F; color: #FFFFFF; transform: scale(1.08); }
     .rr-dot.done { background: #1FA463; color: #FFFFFF; }
     .rr-tools { display: flex; align-items: center; gap: 6px; }
     .rr-btn {
-      padding: 6px 11px; border-radius: 10px; border: 2px solid #241C35;
-      background: #FFFFFF; color: #241C35; font-weight: 700; font-size: 13px;
-      cursor: pointer; box-shadow: 0 2px 0 #241C35; white-space: nowrap;
+      padding: 6px 12px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-weight: 700; font-size: 14px;
+      cursor: pointer; box-shadow: 0 3px 0 #241C35; white-space: nowrap;
     }
     .rr-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #241C35; }
     .rr-btn--go { background: #1FA463; color: #FFFFFF; }
     .rr-btn--ember { background: #FF5A1F; color: #FFFFFF; }
     .rr-btn--sun { background: #FFC233; color: #241C35; }
     .rr-main {
-      display: grid; grid-template-columns: 440px 1fr; gap: 12px;
-      padding: 10px 14px; flex: 1; min-height: 0; overflow: hidden;
+      display: grid; grid-template-columns: 400px 1fr; gap: 10px;
+      padding: 8px 12px; flex: 1; min-height: 0; overflow: hidden;
     }
     .rr-panel {
-      display: flex; flex-direction: column; gap: 8px; background: #FFFFFF;
-      border: 3px solid #241C35; border-radius: 16px; padding: 10px;
+      display: flex; flex-direction: column; gap: 6px; background: #FFFFFF;
+      border: 3px solid #241C35; border-radius: 18px; padding: 10px;
       box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden;
     }
-    .rr-goal {
-      background: #FFF9E6; border: 2px solid #241C35; border-radius: 12px;
-      padding: 8px 10px; font-size: 14px; line-height: 1.35; flex: 0 0 auto;
-    }
-    .rr-goal-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
-    .rr-goal strong { font-size: 14px; }
-    .rr-par { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #FFC233; border: 1.5px solid #241C35; }
+    .rr-goal { display: none; }
     .rr-palette {
       display: flex; flex-wrap: wrap; gap: 5px; flex: 0 0 auto;
-      padding: 6px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 12px;
+      padding: 5px; background: #FBF6EC; border: 2px solid #241C35; border-radius: 14px;
+      --tt-chip-min: 112px;
     }
     .rr-chip {
-      padding: 5px 8px; border-radius: 8px; border: 2px solid #241C35;
-      background: #FFFFFF; color: #241C35; font-size: 12px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
+      padding: 6px 8px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; color: #241C35; font-size: 14px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; min-height: 40px;
     }
-    .rr-chip--when { background: #E0F7F4; }
-    .rr-chip--combo { background: #EFE9FF; }
-    .rr-chip--beat { background: #FFF3CC; }
-    .rr-chip--speed { background: #FFE8DC; }
+    .rr-chip--jump, .rr-block--jump { --tt-accent: #FF5A1F; background: #FFE8DC; }
+    .rr-chip--duck, .rr-block--duck { --tt-accent: #8B6CF6; background: #EFE9FF; }
+    .rr-chip--run, .rr-block--run { --tt-accent: #3FA9F5; background: #DDF0FE; }
+    .rr-chip--hop, .rr-block--hop { --tt-accent: #FFC233; background: #FFF3CC; }
+    .rr-chip--dash, .rr-block--dash { --tt-accent: #1FA463; background: #DAF5E6; }
+    .rr-chip--spark, .rr-block--spark { --tt-accent: #FF6FA3; background: #FFE3EE; }
+    .rr-chip--repeat, .rr-block--repeat { --tt-accent: #8B6CF6; background: #EFE9FF; }
+    .rr-chip--when, .rr-block--when { --tt-accent: #14B8A6; background: #E0F7F4; }
+    .rr-chip--combo, .rr-block--combo { --tt-accent: #FF5A1F; background: #FFE8DC; }
+    .rr-chip--beat, .rr-block--beat { --tt-accent: #FFC233; background: #FFF3CC; }
+    .rr-chip--speed, .rr-block--speed { --tt-accent: #FF5A1F; background: #FFE8DC; }
     .rr-workspace {
-      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
-      padding: 6px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 12px;
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+      padding: 5px; background: #FAF6EE; border: 2px dashed #241C35; border-radius: 14px;
     }
-    .rr-empty { color: #6B617A; font-size: 13px; text-align: center; padding: 18px 8px; font-weight: 700; }
+    .rr-empty { color: #6B617A; font-size: 14px; text-align: center; padding: 18px 8px; font-weight: 700; }
     .rr-block {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
-      padding: 6px 8px; border-radius: 10px; border: 2px solid #241C35;
-      background: #FFFFFF; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      padding: 3px 8px; border-radius: 12px; border: 2px solid #241C35;
+      background: #FFFFFF; font-size: 15px; font-weight: 800; min-height: 38px;
     }
-    .rr-block--when { background: #E6F8F5; }
-    .rr-block--combo { background: #F2ECFF; }
-    .rr-block--beat { background: #FFF6D6; }
-    .rr-block--speed { background: #FFEDE4; }
     .rr-block select, .rr-block input[type="number"] {
-      border: 1.5px solid #241C35; border-radius: 6px; padding: 2px 4px;
-      font-size: 12px; font-weight: 700; background: #FFFFFF; color: #241C35;
+      border: 1.5px solid #241C35; border-radius: 8px; padding: 4px 6px;
+      font-size: 15px; font-weight: 700; background: #FFFFFF; color: #241C35;
     }
-    .rr-block input[type="number"] { width: 48px; }
+    .rr-block input[type="number"] { width: 52px; }
     .rr-rm {
-      margin-left: auto; width: 22px; height: 22px; border-radius: 6px;
+      margin-left: auto; width: 28px; height: 28px; border-radius: 8px;
       border: 1.5px solid #241C35; background: #FBF6EC; color: #241C35;
       font-weight: 900; cursor: pointer; line-height: 1; padding: 0;
     }
     .rr-actions { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
+    .rr-actions .rr-btn { min-height: 42px; }
     .rr-feedback {
-      padding: 8px 10px; border-radius: 10px; border: 2px solid #241C35;
-      font-size: 13px; font-weight: 800; line-height: 1.3; flex: 0 0 auto;
+      padding: 8px 10px; border-radius: 12px; border: 2px solid #241C35;
+      font-size: 14px; font-weight: 800; line-height: 1.3; flex: 0 0 auto;
       background: #FBF6EC; color: #241C35;
     }
     .rr-feedback.pass { background: #DAF5E6; border-color: #1FA463; color: #164E32; }
     .rr-feedback.retry { background: #EFE9FF; border-color: #8B6CF6; color: #3D2870; }
     .rr-stage-wrap {
-      position: relative; background: #241C35; border: 3px solid #241C35;
-      border-radius: 16px; overflow: hidden; box-shadow: 0 4px 0 #241C35;
+      position: relative; background: #7EC8F0; border: 3px solid #241C35;
+      border-radius: 18px; overflow: hidden; box-shadow: 0 4px 0 #241C35;
       display: flex; align-items: center; justify-content: center; min-height: 0;
     }
-    #rrStage { width: 100%; height: 100%; }
-    #rrStage canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
-    .rr-fallback { color: #FBF6EC; font-weight: 700; padding: 24px; text-align: center; }
-  
-    .rr-header { min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
-    .rr-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
-    .rr-lvl-btn, .rr-levels button { width: 26px; height: 26px; min-width: 26px; font-size: 12px; padding: 0; }
+    #rrStage { width: 100%; height: 100%; position: relative; }
+    #rrStage canvas { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain; }
+    .rr-hud-canvas { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; }
+    .rr-flat-note {
+      position: absolute; left: 12px; bottom: 12px; z-index: 3;
+      background: #FFF6E6; border: 2px solid #241C35; border-radius: 999px;
+      padding: 4px 10px; font-size: 14px; font-weight: 800;
+    }
+    .rr-fallback { color: #241C35; font-weight: 700; padding: 24px; text-align: center; }
     @media (max-width: 1120px) { .rr-badge { display: none; } }
-    /* Chunky 1-2-3 code panel (shared look in common/thinka-tutorial.css). */
-    .rr-panel { gap: 6px; }
-    .rr-palette { --tt-chip-min: 180px; gap: 6px; padding: 6px; }
-    .rr-chip--when, .rr-block--when { --tt-accent: #14B8A6; }
-    .rr-chip--combo, .rr-block--combo { --tt-accent: #8B6CF6; }
-    .rr-chip--beat, .rr-block--beat { --tt-accent: #FFC233; }
-    .rr-chip--speed, .rr-block--speed { --tt-accent: #FF5A1F; }
-    .rr-workspace { gap: 6px; }
-    .rr-block { font-size: 14px; }
-    .rr-actions .rr-btn { min-height: 40px; }
   </style>
   <link rel="stylesheet" href="common/thinka-tutorial.css?v=cycle1">
   <link rel="stylesheet" href="common/thinka-blocks.css?v=unified1">
@@ -162,36 +147,43 @@
   <header class="rr-header">
     <a class="rr-back" href="games.html">← Games</a>
     <h1 class="rr-title">Rhythm Runner</h1>
-    <span class="rr-badge">Grades 1–5</span>
+    <span class="rr-badge">Grades 1–9</span>
     <div class="rr-levels" id="rrLevels" role="navigation" aria-label="Rhythm Runner courses"></div>
     <div class="rr-tools">
+      <button type="button" class="rr-btn" id="rrMuteBtn" aria-pressed="false">Sound on</button>
       <button type="button" class="rr-btn rr-btn--sun" id="rrHintBtn">Hint</button>
     </div>
   </header>
 
   <main class="rr-main">
-    <section class="rr-panel" id="rrPanel" aria-label="Rhythm Runner rule workspace">
+    <section class="rr-panel" id="rrPanel" aria-label="Rhythm Runner blocks">
       <div class="rr-goal">
         <div class="rr-goal-head">
-          <strong id="rrLevelTitle">Course 1 · Hurdle Hop</strong>
-          <span class="rr-par" id="rrPar">Target: 1 block</span>
+          <strong id="rrLevelTitle">Course 1 · Jump Hop</strong>
+          <span class="rr-par" id="rrPar">Target: 3 blocks</span>
         </div>
-        <div id="rrLevelDesc">Add a rule so Thinka Runner jumps over all 3 hurdles!</div>
+        <div id="rrLevelDesc">Jump over all 3 hurdles</div>
       </div>
 
-      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks <span class="tt-step-sub">tap one to add it</span></div>
+      <div class="tt-step-label"><span class="tt-num">1</span>Pick blocks</div>
 
       <div class="rr-palette tt-palette" id="rrPalette" aria-label="Block palette">
-        <button type="button" class="rr-chip rr-chip--when" data-add="when">When hurdle ahead → Jump</button>
-        <button type="button" class="rr-chip rr-chip--combo" data-add="double_hurdle">2 hurdles in a row → Double jump</button>
-        <button type="button" class="rr-chip rr-chip--beat" data-add="on_beat4">Every 4th beat → Sparkle</button>
-        <button type="button" class="rr-chip rr-chip--beat" data-add="repeat">Repeat times</button>
+        <button type="button" class="rr-chip rr-chip--jump" data-add="jump">Jump</button>
+        <button type="button" class="rr-chip rr-chip--duck" data-add="duck">Duck</button>
+        <button type="button" class="rr-chip rr-chip--run" data-add="run">Run</button>
+        <button type="button" class="rr-chip rr-chip--hop" data-add="super_hop">Super hop</button>
+        <button type="button" class="rr-chip rr-chip--dash" data-add="dash">Dash</button>
+        <button type="button" class="rr-chip rr-chip--spark" data-add="sparkle">Sparkle</button>
+        <button type="button" class="rr-chip rr-chip--repeat" data-add="repeat">Repeat</button>
+        <button type="button" class="rr-chip rr-chip--when" data-add="when">When ahead</button>
+        <button type="button" class="rr-chip rr-chip--combo" data-add="double_hurdle">Double jump</button>
+        <button type="button" class="rr-chip rr-chip--beat" data-add="on_beat4">4th beat sparkle</button>
         <button type="button" class="rr-chip rr-chip--speed" data-add="speed">Set running speed</button>
       </div>
 
-      <div class="tt-step-label"><span class="tt-num">2</span>Your program <span class="tt-step-sub">Thinka Runner follows these rules</span></div>
+      <div class="tt-step-label"><span class="tt-num">2</span>Your program</div>
 
-      <div class="rr-workspace tt-program" id="rrWorkspace" aria-label="Rule blocks"></div>
+      <div class="rr-workspace tt-program" id="rrWorkspace" aria-label="Beat blocks"></div>
 
       <div class="rr-actions">
         <button type="button" class="rr-btn rr-btn--go tt-run" id="rrRunBtn">▶ Run Track</button>
@@ -201,15 +193,17 @@
       </div>
 
       <div class="rr-feedback" id="rrFeedback" role="status" aria-live="polite">
-        Add rules, then press Run Track to run to the beat!
+        Add beat moves, then press Run Track.
       </div>
     </section>
 
-    <section class="rr-stage-wrap" aria-label="Sunset City Runner stage">
+    <section class="rr-stage-wrap" aria-label="Rhythm Runner 3D track">
       <div id="rrStage"></div>
+      <div class="rr-flat-note" id="rrFlatNote" hidden>Simple view on this laptop</div>
     </section>
   </main>
 </div>
-<script src="rhythmrunner-phaser.js?v=wave4"></script>
+<script src="third-party/three/three.min.js"></script>
+<script src="rhythmrunner-phaser.js?v=cycle30"></script>
 </body>
 </html>

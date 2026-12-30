@@ -57,6 +57,7 @@ REQUIRED = [
     GAMES + 'index/art/beatlab.svg',
     GAMES + 'robosoccer.html',
     GAMES + 'robosoccer-phaser.js',
+    GAMES + 'robosoccer-3d.js',
     GAMES + 'index/art/robosoccer.svg',
     GAMES + 'laservault.html',
     GAMES + 'laservault-phaser.js',

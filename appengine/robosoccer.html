@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="google" value="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Robo-Soccer — deterministic Phaser 3 soccer coding game for Grades 3–9.">
+  <meta name="description" content="Robo-Soccer — code a striker bot to score. 3D pitch with a 2D fallback, Grades 3–9.">
   <title>Thinka Games : Robo-Soccer</title>
   <link rel="stylesheet" href="common/common.css?v=signal-paper">
   <link rel="stylesheet" href="common/thinka-bot.css?v=signal-paper">
@@ -120,12 +120,19 @@
     .rs-feedback.retry { background: #ECE6FF; border-color: #8B6CF6; }
     .rs-stage-wrap {
       display: flex; align-items: center; justify-content: center;
-      background: #241C35; border: 3px solid #241C35; border-radius: 16px;
-      box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden; padding: 4px;
+      background: #FBF6EC; border: 3px solid #241C35; border-radius: 16px;
+      box-shadow: 0 4px 0 #241C35; min-height: 0; overflow: hidden; padding: 0;
+      position: relative;
     }
-    #rsStage { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    #rsStage { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
     #rsStage canvas { max-width: 100%; max-height: 100%; display: block; }
-    .rs-fallback { color: #FBF6EC; font-weight: 700; padding: 20px; text-align: center; }
+    #rsStage canvas.rs-canvas--3d { width: 100% !important; height: 100% !important; max-width: none; max-height: none; }
+    .rs-fallback { color: #241C35; font-weight: 700; padding: 20px; text-align: center; }
+    .rs-flat-note {
+      position: absolute; left: 10px; top: 10px; z-index: 2;
+      padding: 4px 10px; border-radius: 999px; border: 2px solid #241C35;
+      background: #FFF3CC; color: #241C35; font-size: 13px; font-weight: 800;
+    }
   
     .rs-header { min-height: 54px; height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; padding: 6px 12px; }
     .rs-levels { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-left: auto; min-width: 0; }
@@ -179,11 +186,14 @@
       </section>
       <section class="rs-stage-wrap" aria-label="Robo-Soccer pitch">
         <div id="rsStage"></div>
+        <div class="rs-flat-note" id="rsFlatNote" hidden>Simple view on this laptop</div>
       </section>
     </main>
   </div>
   <script src="common/thinka-tutorial.js?v=cycle12"></script>
   <script src="common/thinka-blocks.js?v=unified1"></script>
-  <script src="robosoccer-phaser.js?v=wave3"></script>
+  <script src="third-party/three/three.min.js"></script>
+  <script src="robosoccer-3d.js?v=cycle29"></script>
+  <script src="robosoccer-phaser.js?v=cycle29"></script>
 </body>
 </html>

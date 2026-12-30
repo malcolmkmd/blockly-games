@@ -660,7 +660,9 @@
     raceActive: false,
     raceSeconds: 90,
     raceGoals: 0,
-    raceTimer: 0
+    raceTimer: 0,
+    view3d: null,
+    preview: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -794,6 +796,7 @@
       empty.textContent = 'Tap a block above to add Step 1 of your play!';
       list.appendChild(empty);
       if (root.ThinkaTutorial) root.ThinkaTutorial.update();
+      refreshPreview();
       return;
     }
     state.blocks.forEach(function(b, idx) {
@@ -820,6 +823,13 @@
       list.appendChild(row);
     });
     if (root.ThinkaTutorial) root.ThinkaTutorial.update();
+    refreshPreview();
+  }
+
+  function refreshPreview() {
+    var lv = LEVELS[state.levelIdx];
+    if (!state.sim && state.blocks.length) state.preview = simulateLevel(lv, state.blocks);
+    else if (!state.sim) state.preview = null;
   }
 
   // "New block!" / "New rule!" explainers (match each level's palette above).
@@ -955,6 +965,7 @@
     state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     state.blocks = [];
     state.sim = null;
+    state.preview = null;
     state.playing = false;
     state.animTick = 0;
     state.showMissTrace = false;
@@ -982,6 +993,7 @@
     var sim = simulateLevel(lv, state.blocks);
     if (root.ThinkaTutorial && root.ThinkaTutorial.noteRun) root.ThinkaTutorial.noteRun(sim.pass, lv.id);
     state.sim = sim;
+    state.preview = sim;
     state.animTick = 0;
     state.playing = true;
     state.showMissTrace = !sim.pass;
@@ -1040,9 +1052,125 @@
     }, 1000);
   }
 
+  function advancePlayback() {
+    if (state.sim && state.playing) {
+      state.animTick = Math.min(state.sim.totalTicks, state.animTick + 1.5);
+      if (state.animTick >= state.sim.totalTicks) state.playing = false;
+    }
+  }
+
+  function currentActors(lv, curTick) {
+    var botPt = { x: lv.start.x, y: lv.start.y, heading: lv.start.heading };
+    var ballPt = { x: lv.start.x + 22 * Math.cos(lv.start.heading * Math.PI / 180), y: lv.start.y + 22 * Math.sin(lv.start.heading * Math.PI / 180) };
+    if (state.sim) {
+      for (var bp = 0; bp < state.sim.botPath.length; bp++) {
+        if (state.sim.botPath[bp].tick <= curTick) botPt = state.sim.botPath[bp];
+      }
+      for (var kp = 0; kp < state.sim.ballPath.length; kp++) {
+        if (state.sim.ballPath[kp].tick <= curTick) ballPt = state.sim.ballPath[kp];
+      }
+    }
+    return { bot: botPt, ball: ballPt };
+  }
+
+  function kickSplit(sim) {
+    if (!sim || !sim.ballPath || !sim.botPath || !sim.botPath.length) return 0;
+    var lastBot = sim.botPath[sim.botPath.length - 1];
+    for (var i = 0; i < sim.ballPath.length; i++) {
+      if (sim.ballPath[i].tick >= lastBot.tick) return i;
+    }
+    return sim.ballPath.length - 1;
+  }
+
+  function drawSmoothPath(g, pts, color, width) {
+    if (!pts || pts.length < 2) return;
+    g.lineStyle(width, color, 0.95);
+    g.beginPath();
+    g.moveTo(pts[0].x, pts[0].y);
+    if (pts.length === 2) {
+      g.lineTo(pts[1].x, pts[1].y);
+    } else {
+      for (var i = 1; i < pts.length - 1; i++) {
+        var prev = pts[i - 1], cur = pts[i], next = pts[i + 1];
+        var r = 16;
+        var d1 = dist(prev.x, prev.y, cur.x, cur.y) || 1;
+        var d2 = dist(cur.x, cur.y, next.x, next.y) || 1;
+        var r1 = Math.min(r, d1 * 0.45), r2 = Math.min(r, d2 * 0.45);
+        var ax = cur.x - (cur.x - prev.x) / d1 * r1;
+        var ay = cur.y - (cur.y - prev.y) / d1 * r1;
+        var bx = cur.x + (next.x - cur.x) / d2 * r2;
+        var by = cur.y + (next.y - cur.y) / d2 * r2;
+        g.lineTo(ax, ay);
+        for (var s = 1; s <= 6; s++) {
+          var t = s / 6, u = 1 - t;
+          g.lineTo(u * u * ax + 2 * u * t * cur.x + t * t * bx, u * u * ay + 2 * u * t * cur.y + t * t * by);
+        }
+      }
+      g.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    }
+    g.strokePath();
+    var tip = pts[pts.length - 1], before = pts[pts.length - 2];
+    var ang = Math.atan2(tip.y - before.y, tip.x - before.x);
+    g.fillStyle(color, 1);
+    g.fillTriangle(
+      tip.x + Math.cos(ang) * 10, tip.y + Math.sin(ang) * 10,
+      tip.x + Math.cos(ang + 2.5) * 8, tip.y + Math.sin(ang + 2.5) * 8,
+      tip.x + Math.cos(ang - 2.5) * 8, tip.y + Math.sin(ang - 2.5) * 8
+    );
+  }
+
+  function drawPlayLines(g, lv, curTick) {
+    var sim = state.sim || state.preview;
+    if (!sim) return;
+    var runPts = [];
+    (sim.botPath || []).forEach(function(p) {
+      if (!state.sim || p.tick <= curTick) runPts.push(p);
+    });
+    var split = kickSplit(sim);
+    var shotPts = [];
+    (sim.ballPath || []).forEach(function(p, i) {
+      if (i >= split && (!state.sim || p.tick <= curTick)) shotPts.push(p);
+    });
+    var runColor = state.sim ? (sim.pass ? 0xFFC233 : 0x8B6CF6) : 0xFFE08A;
+    drawSmoothPath(g, runPts, runColor, 8);
+    drawSmoothPath(g, shotPts, sim.pass ? 0xFF5A1F : 0xFF7A45, 10);
+  }
+
+  function tryMount3D(container) {
+    var noGl = /[?&]gl=0\b/.test(root.location ? root.location.search : '');
+    var note = $('rsFlatNote');
+    if (noGl || !root.ThinkaRoboSoccer3D) {
+      if (note) note.hidden = false;
+      return false;
+    }
+    var view = null;
+    try {
+      view = root.ThinkaRoboSoccer3D.create(container, {
+        PITCH: PITCH,
+        simulateLevel: simulateLevel,
+        goalieYAt: goalieYAt,
+        getLevel: function() { return LEVELS[state.levelIdx]; },
+        getState: function() { return state; },
+        advance: advancePlayback
+      });
+    } catch (e) { view = null; }
+    if (!view) {
+      if (note) note.hidden = false;
+      return false;
+    }
+    state.view3d = view;
+    if (note) note.hidden = true;
+    if (document.body) document.body.setAttribute('data-view', '3d');
+    container.setAttribute('data-robo3d', 'ready');
+    return true;
+  }
+
   function mountStage() {
     var container = $('rsStage');
-    if (!container || !root.ThinkaPhaser) return;
+    if (!container) return;
+    if (tryMount3D(container)) return;
+    if (document.body) document.body.setAttribute('data-view', '2d');
+    if (!root.ThinkaPhaser) return;
     root.ThinkaPhaser.load(function(Phaser) {
       if (!Phaser) {
         container.innerHTML = '<div class="rs-fallback">This game needs a newer browser.</div>';
@@ -1126,10 +1254,7 @@
           // Advance playback tick
           var curTick = 0;
           if (state.sim) {
-            if (state.playing) {
-              state.animTick = Math.min(state.sim.totalTicks, state.animTick + 1.5);
-              if (state.animTick >= state.sim.totalTicks) state.playing = false;
-            }
+            advancePlayback();
             curTick = Math.floor(state.animTick);
           }
 
@@ -1145,30 +1270,13 @@
             g.fillCircle(lv.goalie.x - 5, gy + 6, 3.5);
           }
 
-          // Path trace (jacaranda on miss, sun-gold on goal)
-          if (state.sim && state.sim.ballPath.length > 1) {
-            var traceColor = state.sim.pass ? 0xFFC233 : 0x8B6CF6;
-            g.lineStyle(4, traceColor, 0.85);
-            for (var i = 1; i < state.sim.ballPath.length; i += 2) {
-              var p0 = state.sim.ballPath[i - 1];
-              var p1 = state.sim.ballPath[i];
-              if (p1.tick <= curTick) {
-                g.lineBetween(p0.x, p0.y, p1.x, p1.y);
-              }
-            }
-          }
+          // Smooth planned path and a thicker shot line (preview before Kick Off).
+          drawPlayLines(g, lv, curTick);
 
           // Bot & ball current positions
-          var botPt = { x: lv.start.x, y: lv.start.y, heading: lv.start.heading };
-          var ballPt = { x: lv.start.x + 22 * Math.cos(lv.start.heading * Math.PI / 180), y: lv.start.y + 22 * Math.sin(lv.start.heading * Math.PI / 180) };
-          if (state.sim) {
-            for (var bp = 0; bp < state.sim.botPath.length; bp++) {
-              if (state.sim.botPath[bp].tick <= curTick) botPt = state.sim.botPath[bp];
-            }
-            for (var kp = 0; kp < state.sim.ballPath.length; kp++) {
-              if (state.sim.ballPath[kp].tick <= curTick) ballPt = state.sim.ballPath[kp];
-            }
-          }
+          var actors = currentActors(lv, curTick);
+          var botPt = actors.bot;
+          var ballPt = actors.ball;
 
           // Thinka Striker Bot
           g.fillStyle(0x241C35, 0.35);
@@ -1224,6 +1332,7 @@
     if ($('rsResetBtn')) $('rsResetBtn').onclick = function() {
       state.blocks = [];
       state.sim = null;
+      state.preview = null;
       state.playing = false;
       state.showMissTrace = false;
       renderProgram();
@@ -1277,9 +1386,12 @@
         isRace: isRace,
         raceActive: state.raceActive,
         raceGoals: state.raceGoals,
-        completedCount: Object.keys(state.completed).length
+        completedCount: Object.keys(state.completed).length,
+        view: state.view3d ? '3d' : '2d',
+        blocks: state.blocks.length
       };
-    }
+    },
+    getView: function() { return state.view3d; }
   };
 
   if (document.readyState === 'loading') {

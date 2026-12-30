@@ -37,6 +37,52 @@
     'bench-tech': '<rect x="10" y="18" width="28" height="16" rx="3" fill="#F6E4D0" stroke="#241C35" stroke-width="2.2"/><path d="M16 18v-4h16v4" fill="#C9772B" stroke="#241C35" stroke-width="2"/><circle cx="24" cy="26" r="4" fill="#FFC233" stroke="#241C35" stroke-width="1.8"/>'
   };
 
+  var WORLD_RIM = {
+    karoo: '#E9A563', fynbos: '#3CC995', tidepool: '#5BC2D2', depot: '#9DB3D6',
+    cloudhop: '#8EC8F0', firefly: '#6FAE6A', safari: '#E7BE5E', market: '#C98A5E',
+    space: '#6E74BE', lesson: '#FF8A62', game: '#FFC233'
+  };
+
+  function surpriseApi() {
+    return root.ThinkaQuestSurprise || null;
+  }
+
+  function surpriseList() {
+    var api = surpriseApi();
+    return (api && api.BADGES) || [];
+  }
+
+  /** Glossy Thinka Bot medal: cream face, coral rim, visor shine. */
+  function medalWrap(art, rim) {
+    return '<circle cx="24" cy="25.2" r="21.4" fill="#C45A42"/>' +
+        '<circle cx="24" cy="24" r="21.4" fill="' + (rim || '#FF8A62') + '"/>' +
+        '<circle cx="24" cy="24" r="17.6" fill="#FCEBCF"/>' +
+        '<circle cx="24" cy="24" r="17.6" fill="none" stroke="#F4D7B0" stroke-width="1.2"/>' +
+        '<ellipse cx="17.2" cy="15.4" rx="8.4" ry="4.8" fill="#FFFFFF" opacity=".5"/>' +
+        '<g transform="translate(7.2 7.2) scale(.70)">' + art + '</g>' +
+        '<circle cx="24" cy="24" r="21.4" fill="none" stroke="#FCEBCF" stroke-width="1.6"/>';
+  }
+
+  function surpriseArt(badge) {
+    var rim = WORLD_RIM[badge.world] || '#FF8A62';
+    var emblem = {
+      karoo: '<circle cx="24" cy="24" r="7" fill="#FFC233" stroke="#241C35" stroke-width="1.8"/><path d="M24 14v4M24 30v4M14 24h4M30 24h4" stroke="#E9A563" stroke-width="2" stroke-linecap="round"/>',
+      fynbos: '<circle cx="24" cy="26" r="6" fill="#FF6FA3" stroke="#241C35" stroke-width="1.6"/><path d="M24 20c0-6 6-8 8-4" fill="none" stroke="#3CC995" stroke-width="2.2" stroke-linecap="round"/>',
+      tidepool: '<ellipse cx="24" cy="26" rx="9" ry="6" fill="#D5F6F1" stroke="#241C35" stroke-width="1.6"/><circle cx="20" cy="25" r="1.6" fill="#5BC2D2"/><circle cx="27" cy="27" r="1.4" fill="#5BC2D2"/>',
+      depot: '<rect x="16" y="18" width="16" height="12" rx="2" fill="#DDE6F5" stroke="#241C35" stroke-width="1.6"/><path d="M20 18v-3h8v3" fill="#9DB3D6" stroke="#241C35" stroke-width="1.4"/>',
+      cloudhop: '<ellipse cx="24" cy="26" rx="10" ry="6" fill="#FFFFFF" stroke="#241C35" stroke-width="1.6"/><circle cx="18" cy="24" r="4" fill="#FFFFFF" stroke="#241C35" stroke-width="1.4"/>',
+      firefly: '<circle cx="24" cy="24" r="5" fill="#FFC233" stroke="#241C35" stroke-width="1.6"/><circle cx="24" cy="24" r="9" fill="none" stroke="#6FAE6A" stroke-width="1.6" opacity=".8"/>',
+      safari: '<path d="M16 28c2-8 14-8 16 0" fill="#E7BE5E" stroke="#241C35" stroke-width="1.6"/><circle cx="24" cy="20" r="4" fill="#6FA34A" stroke="#241C35" stroke-width="1.4"/>',
+      market: '<rect x="15" y="20" width="18" height="10" rx="2" fill="#F6D2B0" stroke="#241C35" stroke-width="1.6"/><path d="M15 20l3-5h12l3 5" fill="#FF6F5C" stroke="#241C35" stroke-width="1.4"/>',
+      space: '<circle cx="24" cy="24" r="8" fill="#2A2F6A" stroke="#241C35" stroke-width="1.6"/><circle cx="24" cy="24" r="3" fill="#5BD6E0"/>'
+    };
+    return medalWrap(emblem[badge.world] || emblem.karoo, rim);
+  }
+
+  function mysteryArt() {
+    return medalWrap('<circle cx="24" cy="22" r="7" fill="#1D4A53"/><circle cx="21" cy="22" r="1.8" fill="#8AF3E3"/><circle cx="27" cy="22" r="1.8" fill="#8AF3E3"/><path d="M20 28c2 2 6 2 8 0" fill="none" stroke="#8AF3E3" stroke-width="1.6" stroke-linecap="round"/>', '#C9B8A4');
+  }
+
   var LOCK = '<svg class="badge-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" fill="#F2EADB" stroke="#5B5170" stroke-width="1.8"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" fill="none" stroke="#5B5170" stroke-width="1.8"/></svg>';
 
   function store() {
@@ -332,6 +378,11 @@
     for (i = 0; i < BADGES.length; i++) {
       if (BADGES[i].id === id) return BADGES[i];
     }
+    var surprise = surpriseApi() && surpriseApi().byId(id);
+    if (surprise) {
+      return {id: surprise.id, name: surprise.name, how: surprise.how, youngHow: surprise.youngHow,
+        colour: WORLD_RIM[surprise.world] || '#FF8A62', surprise: true, world: surprise.world, level: surprise.level};
+    }
     var m = /^game-([a-z-]+)-([123])$/.exec(String(id || ''));
     var game = m && gameById(m[1]);
     if (game) {
@@ -343,30 +394,93 @@
     return null;
   }
 
-  /** A cut-paper game patch: hexagon, world colour, stitch rings for stars. */
+  /** A glossy Thinka Bot medal for extra-game stars. Three stars is a trophy. */
   function gamePatch(game, small) {
-    var rings = '';
+    var spec = gameById(game.id) || {colour: 'var(--sun)'};
+    var stars = '';
     var i;
     for (i = 0; i < 3; i++) {
-      rings += '<polygon class="gp-ring' + (i < game.stars ? ' is-on' : '') + '" points="' +
-          [[24, 7 + i * 3], [39 - i * 2.6, 15.5 + i * 1.5], [39 - i * 2.6, 32.5 - i * 1.5], [24, 41 - i * 3],
-            [9 + i * 2.6, 32.5 - i * 1.5], [9 + i * 2.6, 15.5 + i * 1.5]].map(function(p) {
-            return p[0].toFixed(1) + ',' + p[1].toFixed(1);
-          }).join(' ') + '"/>';
+      stars += '<circle class="gp-ring' + (i < game.stars ? ' is-on' : '') + '" cx="' + (16 + i * 8) + '" cy="34" r="2.4"/>';
     }
-    var spec = gameById(game.id) || {colour: 'var(--sun)'};
+    var face = game.trophy ?
+        '<path class="gp-cup" d="M18 16h12v5a6 6 0 0 1-12 0zM22 27h4v4h3v3H19v-3h3z"/>' :
+        '<circle cx="24" cy="22" r="7.2" fill="#1D4A53"/><circle cx="21.2" cy="22" r="1.7" fill="#8AF3E3"/><circle cx="26.8" cy="22" r="1.7" fill="#8AF3E3"/>';
     return '<span class="game-patch' + (game.stars ? ' is-earned' : ' is-locked') + (game.trophy ? ' is-trophy' : '') +
         (small ? ' is-small' : '') + '" style="--gp:' + spec.colour + '">' +
-        '<svg viewBox="0 0 48 48" aria-hidden="true"><polygon class="gp-base" points="24,3 43,13.5 43,34.5 24,45 5,34.5 5,13.5"/>' +
-        rings + (game.trophy ? '<path class="gp-cup" d="M18 17h12v5a6 6 0 0 1-12 0zM22 28h4v4h3v3H19v-3h3z"/>' : '') +
+        '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="gp-base" cx="24" cy="24" r="21"/>' +
+        '<ellipse cx="17" cy="15" rx="8" ry="4.5" fill="#fff" opacity=".35"/>' +
+        face + stars +
         '</svg></span>';
   }
 
-  function icon(id, earned) {
-    var art = ICONS[id] || ICONS['first-lamp'];
-    var cls = 'badge-icon' + (earned ? ' is-earned' : ' is-locked');
+  function icon(id, earned, mystery) {
+    var badge = badgeById(id);
+    var art;
+    if (mystery) art = mysteryArt();
+    else if (badge && badge.surprise) art = surpriseArt(badge);
+    else art = medalWrap(ICONS[id] || ICONS['first-lamp'], WORLD_RIM.lesson);
+    var cls = 'badge-icon' + (earned ? ' is-earned' : ' is-locked') + (mystery ? ' is-mystery' : '');
     return '<span class="' + cls + '"><svg viewBox="0 0 48 48" aria-hidden="true">' +
-        art + '</svg>' + (earned ? '' : LOCK) + '</span>';
+        art + '</svg>' + (earned || mystery ? '' : LOCK) + '</span>';
+  }
+
+  function explain(id, earned) {
+    var badge = badgeById(id);
+    if (!badge && id === 'mystery') {
+      return {name: 'Surprise', how: 'A surprise badge is hiding in Thinka Quest.'};
+    }
+    if (!badge) return null;
+    var young = false;
+    try {
+      var g = localGrade();
+      young = g >= 1 && g <= 3;
+    } catch (err) {}
+    return {
+      name: earned === false && badge.surprise ? 'Surprise' : badge.name,
+      how: earned === false ? (badge.surprise ? 'Keep playing Thinka Quest.' : badge.how) :
+          ((young && badge.youngHow) || badge.how)
+    };
+  }
+
+  function showExplain(id, earned) {
+    if (typeof document === 'undefined' || !document.body) return;
+    ensureToastCss();
+    var info = explain(id, earned);
+    if (!info) return;
+    var host = document.getElementById('thinkaBadgeExplain');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'thinkaBadgeExplain';
+      host.className = 'badge-explain';
+      host.setAttribute('role', 'dialog');
+      document.body.appendChild(host);
+    }
+    var art = id === 'mystery' ? icon('first-lamp', false, true) : icon(id, earned !== false);
+    host.innerHTML = '<button type="button" class="badge-explain-card">' + art +
+        '<strong>' + info.name + '</strong><span>' + info.how + '</span></button>';
+    host.hidden = false;
+    host.querySelector('.badge-explain-card').onclick = function() { host.hidden = true; };
+    host.onclick = function(ev) { if (ev.target === host) host.hidden = true; };
+  }
+
+  function bindTaps(rootEl) {
+    var scope = rootEl || (typeof document !== 'undefined' ? document : null);
+    if (!scope || !scope.querySelectorAll) return;
+    var list = scope.querySelectorAll('[data-badge]');
+    var i;
+    for (i = 0; i < list.length; i++) {
+      (function(el) {
+        if (el.getAttribute('data-badge-bound') === '1') return;
+        el.setAttribute('data-badge-bound', '1');
+        el.addEventListener('click', function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var id = el.getAttribute('data-badge');
+          var earned = !el.classList.contains('is-locked') && !el.classList.contains('is-mystery');
+          showExplain(id, earned);
+        });
+      })(list[i]);
+    }
   }
 
   function snapshot() {
@@ -377,6 +491,12 @@
     earnedIds().forEach(function(id) {
       if (kept.indexOf(id) === -1) kept.push(id);
     });
+    var surprise = surpriseApi();
+    if (surprise) {
+      surprise.foundIds().forEach(function(id) {
+        if (kept.indexOf(id) === -1) kept.push(id);
+      });
+    }
     var points = lessonPoints() + bonusPoints();
     if (Number(saved.points) > points) points = Number(saved.points);
     var seen = Array.isArray(saved.seen) ? saved.seen.slice() : null;
@@ -435,7 +555,7 @@
     link.rel = 'stylesheet';
     var path = (typeof location !== 'undefined' && location.pathname) || '';
     var prefix = path.indexOf('/lessons/') !== -1 ? '../' : '';
-    link.href = prefix + 'common/thinka_rewards.css?v=thinka-rewards';
+    link.href = prefix + 'common/thinka_rewards.css?v=cycle22';
     if (document.head) {
       document.head.appendChild(link);
     }
@@ -550,7 +670,7 @@
       host.setAttribute('aria-live', 'polite');
       document.body.appendChild(host);
     }
-    var kind = badge.game ? (badge.tier === 3 ? 'New trophy' : 'New star') : 'New badge';
+    var kind = badge.surprise ? 'Surprise!' : (badge.game ? (badge.tier === 3 ? 'New trophy' : 'New star') : 'New badge');
     var art = badge.game ? gamePatch({id: badge.game, stars: badge.tier, trophy: badge.tier === 3}, true) : icon(id, true);
     host.innerHTML = '<div class="badge-toast-card">' + art +
         '<div class="badge-toast-text"><strong>' + kind + '</strong><span>' + badge.name + '</span></div></div>';
@@ -677,6 +797,10 @@
     paintShelf: paintShelf,
     badgeById: badgeById,
     icon: icon,
+    explain: explain,
+    showExplain: showExplain,
+    bindTaps: bindTaps,
+    surpriseBadges: surpriseList,
     showToast: showToast,
     pickToastSlot: pickToastSlot,
     AVOID: AVOID,
@@ -689,6 +813,7 @@
     }
     ensureToastCss();
     watch();
+    bindTaps(document);
     if (typeof setInterval === 'function') {
       setInterval(watch, 2500);
     }

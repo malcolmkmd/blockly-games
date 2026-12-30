@@ -12,7 +12,12 @@
 }
 
 .badge-icon.is-earned {
-  filter: drop-shadow(0 0 8px rgba(255, 90, 31, 0.85));
+  filter: drop-shadow(0 4px 0 rgba(196, 90, 66, 0.35)) drop-shadow(0 0 10px rgba(255, 200, 61, 0.45));
+}
+
+.badge-icon.is-mystery svg {
+  filter: grayscale(0.35) brightness(0.92);
+  opacity: 0.72;
 }
 
 .badge-icon.is-locked svg {
@@ -85,7 +90,7 @@
   background: var(--paper-1, #FFFFFF);
   box-shadow: 0 0 0 3px var(--ember, #FF5A1F), 0 3px 0 var(--ink, #241C35);
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1;
 }
 
@@ -106,7 +111,7 @@
 }
 
 .badge-toast-text strong {
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--ink-2, #5B5170);
@@ -175,27 +180,22 @@
 }
 
 .game-patch .gp-base {
-  fill: var(--paper-2);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-  stroke-dasharray: 4 3;
+  fill: #FCEBCF;
+  stroke: #FF8A62;
+  stroke-width: 3.2;
 }
 
 .game-patch.is-earned .gp-base {
-  fill: var(--gp, var(--sun));
-  stroke-dasharray: none;
+  fill: #FCEBCF;
+  stroke: var(--gp, #FF8A62);
 }
 
 .game-patch .gp-ring {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 1.6;
-  stroke-dasharray: 2.2 2.2;
+  fill: #E6DBC6;
 }
 
 .game-patch .gp-ring.is-on {
-  stroke: var(--paper-1);
+  fill: #FFC233;
 }
 
 .game-patch .gp-cup {
@@ -218,4 +218,120 @@
   gap: 6px;
   font-weight: 700;
   font-size: 14px;
+}
+
+button.mp-badge,
+button.live-badge,
+button.report-badge,
+.mp-badge[data-badge] {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+
+.badge-explain {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(36, 28, 53, 0.28);
+}
+
+.badge-explain[hidden] {
+  display: none;
+}
+
+.badge-explain-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 18px 20px 16px;
+  border: 0;
+  border-radius: 28px;
+  background: #FFF6E6;
+  box-shadow: 0 8px 0 #C45A42, inset 0 0 0 3px #FCEBCF;
+  cursor: pointer;
+}
+
+.badge-explain-card strong {
+  font-size: 22px;
+  color: #241C35;
+}
+
+.badge-explain-card span {
+  font-size: 16px;
+  color: #5B5170;
+  text-align: center;
+}
+
+.badge-explain .badge-icon,
+.badge-explain .badge-icon svg {
+  width: 88px;
+  height: 88px;
+}
+
+.surprise-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(36, 28, 53, 0.38);
+}
+
+.surprise-reveal[hidden] {
+  display: none;
+}
+
+.surprise-reveal-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 28px 20px;
+  border-radius: 32px;
+  background: #FFF6E6;
+  box-shadow: 0 10px 0 #C45A42, inset 0 0 0 4px #FCEBCF;
+  animation: surprise-pop 420ms cubic-bezier(.2, .9, .3, 1.35);
+}
+
+.surprise-reveal-card .badge-icon,
+.surprise-reveal-card .badge-icon svg {
+  width: 128px;
+  height: 128px;
+}
+
+.surprise-reveal-card strong {
+  font-size: 28px;
+  color: #241C35;
+}
+
+.surprise-reveal-card span {
+  font-size: 18px;
+  color: #5B5170;
+}
+
+.surprise-reveal-card button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #FF8A62;
+  color: #241C35;
+  font: inherit;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #C45A42;
+  cursor: pointer;
+}
+
+@keyframes surprise-pop {
+  from { transform: scale(.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surprise-reveal-card { animation: none; }
 }

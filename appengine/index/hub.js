@@ -970,6 +970,8 @@
     var all = (window.ThinkaRewards && ThinkaRewards.BADGES) || [];
     var earned = {};
     data.badges.forEach(function(id) { earned[id] = true; });
+    var surprise = (window.ThinkaQuestSurprise && ThinkaQuestSurprise.BADGES) || [];
+    var foundSurprise = surprise.filter(function(b) { return earned[b.id]; });
     var got = all.filter(function(b) { return earned[b.id]; }).length;
     var spot = data.spot;
     var spotText = !data.grade ? 'View grade leaderboard' :
@@ -986,12 +988,22 @@
         '<div class="mp-badges">';
     all.forEach(function(badge) {
       var on = !!earned[badge.id];
-      html += '<span class="mp-badge' + (on ? ' is-earned' : ' is-locked') + '" title="' + badge.name +
+      html += '<button type="button" class="mp-badge' + (on ? ' is-earned' : ' is-locked') + '" title="' + badge.name +
           (on ? '' : ': ' + badge.how) + '" data-badge="' + badge.id + '">' +
-          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, on) : '') + '</span>';
+          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, on) : '') + '</button>';
     });
+    foundSurprise.forEach(function(badge) {
+      html += '<button type="button" class="mp-badge is-earned is-surprise" title="' + badge.name +
+          '" data-badge="' + badge.id + '">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon(badge.id, true) : '') + '</button>';
+    });
+    if (foundSurprise.length && foundSurprise.length < surprise.length) {
+      html += '<button type="button" class="mp-badge is-locked is-mystery" title="Surprise" data-badge="mystery">' +
+          (window.ThinkaRewards ? ThinkaRewards.icon('first-lamp', false, true) : '') + '</button>';
+    }
     html += '</div>';
     body.innerHTML = html;
+    if (window.ThinkaRewards && ThinkaRewards.bindTaps) ThinkaRewards.bindTaps(body);
     panel.setAttribute('data-sig-paints', String(Number(panel.getAttribute('data-sig-paints') || 0) + 1));
     return true;
   }

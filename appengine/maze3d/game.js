@@ -621,6 +621,7 @@
       saveDone(lv.id);
       renderLevels();
       if (T && T.win) T.win();
+      maybeSurprise(lv, res);
       if (LESSON) {
         // A level from a lesson counts as that lesson's exercise (as the 2D maze did).
         try {
@@ -670,6 +671,48 @@
       }
       status(res.reason);
     }
+  }
+
+  function youngGrade() {
+    var g = 0;
+    try {
+      g = Number((root.ThinkaClass && ThinkaClass.session && ThinkaClass.session.grade) ||
+          (root.localStorage && (localStorage.getItem('thinkaPref_grade') || localStorage.getItem('thinkaLessonGrade'))) ||
+          (/[?&]grade=(\d)/.exec(QS) || [])[1] || 0);
+    } catch (e) {}
+    return g >= 1 && g <= 3;
+  }
+
+  function showSurpriseReveal(badge) {
+    if (!badge || typeof document === 'undefined') return;
+    var host = document.getElementById('thinkaSurpriseReveal');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'thinkaSurpriseReveal';
+      host.className = 'surprise-reveal';
+      host.setAttribute('role', 'dialog');
+      document.body.appendChild(host);
+    }
+    var art = (root.ThinkaRewards && ThinkaRewards.icon) ? ThinkaRewards.icon(badge.id, true) : '';
+    var young = youngGrade();
+    host.innerHTML = '<div class="surprise-reveal-card">' + art +
+        '<strong>' + (young ? 'You found it!' : 'Surprise badge!') + '</strong>' +
+        '<span>' + badge.name + '</span>' +
+        '<button type="button" class="surprise-reveal-go">Yay!</button></div>';
+    host.hidden = false;
+    function close() { host.hidden = true; }
+    host.querySelector('.surprise-reveal-go').onclick = close;
+    host.onclick = function(ev) { if (ev.target === host) close(); };
+    if (FAST) setTimeout(close, 2400);
+  }
+
+  function maybeSurprise(lv, res) {
+    var S = root.ThinkaQuestSurprise;
+    if (!S || !lv || state.made) return;
+    var got = S.earnedOnRun(lv, state.blocks, res, {runs: state.runs});
+    var fresh = S.award(got);
+    if (root.ThinkaRewards && ThinkaRewards.persist) ThinkaRewards.persist();
+    if (fresh.length) showSurpriseReveal(S.byId(fresh[0]));
   }
 
   // ---------- guided flow ----------

@@ -815,6 +815,10 @@ select.live-field {
   display: inline-block;
   width: 16px;
   height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .live-badge svg {

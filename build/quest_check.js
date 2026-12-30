@@ -747,7 +747,41 @@ function checkAll(opts) {
   }
   const results = pick.map(({lv, file, rules}) => checkLevel(lv, {
     rules: lv.mapType === 'platform2d' ? Platform : rules, file: file, chips: chips, opts: opts, sections: rules.SECTIONS}));
+  if (opts.level == null && !opts.theme) checkSurprises(issues);
   return {issues: issues, results: results, total: all.length};
+}
+
+/** Every surprise badge must be earnable with the same rules as the game. */
+function checkSurprises(issues) {
+  const S = require(path.join(APP, 'common', 'quest_surprise.js'));
+  const R = require(path.join(APP, 'maze3d', 'levels.js'));
+  const seen = {};
+  S.BADGES.forEach((badge) => {
+    if (seen[badge.id]) {
+      issues.push({where: 'surprise', code: 'surprise-dup', why: 'surprise badge "' + badge.id + '" is listed twice'});
+    }
+    seen[badge.id] = true;
+    const lv = R.byKey(badge.level);
+    if (!lv) {
+      issues.push({where: 'surprise', code: 'surprise-level', why: badge.id + ' names missing level "' + badge.level + '"'});
+      return;
+    }
+    if (!badge.proof) {
+      issues.push({where: 'surprise', code: 'surprise-proof', why: badge.id + ' has no proof program'});
+      return;
+    }
+    const program = S.parseProof(badge.proof);
+    const rules = lv.mapType === 'platform2d' ? Platform : R;
+    const res = rules.simulate(lv, program);
+    if (!res.pass) {
+      issues.push({where: 'surprise', code: 'surprise-proof', why: badge.id + ' proof does not win ' + badge.level + ': ' + res.reason});
+      return;
+    }
+    const got = S.earnedOnRun(lv, program, res, {runs: 1});
+    if (!got.some((b) => b.id === badge.id)) {
+      issues.push({where: 'surprise', code: 'surprise-feat', why: badge.id + ' proof wins but does not earn the badge (' + badge.feat + ')'});
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1012,6 +1046,6 @@ function main() {
   console.log('test-quest passed');
 }
 
-module.exports = {MAP_TYPES, CHALLENGES, discover, checkLevel, checkAll, selfTest, runChecks, straightWalk, MAX_STRAIGHT, MARKER};
+module.exports = {MAP_TYPES, CHALLENGES, discover, checkLevel, checkAll, selfTest, runChecks, straightWalk, MAX_STRAIGHT, MARKER, checkSurprises};
 
 if (require.main === module) main();

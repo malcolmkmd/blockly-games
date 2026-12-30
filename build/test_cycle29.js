@@ -69,6 +69,12 @@ function staticChecks() {
   assert.ok(/third-party\/three\/three\.min\.js/.test(html), 'page loads vendored three.js');
   assert.ok(/robosoccer-3d\.js/.test(html), 'page loads the 3D pitch');
   assert.ok(/robosoccer-phaser\.js/.test(html), 'page still loads the game rules and 2D fallback');
+  assert.ok(/maze3d\/bot-model\.js/.test(html) && /maze3d\/bot\.js/.test(html), 'page loads the approved Thinka Bot model');
+  assert.ok(/Maze3DBot\.build/.test(js3d), '3D striker reuses the Quest Thinka Bot');
+  assert.ok(/HERO_SCALE = 1\.72/.test(js3d), '3D striker uses the Quest hero scale');
+  assert.ok(/drawThinkaBot/.test(js2d), '2D fallback draws the approved Thinka Bot');
+  assert.ok(/0xFCEBCF/.test(js2d) && /0x5EF2E2/.test(js2d), '2D fallback uses the approved cream head and teal ring eyes');
+  assert.ok(!/fillRoundedRect\(botPt\.x - 22/.test(js2d), '2D fallback no longer draws the old square bot');
   assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'robosoccer.html has no remote URLs');
   assert.ok(!/https?:\/\//.test(js3d.replace(/\/\*[\s\S]*?\*\//g, '')), '3D pitch has no remote URLs');
   assert.ok(/TubeGeometry/.test(js3d) && /roundCorners/.test(js3d), '3D path uses a smooth tube with rounded corners');
@@ -114,6 +120,7 @@ async function browserChecks(base) {
     assert.ok(view.three, 'THREE is on the page');
     assert.ok(view.debug && view.debug.frames > 2, '3D pitch is drawing frames');
     assert.ok(view.debug.bot && view.debug.ball, '3D bot and ball are on the pitch');
+    assert.ok(view.debug.hero, '3D striker is the approved Thinka Bot');
     await shot(cdp, 'cycle29-robo-soccer-3d-l1.png');
 
     await chrome.evaluate(cdp, 'ThinkaRoboSoccer.selectLevel(2); ThinkaRoboSoccer.loadSolution();');

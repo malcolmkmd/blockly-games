@@ -192,65 +192,64 @@
       return m;
     }
 
-    function makeBot(bodyHex, keeper) {
+    // Quest Thinka Bot faces +Z at yaw 0. Soccer heading 0 faces +X.
+    function yawForHeading(heading) {
+      return Math.PI / 2 - (heading || 0) * Math.PI / 180;
+    }
+
+    // Same scale as Thinka Quest, so the approved hero reads on a school laptop.
+    var HERO_SCALE = 1.72;
+    var heroRig = null;
+    var envSoft = null;
+    var envGlass = null;
+    if (root.Maze3DBot && root.Maze3DBotModel) {
+      try {
+        envSoft = root.Maze3DBot.makeEnv(THREE, renderer, false);
+        envGlass = root.Maze3DBot.makeEnv(THREE, renderer, true);
+        heroRig = root.Maze3DBot.build(THREE, {envMap: envSoft, glassEnv: envGlass});
+      } catch (e) { heroRig = null; }
+    }
+
+    function makeHero() {
+      if (!heroRig) return null;
+      var g = heroRig.root;
+      g.scale.set(HERO_SCALE, HERO_SCALE, HERO_SCALE);
+      g.userData.hero = true;
+      return g;
+    }
+
+    function makeToyBot(bodyHex, keeper) {
       var g = new THREE.Group();
-      var body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), pho(bodyHex, 55));
-      body.scale.set(1.05, 0.92, 0.95);
-      body.position.y = 0.34;
+      var body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), pho(bodyHex, 45));
+      body.scale.set(1.05, 0.95, 0.95);
+      body.position.y = 0.28;
       g.add(body);
-      var belly = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), pho(C.cream, 30));
-      belly.position.set(0.12, 0.32, 0);
-      belly.scale.set(0.7, 0.85, 0.9);
-      g.add(belly);
-      var head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), pho(C.cream, 48));
-      head.position.set(0.04, 0.68, 0);
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), pho(C.cream, 40));
+      head.position.set(0, 0.56, 0);
       g.add(head);
-      var screen = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), pho(0x1D4A53, 70));
-      screen.scale.set(0.62, 0.78, 1.02);
-      screen.position.set(0.2, 0.68, 0);
-      g.add(screen);
-      var eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), pho(0x8AF3E3, 80));
-      var eyeR = eyeL.clone();
-      eyeL.position.set(0.29, 0.71, -0.075);
-      eyeR.position.set(0.29, 0.71, 0.075);
-      g.add(eyeL); g.add(eyeR);
-      var blushL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), lam(C.blush));
-      var blushR = blushL.clone();
-      blushL.position.set(0.22, 0.62, -0.14);
-      blushR.position.set(0.22, 0.62, 0.14);
-      g.add(blushL); g.add(blushR);
-      var vent = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), pho(C.coralLip, 30));
-      vent.scale.set(0.7, 0.55, 1);
-      vent.position.set(-0.18, 0.7, 0);
-      g.add(vent);
-      var ant = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 6), lam(0x5B3A70));
-      ant.position.set(0.02, 0.92, 0);
-      g.add(ant);
-      var tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), pho(C.sun, 60));
-      tip.position.set(0.02, 1.02, 0);
-      g.add(tip);
-      var footL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), pho(C.coralLip, 30));
-      var footR = footL.clone();
-      footL.scale.set(1.3, 0.55, 0.9);
-      footR.scale.set(1.3, 0.55, 0.9);
-      footL.position.set(0.04, 0.07, -0.12);
-      footR.position.set(0.04, 0.07, 0.12);
-      g.add(footL); g.add(footR);
       if (keeper) {
-        var gloveL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pho(C.sun, 40));
+        var gloveL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), pho(C.sun, 40));
         var gloveR = gloveL.clone();
-        gloveL.position.set(0.18, 0.38, -0.28);
-        gloveR.position.set(0.18, 0.38, 0.28);
+        gloveL.position.set(0.16, 0.3, -0.22);
+        gloveR.position.set(0.16, 0.3, 0.22);
         g.add(gloveL); g.add(gloveR);
       }
-      g.scale.set(1.05, 1.05, 1.05);
-      g.userData.bob = body;
       return g;
+    }
+
+    function makeBot(bodyHex, keeper) {
+      return makeToyBot(bodyHex, keeper);
     }
 
     function makeBall() {
       var g = new THREE.Group();
-      var ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), pho(C.white, 70));
+      // Draw the ball after Thinka Bot so a larger hero facing away cannot hide it.
+      var ballMat = pho(C.white, 70).clone();
+      ballMat.depthTest = false;
+      var patchMat = pho(C.ink, 20).clone();
+      patchMat.depthTest = false;
+      var ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), ballMat);
+      ball.renderOrder = 3;
       g.add(ball);
       var patchGeo = new THREE.SphereGeometry(0.055, 6, 5);
       var spots = [
@@ -258,8 +257,9 @@
         [-0.04, 0.02, -0.14], [0.08, -0.06, -0.1]
       ];
       for (var i = 0; i < spots.length; i++) {
-        var p = new THREE.Mesh(patchGeo, pho(C.ink, 20));
+        var p = new THREE.Mesh(patchGeo, patchMat);
         p.position.set(spots[i][0], spots[i][1], spots[i][2]);
+        p.renderOrder = 3;
         g.add(p);
       }
       g.scale.set(1.2, 1.2, 1.2);
@@ -281,9 +281,9 @@
       return g;
     }
 
-    var bot = makeBot(C.coral, false);
+    var bot = makeHero() || makeToyBot(C.coral, false);
     var ball = makeBall();
-    var botShadow = blob(0.3);
+    var botShadow = blob(0.38);
     var ballShadow = blob(0.18);
     var faceArrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 8), pho(C.sun, 40));
     faceArrow.rotation.z = -Math.PI / 2;
@@ -323,7 +323,7 @@
       (lv.defenders || []).forEach(function(d) {
         var def = makeBot(C.purple, false);
         def.position.set(wx(d.x), 0, wz(d.y));
-        def.rotation.y = Math.PI;
+        def.rotation.y = yawForHeading(180);
         extras.add(def);
         var sh = blob(0.26);
         sh.position.set(wx(d.x), 0.025, wz(d.y));
@@ -468,11 +468,16 @@
       }
       var moving = !!(st.playing);
       var bob = moving ? Math.abs(Math.sin(now / 90)) * 0.05 : 0.01 + Math.sin(now / 420) * 0.012;
-      bot.position.set(wx(botPt.x), bob, wz(botPt.y));
-      bot.rotation.y = -(botPt.heading || 0) * Math.PI / 180;
+      bot.position.set(wx(botPt.x), bot.userData.hero ? 0 : bob, wz(botPt.y));
+      bot.rotation.y = bot.userData.hero ? yawForHeading(botPt.heading) : -(botPt.heading || 0) * Math.PI / 180;
+      if (heroRig && bot.userData.hero) {
+        var dt = 1 / 60;
+        heroRig.idle(dt, (now || 0) / 1000);
+        heroRig.update(dt, (now || 0) / 1000);
+      }
       botShadow.position.set(wx(botPt.x), 0.025, wz(botPt.y));
       var faceRad = (botPt.heading || 0) * Math.PI / 180;
-      faceArrow.position.set(wx(botPt.x) + Math.cos(faceRad) * 0.72, 0.08, wz(botPt.y) + Math.sin(faceRad) * 0.72);
+      faceArrow.position.set(wx(botPt.x) + Math.cos(faceRad) * 0.86, 0.08, wz(botPt.y) + Math.sin(faceRad) * 0.86);
       faceArrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(faceRad), 0, Math.sin(faceRad)));
       var hop = 0;
       if (st.sim && st.playing) {
@@ -496,7 +501,7 @@
         }
         var gy = api.goalieYAt(lv.goalie, st.sim ? curTick : Math.floor(Date.now() / 40));
         extras.userData.goalie.position.set(wx(lv.goalie.x), 0, wz(gy));
-        extras.userData.goalie.rotation.y = Math.PI;
+        extras.userData.goalie.rotation.y = extras.userData.goalie.userData.hero ? yawForHeading(180) : Math.PI;
         extras.userData.goalieShadow.position.set(wx(lv.goalie.x), 0.025, wz(gy));
       } else if (extras.userData.goalie) {
         extras.remove(extras.userData.goalie);
@@ -598,6 +603,7 @@
           frames: frames,
           webgl: 1,
           level: lv && lv.id,
+          hero: !!bot.userData.hero,
           bot: {x: bot.position.x, y: bot.position.y, z: bot.position.z, heading: bot.rotation.y},
           ball: {x: ball.position.x, y: ball.position.y, z: ball.position.z},
           pathMeshes: pathGroup.children.length,

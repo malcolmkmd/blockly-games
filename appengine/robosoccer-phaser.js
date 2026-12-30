@@ -1136,6 +1136,43 @@
     drawSmoothPath(g, shotPts, sim.pass ? 0xFF5A1F : 0xFF7A45, 10);
   }
 
+  // 2D fallback: the approved Thinka Bot turnaround (wide cream head, dark
+  // visor with teal ring eyes, coral ears, antenna, pear body, mittens, feet).
+  function drawThinkaBot(g, x, y, heading, bodyHex) {
+    var rad = (heading || 0) * Math.PI / 180;
+    var fx = Math.cos(rad), fy = Math.sin(rad);
+    var ear = bodyHex === 0xF2785A ? 0xF2785A : bodyHex;
+    g.fillStyle(0x241C35, 0.28);
+    g.fillEllipse(x, y + 18, 38, 12);
+    g.fillStyle(bodyHex, 1);
+    g.fillRoundedRect(x - 13, y + 13, 11, 10, 4);
+    g.fillRoundedRect(x + 2, y + 13, 11, 10, 4);
+    g.fillEllipse(x, y + 5, 28, 24);
+    g.fillCircle(x - 17, y + 5, 5.2);
+    g.fillCircle(x + 17, y + 5, 5.2);
+    g.fillStyle(0xFCEBCF, 1);
+    g.fillRoundedRect(x - 17, y - 26, 34, 28, 13);
+    g.lineStyle(2, 0xE8C79C, 1);
+    g.strokeRoundedRect(x - 17, y - 26, 34, 28, 13);
+    g.fillStyle(ear, 1);
+    g.fillCircle(x - 18, y - 13, 4.4);
+    g.fillCircle(x + 18, y - 13, 4.4);
+    g.lineStyle(2.4, ear, 1);
+    g.lineBetween(x, y - 26, x, y - 34);
+    g.fillStyle(ear, 1);
+    g.fillCircle(x, y - 37, 4.2);
+    var faceX = x + fx * 5;
+    var faceY = y - 13 + fy * 3;
+    g.fillStyle(0x151C30, 1);
+    g.fillRoundedRect(faceX - 12, faceY - 9, 24, 16, 8);
+    g.lineStyle(2.1, 0x5EF2E2, 1);
+    g.strokeCircle(faceX - 5.2, faceY, 3.2);
+    g.strokeCircle(faceX + 5.2, faceY, 3.2);
+    g.fillStyle(0xFF8D9A, 0.9);
+    g.fillCircle(faceX - 9, faceY + 5, 1.9);
+    g.fillCircle(faceX + 9, faceY + 5, 1.9);
+  }
+
   function tryMount3D(container) {
     var noGl = /[?&]gl=0\b/.test(root.location ? root.location.search : '');
     var note = $('rsFlatNote');
@@ -1240,15 +1277,7 @@
 
           // Defenders
           (lv.defenders || []).forEach(function(d) {
-            g.fillStyle(0x241C35, 0.35);
-            g.fillEllipse(d.x, d.y + 18, 42, 16);
-            g.fillStyle(0x8B6CF6, 1);
-            g.fillRoundedRect(d.x - 20, d.y - 20, 40, 38, 10);
-            g.lineStyle(3, 0x241C35, 1);
-            g.strokeRoundedRect(d.x - 20, d.y - 20, 40, 38, 10);
-            g.fillStyle(0xFBF6EC, 1);
-            g.fillCircle(d.x - 7, d.y - 4, 4);
-            g.fillCircle(d.x + 7, d.y - 4, 4);
+            drawThinkaBot(g, d.x, d.y, 180, 0x8B6CF6);
           });
 
           // Advance playback tick
@@ -1261,13 +1290,7 @@
           // Goalie
           if (lv.goalie) {
             var gy = goalieYAt(lv.goalie, state.sim ? curTick : Math.floor(Date.now() / 40));
-            g.fillStyle(0xFFC233, 1);
-            g.fillRoundedRect(lv.goalie.x - 16, gy - 22, 32, 44, 10);
-            g.lineStyle(3, 0x241C35, 1);
-            g.strokeRoundedRect(lv.goalie.x - 16, gy - 22, 32, 44, 10);
-            g.fillStyle(0x241C35, 1);
-            g.fillCircle(lv.goalie.x - 5, gy - 6, 3.5);
-            g.fillCircle(lv.goalie.x - 5, gy + 6, 3.5);
+            drawThinkaBot(g, lv.goalie.x, gy, 180, 0xFFC233);
           }
 
           // Smooth planned path and a thicker shot line (preview before Kick Off).
@@ -1278,18 +1301,8 @@
           var botPt = actors.bot;
           var ballPt = actors.ball;
 
-          // Thinka Striker Bot
-          g.fillStyle(0x241C35, 0.35);
-          g.fillEllipse(botPt.x, botPt.y + 20, 44, 16);
-          g.fillStyle(0xFF5A1F, 1);
-          g.fillRoundedRect(botPt.x - 22, botPt.y - 22, 44, 44, 12);
-          g.lineStyle(3, 0x241C35, 1);
-          g.strokeRoundedRect(botPt.x - 22, botPt.y - 22, 44, 44, 12);
-          // Heading visor
-          var hRad = botPt.heading * Math.PI / 180;
-          g.fillStyle(0xFBF6EC, 1);
-          g.fillCircle(botPt.x + Math.cos(hRad) * 9 - Math.sin(hRad) * 6, botPt.y + Math.sin(hRad) * 9 + Math.cos(hRad) * 6, 4);
-          g.fillCircle(botPt.x + Math.cos(hRad) * 9 + Math.sin(hRad) * 6, botPt.y + Math.sin(hRad) * 9 - Math.cos(hRad) * 6, 4);
+          // Approved Thinka Bot striker (cream head, coral body, teal ring eyes).
+          drawThinkaBot(g, botPt.x, botPt.y, botPt.heading || 0, 0xF2785A);
 
           // Soccer Ball
           g.fillStyle(0xFBF6EC, 1);

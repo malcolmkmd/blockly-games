@@ -482,3 +482,45 @@ level 29 karoo-round-the-koppie
     ####0. | ......
     #0000# | .F....
     #..### | ......
+
+level 109 karoo-short-hop
+  title: Short hop
+  grades: 1-3
+  lessons: t1w5
+  concepts: sequencing turns
+  mission: 🏁 Turn at the bend
+  story: A short trail with one bend. Walk, turn, walk.
+  blocks: forward left right
+  par: 5
+  solution: F F R F F
+  hints:
+    - Where does the trail bend?
+    - Walk to the bend, then turn.
+    - [right] Turn right at the bend.
+  map:
+    ##### | .....
+    #000# | .>...
+    ###0# | .....
+    ###0# | ...F.
+    ##.## | .....
+
+level 110 karoo-zigzag-path
+  title: Zigzag path
+  grades: 4-9
+  lessons: t1w5
+  concepts: sequencing turns
+  mission: 🏁 Follow every bend
+  story: The trail zigzags. Turn at each bend.
+  blocks: forward left right
+  par: 9
+  solution: F R F L F R F L F
+  hints:
+    - How many bends are there?
+    - Turn at every bend.
+    - [right] The first bend turns right.
+  map:
+    ##.### | ......
+    #00.## | .>....
+    ##00.# | ......
+    ###00# | ....F.
+    ###00# | ......

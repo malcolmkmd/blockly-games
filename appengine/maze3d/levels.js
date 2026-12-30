@@ -100,6 +100,50 @@
     return list.filter(function(lv) { return !lv.grades || !lv.grades.length || lv.grades.indexOf(g) !== -1; });
   }
 
+  /**
+   * Worlds Grades 1-3 play (Cycle 18): Term 1 trails plus the side-view
+   * Cloud Hop. Later concept worlds stay hidden for them, not padlocked.
+   */
+  var YOUNG_WORLDS = {karoo: 1, fynbos: 1, tidepool: 1, depot: 1, cloudhop: 1};
+
+  function youngGrade(g) {
+    g = Number(g) || 0;
+    return g >= 1 && g <= 3;
+  }
+
+  /**
+   * Worlds a child in grade g can see. A Teacher in preview, or a page with
+   * no grade, sees every world that has levels. A world with no levels for
+   * that grade is left off the map (not shown as Soon or a padlock).
+   */
+  function worldsForGrade(g, teacher) {
+    g = Number(g) || 0;
+    return SECTIONS.filter(function(s) {
+      if (!s || s.status === 'planned' || !s.levels || !s.levels.length) return false;
+      if (teacher || !g) return true;
+      if (youngGrade(g) && !YOUNG_WORLDS[s.id]) return false;
+      return forGrade(sectionLevels(s.id), g).length > 0;
+    });
+  }
+
+  function sectionVisible(id, g, teacher) {
+    var list = worldsForGrade(g, teacher);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return true;
+    return false;
+  }
+
+  /** Compact words for the Teacher Dashboard: which worlds each band sees. */
+  function worldsByBand() {
+    function names(g) {
+      return worldsForGrade(g, false).map(function(s) { return s.name; });
+    }
+    return [
+      {band: '1-3', label: 'Grades 1–3', worlds: names(1)},
+      {band: '4-6', label: 'Grades 4–6', worlds: names(4)},
+      {band: '7-9', label: 'Grades 7–9', worlds: names(7)}
+    ];
+  }
+
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
   function countBlocks(list) {
@@ -442,6 +486,11 @@
     sectionOf: sectionOf,
     sectionLevels: sectionLevels,
     forGrade: forGrade,
+    YOUNG_WORLDS: YOUNG_WORLDS,
+    youngGrade: youngGrade,
+    worldsForGrade: worldsForGrade,
+    sectionVisible: sectionVisible,
+    worldsByBand: worldsByBand,
     clone: clone,
     countBlocks: countBlocks,
     cellAt: function(lv, x, y, bridgeUp) { return cellAt(lv, {bridgeUp: !!bridgeUp}, x, y); },

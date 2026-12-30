@@ -87,7 +87,7 @@ function dataChecks() {
     assert.ok(/^[a-z]+-[a-z0-9-]+$/.test(lv.key) && !keys.has(lv.key), 'a unique stable name: ' + lv.key);
     assert.ok(Number.isInteger(lv.id) && !ids.has(lv.id), 'a unique number: ' + lv.id);
     keys.add(lv.key); ids.add(lv.id);
-    assert.strictEqual(lv.mapType, 'grid3d');
+    assert.ok(lv.mapType === 'grid3d' || lv.mapType === 'platform2d', lv.key + ' map type');
     assert.ok(['build', 'debug'].indexOf(lv.challenge) !== -1);
     assert.ok(lv.grades.length && lv.lessons.length && lv.concepts.length, lv.key + ' has grades, lessons and concepts');
   }
@@ -98,10 +98,10 @@ function dataChecks() {
   assert.strictEqual(M.byId(9).theme, 'depot');
   assert.strictEqual(M.byKey('karoo-two-bends').id, 22, 'levels open by name');
   const secs = M.SECTIONS.map((s) => s.id);
-  assert.deepStrictEqual(secs, ['karoo', 'fynbos', 'tidepool', 'depot', 'firefly', 'safari', 'robotlab', 'market', 'space'], 'the themed layout');
+  assert.deepStrictEqual(secs, ['karoo', 'fynbos', 'tidepool', 'depot', 'cloudhop', 'firefly', 'safari', 'robotlab', 'market', 'space'], 'the themed layout');
   assert.ok(M.SECTIONS.reduce((n, s) => n + s.planned, 0) >= 100, 'planned for 100+ levels');
-  assert.strictEqual(M.sectionLevels('karoo').length, 22, 'Karoo Trails is built: 22 levels');
-  assert.strictEqual(M.forGrade(M.sectionLevels('karoo'), 5).length, 8, 'Grade 5 sees the 8 Karoo levels tagged for them');
+  assert.ok(M.sectionLevels('karoo').length >= 22, 'Karoo Trails is built: at least 22 levels');
+  assert.ok(M.forGrade(M.sectionLevels('karoo'), 5).length >= 8, 'Grade 5 sees the Karoo levels tagged for them');
   assert.strictEqual(M.SECTIONS.find((s) => s.id === 'karoo').status, 'built');
   // Offline: plain script, no network, in the offline ZIP check.
   const data = stripComments(read('appengine/maze3d/quest-data.js'));
@@ -145,18 +145,21 @@ function checkerChecks() {
   const rep = JSON.parse(all.stdout);
   assert.strictEqual(rep.results.length, LEVELS.length);
   assert.deepStrictEqual(rep.selfTest.fails, []);
-  // The 2D platformer is declared but refused until it is built.
-  assert.ok(Q.MAP_TYPES.platform2d && Q.MAP_TYPES.platform2d.planned, 'platform2d is declared');
+  // Cycle 18 built the 2D platformer: Cloud Hop levels pass, a grid map tagged platform2d does not.
+  assert.ok(Q.MAP_TYPES.platform2d && !Q.MAP_TYPES.platform2d.planned, 'platform2d is built');
+  const hop = M.byKey('cloudhop-first-steps');
+  const hopOk = Q.checkLevel(hop, {rules: M, file: 'test', chips: null, opts: {}});
+  assert.deepStrictEqual(hopOk.errors, [], 'a Cloud Hop level passes: ' + hopOk.errors.join(' | '));
   const lv = Object.assign(M.clone(M.byKey('karoo-one-step')), {mapType: 'platform2d'});
   const r = Q.checkLevel(lv, {rules: M, file: 'test', chips: null, opts: {}});
-  assert.ok(r.errors.some((e) => /declared but not built yet/.test(e)), 'a platformer level is refused: ' + r.errors.join(' | '));
+  assert.ok(r.errors.length, 'a 3D map tagged as a platformer is refused: ' + r.errors.join(' | '));
   // Debugging levels fixed by adding or taking away a block are proven.
   const add = rep.results.find((x) => x.id === 30), del = rep.results.find((x) => x.id === 34);
   assert.ok(add.notes.some((n) => /add forward/.test(n)) && del.notes.some((n) => /take away/.test(n)), 'add / take-away fixes are found');
   const one = spawnSync('make', ['-s', 'test-quest', 'LEVEL=karoo-two-bends'], {cwd: REPO, encoding: 'utf8'});
   assert.strictEqual(one.status, 0, one.stdout);
   assert.match(one.stdout, /✓ Level 22 · Two bends/);
-  ok('every one of ' + LEVELS.length + ' levels passes the checker (self-test ' + rep.selfTest.cases + ' cases); platform2d refused until built; add / take-away fixes proven; make test-quest LEVEL=<name>');
+  ok('every one of ' + LEVELS.length + ' levels passes the checker (self-test ' + rep.selfTest.cases + ' cases); platform2d is built; add / take-away fixes proven; make test-quest LEVEL=<name>');
 }
 
 function portChecks() {
@@ -309,7 +312,7 @@ async function mapChecks(cdp, base) {
   let s = await chrome.evaluate(cdp, 'ThinkaQuestMap.state()');
   assert.strictEqual(s.view, 'map');
   // Cycle 16: Firefly Veld, Safari Trail, Market Lane and Space Station have levels too.
-  assert.deepStrictEqual(s.sections.map((x) => x.state), ['open', 'open', 'open', 'open', 'open', 'open', 'soon', 'open', 'open']);
+  assert.deepStrictEqual(s.sections.map((x) => x.state), ['open', 'open', 'open', 'open', 'open', 'open', 'open', 'open', 'open']);
   assert.strictEqual(s.next, 'karoo');
   assert.ok(s.sh <= H, 'the map has no scroll');
   const m = await chrome.evaluate(cdp, `(function(){
@@ -329,7 +332,7 @@ async function mapChecks(cdp, base) {
   await chrome.waitFor(cdp, "ThinkaQuestMap.state().view === 'section'", 5000);
   s = await chrome.evaluate(cdp, 'ThinkaQuestMap.state()');
   assert.strictEqual(s.section, 'karoo');
-  assert.strictEqual(s.levels.length, 22, 'every Karoo level (no grade known)');
+  assert.strictEqual(s.levels.length, M.sectionLevels('karoo').length, 'every Karoo level (no grade known)');
   assert.deepStrictEqual(s.levels.slice(0, 5).map((l) => [l.done, l.open]), [[true, true], [true, true], [true, true], [false, true], [false, false]],
     'done levels, then the next one open, later ones locked');
   assert.strictEqual(s.nextLevel, 'karoo-two-steps');
@@ -340,7 +343,7 @@ async function mapChecks(cdp, base) {
       maxBottom: Math.max.apply(null, spots), playTop: play.getBoundingClientRect().top, locked: document.querySelectorAll('span.qm-stone.is-locked').length};
   })()`);
   assert.deepStrictEqual([p.play, p.playVisible, p.next], ['maze3d.html?id=karoo-two-steps', true, '4'], 'one Play button for the glowing next level');
-  assert.strictEqual(p.locked, 18, 'locked levels are not links');
+  assert.strictEqual(p.locked, M.sectionLevels('karoo').length - 4, 'locked levels are not links');
   assert.ok(s.sh <= H, 'the picker has no scroll');
   await shot(cdp, 'cycle15-karoo-trails.png');
   await chrome.evaluate(cdp, 'history.back(); 1');
@@ -349,13 +352,11 @@ async function mapChecks(cdp, base) {
   await chrome.go(cdp, base + '/quest.html?section=karoo&grade=5');
   await chrome.waitFor(cdp, "window.ThinkaQuestMap && ThinkaQuestMap.state().view === 'section'", 5000);
   s = await chrome.evaluate(cdp, 'ThinkaQuestMap.state()');
-  assert.strictEqual(s.levels.length, 8, 'Grade 5: ' + s.levels.length + ' levels');
-  // A coming-soon section, opened by URL, says so with a picture.
+  assert.strictEqual(s.levels.length, M.forGrade(M.sectionLevels('karoo'), 5).length, 'Grade 5: ' + s.levels.length + ' levels');
+  // A world with no levels stays off the map; its URL returns to the map.
   await chrome.go(cdp, base + '/quest.html?section=robotlab');
-  await chrome.waitFor(cdp, "window.ThinkaQuestMap && ThinkaQuestMap.state().view === 'section'", 5000);
-  const soon = await chrome.evaluate(cdp, "({closed: !document.getElementById('qmClosed').hidden, text: document.getElementById('qmClosed').textContent.trim(), stones: document.querySelectorAll('.qm-stone').length, play: document.getElementById('qmPlay').hidden})");
-  assert.deepStrictEqual(soon, {closed: true, text: 'Coming soon!', stones: 0, play: true});
-  ok('world map: 9 sections in order (8 open since Cycle 16, Robot Lab soon), one glowing next stop with Thinka Bot, few words, no scroll; Karoo Trails picker: 22 stones, done / next / locked, one Play, Back to the map; Grade 5 sees 8; coming soon says so');
+  await chrome.waitFor(cdp, "window.ThinkaQuestMap && ThinkaQuestMap.state().view === 'map'", 5000);
+  ok('world map: worlds with levels, Robot Lab hidden until it has levels, one glowing next stop with Thinka Bot, few words, no scroll; Karoo Trails picker: done / next / locked, one Play, Back to the map; Grade 5 sees its Karoo levels');
 }
 
 async function levelChecks(cdp, base) {
@@ -381,7 +382,7 @@ async function levelChecks(cdp, base) {
   assert.strictEqual(a.key, '1');
   assert.strictEqual(a.adv.nextLevel, M.byKey('karoo-other-way').id, 'next: the next level in Karoo Trails');
   // The last Karoo level: "Map →" back to the section on the map.
-  await chrome.go(cdp, base + '/maze3d.html?id=karoo-round-the-koppie&fly=0&autoadvance=0');
+  await chrome.go(cdp, base + '/maze3d.html?id=karoo-zigzag-path&fly=0&autoadvance=0');
   await chrome.waitFor(cdp, "window.ThinkaMaze3D && ThinkaMaze3D.state().view.frames > 3", 35000);
   await chrome.evaluate(cdp, "ThinkaMaze3D.loadSolution(); document.getElementById('m3RunBtn').click(); 1");
   await chrome.waitFor(cdp, "!ThinkaMaze3D.state().running && ThinkaTutorial.autoAdvanceState().open", 180000);
@@ -416,18 +417,18 @@ async function teacherChecks(cdp, base) {
   await chrome.go(cdp, base + '/live.html');
   await chrome.waitFor(cdp, "document.getElementById('liveQuest')", 10000);
   await chrome.evaluate(cdp, "document.getElementById('liveTabActivities').click(); document.getElementById('liveQuest').click(); 1");
-  await chrome.waitFor(cdp, "!document.getElementById('liveQuestPanel').hidden && document.querySelectorAll('.live-quest-card').length === 9", 5000);
+  await chrome.waitFor(cdp, "!document.getElementById('liveQuestPanel').hidden && document.querySelectorAll('.live-quest-card').length === 10", 5000);
   let d = await chrome.evaluate(cdp, `({open: [].map.call(document.querySelectorAll('.live-quest-toggle[aria-pressed=true]'), function(b){return b.getAttribute('data-section');}),
     soon: document.querySelectorAll('.live-quest-card.is-soon').length, note: document.getElementById('liveQuestNote').textContent,
     open2: document.getElementById('liveQuestOpen').getAttribute('href'), sh: document.documentElement.scrollHeight})`);
-  assert.deepStrictEqual(d.open, ['karoo', 'fynbos', 'tidepool', 'depot', 'firefly', 'safari', 'market', 'space'], 'every section with levels starts open');
+  assert.deepStrictEqual(d.open, ['karoo', 'fynbos', 'tidepool', 'depot', 'cloudhop', 'firefly', 'safari', 'market', 'space'], 'every section with levels starts open');
   assert.strictEqual(d.soon, 1);
   assert.strictEqual(d.open2, 'quest.html');
   await chrome.evaluate(cdp, "document.querySelector('.live-quest-toggle[data-section=depot]').click(); 1");
   d = await chrome.evaluate(cdp, "({saved: localStorage.getItem('thinkaQuestSections'), note: document.getElementById('liveQuestNote').textContent, pressed: document.querySelector('.live-quest-toggle[data-section=depot]').getAttribute('aria-pressed')})");
-  assert.deepStrictEqual(JSON.parse(d.saved), ['karoo', 'fynbos', 'tidepool', 'firefly', 'safari', 'market', 'space']);
+  assert.deepStrictEqual(JSON.parse(d.saved), ['karoo', 'fynbos', 'tidepool', 'cloudhop', 'firefly', 'safari', 'market', 'space']);
   assert.strictEqual(d.pressed, 'false');
-  assert.match(d.note, /Saved on this laptop\. Children can play: Karoo Trails, Fynbos Garden, Tidepool Coast, Firefly Veld, Safari Trail, Market Lane, Space Station\./);
+  assert.match(d.note, /Saved on this laptop\. Children can play: Karoo Trails, Fynbos Garden, Tidepool Coast, Cloud Hop, Firefly Veld, Safari Trail, Market Lane, Space Station\./);
   await shot(cdp, 'cycle15-teacher-sections.png');
   // A child on this laptop: the Depot is closed on the map, its levels go back to the map.
   await chrome.go(cdp, base + '/robots.txt');

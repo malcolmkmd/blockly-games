@@ -2570,8 +2570,8 @@ body.thinka-live .live-drawer-sec h3 {
 
 .live-quest-card {
   min-width: 0;
-  min-height: 42px;
-  padding: 3px 14px;
+  min-height: 36px;
+  padding: 2px 14px;
   border: 1px solid var(--ad-line-strong);
   border-radius: 10px;
   background: var(--ad-surface);
@@ -2659,12 +2659,37 @@ body.thinka-live .live-drawer-sec h3 {
 .live-panel.live-quest {
   height: auto;
   max-height: 100%;
+  overflow: auto;
 }
 
 .live-quest-help {
   margin: 10px 0 0;
   color: var(--ink-2);
   font-size: 13.5px;
+}
+
+.live-quest-grades {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--ad-line);
+  border-radius: 10px;
+  background: var(--ad-subtle);
+}
+
+.live-quest-grade {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.live-quest-grade b {
+  display: inline-block;
+  min-width: 92px;
+  color: var(--ink);
 }
 
 /* Class activities: seven tiles in two rows of four (Thinka Quest joined in Cycle 15). */

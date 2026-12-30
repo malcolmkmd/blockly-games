@@ -1,6 +1,6 @@
 # Thinka Quest (was "Thinka Bot's 3D Maze"): plan, themed sections and the 2D port
 
-Status: **maze3d-replace-2d is done.** Phase 1 (Cycle 15, 29 Dec 2026): own home, levels as data, Karoo Trails. Phase 2 (Cycle 16, 30 Dec 2026): every 2D level (89) ported one for one into 8 sections, 98 Quest levels. Phase 3 (Cycle 17, 30 Dec 2026): lessons, old links, progress, rewards, the Teacher live board, reports and CSV, the Maze Maker and Play-Swap mazes all moved to Thinka Quest, and the 2D maze retired (§0.3). New levels and the 2D platformer are maze3d-more-levels.
+Status: **maze3d-replace-2d is done.** Phase 1 (Cycle 15, 29 Dec 2026): own home, levels as data, Karoo Trails. Phase 2 (Cycle 16, 30 Dec 2026): every 2D level (89) ported one for one into 8 sections, 98 Quest levels. Phase 3 (Cycle 17, 30 Dec 2026): lessons, old links, progress, rewards, the Teacher live board, reports and CSV, the Maze Maker and Play-Swap mazes all moved to Thinka Quest, and the 2D maze retired (§0.3). **Cycle 18 (maze3d-more-levels, first chunk):** 123 levels, Cloud Hop side-view platformer, Grades 1–3 see Term 1 worlds only, Key and door moved to Grades 4–9. More levels and later themes remain.
 Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-2027-plan.md` (whole school) and `gr4-9-term1-plan.md` (Thinka Studio).
 
 > **Decision (29 Dec 2026, Malcolm 08:00 / 08:06):** drop the 2D maze and put everything in the 3D world. Every 2D level is ported one for one; the 3D world becomes its own part of the offering, **Thinka Quest**, a main component of the learning (like Rodocodo) with many levels in themed learning sections. Name from `decisions['mazeAdventureName']` (default "Thinka Quest"). Files and progress keys keep the `maze3d` name.
@@ -16,7 +16,7 @@ Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-202
 - **The game** (`maze3d.html`): "← Map" goes back to the section; the header shows the section name and its level dots; winning the last level of a section shows "Map →". Since Cycle 16 the dots open the same way as the picker: done levels and the next one; later dots show a padlock and cannot be tapped (a Teacher in preview can open any; a lesson link with `?id=` still opens its level directly).
 - **Games page** (`games.html`): Thinka Quest is no longer a game card there (20 games in 4 groups).
 - **Teacher Dashboard** (`live.html` → Activities & Reports → **Thinka Quest** → Choose sections): one card per section with Open / Closed (coming-soon sections greyed), "Open Thinka Quest" (Teacher preview) and a note of what children can play. Saved on the class record (`POST /class/api/classes/<id>/quest`, synced to children by `common/class_sync.js` as `ThinkaClass.questSections`) or, on one laptop, in `localStorage.thinkaQuestSections` (`common/quest_gate.js`). Until the Teacher chooses, every section that has levels is open.
-- **Grades:** each level carries `grades`. A signed-in child sees only the levels for their grade in each section (the picker, the header dots and "next level"); a Teacher sees all. A section with no levels for a child's grade shows as "Soon" for that child.
+- **Grades:** each level carries `grades`. A signed-in child sees only the levels for their grade in each section (the picker, the header dots and "next level"); a Teacher sees all. Cycle 18: a world with no levels for a child's grade is left off that child's map (not shown as Soon or a padlock). Grades 1–3 see Karoo Trails, Fynbos Garden, Tidepool Coast, Fix-it Depot and Cloud Hop. Later concept worlds stay hidden for them.
 
 ### 0.2 Levels as data (built in phase 1)
 
@@ -35,6 +35,14 @@ Read with: `thinka-quest-levels.md` (how to write and check a level), `term1-202
 | **3** | Point every lesson link that opens the 2D maze at its Quest counterpart (table below), redirect old `maze.html?stage=…` URLs, map 2D progress (`maze_g*`), rewards, live board and CSV to Quest, carry over the Maze Maker and Play-Swap where they still exist, retire the 2D maze and its obsolete tests. Keep the no-WebGL view and keep it light. **Cycle 17:** see §0.6. | **done (Cycle 17)** |
 
 New levels beyond the port (and the 2D platformer) are maze3d-more-levels.
+
+### 0.7 Cycle 18: more levels, per-grade worlds, Cloud Hop
+
+- **Worlds by grade.** Grades 1–3 see Karoo Trails, Fynbos Garden, Tidepool Coast, Fix-it Depot and Cloud Hop. Firefly Veld, Safari Trail, Market Lane, Space Station and Robot Lab stay off their map. A world with no levels for a grade is hidden, not padlocked. Teacher-closed worlds still show a padlock. The Teacher Dashboard Quest panel lists which worlds each grade band sees.
+- **Key and door** (`market-key-and-door`) is Grades 4–9. Safari, Market and Space levels that started at Grade 3 now start at Grade 4, matching the hidden later worlds. Grade 3 Week 7 opens `tidepool-two-stars`.
+- **Cloud Hop** is the first side-view platformer section (10 levels, `platform2d`). Same blocks, progress keys and checker. Turn by turn, no beat timing.
+- **New levels this cycle:** Karoo +2, Fynbos +3, Tidepool +3, Depot +3, Firefly +1, Market +2, Space +1, Cloud Hop 10. Total 123. Market Lane and Space Station stay open.
+- **Left for later cycles:** fill each theme toward 10+ levels per grade band, Robot Lab functions, Market variables, Space logic, more platformer challenge types (block limits, moving platforms, one program many maps), typed-code worlds.
 
 ### 0.6 Phase 3 (Cycle 17): Thinka Quest everywhere, the 2D maze retired
 
@@ -65,19 +73,20 @@ Each section teaches one concept with its own look. Term 1 worlds first (W5–W8
 Every 2D level in the repo, its Quest section and status. Refresh with `node build/quest_ports.js --write-doc` after porting; `build/test_quest_ports.js` fails if this table does not match the level data.
 
 <!-- quest-port-table:start (generated by node build/quest_ports.js --write-doc) -->
-**Sections (world-map order).** Planned levels add up to 136. Built today: 98 levels.
+**Sections (world-map order).** Planned levels add up to 148. Built today: 123 levels.
 
 | # | Section | Concept | Look | Status | Levels now | Planned | Where the levels come from |
 |---|---|---|---|---|---|---|---|
-| 1 | **Karoo Trails** (`karoo`) | Sequencing | karoo | built | 22 | 22 | 2D Stage 1 sequence + turns (20), Quest levels 1-2 |
-| 2 | **Fynbos Garden** (`fynbos`) | Algorithms | fynbos | built | 15 | 16 | Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2 (all ported), 1 new later |
-| 3 | **Tidepool Coast** (`tidepool`) | Loops | tidepool | built | 20 | 20 | Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported) |
-| 4 | **Fix-it Depot** (`depot`) | Debugging | depot | built | 15 | 15 | 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9 (all ported) |
-| 5 | **Firefly Veld** (`firefly`) | Conditions | firefly | started | 9 | 12 | 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later |
-| 6 | **Safari Trail** (`safari`) | Loops inside loops | safari | started | 11 | 13 | 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later |
-| 7 | **Robot Lab** (`robotlab`) | Functions | robotlab | planned | 0 | 12 | 2D Stage 6 functions and Stage 9 functions with inputs (units still empty), new levels |
-| 8 | **Market Lane** (`market`) | Keys and warp pads (variables later) | market | started | 3 | 12 | Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later |
-| 9 | **Space Station** (`space`) | Solvers (logic later) | space | started | 3 | 14 | Maze Worlds bonus 14-15 (warp pads, vault) and 2D Stage 8 wall following (ported), Stage 8 and / or / not and Stage 9 solvers (units still empty), new levels later |
+| 1 | **Karoo Trails** (`karoo`) | Sequencing | karoo | built | 24 | 22 | 2D Stage 1 sequence + turns (20), Quest levels 1-2 |
+| 2 | **Fynbos Garden** (`fynbos`) | Algorithms | fynbos | built | 18 | 16 | Quest levels 3-5, 2D Stage 2 long sequences (10), Maze Worlds 1-2 (all ported), 1 new later |
+| 3 | **Tidepool Coast** (`tidepool`) | Loops | tidepool | built | 23 | 20 | Quest levels 6-7, 2D Stage 2 repeat (10), Stage 3 collecting (5), Maze Worlds 3-5 (all ported) |
+| 4 | **Fix-it Depot** (`depot`) | Debugging | depot | built | 18 | 15 | 2D Stage 1 debugging (9), Stage 2 debugging loops (4), Quest levels 8-9 (all ported) |
+| 5 | **Cloud Hop** (`cloudhop`) | Jump and turn | cloudhop | started | 10 | 12 | new side-view platformer levels (Cycle 18) |
+| 6 | **Firefly Veld** (`firefly`) | Conditions | firefly | started | 10 | 12 | 2D Stage 4 repeat until (3) + if path (3), Stage 5 if / else (1), Maze Worlds 6-7 (all ported), new levels later |
+| 7 | **Safari Trail** (`safari`) | Loops inside loops | safari | started | 11 | 13 | 2D Stage 3 nested loops (4) + fewer blocks (4), Maze Worlds 8-10 (all ported), new levels later |
+| 8 | **Robot Lab** (`robotlab`) | Functions | robotlab | planned | 0 | 12 | 2D Stage 6 functions and Stage 9 functions with inputs (units still empty), new levels |
+| 9 | **Market Lane** (`market`) | Keys and warp pads (variables later) | market | started | 5 | 12 | Maze Worlds bonus 11-13 (keys, warp pads; ported), 2D Stage 7 counting + while (units still empty), new levels later |
+| 10 | **Space Station** (`space`) | Solvers (logic later) | space | started | 4 | 14 | Maze Worlds bonus 14-15 (warp pads, vault) and 2D Stage 8 wall following (ported), Stage 8 and / or / not and Stage 9 solvers (units still empty), new levels later |
 
 **Every 2D level** (89: 89 ported, 0 to do). Status "ported" means a Quest level names it in `ports:`; `node build/test_quest_ports.js` checks this table against the level data.
 
@@ -215,7 +224,7 @@ Every 2D level in the repo, its Quest section and status. Refresh with `node bui
 | `lessons/algorithm.js:170` (Week 6) | Grade 2 | `fynbos-garden-walk` (44) | `2d:2/sequence-long/6` |
 | `lessons/algorithm.js:171` (Week 6) | Grade 1 | `karoo-one-bend` (20) | `2d:1/turns/1` |
 | `lessons/loops.js:136` (Week 7) | Grade 4+ | `tidepool-sandy-stretch` (51) | `2d:2/repeat/1` |
-| `lessons/loops.js:137` (Week 7) | Grade 3 | `safari-loop-in-a-loop` (82) | `2d:3/nested-loops/1` |
+| `lessons/loops.js:137` (Week 7) | Grade 3 | `tidepool-two-stars` (61) | `2d:3/repeat-collect/1` |
 | `lessons/loops.js:138` (Week 7) | Grade 2 | `tidepool-sandy-stretch` (51) | `2d:2/repeat/1` |
 | `lessons/loops.js:139` (Week 7) | Grade 1 | `karoo-long-then-right` (25) | `2d:1/turns/6` |
 | `lessons/outline.js:123` (Week 5) | early finishers | `karoo-two-steps` (11) | `2d:1/sequence/2` |

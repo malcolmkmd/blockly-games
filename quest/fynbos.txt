@@ -330,3 +330,63 @@ level 48 fynbos-garden-lap
     .#.##0. | .......
     .00000. | .F.....
     ##.#### | .......
+
+level 111 fynbos-two-hops
+  title: Two hops
+  grades: 1-3
+  lessons: t1w6
+  concepts: algorithms jump
+  concept: Two jumps
+  mission: ⤴ Jump both gaps
+  story: Two little streams. Jump each one.
+  blocks: forward jump
+  par: 4
+  solution: F J F J
+  hints:
+    - How many gaps are there?
+    - Walk to the edge, then jump.
+    - [jump] Jump the first gap.
+  map:
+    #.#.#.# | .......
+    00.00.0 | >.....F
+    #.#.#.# | .......
+
+level 112 fynbos-star-hop
+  title: Star hop
+  grades: 2-9
+  lessons: t1w6
+  concepts: algorithms jump collecting
+  concept: Jump and pick up
+  mission: ⭐ Jump, then pick up
+  story: Jump the gap, then pick up the star by the flag.
+  blocks: forward jump pickup
+  par: 4
+  solution: F J P J
+  hints:
+    - Where is the star?
+    - Jump first, then stand on the star.
+    - [jump] Jump the gap first.
+  map:
+    #.#.## | ......
+    00.000 | >..*.F
+    #.#.## | ......
+
+level 113 fynbos-high-step
+  title: High step
+  grades: 4-9
+  lessons: t1w6
+  concepts: algorithms jump
+  concept: Jump up a step
+  mission: ⤴ Jump up the steps
+  story: The path steps up, then on to the flag.
+  blocks: forward jump
+  par: 2
+  solution: J J
+  hints:
+    - Where does the path step up?
+    - Jump onto the higher step.
+    - [jump] Walk, then jump up.
+  map:
+    #.### | .....
+    00111 | >...F
+    #.### | .....

@@ -716,6 +716,7 @@ const maze3d = {
   files: ['appengine/maze3d/levels.js'],
   load() {
     const M = require(path.join(ROOT, 'appengine', 'maze3d', 'levels.js'));
+    const Plat = require(path.join(ROOT, 'appengine', 'maze3d', 'platform.js'));
     const Mz = require('./maze2d/load.js').levels();
     function original(ref) {
       const m = /^2d:(\d+)\/([a-z-]+)\/(\d+)$/.exec(ref || '');
@@ -725,7 +726,8 @@ const maze3d = {
       id: 'maze3d ' + sec.id,
       label: 'Thinka Quest · ' + sec.name,
       levels: M.sectionLevels(sec.id).map((lv) => {
-        const res = M.simulate(lv, M.clone(lv.solution));
+        const rules = lv.mapType === 'platform2d' ? Plat : M;
+        const res = rules.simulate(lv, rules.clone ? rules.clone(lv.solution) : JSON.parse(JSON.stringify(lv.solution)));
         // The actions the game really runs (Repeat until and If decide as they go; Cycle 16).
         const acts = res.events.filter((e) => e.block && ['forward', 'left', 'right', 'jump', 'pickup', 'press'].indexOf(e.block.type) !== -1)
           .map((e) => e.block.type);
@@ -740,8 +742,8 @@ const maze3d = {
             turns: acts.filter((a) => a === 'left' || a === 'right').length, blocks: acts},
           checks: [
             () => res.pass ? '' : 'stored solution does not win: ' + res.reason,
-            () => M.countBlocks(lv.solution) <= lv.par ? '' : 'solution is over the target',
-            () => !lv.debug || !M.simulate(lv, M.clone(lv.starter)).pass ? '' : 'the debugging level starts solved',
+            () => rules.countBlocks(lv.solution) <= lv.par ? '' : 'solution is over the target',
+            () => !lv.debug || !rules.simulate(lv, rules.clone ? rules.clone(lv.starter) : JSON.parse(JSON.stringify(lv.starter))).pass ? '' : 'the debugging level starts solved',
           ],
         };
         if (from) {

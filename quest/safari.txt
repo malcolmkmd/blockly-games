@@ -7,7 +7,7 @@
 level 82 safari-loop-in-a-loop
   title: Loop in a loop
   concept: New rule: a loop inside a loop
-  grades: 3-9
+  grades: 4-9
   lessons: t1w7
   concepts: nested-loops
   ports: 2d:3/nested-loops/1
@@ -32,7 +32,7 @@ level 82 safari-loop-in-a-loop
 
 level 83 safari-two-blocks
   title: Two blocks only
-  grades: 3-9
+  grades: 4-9
   lessons: t1w7
   concepts: loops efficiency
   ports: 2d:3/optimise/1
@@ -53,7 +53,7 @@ level 83 safari-two-blocks
 
 level 84 safari-big-lap
   title: Big lap
-  grades: 3-9
+  grades: 4-9
   lessons: t1w7
   concepts: nested-loops
   ports: 2d:3/nested-loops/2
@@ -80,7 +80,7 @@ level 84 safari-big-lap
 
 level 85 safari-acacia-steps
   title: Acacia steps
-  grades: 3-9
+  grades: 4-9
   lessons: t1w7
   concepts: loops efficiency
   ports: 2d:3/optimise/2
@@ -130,7 +130,7 @@ level 86 safari-twin-corners
 
 level 87 safari-zigzag-trail
   title: Zigzag trail
-  grades: 3-9
+  grades: 4-9
   lessons: t1w7
   concepts: nested-loops
   ports: 2d:3/nested-loops/3
@@ -159,7 +159,7 @@ level 87 safari-zigzag-trail
 
 level 88 safari-short-lap
   title: Short lap
-  grades: 3-9
+  grades: 4-9
   lessons: t1w7
   concepts: nested-loops efficiency
   ports: 2d:3/optimise/3
@@ -236,7 +236,7 @@ level 90 safari-star-lap
 
 level 91 safari-long-lap
   title: Long lap
-  grades: 3-9
+  grades: 4-9
   lessons: t1w7
   concepts: nested-loops efficiency
   ports: 2d:3/optimise/4

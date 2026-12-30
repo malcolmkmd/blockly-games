@@ -499,8 +499,18 @@
     if (T && T.levelVisit) T.levelVisit(lv.id);
     state.blocks = clone(lv.starter || []);
     state.target = null;
-    // A level in a section the Teacher closed: back to the map (never for a Teacher).
+    // A level in a section the Teacher closed, or a world this grade cannot
+    // see: back to the map (never for a Teacher). Lesson links only name
+    // levels the lesson's grade can play.
     if (!state.made && root.ThinkaQuestGate && !root.ThinkaQuestGate.isOpen(lv.theme)) {
+      try { root.location.replace('quest.html'); } catch (e) {}
+      return;
+    }
+    if (!state.made && !teacher() && M.sectionVisible && !M.sectionVisible(lv.theme, grade(), false)) {
+      try { root.location.replace('quest.html'); } catch (e) {}
+      return;
+    }
+    if (!state.made && !teacher() && grade() && lv.grades && lv.grades.length && lv.grades.indexOf(grade()) === -1) {
       try { root.location.replace('quest.html'); } catch (e) {}
       return;
     }
@@ -520,6 +530,10 @@
     updatePalette();
     renderLevels();
     renderProgram();
+    var want = lv.mapType === 'platform2d' ? 'platform' : null;
+    if (!state.view || (want && state.view.mode !== 'platform') || (!want && state.view.mode === 'platform')) {
+      mountView(lv);
+    }
     if (state.view) state.view.setLevel(lv);
     if (!startFly(lv)) handForNew();
     status('Level ' + (state.made ? 1 : placeInSection(lv)) + ': ' + lv.mission[1]);
@@ -551,7 +565,8 @@
     if (T && T.clearRunHighlights) T.clearRunHighlights();
     state.target = null;
     renderProgram();
-    var res = M.simulate(lv, state.blocks);
+    var rules = (lv.mapType === 'platform2d' && root.ThinkaQuestPlatform) ? root.ThinkaQuestPlatform : M;
+    var res = rules.simulate(lv, state.blocks);
     state.last = res;
     state.runs++;
     if (T && T.noteRun) T.noteRun(res.pass, lv.id);
@@ -828,11 +843,19 @@
     document.addEventListener('pointerdown', skipFly, true);
   }
 
-  function mountView() {
+  function mountView(lv) {
     var host = $('m3Stage');
+    if (state.view && state.view.destroy) state.view.destroy();
+    host.innerHTML = '';
     var view = null;
-    if (!NO_GL && root.Maze3DWorld) {
+    var wantPlatform = lv && lv.mapType === 'platform2d';
+    var note = $('m3FlatNote');
+    if (wantPlatform && root.ThinkaQuestPlatform) {
+      try { view = root.ThinkaQuestPlatform.create(host, {fast: FAST}); } catch (e) { view = null; }
+      if (note) note.hidden = true;
+    } else if (!NO_GL && root.Maze3DWorld) {
       try { view = root.Maze3DWorld.create(host, {fast: FAST, onLost: useFlat}); } catch (e) { view = null; }
+      if (note) note.hidden = true;
     }
     if (!view) view = makeFlat(host);
     state.view = view;
@@ -868,7 +891,14 @@
     var byId = m && M.byId ? M.byId(Number(m[1])) : null;
     if (byId) return LEVELS.indexOf(byId);
     if (m) return Math.max(0, Math.min(LEVELS.length - 1, Number(m[1]) - 1));
-    for (var i = 0; i < LEVELS.length; i++) if (!done(LEVELS[i].id)) return i;
+    for (var i = 0; i < LEVELS.length; i++) {
+      var lv = LEVELS[i];
+      if (done(lv.id)) continue;
+      if (!teacher() && M.sectionVisible && !M.sectionVisible(lv.theme, grade(), false)) continue;
+      if (!teacher() && grade() && lv.grades && lv.grades.length && lv.grades.indexOf(grade()) === -1) continue;
+      if (root.ThinkaQuestGate && !root.ThinkaQuestGate.isOpen(lv.theme) && !teacher()) continue;
+      return i;
+    }
     return 0;
   }
 
@@ -896,7 +926,7 @@
   }
 
   function start() {
-    mountView();
+    mountView(LEVELS[startLevel()] || LEVELS[0]);
     wire();
     selectLevel(state.made ? 0 : startLevel());
     mountCoach();

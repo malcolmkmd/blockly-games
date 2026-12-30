@@ -229,3 +229,22 @@ level 81 firefly-this-or-that
     #00000#0# | .........
     ##0#0.00# | ......>..
     ##..#..## | .........
+
+level 120 firefly-until-bend
+  title: Until the bend
+  grades: 4-9
+  lessons: t1w6
+  concepts: loops conditions
+  mission: 🏁 Repeat until the flag
+  story: Walk until the flag. The path is longer than it looks.
+  blocks: forward until
+  par: 2
+  solution: U[F]
+  hints:
+    - Where is the flag?
+    - Repeat until keeps walking until the flag.
+    - [until] Put Move forward inside Repeat until.
+  map:
+    ###..### | ........
+    .0000000 | .>.....F
+    ..###### | ........

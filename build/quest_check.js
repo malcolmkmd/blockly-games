@@ -363,9 +363,69 @@ const grid3d = {
  * until maze3d-more-levels builds it and gives it validate / run / search
  * here (never ship an unverified level).
  */
+const Platform = require(path.join(APP, 'maze3d', 'platform.js'));
+
+const platform2d = {
+  label: 'Thinka Quest 2D platformer',
+
+  validate(lv, ctx) {
+    const errs = [];
+    const R = Platform;
+    if (!Array.isArray(lv.map) || !lv.map.length || !lv.map.every((r) => typeof r === 'string' && r.length)) {
+      errs.push('map must be a list of text rows');
+      return errs;
+    }
+    const cols = lv.map[0].length, rows = lv.map.length;
+    if (!lv.map.every((r) => r.length === cols)) errs.push('map rows are not all ' + cols + ' squares wide');
+    lv.map.forEach((r, y) => {
+      for (let x = 0; x < r.length; x++) {
+        if ('#.'.indexOf(r.charAt(x)) === -1) errs.push('unknown platform tile "' + r.charAt(x) + '" at (' + x + ', ' + y + ')');
+      }
+    });
+    if (!Array.isArray(lv.start) || lv.start.length !== 3) errs.push('start must be [x, y, direction]');
+    else if (!R.standing(lv, lv.start[0], lv.start[1])) errs.push('start is not standing on a platform');
+    if (!Array.isArray(lv.goal) || lv.goal.length !== 2) errs.push('goal must be [x, y]');
+    else if (!R.standing(lv, lv.goal[0], lv.goal[1])) errs.push('the flag is not standing on a platform');
+    (lv.stars || []).forEach((s) => {
+      if (!R.standing(lv, s[0], s[1])) errs.push('star (' + s[0] + ', ' + s[1] + ') is not standing on a platform');
+    });
+    if (!Array.isArray(lv.palette) || !lv.palette.length) errs.push('palette must list the blocks the child gets');
+    else {
+      lv.palette.forEach((k) => {
+        if (!R.BLOCKS[k]) errs.push('palette block "' + k + '" is not a known platformer block');
+        else if (ctx.chips && !ctx.chips.has(k)) errs.push('palette block "' + k + '" has no chip on maze3d.html');
+      });
+    }
+    if (!Number.isInteger(lv.par) || lv.par < 1 || lv.par > R.LIMITS.maxBlocks) {
+      errs.push('target (par) must be a whole number from 1 to ' + R.LIMITS.maxBlocks);
+    }
+    return errs;
+  },
+
+  programErrors(lv, prog, ctx, what) {
+    return grid3d.programErrors(lv, prog, {rules: Platform, chips: ctx.chips}, what);
+  },
+
+  wonAtStart(lv) {
+    return Platform.isWin(lv, Platform.startState(lv));
+  },
+
+  run(lv, prog) {
+    return Platform.simulate(lv, JSON.parse(JSON.stringify(prog || [])));
+  },
+
+  search(lv, ctx, opts) {
+    return Core.search(lv, Platform, {budget: opts && opts.budget});
+  },
+
+  oneBlockFixes(lv, ctx) {
+    return grid3d.oneBlockFixes(lv, {rules: Platform});
+  },
+};
+
 const MAP_TYPES = {
   grid3d: grid3d,
-  platform2d: {label: '2D platformer (side view)', planned: true, builtIn: 'maze3d-more-levels'},
+  platform2d: platform2d,
 };
 
 // ---------------------------------------------------------------------------
@@ -676,7 +736,8 @@ function checkAll(opts) {
   if ((opts.level != null || opts.theme) && !pick.length) {
     issues.push({where: 'filter', code: 'no-match', why: 'no Thinka Quest level matches ' + (opts.level != null ? 'level ' + opts.level : 'theme ' + opts.theme)});
   }
-  const results = pick.map(({lv, file, rules}) => checkLevel(lv, {rules: rules, file: file, chips: chips, opts: opts, sections: rules.SECTIONS}));
+  const results = pick.map(({lv, file, rules}) => checkLevel(lv, {
+    rules: lv.mapType === 'platform2d' ? Platform : rules, file: file, chips: chips, opts: opts, sections: rules.SECTIONS}));
   return {issues: issues, results: results, total: all.length};
 }
 
@@ -714,8 +775,17 @@ function selfTest() {
     {name: 'an unknown block in the palette is caught', lv: Object.assign(base(), {palette: ['forward', 'fly']}), want: /not a known block/},
     {name: 'a mistyped field is caught', lv: Object.assign(base(), {star: [[1, 0]]}), want: /unknown field "star"/},
     {name: 'an unknown map type is caught', lv: Object.assign(base(), {mapType: 'hovercraft'}), want: /unknown map type "hovercraft"/},
-    {name: 'a 2D platformer level is refused until the platformer is built',
-      lv: Object.assign(base(), {mapType: 'platform2d', map: ['.....', '>..F.', '=====']}), want: /"platform2d" .* declared but not built yet/},
+    {name: 'a fine platformer level passes',
+      lv: {id: 1, key: 'test-hop', title: 'Hop', theme: 'test', mapType: 'platform2d', challenge: 'build',
+        mission: ['🏁', 'Walk to the flag'], grades: [1, 2, 3], lessons: ['t1w5'], concepts: ['sequencing'],
+        map: ['.....', '.....', '#####'], start: [0, 1, 1], goal: [3, 1], palette: ['forward'], par: 3,
+        solution: [{type: 'forward'}, {type: 'forward'}, {type: 'forward'}]}, want: null},
+    {name: 'an impossible platformer level is caught',
+      lv: {id: 1, key: 'test-hop', title: 'Hop', theme: 'test', mapType: 'platform2d', challenge: 'build',
+        mission: ['🏁', 'Walk to the flag'], grades: [1, 2, 3], lessons: ['t1w5'], concepts: ['sequencing'],
+        map: ['.....', '..#..', '##.##'], start: [0, 1, 1], goal: [4, 1], palette: ['forward'], par: 4,
+        solution: [{type: 'forward'}, {type: 'forward'}, {type: 'forward'}, {type: 'forward'}]},
+      want: /unsolvable|does not win|bumped/},
     {name: 'a level with no grades is caught', lv: Object.assign(base(), {grades: []}), want: /needs grades/},
     {name: 'a grade outside 1-9 is caught', lv: Object.assign(base(), {grades: [0, 12]}), want: /needs grades/},
     {name: 'a lesson tag that is not a lesson week is caught', lv: Object.assign(base(), {lessons: ['week5']}), want: /lessons must be lesson weeks/},
@@ -781,7 +851,7 @@ function selfTest() {
   ];
   const fails = [];
   for (const c of cases) {
-    const r = checkLevel(c.lv, {rules: R, file: 'self-test', chips: chips, opts: {}, sections: c.sections ? SECTIONS : null});
+    const r = checkLevel(c.lv, {rules: c.lv.mapType === 'platform2d' ? Platform : R, file: 'self-test', chips: chips, opts: {}, sections: c.sections ? SECTIONS : null});
     const text = r.errors.join(' | ');
     if (c.want === null && r.errors.length) fails.push(c.name + ': expected a pass, got: ' + text);
     else if (c.want && !c.want.test(text)) fails.push(c.name + ': expected /' + c.want.source + '/, got: ' + (text || 'a pass'));

@@ -463,3 +463,64 @@ level 65 tidepool-star-harbour
     .##.###0# | .......*.
     #0000000# | .>.*.*...
     #.#..#### | .........
+
+level 114 tidepool-four-steps
+  title: Four steps
+  grades: 1-3
+  lessons: t1w7
+  concepts: loops
+  mission: 🔁 Repeat the steps
+  story: Three steps to the flag. Repeat can do them.
+  blocks: forward repeat
+  par: 2
+  solution: 3[F]
+  hints:
+    - How many steps to the flag?
+    - Repeat does the step again and again.
+    - [repeat] Put Move forward inside Repeat.
+  map:
+    .##### | ......
+    #0000# | .>..F.
+    .##### | ......
+
+level 115 tidepool-corner-loop
+  title: Corner loop
+  grades: 2-9
+  lessons: t1w7
+  concepts: loops turns
+  concept: A loop with a turn
+  mission: 🔁 Walk, turn, repeat
+  story: Two sides of the pool. Walk and turn, then do it again.
+  blocks: forward left right repeat
+  par: 4
+  solution: 2[F F R]
+  hints:
+    - What happens on each side?
+    - Walk two steps, then turn.
+    - [repeat] Put the walk and the turn inside Repeat.
+  map:
+    .###. | .....
+    #000# | .>...
+    #.#0# | .....
+    #.#0# | ...F.
+    #.### | .....
+
+level 116 tidepool-star-loop
+  title: Star loop
+  grades: 3-9
+  lessons: t1w7
+  concepts: loops collecting
+  concept: A loop that picks up
+  mission: ⭐ Loop and pick up
+  story: Stars sit the same gap apart. Repeat the walk and the pick up.
+  blocks: forward pickup repeat
+  par: 4
+  solution: 2[F P F]
+  hints:
+    - How far apart are the stars?
+    - Walk, pick up. That pair comes back.
+    - [repeat] Put Move forward and Pick up inside Repeat.
+  map:
+    ..... | .....
+    00000 | >*.*F
+    ..... | .....

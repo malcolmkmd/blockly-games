@@ -855,6 +855,24 @@
     };
   }
 
+  /** Which worlds each grade band sees (Cycle 18). Compact, one line a band. */
+  function paintQuestGrades(data, openIds) {
+    var host = $('liveQuestGrades');
+    if (!host || !data) return;
+    var M = window.Maze3DLevels;
+    var bands = (M && M.worldsByBand) ? M.worldsByBand() : [];
+    var html = '';
+    bands.forEach(function(row) {
+      var names = (row.worlds || []).filter(function(name) {
+        var sec = (data.sections || []).filter(function(s) { return s.name === name; })[0];
+        return !sec || openIds.indexOf(sec.id) !== -1;
+      });
+      html += '<p class="live-quest-grade" data-band="' + row.band + '"><b>' + row.label + '</b> ' +
+        (names.length ? names.join(', ') : 'No worlds yet') + '</p>';
+    });
+    if (host.innerHTML !== html) host.innerHTML = html;
+  }
+
   function paintQuest() {
     var host = $('liveQuestGrid');
     var data = window.ThinkaQuestData;
@@ -891,6 +909,7 @@
     if (host.innerHTML !== html) {
       host.innerHTML = html;
     }
+    paintQuestGrades(data, list);
     document.body.setAttribute('data-quest-sections', list.join(','));
     var tileNote = $('liveQuestTileNote');
     if (tileNote) {

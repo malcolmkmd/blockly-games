@@ -588,6 +588,25 @@ function shiftChar(ch) {
 }
 
 /**
+ * Letter grade from typing accuracy.
+ * @param {number} accuracy Percent 0-100.
+ * @returns {string} S, A, B, or C.
+ */
+function keysGrade_(accuracy) {
+  const acc = accuracy || 0;
+  if (acc >= 95) {
+    return 'S';
+  }
+  if (acc >= 90) {
+    return 'A';
+  }
+  if (acc >= 75) {
+    return 'B';
+  }
+  return 'C';
+}
+
+/**
  * Persist progress and show the finish card.
  */
 function finishLevel() {
@@ -601,7 +620,8 @@ function finishLevel() {
 
   const next = BlocklyGames.LEVEL + 1;
   const hasNext = next <= Keys.mode.levels.length;
-  const copy = 'Accuracy ' + Math.round(stats.accuracy) +
+  const grade = keysGrade_(stats.accuracy);
+  const copy = 'Grade ' + grade + ' · Accuracy ' + Math.round(stats.accuracy) +
       '% · ' + Math.round(stats.wpm) + ' WPM · ' +
       stats.errors + (stats.errors === 1 ? ' miss' : ' misses');
   if (stars && window['ThinkaFx']) {
@@ -703,6 +723,16 @@ function showOverlay(opts) {
   }
   title.textContent = opts.title || '';
   copy.textContent = opts.copy || '';
+  const bot = BlocklyGames.getElementById('keysOverlayBot');
+  if (bot) {
+    const cheer = !!opts.stars;
+    bot.hidden = !cheer;
+    if (cheer && window['ThinkaFx'] && window['ThinkaFx']['mountBot']) {
+      window['ThinkaFx']['mountBot'](bot, 'keysThinkaBot');
+    } else {
+      bot.textContent = '';
+    }
+  }
   stars.textContent = '';
   const count = opts.stars || 0;
   if (count) {

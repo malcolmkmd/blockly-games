@@ -5,9 +5,11 @@
 
 html,
 body.keys-app {
-  color-scheme: dark;
-  background: var(--thinka-page);
-  color: var(--thinka-text);
+  color-scheme: light;
+  background:
+    radial-gradient(circle at 18% 10%, rgba(255, 255, 255, 0.55), transparent 34%),
+    linear-gradient(180deg, #7DD3FC 0%, #FDE68A 50%, #86EFAC 100%);
+  color: #0A1628;
   min-height: 100%;
   margin: 0;
 }
@@ -161,12 +163,12 @@ body.keys-app {
   margin: 0 0 0.25em;
   font-family: var(--thinka-display);
   font-size: clamp(1.6rem, 4vw, 2.3rem);
-  color: var(--thinka-text-strong);
+  color: #0A1628;
 }
 
 .keys-hint {
   margin: 0;
-  color: var(--thinka-muted);
+  color: #0A1628;
   font-size: 1.05rem;
 }
 
@@ -252,9 +254,9 @@ body.keys-app {
   position: relative;
   padding: 1.1em 1.15em 1.2em;
   border-radius: 24px;
-  background: var(--thinka-surface);
-  border: 2px solid rgba(248, 250, 252, 0.1);
-  box-shadow: var(--thinka-shadow);
+  background: rgba(255, 255, 255, 0.88);
+  border: 3px solid #FF5A1F;
+  box-shadow: 0 10px 22px rgba(10, 22, 40, 0.16);
   min-height: 5.2em;
   cursor: text;
 }
@@ -285,15 +287,15 @@ body.keys-app {
 }
 
 .keys-ch--done {
-  color: var(--thinka-mint);
+  color: #15803D;
 }
 
 .keys-ch--todo {
-  color: rgba(248, 250, 252, 0.38);
+  color: #0A1628;
 }
 
 .keys-ch--caret {
-  color: var(--thinka-text-strong);
+  color: #FFFFFF;
   background: var(--thinka-orange);
   border-radius: 6px;
   padding: 0 0.08em;
@@ -329,7 +331,8 @@ body.keys-app {
 .keys-stat {
   padding: 0.7em 0.8em;
   border-radius: 16px;
-  background: var(--thinka-panel);
+  background: rgba(255, 255, 255, 0.86);
+  border: 2px solid rgba(10, 22, 40, 0.1);
   text-align: center;
 }
 
@@ -339,7 +342,7 @@ body.keys-app {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--thinka-muted);
+  color: #334155;
 }
 
 .keys-stat-value {
@@ -347,7 +350,7 @@ body.keys-app {
   font-family: var(--thinka-display);
   font-size: 1.55rem;
   font-weight: 700;
-  color: var(--thinka-text-strong);
+  color: #0A1628;
 }
 
 .keys-keyboard {
@@ -447,7 +450,7 @@ body.keys-app {
   z-index: 40;
   display: grid;
   place-items: center;
-  background: rgba(3, 10, 3, 0.72);
+  background: rgba(125, 211, 252, 0.55);
   padding: 1em;
 }
 
@@ -459,17 +462,18 @@ body.keys-app {
   width: min(28em, 100%);
   padding: 1.3em 1.3em 1.2em;
   border-radius: 28px;
-  background: var(--thinka-surface);
-  border: 2px solid rgba(255, 69, 0, 0.4);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-  color: var(--thinka-text);
+  background: linear-gradient(180deg, #FFF7ED 0%, #FEF3C7 100%);
+  border: 3px solid #FF5A1F;
+  box-shadow: 0 18px 40px rgba(10, 22, 40, 0.22);
+  color: #0A1628;
+  text-align: center;
 }
 
 .keys-overlay-title {
   margin: 0 0 0.4em;
   font-family: var(--thinka-display);
   font-size: 1.8rem;
-  color: var(--thinka-text-strong);
+  color: #0A1628;
 }
 
 .keys-overlay-copy {

@@ -921,8 +921,7 @@ function showResult(stats) {
   } else {
     title = 'Good try!';
   }
-  const grade = Arcade.zone && Arcade.zone.id === 'pop' ?
-      popGrade_(stats.accuracy) : '';
+  const grade = arcadeGrade_(stats.accuracy);
   const copy = (grade ? 'Grade ' + grade + ' \u00b7 ' : '') +
       stats.score + ' points \u00b7 ' + stats.hits + ' of ' +
       stats.rounds + ' \u00b7 ' + Math.round(stats.accuracy) + '% accurate' +
@@ -1095,6 +1094,16 @@ function showOverlay(opts) {
   }
   title.textContent = opts.title || '';
   copy.textContent = opts.copy || '';
+  const bot = BlocklyGames.getElementById('arcadeOverlayBot');
+  if (bot) {
+    const cheer = !opts.form && opts.stars;
+    bot.hidden = !cheer;
+    if (cheer && window['ThinkaFx'] && window['ThinkaFx']['mountBot']) {
+      window['ThinkaFx']['mountBot'](bot, 'arcadeThinkaBot');
+    } else {
+      bot.textContent = '';
+    }
+  }
 
   stars.textContent = '';
   if (opts.stars) {
@@ -1532,6 +1541,15 @@ function makeController(zoneId) {
  * @returns {string} S, A, B, or C.
  */
 function popGrade_(accuracy) {
+  return arcadeGrade_(accuracy);
+}
+
+/**
+ * Letter grade from accuracy, shown on every Arcade result card.
+ * @param {number} accuracy Percent 0-100.
+ * @returns {string} S, A, B, or C.
+ */
+function arcadeGrade_(accuracy) {
   const acc = accuracy || 0;
   if (acc >= 95) {
     return 'S';

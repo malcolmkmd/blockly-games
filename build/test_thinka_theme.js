@@ -163,6 +163,8 @@ test('shared Thinka FX ships locally for wave-1 games', () => {
   assert.match(js, /ThinkaFx/);
   assert.match(js, /prefers-reduced-motion/);
   assert.match(js, /MAX_CONFETTI/);
+  assert.match(js, /Thinka Bot/);
+  assert.match(js, /mountBot/);
   assert.match(css, /prefers-reduced-motion/);
   assert.doesNotMatch(js, /https?:\/\//);
   for (const page of ['maze.html', 'arcade.html', 'keys.html', 'reboot.html']) {

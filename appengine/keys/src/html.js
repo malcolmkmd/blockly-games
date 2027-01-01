@@ -124,6 +124,7 @@ Keys.html.overlays_ = function() {
 ${BlocklyGames.html.dialog()}
 <div id="keysOverlay" class="keys-overlay" hidden>
   <div class="keys-overlay-card" id="keysOverlayPanel" role="dialog" aria-modal="true" aria-labelledby="keysOverlayTitle">
+    <div id="keysOverlayBot" class="thinka-bot-slot" hidden></div>
     <h2 class="keys-overlay-title" id="keysOverlayTitle"></h2>
     <div class="keys-overlay-stars" id="keysOverlayStars"></div>
     <p class="keys-overlay-copy" id="keysOverlayCopy"></p>

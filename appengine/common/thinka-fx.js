@@ -138,6 +138,34 @@
     }
   }
 
+  function botSvg(id) {
+    var safe = String(id || 'thinkaBot').replace(/[^A-Za-z0-9_-]/g, '');
+    return '<svg class="thinka-bot" id="' + safe + '" viewBox="0 0 160 190" ' +
+      'width="92" height="110" role="img" aria-label="Thinka Bot">' +
+      '<g class="thinka-bot-arm thinka-bot-arm-l"><rect x="12" y="78" width="28" height="62" rx="14" fill="#FF8A3D"/></g>' +
+      '<g class="thinka-bot-arm thinka-bot-arm-r"><rect x="120" y="78" width="28" height="62" rx="14" fill="#FF8A3D"/></g>' +
+      '<rect x="46" y="150" width="24" height="28" rx="10" fill="#1F2937"/>' +
+      '<rect x="90" y="150" width="24" height="28" rx="10" fill="#1F2937"/>' +
+      '<rect x="38" y="56" width="84" height="100" rx="30" fill="#FF5A1F"/>' +
+      '<rect x="52" y="72" width="56" height="50" rx="18" fill="#FFF7ED"/>' +
+      '<circle cx="80" cy="128" r="8" fill="#FACC15"/>' +
+      '<circle cx="68" cy="94" r="6" fill="#0A1628"/>' +
+      '<circle cx="92" cy="94" r="6" fill="#0A1628"/>' +
+      '<path d="M68 108 Q80 118 92 108" fill="none" stroke="#0A1628" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="74" y="28" width="12" height="28" rx="6" fill="#1F2937"/>' +
+      '<circle cx="80" cy="24" r="10" fill="#FACC15"/>' +
+      '</svg>';
+  }
+
+  function mountBot(container, id) {
+    if (!container) {
+      return null;
+    }
+    container.innerHTML = botSvg(id);
+    container.classList.add('thinka-bot-cheer');
+    return container.querySelector('.thinka-bot');
+  }
+
   root.ThinkaFx = {
     reduced: reduced,
     confetti: confetti,
@@ -145,6 +173,8 @@
     burstFromEvent: burstFromEvent,
     shake: shake,
     paintStars: paintStars,
-    celebrate: celebrate
+    celebrate: celebrate,
+    botSvg: botSvg,
+    mountBot: mountBot
   };
 })(window);

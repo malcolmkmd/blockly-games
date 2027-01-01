@@ -270,6 +270,46 @@ function configureLevel_() {
 }
 
 /**
+ * Board size in CSS pixels. Larger than the old 400px square, capped so
+ * Blockly still has room on a 1366x768 classroom laptop.
+ * @returns {number} Display size.
+ * @private
+ */
+function mazeBoardPx_() {
+  const byHeight = window.innerHeight - 168;
+  const byWidth = window.innerWidth - 400;
+  return Math.max(340, Math.min(520, byHeight, byWidth));
+}
+
+/**
+ * Scale the maze SVG and the run-button row to the current board size.
+ * @returns {number} Display size.
+ * @private
+ */
+function layoutMazeBoard_() {
+  const size = mazeBoardPx_();
+  const svg = BlocklyGames.getElementById('svgMaze');
+  const vis = BlocklyGames.getElementById('visualization');
+  if (svg) {
+    svg.setAttribute('width', size + 'px');
+    svg.setAttribute('height', size + 'px');
+  }
+  if (vis) {
+    vis.style.width = size + 'px';
+  }
+  const table = vis && vis.nextElementSibling;
+  if (table && table.tagName === 'TABLE') {
+    table.setAttribute('width', String(size));
+  }
+  const bubble = BlocklyGames.getElementById('capacityBubble');
+  if (bubble) {
+    bubble.style.top = (size - 25) + 'px';
+    bubble.style.width = Math.max(200, size - 20) + 'px';
+  }
+  return size;
+}
+
+/**
  * Create and layout all the nodes for the path, scenery, Pegman, and goal.
  */
 function drawMap() {
@@ -337,6 +377,8 @@ function drawMap() {
     }
   }
 
+  drawPathTrack_(svg);
+  drawStart_(svg);
   drawCollectibles_(svg);
   drawGoal_(svg);
 
@@ -404,6 +446,135 @@ function drawBackdrop_(svg) {
       'fill': 'url(#mazeSkyGrad)',
     }, svg);
   svg.setAttribute('class', 'maze-theme-' + SKIN['theme']);
+}
+
+/**
+ * True when a square is open path, start, finish, or a gem.
+ * @param {number} x Horizontal grid position.
+ * @param {number} y Vertical grid position.
+ * @returns {boolean} True if the robot can stand there.
+ * @private
+ */
+function mazeOpen_(x, y) {
+  if (x < 0 || x >= COLS || y < 0 || y >= ROWS) {
+    return false;
+  }
+  return map[y][x] !== SquareType.WALL;
+}
+
+/**
+ * Draw the whole open route as a road with stepping stones so kids can
+ * see the path before they press Run.
+ * @param {!Element} svg The maze's SVG element.
+ * @private
+ */
+function drawPathTrack_(svg) {
+  const theme = SKIN['theme'] || 'garden';
+  const road = theme === 'space' ? '#93C5FD' : '#FDE68A';
+  const edge = theme === 'space' ? '#1D4ED8' : '#FF5A1F';
+  const stone = theme === 'space' ? '#FACC15' : '#FFF7ED';
+  const group = Blockly.utils.dom.createSvgElement('g', {
+      'id': 'mazePathTrack',
+      'class': 'maze-path-track',
+    }, svg);
+  const half = SQUARE_SIZE * 0.28;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!mazeOpen_(x, y)) {
+        continue;
+      }
+      const cx = (x + 0.5) * SQUARE_SIZE;
+      const cy = (y + 0.5) * SQUARE_SIZE;
+      if (mazeOpen_(x + 1, y)) {
+        Blockly.utils.dom.createSvgElement('line', {
+            'x1': cx,
+            'y1': cy,
+            'x2': cx + SQUARE_SIZE,
+            'y2': cy,
+            'stroke': edge,
+            'stroke-width': half * 2 + 6,
+            'stroke-linecap': 'round',
+          }, group);
+        Blockly.utils.dom.createSvgElement('line', {
+            'x1': cx,
+            'y1': cy,
+            'x2': cx + SQUARE_SIZE,
+            'y2': cy,
+            'stroke': road,
+            'stroke-width': half * 2,
+            'stroke-linecap': 'round',
+          }, group);
+      }
+      if (mazeOpen_(x, y + 1)) {
+        Blockly.utils.dom.createSvgElement('line', {
+            'x1': cx,
+            'y1': cy,
+            'x2': cx,
+            'y2': cy + SQUARE_SIZE,
+            'stroke': edge,
+            'stroke-width': half * 2 + 6,
+            'stroke-linecap': 'round',
+          }, group);
+        Blockly.utils.dom.createSvgElement('line', {
+            'x1': cx,
+            'y1': cy,
+            'x2': cx,
+            'y2': cy + SQUARE_SIZE,
+            'stroke': road,
+            'stroke-width': half * 2,
+            'stroke-linecap': 'round',
+          }, group);
+      }
+    }
+  }
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!mazeOpen_(x, y)) {
+        continue;
+      }
+      Blockly.utils.dom.createSvgElement('circle', {
+          'cx': (x + 0.5) * SQUARE_SIZE,
+          'cy': (y + 0.5) * SQUARE_SIZE,
+          'r': 9,
+          'fill': stone,
+          'stroke': edge,
+          'stroke-width': 2.5,
+        }, group);
+    }
+  }
+}
+
+/**
+ * Mark the start square so the first step is obvious.
+ * @param {!Element} svg The maze's SVG element.
+ * @private
+ */
+function drawStart_(svg) {
+  if (!start_) {
+    return;
+  }
+  const cx = (start_.x + 0.5) * SQUARE_SIZE;
+  const cy = (start_.y + 0.5) * SQUARE_SIZE;
+  const group = Blockly.utils.dom.createSvgElement('g', {
+      'id': 'mazeStart',
+      'class': 'maze-start',
+    }, svg);
+  Blockly.utils.dom.createSvgElement('circle', {
+      'cx': cx,
+      'cy': cy,
+      'r': 20,
+      'fill': '#FF5A1F',
+      'stroke': '#FFF7ED',
+      'stroke-width': 3,
+      'opacity': 0.92,
+    }, group);
+  const label = Blockly.utils.dom.createSvgElement('text', {
+      'x': cx,
+      'y': cy - 28,
+      'text-anchor': 'middle',
+      'class': 'maze-start-label',
+    }, group);
+  label.textContent = 'START';
 }
 
 /**
@@ -599,10 +770,11 @@ function init() {
   const blocklyDiv = BlocklyGames.getElementById('blockly');
   const visualization = BlocklyGames.getElementById('visualization');
   const onresize = function(_e) {
+    const size = layoutMazeBoard_();
     const top = visualization.offsetTop;
     blocklyDiv.style.top = Math.max(10, top - window.pageYOffset) + 'px';
-    blocklyDiv.style.left = rtl ? '10px' : '420px';
-    blocklyDiv.style.width = (window.innerWidth - 440) + 'px';
+    blocklyDiv.style.left = rtl ? '10px' : (size + 20) + 'px';
+    blocklyDiv.style.width = Math.max(280, window.innerWidth - size - 40) + 'px';
   };
   window.addEventListener('scroll', function() {
     onresize(null);
@@ -628,6 +800,7 @@ function init() {
       'isPathLeft,notDone');
 
   drawMap();
+  layoutMazeBoard_();
 
   const defaultXml = level_.startXml ||
       '<xml>' +
@@ -1518,6 +1691,8 @@ function animate() {
         showStars_(action[2]);
         if (window['ThinkaFx']) {
           window['ThinkaFx']['celebrate'](action[2]);
+          window['ThinkaFx']['mountBot'](
+              BlocklyGames.getElementById('dialogThinkaBot'), 'mazeThinkaBot');
         }
         BlocklyCode.congratulations();
       }, 1000);

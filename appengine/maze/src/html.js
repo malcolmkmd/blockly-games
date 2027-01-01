@@ -44,7 +44,7 @@ ${Maze.html.breadcrumb_(ij)}
   </div>
 </div>
 
-<table width=400>
+<table width=400 id="mazeControls">
   <tr>
     <td style="width: 190px; text-align: center; vertical-align: top;">
     <td>

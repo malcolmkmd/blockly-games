@@ -144,6 +144,7 @@ BlocklyGames.html.teacherUnlockDialog_ = function() {
 BlocklyGames.html.doneDialog = function() {
   return `
 <div id="dialogDone" class="dialogHiddenContent">
+  <div id="dialogThinkaBot" class="thinka-bot-slot" aria-hidden="true"></div>
   <div style="font-size: large; margin: 1em;">${BlocklyGames.getMsg('Games.congratulations', true)}</div>
   <div id="dialogStars"></div>
   <div id="dialogLinesText" style="font-size: large; margin: 1em;"></div>

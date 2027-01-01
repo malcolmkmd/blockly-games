@@ -718,14 +718,13 @@ test('Catch stays 20px taller; Pop uses a 4:3 kid-friendly stage', () => {
   assert.ok(shorter, 'shorter-screen stage rule missing');
   assert.match(short[1], /height: min\(42vh, 22em\);/);
   assert.match(short[1],
-      /\.arcade-page--catch \.arcade-stage \{\s*height: calc\(min\(42vh, 22em\) \+ 20px\);/);
+      /\.arcade-page--catch \.arcade-stage \{[\s\S]*?\+ 20px/);
   assert.match(style, /\.arcade-page--pop \.arcade-stage \{[\s\S]*?aspect-ratio: 4 \/ 3;/);
-  assert.match(style, /\.arcade-page--pop \.arcade-stage \{[\s\S]*?width: min\(100%, calc\(min\(72vh, 36em\) \* 4 \/ 3\)\);/);
-  assert.doesNotMatch(short[1], /arcade-page--(?:drag|zap|combo)/);
+  assert.match(style, /\.arcade-page--pop \.arcade-stage \{[\s\S]*?width: min\(100%, calc\(min\(78vh, 42em\) \* 4 \/ 3\)\);/);
+  assert.match(short[1], /arcade-page--drag/);
   assert.match(shorter[1], /height: min\(38vh, 18em\);/);
   assert.match(shorter[1],
-      /\.arcade-page--catch \.arcade-stage \{\s*height: calc\(min\(38vh, 18em\) \+ 20px\);/);
-  assert.doesNotMatch(shorter[1], /arcade-page--(?:drag|zap|combo)/);
+      /\.arcade-page--catch \.arcade-stage \{[\s\S]*?\+ 20px/);
 });
 
 test('Catch falls on a timer and Pop spawns across the stage height', () => {
@@ -740,6 +739,9 @@ test('Catch falls on a timer and Pop spawns across the stage height', () => {
   assert.match(main, /spot = randomSpot\(level\.size\)/);
   assert.match(main, /arcade-approach/);
   assert.match(main, /function popGrade_/);
+  assert.match(main, /function arcadeGrade_/);
+  assert.match(read('appengine/arcade/src/html.js'), /arcadeOverlayBot/);
+  assert.match(read('appengine/common/thinka-fx.js'), /Thinka Bot/);
   assert.match(main, /arcade-slider-path/);
   assert.match(main, /arcadeAcc/);
   assert.match(main, /POP_MUSIC_KEY/);

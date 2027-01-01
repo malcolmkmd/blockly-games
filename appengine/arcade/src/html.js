@@ -171,6 +171,7 @@ ${BlocklyGames.html.dialog()}
 <div id="arcadeOverlay" class="arcade-overlay" hidden>
   <div class="arcade-overlay-card" id="arcadeOverlayPanel" role="dialog"
       aria-modal="true" aria-labelledby="arcadeOverlayTitle">
+    <div id="arcadeOverlayBot" class="thinka-bot-slot" hidden></div>
     <h2 class="arcade-overlay-title" id="arcadeOverlayTitle"></h2>
     <div class="arcade-overlay-stars" id="arcadeOverlayStars"></div>
     <p class="arcade-overlay-copy" id="arcadeOverlayCopy"></p>

@@ -29,9 +29,9 @@
 :root{
   --bg:        #071018;
   --panel:     rgba(13, 31, 60, 0.55);
-  --green:     #5dffb0;
-  --green-mid: #34d399;
-  --green-dim: #1f6b52;
+  --green:     #86efac;
+  --green-mid: #4ade80;
+  --green-dim: #22c55e;
   --amber:     #FACC15;
   --red:       #ff6b6b;
   --orange:    #FF5A1F;
@@ -79,10 +79,10 @@ html, body{
   pointer-events: none;
   background:
     repeating-linear-gradient(0deg,
-      rgba(0,0,0,0.38) 0px, rgba(0,0,0,0.38) 1px,
+      rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px,
       rgba(0,0,0,0.00) 1px, rgba(0,0,0,0.00) 3px),
     radial-gradient(ellipse at center,
-      rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%);
+      rgba(0,0,0,0) 62%, rgba(0,0,0,0.32) 100%);
 }
 /* A slow bright band rolling down the tube. */
 #rollbar{
@@ -4899,6 +4899,11 @@ function showCelebration(part){
   overlay.innerHTML = '';
   overlay.classList.add('show');
   if (window.ThinkaFx) ThinkaFx.celebrate(3);
+  if (window.ThinkaFx && window.ThinkaFx.botSvg) {
+    const bot = el('div', 'thinka-bot-slot thinka-bot-cheer');
+    bot.innerHTML = window.ThinkaFx.botSvg('rebootCheerBot');
+    overlay.appendChild(bot);
+  }
 
   const art = el('pre', 'trophy', TROPHY);
   overlay.appendChild(art);
@@ -5111,6 +5116,11 @@ function titleScreen(){
   overlay.innerHTML = '';
   overlay.classList.add('show');
   overlay.appendChild(el('h1', 'glitchy', 'PROJECT REBOOT'));
+  if (window.ThinkaFx && window.ThinkaFx.botSvg) {
+    const bot = el('div', 'thinka-bot-slot thinka-bot-cheer');
+    bot.innerHTML = window.ThinkaFx.botSvg('rebootThinkaBot');
+    overlay.appendChild(bot);
+  }
   overlay.appendChild(el('p', null,
     'THE HELIOS BUILDING  -  FLOOR -3  -  07:58 in the morning<br><br>' +
     'You are the computer helper today. Your job is to switch off the building ' +
